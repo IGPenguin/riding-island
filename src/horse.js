@@ -1,0 +1,137 @@
+import * as THREE from 'three';
+import { clone as cloneSkinned } from '../lib/utils/SkeletonUtils.js';
+import { smooth as ss } from './island.js';
+
+const V = THREE.Vector3, tmp = new V(), tmpM = new THREE.Matrix4();
+// ground speed (m/s) at which each clip's hooves don't slide, measured from the clips
+const GAIT = { Walk: 1.19, Trot: 3.1, Gallop: 9.0 };
+const HOOVES = ['Front_Hoof_L', 'Front_Hoof_R', 'Hind_Hoof_L', 'Hind_Hoof_R'];
+const HOOF_DOWN = [.215, .215, .235, .235];
+
+export class Horse {
+  constructor(gltf, lod, { coat = '#ffffff', hair = '#ffffff', tacked = false, name = '' } = {}) {
+    this.root = new THREE.Group(); this.model = cloneSkinned(gltf.scene); this.name = name; this.tame = tacked; this.wild = !tacked; this.buck = 0; this.root.add(this.model); this.root.rotation.order = 'YXZ';
+    this.pos = new V(); this.yaw = 0; this.speed = 0; this.vy = 0; this.lift = 0; this.air = false; this.phase = 0; this.pitch = 0; this.roll = 0; this.turn = 0;
+    this.mixer = new THREE.AnimationMixer(this.model); this.act = {};
+    for (const c of gltf.animations) { const a = this.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); this.act[c.name] = a; }
+    this.graze = 0; this.rearT = -1; this.idleT = 0; this.onHoof = null; this.down = [1, 1, 1, 1];
+    this.bone = n => this.model.getObjectByName(n);
+    this.hoof = HOOVES.map(this.bone); this.spine = this.bone('Spine'); this.chest = this.bone('Chest'); this.head = this.bone('Head'); this.neck = [1, 2, 3].map(i => this.bone('Neck' + i));
+    this.uWindL = { value: new V() }; this.uT = { value: 0 };
+    this.model.traverse(m => {
+      if (!m.isMesh) return; m.material = m.material.clone(); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
+      const n = m.material.name;
+      if (n === 'Lash' || n === 'Shoe') m.castShadow = false;
+      if (n === 'Coat') { this.coat = m; m.material.color.set(coat); m.material.envMapIntensity = .9; }
+      if (n === 'Hair') { this.hair = m; m.material.color.set(hair); m.material.envMapIntensity = .9; this.hairWind(m.material); }
+    });
+    this.root.updateMatrixWorld(true);
+    this.spineInv = this.spine.matrixWorld.clone().invert(); this.headInv = this.head.matrixWorld.clone().invert();
+    this.lods = [this.coat, this.hair].map((m, i) => { const g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(new THREE.BufferAttribute(lod[i], 1)); return [m, m.geometry, g]; });
+    if (tacked) this.tack();
+  }
+  /** nearby horses use the full mesh, the rest a lighter index list over the same vertices */
+  detail(full) { if (full !== this.full) { this.full = full; for (const [m, a, b] of this.lods) m.geometry = full ? a : b; } }
+  hairWind(mat) {
+    mat.onBeforeCompile = s => {
+      s.uniforms.uWindL = this.uWindL; s.uniforms.uT = this.uT;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uWindL;uniform float uT;')
+        .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+        { float tail=step(position.z,-.8),k=mix(clamp(abs(position.x)*3.4,0.,1.)*.55,pow(clamp((1.55-position.y)/1.35,0.,1.),1.4),tail);
+          float ph=position.y*5.+position.z*7.+position.x*9.;float f=length(uWindL);
+          vec3 flap=vec3(sin(uT*7.+ph),cos(uT*6.1+ph*1.3)*.4,sin(uT*5.3+ph*.7)*.5)*.14*min(f,1.6);
+          transformed+=(uWindL*mix(.10,.30,tail)+flap*mix(.45,1.,tail))*k; transformed.y+=min(f,2.)*k*mix(.02,.12,tail);}`);
+    };
+  }
+  /** blanket, saddle flaps, girth and bridle are offset shells of the horse's own skin, so they move with it */
+  tack() {
+    this.tame = true; const src = this.coat, G = this.lods ? this.lods[0][1] : src.geometry, P = G.attributes.position, N = G.attributes.normal, ix = G.index.array;
+    const shell = (off, keep, paint, rough) => {
+      const map = new Map(), idx = [], pos = [], nor = [], si = [], sw = [], bp = [], A = G.attributes.skinIndex, W = G.attributes.skinWeight;
+      const vid = i => { let k = map.get(i); if (k === undefined) { k = map.size; map.set(i, k); const x = P.getX(i), y = P.getY(i), z = P.getZ(i), nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i); pos.push(x + nx * off, y + ny * off, z + nz * off); bp.push(x, y, z); nor.push(nx, ny, nz); for (const c of ['getX', 'getY', 'getZ', 'getW']) { si.push(A[c](i)); sw.push(W[c](i)); } } return k; };
+      for (let t = 0; t < ix.length; t += 3) { const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]]; if (keep(P.getX(a), P.getY(a), P.getZ(a))) idx.push(vid(a), vid(b), vid(c)); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('bp', new THREE.Float32BufferAttribute(bp, 3));
+      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx);
+      const m = new THREE.MeshStandardMaterial({ roughness: rough, side: THREE.DoubleSide });
+      m.onBeforeCompile = s => {
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bp;varying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;').replace('#include <color_fragment>', `{vec3 b=vB;vec3 c=vec3(0.);bool on=false;${paint} if(!on)discard;diffuseColor.rgb=c;}`);
+      }; m.customProgramCacheKey = () => paint;
+      const sk = new THREE.SkinnedMesh(g, m); sk.bind(src.skeleton, src.bindMatrix); sk.frustumCulled = false; sk.castShadow = false; sk.receiveShadow = true; src.parent.add(sk); return sk;
+    };
+    const LE = 'vec3(.115,.042,.018)';
+    shell(.012, (x, y, z) => y > .75 && z > -.5 && z < .5, `
+      vec2 q=vec2(b.z+.02,b.y-1.62);float r=max(abs(q.x)-.27,-q.y-.36);vec2 e=vec2(abs(q.x)-.27,-q.y-.36);float sd=length(max(e+.10,0.))+min(max(e.x+.10,e.y+.10),0.)-.10;
+      if(sd<0.){on=true;c=sd>-.022?vec3(.86,.78,.62):vec3(.03,.20,.24)*(.9+.1*sin((b.z+b.y)*160.)*sin((b.z-b.y)*160.));}
+      else if(abs(b.z-.13)<.035&&b.y<1.3){on=true;c=${LE}*1.1;}`, .92);
+    shell(.030, (x, y, z) => y > 1.0 && z > -.4 && z < .5, `
+      float h=1.62-b.y;float mid=.10+h*.10;float w=.17-.10*smoothstep(.22,.42,h);float sd=max(abs(b.z-mid)-w,h-.42);
+      if(sd<0.&&abs(b.x)>.05){on=true;c=${LE}*(sd>-.012?.6:1.);}`, .5);
+    const strap = (e, w) => `abs(${e})<${w}`;
+    shell(.007, (x, y, z) => z > .85 && y > 1.45, `
+      vec3 r=b-vec3(0.,2.2,1.2);float t=dot(r,vec3(0.,-.85,.53)),v=dot(r,vec3(0.,.53,.85));
+      bool nose=${strap('t-.50', .016)};bool brow=${strap('t-.13-v*.35', .011)}&&v>-.10;
+      bool cheek=${strap('v+.105+t*.05', .010)}&&t>-.02&&t<.53&&abs(b.x)>.03;
+      bool poll=${strap('b.z-1.115', .013)}&&b.y>2.02;
+      if(nose||brow||cheek||poll){on=true;c=${LE}*1.05;}`, .5);
+    // seat
+    const g = new THREE.PlaneGeometry(1, 1, 16, 20), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) * 2, t = p.getY(i) + .5, z = -.25 + t * .50, w = (.155 - .075 * ss(.35, .85, t)) * (1 - .55 * ss(.12, 0, t));
+      const top = 1.675 + .085 * ss(.30, 0, t) + .075 * ss(.68, .97, t) - .07 * ss(.96, 1, t) - .05 * ss(.05, 0, t);
+      p.setXYZ(i, Math.sin(u * 1.45) * w * 1.05, top - (1 - Math.cos(u * 1.45)) * .10, z);
+    } g.computeVertexNormals();
+    const seat = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#5a2c17', roughness: .42, side: THREE.DoubleSide })); seat.castShadow = true;
+    this.saddle = new THREE.Group(); this.saddle.add(seat); this.saddle.matrixAutoUpdate = false; this.model.add(this.saddle);
+    // stirrups
+    const st = new THREE.MeshStandardMaterial({ color: '#c9ccd0', metalness: .9, roughness: .25 }), lm = new THREE.MeshStandardMaterial({ color: '#4a2413', roughness: .5 });
+    this.stirrups = [-1, 1].map(s => { const k = new THREE.Group(); const i = new THREE.Mesh(new THREE.TorusGeometry(.062, .008, 6, 18), st); i.scale.set(1, 1.15, 1); i.rotation.y = Math.PI / 2; const l = new THREE.Mesh(new THREE.BoxGeometry(.008, .46, .03).translate(0, .30, 0), lm); k.add(i, l); k.position.set(s * .355, 1.03, .10); l.rotation.z = s * .10; this.saddle.add(k); return k; });
+    this.reinGeo = new THREE.BufferGeometry(); this.reinGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(2 * 13 * 4 * 3), 3)); const I = [];
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 12; k++) for (let c = 0; c < 4; c++) { const o = r * 52, a = o + k * 4 + c, b = o + k * 4 + (c + 1) % 4; I.push(a, b, a + 4, b, b + 4, a + 4); }
+    this.reinGeo.setIndex(I); this.reins = new THREE.Mesh(this.reinGeo, new THREE.MeshStandardMaterial({ color: '#4a2413', roughness: .55, side: THREE.DoubleSide })); this.reins.frustumCulled = false;
+  }
+  /** matrix that carries a bind-pose point on the back to where it is now (world) */
+  backMatrix(out) { return out.multiplyMatrices(this.spine.matrixWorld, this.spineInv); }
+  bit(side, out) { return out.set(side * .062, 1.755, 1.44).applyMatrix4(tmpM.multiplyMatrices(this.head.matrixWorld, this.headInv)); }
+  updateReins(L, R) { if (!this.reins) return; // world-space hand positions, or null: reins rest on the neck
+    const a = this.reinGeo.attributes.position, A = new V(), B = new V(), M = new V();
+    for (let r = 0; r < 2; r++) {
+      const s = r ? -1 : 1; this.bit(s, A); const h = r ? R : L;
+      if (h) B.copy(h); else B.set(s * .03, 1.80, .45).applyMatrix4(this.backMatrix(tmpM));
+      for (let k = 0; k <= 12; k++) { const t = k / 12; M.lerpVectors(A, B, t); M.y -= Math.sin(t * Math.PI) * (h ? .05 : .03); const o = Math.sin(t * Math.PI) * (h ? .10 : .13) * s; M.x += Math.cos(this.yaw) * o; M.z -= Math.sin(this.yaw) * o;
+        for (let c = 0; c < 4; c++) a.setXYZ(r * 52 + k * 4 + c, M.x + (c & 1 ? .004 : -.004), M.y + (c & 2 ? .009 : -.009), M.z + ((c === 1 || c === 2) ? .004 : -.004)); }
+    }
+    a.needsUpdate = true; this.reinGeo.computeVertexNormals();
+  }
+  rear() { if (this.rearT < 0 && !this.air && this.speed < 1) this.rearT = 0; }
+  animate(dt, t, windL) {
+    const v = this.speed, sw = this.swim || 0, A = this.act;
+    const wT = ss(1.7, 2.5, v), wG = ss(4.8, 6.4, v), mv = Math.max(ss(.04, .55, v), Math.min(1, Math.abs(this.turn) * 1.2) * .7);
+    let walk = mv * (1 - wT), trot = mv * wT * (1 - wG), gal = mv * wG, still = 1 - mv;
+    const D = n => A[n].getClip().duration;
+    const vv = Math.max(v, Math.abs(this.turn) * .8);
+    let rate = 0; const sum = walk + trot + gal + 1e-6;
+    rate = (walk * vv / (GAIT.Walk * D('Walk')) + trot * vv / (GAIT.Trot * D('Trot')) + gal * Math.max(6.5, vv) / (GAIT.Gallop * D('Gallop'))) / sum;
+    if (sw > .3) { rate = .9 + v * .12; const k = sw; trot = Math.max(trot, k); walk *= 1 - k; still *= 1 - k; }
+    if (this.air) { rate *= .28; }
+    this.phase = (this.phase + rate * dt) % 1;
+    if (this.rearT >= 0) { this.rearT += dt; if (this.rearT > D('Rear')) this.rearT = -1; }
+    const rw = this.rearT < 0 ? 0 : ss(0, .25, this.rearT) * ss(D('Rear'), D('Rear') - .35, this.rearT);
+    const gz = this.graze * still, set = (n, w, time) => { A[n].setEffectiveWeight(w * (n === 'Rear' ? 1 : 1 - rw)); A[n].time = time; };
+    this.idleT += dt;
+    set('Walk', walk, this.phase * D('Walk')); set('Trot', trot, this.phase * D('Trot')); set('Gallop', gal, this.phase * D('Gallop'));
+    set('Idle', still * (1 - this.graze), this.idleT % D('Idle')); set('Graze', gz, this.idleT % D('Graze')); set('Rear', rw, Math.max(0, Math.min(this.rearT, D('Rear') - .01)));
+    this.mixer.update(0);
+    // look into the turn; ease the head up when swimming
+    for (const n of this.neck) { n.rotateOnWorldAxis(tmp.set(0, 1, 0), THREE.MathUtils.clamp(this.turn * .11, -.16, .16)); }
+    this.uT.value = t; this.uWindL.value.copy(windL);
+    this.root.position.copy(this.pos); this.root.rotation.set(this.pitch, this.yaw, this.roll); this.root.updateMatrixWorld(true);
+    if (this.saddle) { this.saddle.matrix.copy(this.backMatrix(tmpM)).premultiply(this.model.matrixWorld.clone().invert()); this.saddle.updateMatrixWorld(true); };
+    // footfalls: from the hooves themselves, so sound, prints and splashes all agree
+    const inv = this.root.matrixWorld.clone().invert();
+    this.hoof.forEach((h, i) => {
+      h.getWorldPosition(tmp); const w = tmp.clone(); const y = tmp.applyMatrix4(inv).y, d = y < HOOF_DOWN[i] + (v > 5 ? .05 : 0);
+      if (d && !this.down[i] && !this.air && mv > .3) this.onHoof?.(w, i, v); this.down[i] = d || (this.down[i] && y < HOOF_DOWN[i] + .04);
+    });
+  }
+}

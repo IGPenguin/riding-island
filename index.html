@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Riding Island</title>
+<meta name="claude:search" content="Riding Island is a 3D horse riding game on a tropical oasis island. The player rides a white horse along a beach with breaking waves, gets on and off, whistles for it, collects shells, and lassos and tames wild horses. Plays with touch, keyboard or gamepad.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Riding Island">
+<meta name="theme-color" content="#0b3a4a">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon.png"><link rel="icon" href="assets/icon.png">
+<style>
+:root{--ink:#0d3340;--sand:#f6e7c8;--coral:#e2573f;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0b3a4a;color:#fff;font:500 16px/1.4 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;position:fixed;inset:0}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity 1.2s}
+.ready #view{opacity:1}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:none}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:14px;padding:calc(24px + var(--t)) calc(28px + var(--r)) calc(30px + var(--b)) calc(28px + var(--l));background:linear-gradient(0deg,rgba(6,34,44,.78),rgba(6,34,44,.25) 45%,transparent 70%);transition:opacity .6s,visibility .6s}
+.play #start{opacity:0;visibility:hidden;pointer-events:none}
+h1{font:600 clamp(40px,9vw,76px)/.98 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;margin:0;letter-spacing:-.015em;text-wrap:balance}
+#start p{margin:0;max-width:34em;color:#e9f3f2}
+.row{display:flex;gap:10px;flex-wrap:wrap;width:100%;max-width:470px;align-items:flex-end}
+label{flex:1 1 190px;font-size:14px;color:#d5e8e8}
+input{display:block;width:100%;height:52px;margin-top:5px;border:0;border-radius:10px;padding:0 15px;font:600 17px/1 inherit;font-family:inherit;color:var(--ink);background:#fff;user-select:text;-webkit-user-select:text;touch-action:auto}
+#go{flex:1 1 180px;height:52px;border-radius:10px;background:var(--coral);font-weight:650;font-size:17px;padding:0 20px}
+#go:disabled{background:#476b75;cursor:default}
+#load{width:100%;max-width:470px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}#load i{display:block;height:100%;width:2%;background:var(--sand);transition:width .3s}.ready #load{visibility:hidden}
+.keys{font-size:14px!important;color:#cfe2e2!important}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}.play #hud{opacity:1}
+#hud button{pointer-events:auto}
+body:not(.play) #hud button{pointer-events:none}
+.stat{position:absolute;top:calc(12px + var(--t));left:calc(16px + var(--l));text-shadow:0 1px 5px rgba(0,30,40,.7);display:flex;gap:16px;align-items:center;font-size:15px}
+#hname{font:600 23px/1.1 "Iowan Old Style",Palatino,Georgia,serif}
+.stat span{display:flex;align-items:center;gap:5px}.stat svg{width:18px;height:18px}
+.top{position:absolute;top:calc(8px + var(--t));right:calc(12px + var(--r));display:flex;gap:6px}
+.top button{width:44px;height:44px;border-radius:50%;background:rgba(8,44,56,.42);display:grid;place-items:center}
+.top svg{width:21px;height:21px}#bMute.off{opacity:.5}
+svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pad{position:absolute;right:calc(14px + var(--r));bottom:calc(16px + var(--b));width:232px;height:206px;display:none}
+[data-input=touch] .pad{display:block}
+.pad button{position:absolute;border-radius:50%;background:rgba(8,44,56,.46);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.42);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;font-weight:600;line-height:1.1;transition:background .15s,transform .1s,opacity .2s}
+.pad svg{width:23px;height:23px}.pad .hit{transform:scale(.93)}
+.pad .on{background:var(--coral);box-shadow:none}.pad .glow{background:#f3c75f;color:#33260a;box-shadow:none}.pad .dim{opacity:.4}
+#bGallop{width:86px;height:86px;right:0;bottom:0;font-size:13px}#bJump{width:68px;height:68px;right:94px;bottom:0}#bMount{width:68px;height:68px;right:72px;bottom:78px}#bLasso{width:68px;height:68px;right:0;bottom:96px}#bWhistle{width:60px;height:60px;right:150px;bottom:62px}
+#stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(8,44,56,.28);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4);opacity:0;transition:opacity .15s;pointer-events:none}
+#stick.on{opacity:1}#stick i{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.82)}
+#toast,#prompt{position:absolute;left:50%;transform:translateX(-50%);padding:9px 17px;border-radius:9px;text-align:center;opacity:0;transition:opacity .25s;width:max-content;max-width:min(80vw,460px)}
+#toast{top:calc(62px + var(--t));background:rgba(8,44,56,.78)}#toast.on,#prompt.on{opacity:1}
+#prompt{bottom:calc(24px + var(--b));background:#f3c75f;color:#33260a;font-weight:600}[data-input=touch] #prompt{bottom:auto;top:calc(112px + var(--t))}
+#meter{position:absolute;left:50%;top:calc(114px + var(--t));transform:translateX(-50%);width:min(74vw,340px);text-align:center;text-shadow:0 1px 5px rgba(0,30,40,.8)}
+#meter b{font-size:18px}#meter small{display:block;font-size:14px;margin-top:4px}
+.bar{height:12px;border-radius:6px;background:rgba(8,44,56,.6);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:#8fd6a3}.bar.risk{height:6px}.bar.risk i{background:var(--coral)}
+.hot .risk{animation:p .25s infinite alternate}@keyframes p{to{opacity:.4}}
+#tilt{position:relative;height:16px;margin-top:8px;border-radius:8px;background:linear-gradient(90deg,var(--coral),rgba(8,44,56,.6) 28% 72%,var(--coral))}#tilt i{position:absolute;top:-3px;left:50%;width:10px;height:22px;margin-left:-5px;border-radius:4px;background:#fff}
+@media(max-height:430px){#start{gap:9px;padding-bottom:calc(16px + var(--b))}h1{font-size:40px}#meter{top:calc(56px + var(--t))}#toast{top:calc(14px + var(--t))}[data-input=touch] #prompt{top:calc(58px + var(--t))}}
+@media(max-width:480px){.stat{flex-wrap:wrap;gap:4px 14px;max-width:52vw}#hname{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body data-input="touch">
+<canvas id="view" aria-label="3D view of the island"></canvas>
+<div id="hud">
+  <div class="stat"><div id="hname"></div>
+    <span title="Shells found"><svg viewBox="0 0 24 24"><path d="M12 20 3.5 10.5a8.5 8.5 0 0 1 17 0zM12 20V3M12 20 7 4.500M12 20l5-15.5"/></svg><b id="shells">0/12</b></span>
+    <span title="Wild horses tamed"><svg viewBox="0 0 24 24"><path d="M6 4c-2 5-2 9 0 13M18 4c2 5 2 9 0 13M6 17a6.500 5 0 0 0 12 0M6 4h3M15 4h3"/></svg><b id="tamed">0/4</b></span></div>
+  <div class="top">
+    <button id="bCam" aria-label="Camera distance"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg></button>
+    <button id="bTime" aria-label="Time of day"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
+    <button id="bMute" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button></div>
+  <div id="toast" role="status"></div><div id="prompt"></div>
+  <div id="meter" hidden><b id="mLabel"></b><div class="bar"><i id="mBar"></i></div><div class="bar risk"><i id="mRisk"></i></div><div id="tilt" hidden><i></i></div><small id="mHint"></small></div>
+  <div class="pad">
+    <button id="bWhistle"><svg viewBox="0 0 24 24"><circle cx="9" cy="14" r="5"/><path d="M9 9h12v4h-7M17 3v2M12 3.500l1 2M22 3.500l-1 2"/></svg><span>Call</span></button>
+    <button id="bMount"><svg viewBox="0 0 24 24"><path d="M3 10c3 0 4-3 9-3s7 2 9 0c0 4-3 6-6 6H9c-3 0-6-1-6-3zM12 13v4M9.500 21a2.500 3.500 0 0 1 5 0z"/></svg><span>Get down</span></button>
+    <button id="bLasso"><svg viewBox="0 0 24 24"><ellipse cx="13" cy="8" rx="8" ry="4.500"/><path d="M6.500 11C4 14 9 15 8 18s-4 2-5 3"/></svg><span>Lasso</span></button>
+    <button id="bJump"><svg viewBox="0 0 24 24"><path d="M3 18C6 6 15 5 20 13M20 7v6h-6"/></svg><span>Jump</span></button>
+    <button id="bGallop"><svg viewBox="0 0 24 24"><path d="m5 5 7 7-7 7M12 5l7 7-7 7"/></svg><span>Gallop</span></button></div>
+</div>
+<div id="stick"><i></i></div>
+<div id="start">
+  <h1>Riding Island</h1>
+  <p>Ride the surf, wander the oasis, and win over the wild horses that live here.</p>
+  <div class="row"><label for="name">Your horse’s name<input id="name" maxlength="18" autocomplete="off" spellcheck="false"></label><button id="go" disabled>Loading the island…</button></div>
+  <div id="load"><i></i></div>
+  <p class="keys">Touch, keyboard or gamepad. Horse model: “Bay Horse” by <a href="https://vinish.dev/free-3d-models/" style="color:inherit">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>, recoloured.</p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+import * as THREE from 'three';
+import { GLSL_WAVES, GLSL_SKY, sky, shoreR, POND_Y, pondEdge } from './island.js';
+
+const FRAG_COMMON = GLSL_SKY + /* glsl */`
+uniform sampler2D uN;uniform float uTime;
+vec3 ripple(vec2 p,float k){vec2 t=uTime*vec2(.018,.013);
+  vec3 a=texture2D(uN,p*.045+t).xyz+texture2D(uN,p*.13-t*1.7).xyz+texture2D(uN,vec2(-p.y,p.x)*.31+t*2.5).xyz-1.5;
+  return normalize(vec3(a.x*k,1.,a.y*k));}
+vec3 shade(vec3 N,vec3 V,vec3 body,float rough){
+  float F=.02+.98*pow(clamp(1.-dot(N,V),0.,1.),5.);F=min(F,.75);
+  vec3 R=reflect(-V,N);R.y=abs(R.y)+.02;
+  vec3 H=normalize(V+uSun);float sp=pow(max(dot(N,H),1e-4),rough)*rough*.012;
+  return mix(body,skyCol(R),F)+uSunC*sp;}`;
+
+export function makeOcean(normals) {
+  // A polar grid whose rings follow the shoreline: dense where waves break, coarse at the horizon.
+  const rings = []; for (let s = -13; s < 1900; s += s < 42 ? .42 : (s - 42) * .055 + .5) rings.push(s);
+  const SEG = 8, PER = 64, group = new THREE.Group();
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    uniforms: { ...sky, uN: { value: normals } },
+    vertexShader: /* glsl */`
+      attribute vec2 sa;uniform float uTime;varying vec3 vP,vN;varying vec4 vW;varying float vS;
+      ${GLSL_WAVES}
+      void main(){float s=sa.x,a=sa.y,r=shoreR(a)+s;vec3 w=wave(s,a,uTime);
+        float far=1.-smoothstep(150.,420.,s);
+        vec2 d=vec2(cos(a),sin(a));
+        float e=.35,h1=wave(s+e,a,uTime).y,h2=wave(s,a+.006,uTime).y;
+        float dr=(h1-w.y)/e*far,dt=(h2-w.y)/(.006*r)*far;
+        float y=w.y*far;
+        // small cross-chop offshore
+        vec2 p=d*r;float ch=smoothstep(14.,60.,s)*far;
+        float c1=dot(p,vec2(.31,.17))+uTime*1.5,c2=dot(p,vec2(-.14,.36))+uTime*1.3;
+        y+=ch*(.11*sin(c1)+.09*sin(c2));vec2 g=ch*(.11*cos(c1)*vec2(.31,.17)+.09*cos(c2)*vec2(-.14,.36));
+        // the crest leans toward the beach before it breaks
+        float lean=smoothstep(34.,18.,s)*smoothstep(3.,14.,s)*max(0.,w.y)*.9;
+        p-=d*lean;
+        vN=normalize(vec3(-(d.x*dr-d.y*dt)-g.x,1.,-(d.y*dr+d.x*dt)-g.y));
+        vS=s;vW=vec4(w.x,w.z,a,y);vP=vec3(p.x,y+.05*smoothstep(4.,0.,s),p.y);
+        gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+    fragmentShader: /* glsl */`
+      varying vec3 vP,vN;varying vec4 vW;varying float vS;
+      ${FRAG_COMMON}
+      ${GLSL_WAVES}
+      void main(){
+        float depth=mix(runup(vW.z,uTime),vP.y,smoothstep(.5,5.,vS))-bedY(vS);if(depth<.002)discard;
+        vec3 V=cameraPosition-vP;float D=length(V);V/=D;
+        vec3 rp=ripple(vP.xz,mix(.42,.10,smoothstep(20.,500.,D))*mix(.35,1.,smoothstep(0.,1.2,depth)));
+        vec3 N=normalize(vN+vec3(rp.x,0.,rp.z));
+        float f=vW.x,g=vW.y;
+        // colour of the water column: clear shallows, turquoise lagoon, deep blue
+        vec3 deep=vec3(.004,.075,.14),mid=vec3(.015,.30,.34),shal=vec3(.10,.50,.47);
+        float k=1.-exp(-depth*.42);
+        vec3 body=mix(shal,mid,smoothstep(0.,.45,k));body=mix(body,deep,smoothstep(.45,.98,k));
+        float patchy=fbm2(vP.xz*.03);body*=.78+.45*patchy;
+        // light shining through thin crests
+        float back=pow(max(dot(-V,normalize(uSun+vec3(0.,-.25,0.))),0.),2.);
+        float thin=smoothstep(.15,1.,vP.y)*smoothstep(-.3,0.,f);
+        body+=vec3(.05,.42,.36)*thin*(.35+back*1.3);
+        body*=.35+.75*clamp(uSun.y*2.,0.,1.);
+        vec3 col=shade(N,V,body,180.);
+        // ---- foam
+        vec2 q=vP.xz;float big=fbm2(q*.22+vec2(uTime*.03,0.));
+        float lace=1.-abs(fbm2(q*1.1+vec2(0.,uTime*.12))*2.-1.);float fine=fbm2(q*4.2-uTime*.1);
+        float tex=lace*.65+fine*.5;
+        float brk=smoothstep(30.,20.,vS+(big-.5)*16.)*smoothstep(-1.,5.,vS);   // surf zone
+        float front=smoothstep(-.13,-.05,f)*smoothstep(.09,.0,f)*brk*g;        // tumbling lip
+        float trail=smoothstep(-.02,.03,f)*pow(max(0.,1.-f*2.),1.6)*brk;       // carpet left behind
+        float edge=smoothstep(.085,.0,depth)*step(vS,6.);                       // swash line
+        float sheet=smoothstep(7.,-3.,vS)*.42;
+        float fo=smoothstep(.62,1.02,front*.72+tex*.62)*step(.02,front);
+        fo=max(fo,smoothstep(1.08,1.42,trail*.72+tex)*.9);
+        fo=max(fo,smoothstep(1.06,1.34,sheet+tex)*.8);
+        fo=max(fo,edge*smoothstep(.35,.7,tex)*.95);
+        float cap=smoothstep(30.,80.,vS)*smoothstep(400.,80.,D)*smoothstep(.70,.80,big)*smoothstep(-.1,0.,f)*smoothstep(.12,.02,f);
+        fo=max(fo,cap*smoothstep(.55,.8,tex)*.7);fo=clamp(fo,0.,1.);
+        float lit=.55+.5*max(dot(normalize(N+vec3(0.,.6,0.)),uSun),0.);
+        vec3 foam=mix(uHor*.5,vec3(1.)*(uSunC*.35+.62),.75)*lit*(.66+.42*smoothstep(.35,.95,tex));
+        col=mix(col,foam,fo);
+        float alpha=1.-exp(-depth*2.1);alpha=max(alpha,.16*smoothstep(0.,.03,depth));
+        alpha=max(alpha,fo);alpha=max(alpha,smoothstep(.55,.95,1.-max(dot(N,V),0.))*.7*smoothstep(0.,.08,depth));
+        vec3 vd=-V;vd.y=max(vd.y,0.);
+        col=mix(col,skyCol(normalize(vec3(vd.x,.012,vd.z))),1.-exp(-pow(D/900.,1.6)));
+        gl_FragColor=vec4(col,alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  for (let g = 0; g < SEG; g++) {
+    const sa = [], pos = [], idx = [];
+    for (let i = 0; i <= PER; i++) for (const s of rings) {
+      const a = -Math.PI + (g + i / PER) / SEG * Math.PI * 2, r = shoreR(a) + s; sa.push(s, a); pos.push(Math.cos(a) * r, 0, Math.sin(a) * r);
+    }
+    const n = rings.length;
+    for (let i = 0; i < PER; i++) for (let k = 0; k < n - 1; k++) { const a = i * n + k; idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('sa', new THREE.Float32BufferAttribute(sa, 2)); geo.setIndex(idx);
+    const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; group.add(m);
+  }
+  return group;
+}
+
+export function makePond(normals) {
+  const pts = [], idx = [], N = 72; pts.push(0, 0, 0);
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, r = pondEdge(a) + 2.5; pts.push(Math.cos(a) * r, 0, Math.sin(a) * r); idx.push(0, 1 + (i + 1) % N, 1 + i); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    transparent: true, uniforms: { ...sky, uN: { value: normals } },
+    vertexShader: `varying vec3 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: /* glsl */`varying vec3 vP;${FRAG_COMMON}
+      float edge(float a){return 25.+4.*sin(2.*a+1.)+2.2*sin(3.*a+4.)+sin(7.*a);}
+      void main(){float d=edge(atan(vP.z,vP.x))-length(vP.xz);float t=smoothstep(-1.5,9.,d);
+        vec3 V=normalize(cameraPosition-vP);vec3 N=ripple(vP.xz*1.6,.10);
+        vec3 body=mix(vec3(.10,.42,.36),vec3(.01,.17,.17),t)*(.35+.75*clamp(uSun.y*2.,0.,1.));
+        vec3 c=shade(N,V,body,260.);
+        gl_FragColor=vec4(c,mix(.35,.93,t));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }));
+  m.position.y = POND_Y; m.renderOrder = 1; return m;
+}

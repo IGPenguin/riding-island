@@ -1,0 +1,43 @@
+# Riding Island
+
+A 3D horse riding game on a tropical oasis island, built with three.js. No build step: the repo is the site.
+
+Ride through the surf, get on and off, whistle for your horse, collect shells, jump driftwood, swim, and lasso and tame four wild horses.
+
+## Controls
+
+| Action | Touch | Keyboard | Gamepad |
+| --- | --- | --- | --- |
+| Move | left thumb | WASD / arrows | left stick |
+| Look | right thumb | drag | right stick |
+| Gallop / run | Gallop (toggle) | Shift | RT or LT |
+| Jump (rear when standing) | Jump | Space | A |
+| Get on / down | Get on | E | X |
+| Whistle | Call | Q | Y |
+| Lasso, hold to pull | Lasso | F | B or RB |
+| Camera distance / time of day | top right | C / T | R3 / Back |
+
+**Taming:** get within about 15 m of a wild horse, face it and throw. Hold to pull while it is calm, let go when it bolts. Then climb on and keep your balance until it settles.
+
+On iPhone, use Share → Add to Home Screen for full screen.
+
+## Run it locally
+
+`python3 -m http.server` in this folder, then open http://localhost:8000.
+
+## Deploy
+
+Every push to `main` deploys through `.github/workflows/deploy.yml`. In the repo's Settings → Pages, set Source to **GitHub Actions** once.
+
+## Code
+
+- `src/island.js` island shape and wave maths, shared by gameplay and shaders
+- `src/ocean.js`, `src/world.js` sea, ground, sky, palms, plants, wind
+- `src/horse.js`, `src/rider.js` gaits, tack, rider
+- `src/main.js` game rules, herd, lasso, camera
+- `tools/` scripts that made the white coat and the lighter herd mesh
+
+## Credits
+
+- Horse: ["Bay Horse" by vinish.dev](https://vinish.dev/free-3d-models/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: coat, mane and tail recoloured white; a reduced index list added for distance. Keep this credit if you share the game.
+- [three.js](https://threejs.org) r160 and its water normal map, MIT (`lib/three-LICENSE.txt`)

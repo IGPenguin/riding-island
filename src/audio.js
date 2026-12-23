@@ -1,0 +1,30 @@
+// Every sound is synthesised, so there is nothing to download.
+export class Sound {
+  constructor() { this.on = true; this.ctx = null; }
+  start() {
+    if (this.ctx) { this.ctx.resume(); return; }
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C();
+    this.master = c.createGain(); this.master.gain.value = this.on ? .8 : 0; this.master.connect(c.destination);
+    const n = this.noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * .97 + w * .03; d[i] = w * .5 + b * 3; }
+    const bed = (type, f, q) => { const s = c.createBufferSource(); s.buffer = n; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(this.master); s.start(0, Math.random() * 2); return { fl, g }; };
+    this.sea = bed('lowpass', 500, .3); this.surf = bed('bandpass', 1500, .4); this.wind = bed('bandpass', 420, .8); this.hiss = bed('highpass', 3200, .2);
+  }
+  mute() { this.on = !this.on; if (this.ctx) this.master.gain.setTargetAtTime(this.on ? .8 : 0, this.ctx.currentTime, .05); return this.on; }
+  ambient(shore, surge, wind, speed) { // shore 0..1 closeness, surge 0..1 swash
+    if (!this.ctx) return; const t = this.ctx.currentTime, s = (g, v) => g.gain.setTargetAtTime(v, t, .25);
+    s(this.sea.g, .05 + shore * .30); s(this.surf.g, shore * (.03 + surge * .16)); s(this.hiss.g, shore * surge * .035); s(this.wind.g, .02 + wind * .05 + speed * .012); this.wind.fl.frequency.setTargetAtTime(300 + wind * 260 + speed * 30, t, .3);
+    if (Math.random() < .004 * (1.2 - shore)) this.bird();
+  }
+  burst(f, dur, vol, type = 'lowpass', q = .8, f2) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime, s = c.createBufferSource(); s.buffer = this.noise; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q;
+    const g = c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(fl).connect(g).connect(this.master); s.start(t, Math.random() * 2, dur + .05);
+  }
+  tone(f1, f2, dur, vol, type = 'sine', at = 0) { if (!this.ctx) return; const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g).connect(this.master); o.start(t); o.stop(t + dur + .05); }
+  hoof(surface, v, vol = 1) { const k = (.16 + Math.min(1, v / 9) * .30) * vol; if (surface === 'water') { this.burst(1400, .22, k * .8, 'bandpass', .6, 500); this.burst(240, .10, k); } else { this.burst(surface === 'sand' ? 190 : 330, .11, k * 1.3); this.tone(surface === 'sand' ? 78 : 105, 46, .09, k * .8); } }
+  whistle() { this.tone(1500, 2350, .22, .10); this.tone(2350, 1650, .30, .11, 'sine', .24); }
+  snort() { this.burst(700, .35, .16, 'bandpass', 1.5, 260); this.burst(480, .28, .12, 'bandpass', 2, 200); }
+  swish() { this.burst(900, .3, .10, 'bandpass', 1.2, 2200); }
+  chime(k = 0) { [523, 659, 784, 1047].forEach((f, i) => this.tone(f * (1 + k), f * (1 + k), .6, .06, 'triangle', i * .09)); }
+  thud() { this.burst(140, .25, .5); }
+  bird() { const f = 2200 + Math.random() * 1500; for (let i = 0; i < 3 + Math.random() * 3; i++) this.tone(f, f * 1.25, .09, .012, 'sine', i * .14); }
+}
