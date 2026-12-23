@@ -8,11 +8,13 @@ export class Think {
     if (!m) return; if (this.wait()) { this.next = [m, ms]; return; } // a card is up: let it finish
     const e = this.e, q = e.firstElementChild; e.style.width = ''; q.textContent = m; const R = document.createRange(); R.selectNodeContents(q); let w = 0; for (const r of R.getClientRects()) w = Math.max(w, r.width); if (w) e.style.width = Math.ceil(w) + 38 + 'px'; this.t = Math.max(1600, ms, 900 + m.length * 52) / 1000; e.classList.add('on'); this.w = 0; const was = this.on; this.on = true; if (!was) { this.x = null; this.update(0); }
   }
+  /** below whatever hangs from the top of the screen in the same place */
+  under() { const c = $('card'); if (c.hidden || c.classList.contains('off') || !c.classList.contains('ach')) return 34; const now = performance.now(); if (now > (this.ck || 0)) { this.ck = now + 300; this.cb = c.getBoundingClientRect().bottom + 8; } return this.cb; }
   /** a big card in the middle of the screen goes first */
   wait() { const c = $('card'); return !c.hidden && !c.classList.contains('ach') && !c.classList.contains('off'); }
   update(dt) {
     if (this.next && !this.wait()) { const n = this.next; this.next = null; this.say(...n); } if (!this.on) return; if (this.wait()) this.t = Math.min(this.t, 0); const e = this.e; if ((this.t -= dt) < 0) { this.on = false; e.classList.remove('on'); return; } if (!this.w) { this.w = e.offsetWidth; this.h = e.offsetHeight; } const W = innerWidth, H = innerHeight, p = this.head(this.p).project(this.cam), seen = p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1; let hx = seen ? (p.x * .5 + .5) * W : W * .5, hy = seen ? (-p.y * .5 + .5) * H : H * .42; this.left = this.x === null ? hx > W * .56 : this.left ? hx > W * .5 : hx > W * .62;
-    const X = clamp(this.left ? hx - this.w - 26 : hx + 26, 8, W - this.w - 8), Y = clamp(hy - this.h - 22, 34, H - this.h - 40), k = this.x === null ? 1 : Math.min(1, dt * 14); this.x = (this.x ?? X) + (X - (this.x ?? X)) * k; this.y = (this.y ?? Y) + (Y - (this.y ?? Y)) * k; const d = clamp(hx - this.x + (this.left ? -13 : 13), 16, this.w - 16); e.style.setProperty('--d', d.toFixed(0) + 'px'); e.style.setProperty('--e', (d + clamp(hx - this.x - d, -9, 9)).toFixed(0) + 'px'); e.style.transform = `translate(${this.x.toFixed(1)}px,${this.y.toFixed(1)}px)`;
+    const X = clamp(this.left ? hx - this.w - 26 : hx + 26, 8, W - this.w - 8), top = this.under(), Y = clamp(hy - this.h - 22, top, Math.max(top, H - this.h - 40)), k = this.x === null ? 1 : Math.min(1, dt * 14); this.x = (this.x ?? X) + (X - (this.x ?? X)) * k; this.y = (this.y ?? Y) + (Y - (this.y ?? Y)) * k; const d = clamp(hx - this.x + (this.left ? -13 : 13), 16, this.w - 16); e.style.setProperty('--d', d.toFixed(0) + 'px'); e.style.setProperty('--e', (d + clamp(hx - this.x - d, -9, 9)).toFixed(0) + 'px'); e.style.transform = `translate(${this.x.toFixed(1)}px,${this.y.toFixed(1)}px)`;
   }
 }
 export function makePin() {

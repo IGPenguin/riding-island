@@ -20,3 +20,10 @@ function small(s) {
   s.builds = B.map(([id, x, z, ...r]) => [id, ...move(x, z), ...r]); if (s.ranch) { s.ranch.seg = S.map(([a, b, c, d, ...r]) => { const [dx, dz] = (([X, Z]) => [X - (a + c) / 2, Z - (b + d) / 2])(move((a + c) / 2, (b + d) / 2)); return [a + dx, b + dz, c + dx, d + dz, ...r]; }); for (const g of s.ranch.goats || []) { [g.x, g.z] = move(g.x, g.z); if (g.h) g.h = move(...g.h); } }
   for (const h of s.horses || []) [h.x, h.z] = move(h.x, h.z); if (s.me) s.me = move(...s.me); s.w = 2; return s;
 }
+/** the save as it should be read: a torn one is put aside and the copy from ten minutes earlier takes its place; pieces that make no sense are dropped, the rest stays */
+export function mend(store) {
+  const read = k => { try { const s = JSON.parse(store.get(k, 'null')); return s && typeof s === 'object' && !Array.isArray(s) ? s : null; } catch { return undefined; } }, num = (...v) => v.every(x => Number.isFinite(x)); let s = read('save');
+  if (s === undefined) { store.set('save.broken', store.get('save', '')); s = read('save.prev') || null; } if (!s) { if (store.get('save', 'null') !== 'null') store.set('save', 'null'); return null; }
+  const L = v => Array.isArray(v) ? v.filter(Boolean) : []; if (s.diary) s.diary.pages = L(s.diary.pages).filter(p => typeof p === 'object').map(p => ({ ...p, n: p.n || 1, ch: p.ch | 0, log: p.log || {}, done: L(p.done) })); if (s.horses) s.horses = L(s.horses).filter(h => h.g && num(h.x, h.z)); if (s.horses && !s.horses.length) delete s.horses;
+  s.builds = L(s.builds).filter(b => typeof b[0] === 'string' && num(b[1], b[2])); if (s.ranch) s.ranch.seg = L(s.ranch.seg).filter(q => num(q[0], q[1], q[2], q[3])); if (s.me && !num(...s.me)) delete s.me; for (const k of ['items', 'done', 'seen', 'flags']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; store.set('save', JSON.stringify(s)); return s;
+}
