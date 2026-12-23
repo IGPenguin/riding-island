@@ -7,7 +7,7 @@ import { CLOTHS } from './sights.js';
 import { Motion } from './gait.js';
 
 const V = THREE.Vector3, tmp = new V(), tmpM = new THREE.Matrix4();
-const REIN = 18; // pieces in a rein
+const REIN = 18, lerp = THREE.MathUtils.lerp; // pieces in a rein
 
 export class Horse {
   constructor(gltf, lod, { id = 0, g, sex = 'f', age = 3, name = '', tame = false, dam = 0, sire = 0 } = {}) {

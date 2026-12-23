@@ -1,0 +1,14 @@
+// The edges of the screen: notches, browser bars and full screen.
+const $ = id => document.getElementById(id), root = document.documentElement.style;
+export const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
+/** Chrome, Firefox and Edge on the iPhone already keep the page clear of the notch, but still report it: without this, everything moves in twice */
+export function edges() {
+  const app = /CriOS|FxiOS|EdgiOS|GSA\/|DuckDuckGo/.test(navigator.userAgent) && !standalone(), side = app && innerWidth > innerHeight; for (const k of ['--l', '--r']) side ? root.setProperty(k, '0px') : root.removeProperty(k); side ? root.setProperty('--b', 'min(8px, env(safe-area-inset-bottom, 0px))') : root.removeProperty('--b');
+}
+/** the button in the settings: a real switch where the browser has one, a short explanation on the iPhone */
+export function fullButton(toast) {
+  const can = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), b = $('oFull'), on = () => !!(document.fullscreenElement || document.webkitFullscreenElement); if (standalone() && !can) { $('rFull').hidden = $('lFull').hidden = true; return; }
+  if (!can) { b.textContent = 'How to'; b.onclick = () => { const n = $('fullNote'); n.hidden = !n.hidden; if (!n.hidden) n.scrollIntoView({ block: 'nearest' }); }; return; }
+  const show = () => { b.textContent = on() ? 'Turn off' : 'Turn on'; b.classList.toggle('on', on()); }; document.addEventListener('fullscreenchange', show); document.addEventListener('webkitfullscreenchange', show); show();
+  b.onclick = async () => { try { if (on()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const e = document.documentElement; await (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: 'hide' }); await window.screen.orientation?.lock?.('landscape').catch(() => { }); } } catch { toast('This browser does not allow full screen'); } };
+}

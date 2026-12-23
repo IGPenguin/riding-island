@@ -27,7 +27,7 @@ export const fresh = (x, z) => { const X = x - LAGOON.x, Z = z - LAGOON.z; const
 /** places with a character of their own: centre and reach in metres */
 export const PLACES = [
   { id: 'high', name: 'The Lookout', x: -138, z: -108, r: 112 }, { id: 'dune', name: 'The Dunes', x: -160, z: 118, r: 92 }, { id: 'meadow', name: 'Flower Meadow', x: 62, z: 168, r: 98 },
-  { id: 'jungle', name: 'The Deep Green', x: 12, z: -176, r: 98 }, { id: 'marsh', name: 'Heron Lagoon', x: 178, z: -108, r: 66 }, { id: 'oasis', name: 'The Oasis', x: 108, z: 4, r: 52 }, { id: 'volcano', name: 'The Old Man', x: 0, z: 0, r: 84 }, { id: 'camp', name: 'Wreck Beach', x: 262, z: 111, r: 58 },
+  { id: 'jungle', name: 'The Deep Green', x: 12, z: -176, r: 98 }, { id: 'marsh', name: 'Heron Lagoon', x: 178, z: -108, r: 66 }, { id: 'oasis', name: 'The Oasis', x: 108, z: 4, r: 52 }, { id: 'volcano', name: 'Volcano', x: 0, z: 0, r: 84 }, { id: 'camp', name: 'Wreck Beach', x: 262, z: 111, r: 58 },
 ];
 const P = Object.fromEntries(PLACES.map(p => [p.id, p]));
 /** how much (0..1) a spot belongs to a place; edges wander so nothing looks drawn with a compass */
