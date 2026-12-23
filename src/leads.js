@@ -12,16 +12,16 @@ export class Leads {
   can(A) { return !A.dead && !A.lead && (A.neck ? A !== this.c.ridden() && A.age >= 1 : true); }
   neck(A, out = new V()) { if (A.neck) return A.neck[1].getWorldPosition(out).add(new V(0, -.08, 0)); const s = A.root.scale.x; return out.set(A.pos.x + Math.sin(A.yaw) * .36 * s, A.root.position.y + .70 * s, A.pos.z + Math.cos(A.yaw) * .36 * s); }
   take(A, quiet) {
-    if (!this.can(A)) return false; if (this.active.length >= MAX) { this.c.toast('Three on a rope is plenty'); return false; } const rope = this.pool.pop() || (() => { const r = new Rope(); this.group.add(r.group); return r; })();
+    if (!this.can(A)) return false; if (this.active.length >= MAX) { this.c.toast('Three on a rope is plenty. I have two hands.'); return false; } const rope = this.pool.pop() || (() => { const r = new Rope(); this.group.add(r.group); return r; })();
     this.list.push(A.lead = { A, rope, tie: null, t: 0 }); if (A.neck) { A.comeT = 0; A.goal = null; A.scare = 0; if (A.wild) A.calmed = 1e6; } else { A.friend = true; A.follow = 0; A.goal = null; } if (this.active.length === 1) this.trail = []; if (!quiet) this.c.sound.swish(); this.c.log('lead'); return true;
   }
   free(l, quiet) {
     const A = l.A; A.lead = null; A.hand = null; l.rope.hide(); this.pool.push(l.rope); this.list.splice(this.list.indexOf(l), 1); if (A.neck) { A.arrived = 5; A.spot = null; A.to = null; A.home = A.pos.clone(); if (A.wild) A.calmed = 90; } else { A.wait = 2; A.goal = null; A.follow = 0; A.home.set(A.pos.x, 0, A.pos.z); }
-    if (!quiet) { this.c.sound.rustle(); if (this.c.pen(A.pos)) this.c.toast(`${A.tame ? A.name : A.neck ? 'The wild horse' : 'The goat'} is in the pen`); }
+    if (!quiet) { this.c.sound.rustle(); if (this.c.pen(A.pos)) this.c.toast(`${A.tame ? A.name : A.neck ? 'The wild one' : 'The goat'} is in. Good.`); }
   }
   freeAll() { for (const l of [...this.list]) this.free(l, true); }
-  letGo() { const a = this.active; if (a.length) { a.forEach(l => this.free(l, a.length > 1)); if (a.length > 1) this.c.toast(this.c.pen(a[0].A.pos) ? 'All safe in the pen' : 'You let them go'); } }
-  tieTo(p) { for (const l of this.active) l.tie = { x: p.x, z: p.z, y: p.y }; this.c.sound.rustle(); this.c.toast(this.list.length > 1 ? 'Tied up. They will wait here.' : `Tied up. ${this.list[0].A.tame ? this.list[0].A.name : 'It'} will wait here.`); }
+  letGo() { const a = this.active; if (a.length) { a.forEach(l => this.free(l, a.length > 1)); if (a.length > 1) this.c.toast(this.c.pen(a[0].A.pos) ? 'All safe in the pen.' : 'Off you go, then.'); } }
+  tieTo(p) { for (const l of this.active) l.tie = { x: p.x, z: p.z, y: p.y }; this.c.sound.rustle(); this.c.toast(this.list.length > 1 ? 'Wait here, you lot.' : `${this.list[0].A.tame ? this.list[0].A.name + ', wait' : 'Wait'} for me here.`); }
   untie(l) { if (this.active.length >= MAX) return; l.tie = null; this.trail = []; this.c.sound.rustle(); }
   /** 0..1: how much the rope holds you back */
   drag() { let k = 1; for (const l of this.active) { const d = l.gap || 0; if (d > 5.5) k = Math.min(k, Math.max(.25, 1 - (d - 5.5) * .16)); } return k; }
@@ -35,7 +35,7 @@ export class Leads {
         // the point in your tracks where this one should be
         let need = back, px = me.x, pz = me.z, i = T.length - 1; for (; i >= 0 && need > 0; i--) { const s = hyp(T[i].x - px, T[i].z - pz); if (s >= need) { const k = need / s; px += (T[i].x - px) * k; pz += (T[i].z - pz) * k; need = 0; break; } need -= s; px = T[i].x; pz = T[i].z; } if (need > 0) { const d = hyp(A.pos.x - px, A.pos.z - pz) || 1; px += (A.pos.x - px) / d * Math.min(need, d); pz += (A.pos.z - pz) / d * Math.min(need, d); }
         if (!riding && !c.gate(me, 4)) { const y = c.walker().yaw, k = (this.active.indexOf(l) % 2 ? -1 : 1) * (horse ? 1.25 : .75); px += Math.cos(y) * k; pz -= Math.sin(y) * k; } const d = hyp(px - A.pos.x, pz - A.pos.z), top = horse ? 11.4 : 6.4; l.gap = hyp(me.x - A.pos.x, me.z - A.pos.z) - back; if (d > .7 || lead > .5 && d > .35) { want = Math.min(top, lead * .8 + d * (horse ? 1.1 : 1.3)); dir = Math.atan2(px - A.pos.x, pz - A.pos.z); } back += horse ? 2.3 * size + .3 : 1.35;
-        if (l.gap > 15) { this.free(l, true); c.toast('The rope slipped free'); continue; }
+        if (l.gap > 15) { this.free(l, true); c.toast('The rope slipped!'); continue; }
       }
       if (horse) { A.graze += (((want < .1 && l.t > 3 && A.turf && (l.still = (l.still || 0) + dt) > 5) ? 1 : 0) - A.graze) * Math.min(1, dt * 2); if (want > .1) l.still = 0; c.drive(A, dt, want, dir); } else A.hand = { want, dir };
           }

@@ -1,23 +1,25 @@
 // Her diary. A handwritten checklist for each day, and a recap she writes from what really happened. No markers, no quest log.
 import { PAGES } from './lore.js';
 import { DEEDS } from './deeds.js';
+import { KIT } from './castaway.js';
 import { FISH, FINDS } from './fishing.js';
 import { SIGHTS, CLOTHS } from './sights.js';
-const $ = id => document.getElementById(id), GOT = ['lasso', 'axe', 'bow', 'cloth'], n = (s, k) => s.items[k] || 0, mine = s => s.c.herd().filter(h => h.tame), camp = s => s.builds.filter(b => ['fire', 'bed', 'tent', 'shelter'].includes(b.id)), lit = (s, r) => s.builds.some(b => b.id === 'fire' && b.fuel > 0 && Math.hypot(b.x - s.c.me().x, b.z - s.c.me().z) < r);
+const $ = id => document.getElementById(id), n = (s, k) => s.items[k] || 0, mine = s => s.c.herd().filter(h => h.tame), camp = s => s.builds.filter(b => ['fire', 'bed', 'tent', 'shelter'].includes(b.id)), lit = (s, r) => s.builds.some(b => b.id === 'fire' && b.fuel > 0 && Math.hypot(b.x - s.c.me().x, b.z - s.c.me().z) < r);
 export const CHAPTERS = [
   { card: 'Washed ashore', note: 'The storm took the ship and left you the beach.', open: 'Alive. Soaked, sandy and alive. No sign of the others, and no sign of anyone else either. If I write it down it will feel manageable, so. Today:', doodle: 'palm', list: [
-    { id: 'loot', text: 'Go through the wreck', side: 'four crates', count: s => [GOT.filter(k => s.taken(k)).length, 4] },
+    { id: 'loot', text: 'Find what the sea left me', side: 'along the beach, both ways', count: s => [s.cast.count, KIT.length] },
+    { id: 'hello', text: 'Say hello to that horse', side: 'walk up to it. do not run', ok: s => mine(s).length || s.flags.hand },
     { id: 'eat', text: 'Eat something. Anything', side: 'bananas? coconuts under the palms?', ok: s => s.flags.ate },
     { id: 'chop', text: 'Cut down a tree', side: 'any palm will do. Four good swings', ok: s => s.done.chop },
     { id: 'fire', text: 'Make a fire', side: 'three logs should do', ok: s => s.done.fire },
-    { id: 'cook', text: 'Cook a proper supper', side: 'there was a pot with the sailcloth', ok: s => s.flags.cooked },
+    { id: 'cook', text: 'Cook a proper supper', side: 'one of the crates has a pot in it', ok: s => s.flags.cooked },
     { id: 'fur', text: 'Find fur for a bed', side: 'the goats leave white tufts where they graze', ok: s => s.done.bed || n(s, 'fur') >= 4, count: s => [Math.min(4, n(s, 'fur')), 4] },
     { id: 'bed', text: 'Make a sleeping bag', ok: s => s.done.bed }, { id: 'sleep', text: 'Sleep, once it gets dark', sleep: 1 } ] },
-  { card: 'The wild herd', note: 'Hoofprints in the morning sand, right past where you slept.', open: 'There are hoofprints all around my camp this morning. Something came to look at me in the night and left again, up the beach. I am not alone here. Today I want to make a friend:', doodle: 'shoe', list: [
+  { card: 'The wild herd', note: 'Hoofprints in the morning sand, and not from one horse.', open: 'There are hoofprints all around my camp this morning, far too many for one horse. A whole herd came to look at me in the night and left again, up the beach. Today I would like to be introduced:', doodle: 'shoe', list: [
     { id: 'eat', text: 'Breakfast first', ok: s => s.flags.ate },
-    { id: 'track', text: 'Follow the hoofprints', side: 'go slowly once I see it', ok: s => mine(s).length || s.c.herd().some(h => h.wild && Math.hypot(h.pos.x - s.c.me().x, h.pos.z - s.c.me().z) < 22) },
-    { id: 'rope', text: 'Get the lasso on it', side: 'about ten strides, face it square', ok: s => mine(s).length || s.flags.roped },
-    { id: 'calm', text: 'Let it settle', side: 'pull when it is calm, give when it bolts', ok: s => mine(s).length || s.flags.calm },
+    { id: 'track', text: 'Follow the hoofprints', side: 'the others cannot be far', ok: s => s.c.herd().some(h => h.wild && Math.hypot(h.pos.x - s.c.me().x, h.pos.z - s.c.me().z) < 22) },
+    { id: 'rope', text: 'Get the lasso on one of them', side: 'about ten strides, face it square', ok: s => s.flags.roped || mine(s).length > 1 },
+    { id: 'calm', text: 'Let it settle', side: 'pull when it is calm, give when it bolts', ok: s => s.flags.roped && s.flags.calm2 || mine(s).length > 1 },
     { id: 'tame', text: 'Climb on. Stay on', side: 'a banana first would be polite', ok: s => mine(s).length > 0 },
     { id: 'home', text: 'Ride home to the fire', side: 'after a good name', ok: s => s.c.mode() === 'ride' && s.c.horse().tame && camp(s).some(b => Math.hypot(b.x - s.c.me().x, b.z - s.c.me().z) < 13) }, { id: 'sleep', text: 'Sleep well, for once', sleep: 1 } ] },
   { card: 'Making a home', note: 'One horse, one fire, and nobody in a hurry.', open: 'Woke up and did not check the horizon for ships until after breakfast. That seems worth writing down. If I am staying a while, I am doing it properly:', doodle: 'tent', list: [
@@ -64,7 +66,7 @@ const DOODLE = {
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1), num = k => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][k] || String(k), pick = (a, seed) => a[seed % a.length];
 /** turns the day's tally into something she would write */
 export function recap(L, name, day) {
-  const o = [], cap = s => s[0].toUpperCase() + s.slice(1), s = day + (L.chop | 0) * 3 + (L.shell | 0);
+  const o = [], cap = s => s[0].toUpperCase() + s.slice(1), s = day + (L.chop | 0) * 3 + (L.shell | 0); if (L.kit?.length) o.push(`The sea kept the ship and gave me back ${list(L.kit.map(k => ({ axe: 'the axe', journal: 'this book', lasso: 'a rope', hat: 'my hat', cloth: 'a sail', pot: 'the cook\'s pot', bow: 'a bow', compass: "the captain's compass", stores: 'two tins of biscuits' })[k]))}.`);
   if (L.tame?.length) o.push(`I have a new friend. ${list(L.tame)} threw everything at me and then, quite suddenly, stopped. My legs are still shaking. I would do it again tomorrow.`); if (L.foal?.length) o.push(`${list(L.foal)} arrived in the night, all legs. I have read every book about this and none of them helped. I cried a bit.`); if (L.kid) o.push(`${cap(num(L.kid))} new kid${L.kid > 1 ? 's' : ''} in the goat pen, already climbing things.`); if (L.fence) o.push(`Put up ${num(L.fence)} length${L.fence > 1 ? 's' : ''} of fence. Straight-ish.`); if (L.thrown) o.push(L.thrown > 1 ? `Fell off ${num(L.thrown)} times. The sand is softer than it looks, but not by much.` : 'Was thrown once. We do not need to discuss it.');
   if (L.dish?.length) o.push(L.dish.length === 1 ? `Cooked ${L.dish[0].toLowerCase()} and ate it looking at the sea.` : `The kitchen was busy: ${list([...new Set(L.dish)].map(d => d.toLowerCase()))}.`); if (L.washed?.length) o.push(`The sea sent ${list(L.washed.map(d => d[0].toLowerCase() + d.slice(1)))}.`); if (L.built?.length) o.push(`Built ${list([...new Set(L.built)])} with my own two hands.${L.built.length > 1 ? ' Both hands now have splinters.' : ''}`);
   if (L.relic) o.push(`Found ${L.relic.length > 1 ? `${num(L.relic.length)} old things` : `a ${L.relic[0]}`} in the sand by the temple. Older than anybody I know.`); if (L.favour) o.push('Gave an old god his things back. The ground hummed. I am choosing to take that as thank you.');
@@ -88,7 +90,7 @@ export class Diary {
   left() { return this.items().filter(e => !e.q.sleep && !this.did[e.k]); }
   update(dt) {
     if ((this.t -= dt) > 0 || !this.s.c.playing() || this.s.rest) return; this.t = .25; const s = this.s, w = s.c.weather; if (w.rain > .6) this.page.log.rain = 1; if (w.fog > .6) this.page.log.fog = 1; if (w.tod > .70 && w.tod < .8 && lit(s, 8)) this.page.log.sunset = 1;
-    for (const { k, q } of this.items()) { if (q.sleep || this.did[k]) continue; if (q.ok ? q.ok(s) : (c => c[0] >= c[1])(q.count(s))) { this.did[k] = 1; this.page.done.push(k); this.news = true; s.c.sound.scratch(); $('bDiary').classList.remove('pop'); void $('bDiary').offsetWidth; $('bDiary').classList.add('pop'); if (!this.left().length && this.C.list.some(q => q.sleep)) setTimeout(() => s.c.toast('That is the whole list, apart from sleep'), 1500); s.dirty = true; } } $('bDiary').classList.toggle('new', this.news);
+    for (const { k, q } of this.items()) { if (q.sleep || this.did[k]) continue; if (q.ok ? q.ok(s) : (c => c[0] >= c[1])(q.count(s))) { this.did[k] = 1; this.page.done.push(k); this.news = true; s.c.sound.scratch(); $('bDiary').classList.remove('pop'); void $('bDiary').offsetWidth; $('bDiary').classList.add('pop'); if (!this.left().length && this.C.list.some(q => q.sleep)) setTimeout(() => s.c.think('That is my whole list, apart from sleep.', 3000), 1500); s.dirty = true; } } $('bDiary').classList.toggle('new', this.news);
   }
   /** a night has passed: turn the page. Anything unfinished is copied over. */
   sleep() { const all = !this.left().length && this.C.list.length > 0, first = this.ch === 0, extra = first && !all ? this.left().map(e => e.k) : []; if (all) { this.did[this.ch + ':sleep'] = 1; this.page.done.push(this.ch + ':sleep'); } if ((all || first) && this.ch < CHAPTERS.length) { this.ch++; for (const k of ['ate', 'cooked']) if (!extra.includes('0:' + (k === 'ate' ? 'eat' : 'cook'))) delete this.s.flags[k]; } this.pages.push({ n: this.page.n + 1, ch: this.ch, log: {}, done: [], extra, carry: !all && !first && this.C.list.length > 0 }); this.at = this.pages.length - 1; this.news = true; return all; }

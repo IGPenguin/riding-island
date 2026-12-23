@@ -8,21 +8,21 @@ export class Input {
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.lasso = false; this.stick = this.lookId = null; stickEl.classList.remove('on'); });
     el.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch') this.set('touch'); el.setPointerCapture?.(e.pointerId);
-      if (e.pointerType === 'touch' && e.clientX < innerWidth * .46 && !this.stick && !this.photo) { this.cruise = false; this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; stickEl.classList.remove('lock', 'keep'); stickEl.classList.add('on'); this.drawStick(stickEl); }
+      if (e.pointerType === 'touch' && e.clientX < innerWidth * .46 && !this.stick && !this.photo) { this.cruise = false; this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; stickEl.classList.add('on'); this.drawStick(stickEl); }
       else if (this.lookId === null) { this.lookId = e.pointerId; this.px = e.clientX; this.py = e.clientY; }
     });
     el.addEventListener('pointermove', e => {
-      if (this.stick?.id === e.pointerId) { const s = this.stick, dx = e.clientX - s.x, dy = e.clientY - s.y, l = Math.hypot(dx, dy), m = 52; s.dx = dx / Math.max(l, m); s.dy = dy / Math.max(l, m); s.lock = dy < -96 && Math.abs(dx) < 80; stickEl.classList.toggle('lock', s.lock); this.drawStick(stickEl); } // pull it far up and let go: she keeps going, and looking around steers
+      if (this.stick?.id === e.pointerId) { const s = this.stick, dx = e.clientX - s.x, dy = e.clientY - s.y, l = Math.hypot(dx, dy), m = 52; s.dx = dx / Math.max(l, m); s.dy = dy / Math.max(l, m); this.drawStick(stickEl); }
       else if (this.lookId === e.pointerId) { const k = e.pointerType === 'touch' ? .0062 : .0045; this.lx += (e.clientX - this.px) * k; this.ly += (e.clientY - this.py) * k; this.px = e.clientX; this.py = e.clientY; }
     });
     let dn = null; el.addEventListener('pointerdown', e => { dn = e.pointerType === 'mouse' && e.button === 0 ? [e.clientX, e.clientY, performance.now()] : null; }); el.addEventListener('pointerup', e => { if (dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) < 5 && performance.now() - dn[2] < 260) this.tap.act = 1; }); // a click is the action, a drag looks around
-    this.stickEl = stickEl; const up = e => { if (this.stick?.id === e.pointerId) { if (this.stick.lock && e.type === 'pointerup') { this.cruise = true; stickEl.classList.add('keep'); } else stickEl.classList.remove('on', 'lock'); this.stick = null; } if (this.lookId === e.pointerId) this.lookId = null; };
+    this.stickEl = stickEl; const up = e => { if (this.stick?.id === e.pointerId) { stickEl.classList.remove('on'); this.stick = null; } if (this.lookId === e.pointerId) this.lookId = null; };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { this.zoom += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false }); el.addEventListener('contextmenu', e => e.preventDefault());
     for (const ev of ['gesturestart', 'dblclick']) document.addEventListener(ev, e => e.preventDefault());
   }
   /** the end of going by itself */
-  stop() { this.cruise = false; this.stickEl.classList.remove('on', 'lock', 'keep'); }
+  stop() { this.cruise = false; this.stickEl.classList.remove('on'); }
   set(m) { if (m !== this.mode) { this.mode = m; this.onMode?.(m); } }
   drawStick(el) { const s = this.stick; el.style.left = s.x + 'px'; el.style.top = s.y + 'px'; el.firstElementChild.style.transform = `translate(${s.dx * 46}px,${s.dy * 46}px)`; }
   button(el, name) { // on-screen buttons
