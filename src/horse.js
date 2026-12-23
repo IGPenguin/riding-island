@@ -30,7 +30,7 @@ export class Horse {
       const n = m.material.name;
       if (n === 'Lash' || n === 'Shoe' || n === 'Sole') { m.castShadow = false; (this.small ??= []).push(m); }
       if (n === 'Eye_Brown') { m.castShadow = false; this.eyes(m.material); }
-      if (n === 'Coat') { this.coat = m; m.material.envMapIntensity = .7; this.coatShader(m.material); }
+      if (n === 'Coat') { this.coat = m; m.material.envMapIntensity = .75; m.material.roughness = .54; m.material.normalScale.setScalar(.62); this.coatShader(m.material); }
       if (n === 'Hair') { this.hair = m; m.material.envMapIntensity = 1.25; this.hairWind(m.material); }
     });
     this.root.updateMatrixWorld(true);
@@ -57,8 +57,13 @@ export class Horse {
           float st=smoothstep(.055,.018,abs(b.x))*smoothstep(1.35,1.5,b.y)*step(b.z,.45),bar=smoothstep(.62,.80,sin(b.y*46.+w*3.))*smoothstep(1.05,.9,b.y)*smoothstep(.62,.75,b.y);c=mix(c,uPts*.9+.01,(st*.85+bar*.45)*uK.y);
           float pn=n3(b*vec3(2.3,1.7,2.3)+uSeed)*.68+n3(b*4.6+uSeed*2.)*.32,pt=smoothstep(.485,.515,pn+smoothstep(.62,.35,b.y)*.5-smoothstep(1.02,1.22,b.z)*.4+smoothstep(1.45,1.6,b.y)*step(b.z,.7)*.10);c=mix(c,vec3(.95,.93,.89),pt*uK.z);
           float dn=n3(b*15.+uSeed),mid=uK.w*(1.-uK.w)*4.;float g=clamp(uK.w+(smoothstep(.42,.62,dn)-.45)*mid*.55,0.,1.);c=mix(c,vec3(1.),g);
-          diffuseColor.rgb*=c; }`);
-    }; mat.customProgramCacheKey = () => 'genome';
+          float lo=smoothstep(.95,.35,b.y),dust=smoothstep(.62,.04,b.y+(w-.5)*.30)*(.35+.45*n3(b*21.));c*=1.-.13*lo*uK.w-.10*smoothstep(1.42,1.56,b.z)*uK.w;
+          // the big muscles: shoulder line, elbow, flank, the groove of the thigh and of the neck
+          float ax=abs(b.x),mus=.16*exp(-pow((b.z-.30-(b.y-1.2)*.34)*13.,2.))*smoothstep(.95,1.1,b.y)*smoothstep(1.62,1.45,b.y)*step(.08,ax)+.17*exp(-pow((b.z+.36+(b.y-1.15)*.55)*11.,2.))*smoothstep(.80,.95,b.y)*smoothstep(1.45,1.25,b.y)*step(.08,ax)+.13*exp(-pow((b.z+.74-(b.y-1.1)*.12)*17.,2.))*smoothstep(.85,1.,b.y)*smoothstep(1.42,1.25,b.y)+.14*exp(-pow((b.y-1.50-(b.z-.62)*.95)*15.,2.))*smoothstep(.55,.70,b.z)*smoothstep(1.06,.95,b.z);
+          c*=1.-mus;c=mix(c,vec3(.55,.43,.29)*(.55+.45*max(c.r,.4)),dust*.42);
+          diffuseColor.rgb*=c; }`)
+        .replace('#include <opaque_fragment>', '{float nv=1.-saturate(dot(normalize(vNormal),normalize(vViewPosition)));outgoingLight+=reflectedLight.indirectDiffuse*nv*nv*nv*.55+reflectedLight.directDiffuse*nv*nv*.22;}\n#include <opaque_fragment>');
+    }; mat.customProgramCacheKey = () => 'genome2';
   }
   /** nearby horses use the full mesh, the rest a lighter index list over the same vertices */
   detail(full) { if (full !== this.full) { this.full = full; for (const [m, a, b] of this.lods) m.geometry = full ? a : b; for (const m of this.small) m.visible = full; if (full && !this.shade) { const mt = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.shade = this.lods.map(([m, , b]) => { const q = new THREE.SkinnedMesh(b, mt); q.bind(m.skeleton, m.bindMatrix); q.castShadow = true; q.frustumCulled = false; m.parent.add(q); return q; }); } this.shade?.forEach(q => { q.visible = full; }); this.coat.castShadow = this.hair.castShadow = !full; } }
