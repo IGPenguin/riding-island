@@ -77,7 +77,7 @@ function driveHorse(H, dt, want, dir, opt = {}) {
   if (H.air) { H.vy -= 14 * dt; H.pos.y += H.vy * dt; if (H.pos.y <= target && H.vy < 0) { H.air = false; H.pos.y = target; if (afloat || H.depth > .5) { fx.burst(H.pos.x, s2.water, H.pos.z, 34); sound.burst(900, .5, .4, 'bandpass', .5, 300); } else sound.thud(); if (H === horse) { shake = .5; input.rumble(.5, 120); } H.vy = 0; } }
   else if (afloat) { H.vy += ((target - H.pos.y) * 26 - H.vy * 5) * dt; H.pos.y += H.vy * dt; H.pos.y = Math.max(H.pos.y, gy); } // buoyancy: a damped spring on the wave surface
   else { H.pos.y = damp(H.pos.y, target, 16, dt); H.vy = 0; }
-  const slope = Math.atan2(hb - hf, 1.25); H.pitch = damp(H.pitch, H.air ? clamp(-H.vy * .055, -.32, .30) : H.swim > .5 ? -.10 + H.vy * -.1 : slope * .85, H.air ? 6 : 8, dt); H.roll = damp(H.roll, -H.turn * H.speed * .013, 5, dt);
+  const slope = H.ground = Math.atan2(hb - hf, 1.25); H.pitch = damp(H.pitch, H.air ? clamp(-H.vy * .055, -.32, .30) : H.swim > .5 ? -.10 + H.vy * -.1 : slope * .85, H.air ? 6 : 8, dt); H.roll = damp(H.roll, -H.turn * H.speed * .013, 5, dt);
   if (H.swim > .3 && Math.random() < .25 + H.speed * .1) fx.splash(H.pos.x + fx_ * .8, s2.water, H.pos.z + fz * .8, new V(fx_, 0, fz), 1.6, .4);
 }
 /** a tremor: wild horses bolt, birds go up, and coconuts come down */
@@ -235,8 +235,8 @@ function step(dt) {
   } else if (herd.includes(horse)) { driveHorse(horse, dt, 0, null); }
   weather.pace = surv.story.clock(); weather.update(dt, sound, playing); sound.band?.update({ tod: weather.tod, rain: weather.rain, speed: mode === 'ride' ? horse.speed : 0, playing }, dt); updateCombo(dt);
   surv.leads.update(dt, t); const me = mePos(), loud = mode === 'ride' ? ss(1.8, 6, horse.speed) : ss(1.6, 3.4, rider.speed);
-  for (const H of herd) {
-    if (H.happy > 0) H.happy -= dt; if (H.calmed > 0 && !H.lead) { H.calmed -= dt; if (H.calmed <= 0 && H.wild) H.scare = 4; }
+  Horse.me = me; for (const H of herd) {
+    H.ridden = H === horse && mode !== 'walk'; if (H.happy > 0) H.happy -= dt; if (H.calmed > 0 && !H.lead) { H.calmed -= dt; if (H.calmed <= 0 && H.wild) H.scare = 4; }
     if (H === horse && mode !== 'walk') { /* driven above */ if (mode === 'trans') driveHorse(H, dt, trans?.thrown ? 3 : 0, null); }
     else if (combo?.type === 'rope' && combo.target === H || H.lead) { /* on the rope */ }
     else if (H.wild) { hurdles(H, false); if (H.calmed > 0) { H.graze = damp(H.graze, 0, 3, dt); driveHorse(H, dt, 0, null); } else if (playing) wildAI(H, dt, me, loud); else { H.graze = 1; driveHorse(H, dt, 0, null); } }

@@ -4,12 +4,9 @@ import { clone as cloneSkinned } from '../lib/utils/SkeletonUtils.js';
 import { smooth as ss } from './island.js';
 import { horseCoat } from './genes.js';
 import { CLOTHS } from './sights.js';
+import { Motion } from './gait.js';
 
 const V = THREE.Vector3, tmp = new V(), tmpM = new THREE.Matrix4();
-// ground speed (m/s) at which each clip's hooves don't slide, measured from the clips
-const GAIT = { Walk: 1.19, Trot: 3.1, Gallop: 9.0 };
-const HOOVES = ['Front_Hoof_L', 'Front_Hoof_R', 'Hind_Hoof_L', 'Hind_Hoof_R'];
-const HOOF_DOWN = [.215, .215, .235, .235];
 
 export class Horse {
   constructor(gltf, lod, { id = 0, g, sex = 'f', age = 3, name = '', tame = false, dam = 0, sire = 0 } = {}) {
@@ -17,11 +14,9 @@ export class Horse {
     this.uC = { body: { value: new THREE.Color() }, pts: { value: new THREE.Color() }, k: { value: new THREE.Vector4() }, seed: { value: id * 7.31 % 50 } };
     this.root = new THREE.Group(); this.model = cloneSkinned(gltf.scene); this.name = name; this.tame = tame; this.wild = !tame; this.buck = 0; this.root.add(this.model); this.root.rotation.order = 'YXZ';
     this.pos = new V(); this.yaw = 0; this.speed = 0; this.vy = 0; this.lift = 0; this.air = false; this.phase = 0; this.pitch = 0; this.roll = 0; this.turn = 0;
-    this.mixer = new THREE.AnimationMixer(this.model); this.act = {};
-    for (const c of gltf.animations) { const a = this.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); this.act[c.name] = a; }
-    this.graze = 0; this.rearT = -1; this.idleT = 0; this.onHoof = null; this.down = [1, 1, 1, 1];
+    this.graze = 0; this.rearT = -1; this.idleT = 0; this.onHoof = null;
     this.bone = n => this.model.getObjectByName(n);
-    this.hoof = HOOVES.map(this.bone); this.spine = this.bone('Spine'); this.chest = this.bone('Chest'); this.head = this.bone('Head'); this.neck = [1, 2, 3].map(i => this.bone('Neck' + i));
+    this.hoof = ['Front_Hoof_L', 'Front_Hoof_R', 'Hind_Hoof_L', 'Hind_Hoof_R'].map(this.bone); this.spine = this.bone('Spine'); this.chest = this.bone('Chest'); this.head = this.bone('Head'); this.neck = [1, 2, 3].map(i => this.bone('Neck' + i));
     this.uCa = { value: new THREE.Color(CLOTHS[0][1]) }; this.uCb = { value: new THREE.Color(CLOTHS[0][2]) }; this.cloth = 0; this.uWindL = { value: new V() }; this.uT = { value: 0 };
     this.model.traverse(m => {
       if (!m.isMesh) return; m.material = m.material.clone(); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
@@ -34,7 +29,7 @@ export class Horse {
     this.root.updateMatrixWorld(true);
     this.spineInv = this.spine.matrixWorld.clone().invert(); this.headInv = this.head.matrixWorld.clone().invert(); this.neckInv = this.neck[0].matrixWorld.clone().invert();
     this.lods = [this.coat, this.hair].map((m, i) => { const g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(new THREE.BufferAttribute(lod[i], 1)); return [m, m.geometry, g]; });
-    this.grow(age); if (tacked) this.tack();
+    this.motion = new Motion(this.bone, gltf); this.grow(age); if (tacked) this.tack();
   }
   /** foals are smaller, longer in the leg and rounder in the head; greys are born dark and turn white */
   grow(age) {
@@ -141,35 +136,10 @@ export class Horse {
   }
   rear() { if (this.rearT < 0 && !this.air && this.speed < 1) this.rearT = 0; }
   animate(dt, t, windL) {
-    const v = this.speed, sw = this.swim || 0, A = this.act;
-    const wT = ss(1.7, 2.5, v), wG = ss(4.8, 6.4, v), mv = Math.max(ss(.04, .55, v), Math.min(1, Math.abs(this.turn) * 1.2) * .7);
-    let walk = mv * (1 - wT), trot = mv * wT * (1 - wG), gal = mv * wG, still = 1 - mv;
-    const D = n => A[n].getClip().duration;
-    const vv = Math.max(v, Math.abs(this.turn) * .8);
-    let rate = 0; const sum = walk + trot + gal + 1e-6;
-    rate = (1 / this.size) * (walk * vv / (GAIT.Walk * D('Walk')) + trot * vv / (GAIT.Trot * D('Trot')) + gal * Math.max(6.5, vv) / (GAIT.Gallop * D('Gallop'))) / sum;
-    if (sw > .3) { rate = .9 + v * .12; const k = sw; trot = Math.max(trot, k); walk *= 1 - k; still *= 1 - k; }
-    if (this.air) { rate *= .28; }
-    this.phase = (this.phase + rate * dt) % 1;
-    if (this.rearT >= 0) { this.rearT += dt; if (this.rearT > D('Rear')) this.rearT = -1; }
-    const rw = this.rearT < 0 ? 0 : ss(0, .25, this.rearT) * ss(D('Rear'), D('Rear') - .35, this.rearT);
-    const gz = this.graze * still, set = (n, w, time) => { A[n].setEffectiveWeight(w * (n === 'Rear' ? 1 : 1 - rw)); A[n].time = time; };
-    this.idleT += dt;
-    set('Walk', walk, this.phase * D('Walk')); set('Trot', trot, this.phase * D('Trot')); set('Gallop', gal, this.phase * D('Gallop'));
-    set('Idle', still * (1 - this.graze), this.idleT % D('Idle')); set('Graze', gz, this.idleT % D('Graze')); set('Rear', rw, Math.max(0, Math.min(this.rearT, D('Rear') - .01)));
-    // undo last frame's look-into-the-turn first: the mixer skips bones whose clip value did not change, so the turns would add up and twist the neck
-    if (this.neckQ) this.neck.forEach((n, i) => n.quaternion.copy(this.neckQ[i])); this.mixer.update(0); this.neckQ = this.neck.map((n, i) => (this.neckQ?.[i] || new THREE.Quaternion()).copy(n.quaternion)); this.head.scale.setScalar(this.headK);
-    // look into the turn; ease the head up when swimming
-    for (const n of this.neck) { n.rotateOnWorldAxis(tmp.set(0, 1, 0), THREE.MathUtils.clamp(this.turn * .11, -.16, .16)); }
-    this.uT.value = t; this.uWindL.value.copy(windL);
-    this.root.position.copy(this.pos); this.root.rotation.set(this.pitch, this.yaw, this.roll); this.root.updateMatrixWorld(true);
+    this.head.scale.setScalar(this.headK); this.uT.value = t; this.uWindL.value.copy(windL);
+    this.root.position.copy(this.pos); this.root.rotation.set(this.pitch, this.yaw, this.roll); this.root.updateMatrix();
+    if (this.rearT >= 0) { this.rearT += dt; if (this.rearT > 2.6) this.rearT = -1; } this.motion.update(this, dt, t); this.root.updateMatrixWorld(true);
     if (this.saddle) { this.saddle.matrix.copy(this.backMatrix(tmpM)).premultiply(this.model.matrixWorld.clone().invert()); this.saddle.updateMatrixWorld(true); this.bits.matrix.multiplyMatrices(this.head.matrixWorld, this.headInv).premultiply(this.model.matrixWorld.clone().invert()); this.bits.updateMatrixWorld(true); }
     if (this.garland) { this.garland.matrix.multiplyMatrices(this.neck[0].matrixWorld, this.neckInv).premultiply(this.model.matrixWorld.clone().invert()); this.garland.updateMatrixWorld(true); }
-    // footfalls: from the hooves themselves, so sound, prints and splashes all agree
-    const inv = this.root.matrixWorld.clone().invert();
-    this.hoof.forEach((h, i) => {
-      h.getWorldPosition(tmp); const w = tmp.clone(); const y = tmp.applyMatrix4(inv).y, d = y < HOOF_DOWN[i] + (v > 5 ? .05 : 0);
-      if (d && !this.down[i] && !this.air && mv > .3) this.onHoof?.(w, i, v); this.down[i] = d || (this.down[i] && y < HOOF_DOWN[i] + .04);
-    });
   }
 }
