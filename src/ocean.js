@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLSL_WAVES, GLSL_SKY, sky, shoreR, POND_Y, pondEdge } from './island.js';
+import { GLSL_WAVES, GLSL_SKY, sky, shoreR, POND_Y, pondEdge, LAGOON } from './island.js';
 
 const FRAG_COMMON = GLSL_SKY + /* glsl */`
 uniform sampler2D uN;uniform float uTime;
@@ -104,16 +104,17 @@ export function makeOcean(normals) {
   return group;
 }
 
-export function makePond(normals) {
+export function makePonds(normals) { const G = new THREE.Group(); G.add(makePond(normals, { x: 0, z: 0, k: 1, turn: 0 }), makePond(normals, LAGOON)); return G; }
+function makePond(normals, { x, z, k, turn }) {
   const pts = [], idx = [], N = 72; pts.push(0, 0, 0);
-  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, r = pondEdge(a) + 2.5; pts.push(Math.cos(a) * r, 0, Math.sin(a) * r); idx.push(0, 1 + (i + 1) % N, 1 + i); }
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, r = k * pondEdge(a + turn) + 2.5; pts.push(Math.cos(a) * r, 0, Math.sin(a) * r); idx.push(0, 1 + (i + 1) % N, 1 + i); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    transparent: true, uniforms: { ...sky, uN: { value: normals } },
+    transparent: true, uniforms: { ...sky, uN: { value: normals }, uAt: { value: new THREE.Vector4(x, z, k, turn) } },
     vertexShader: `varying vec3 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: /* glsl */`varying vec3 vP;${FRAG_COMMON}
+    fragmentShader: /* glsl */`varying vec3 vP;uniform vec4 uAt;${FRAG_COMMON}
       float edge(float a){return 25.+4.*sin(2.*a+1.)+2.2*sin(3.*a+4.)+sin(7.*a);}
-      void main(){float d=edge(atan(vP.z,vP.x))-length(vP.xz);float t=smoothstep(-1.5,9.,d);
+      void main(){vec2 q=vP.xz-uAt.xy;float d=uAt.z*edge(atan(q.y,q.x)+uAt.w)-length(q);float t=smoothstep(-1.5,9.,d);
         vec3 V=normalize(cameraPosition-vP);vec3 N=ripple(vP.xz*1.6,.10);
         vec3 body=mix(vec3(.10,.42,.36),vec3(.01,.17,.17),t)*uAmb;
         vec3 c=shade(N,V,body,260.);
@@ -122,5 +123,5 @@ export function makePond(normals) {
         #include <colorspace_fragment>
       }`,
   }));
-  m.position.y = POND_Y; m.renderOrder = 1; return m;
+  m.position.set(x, POND_Y, z); m.renderOrder = 1; return m;
 }

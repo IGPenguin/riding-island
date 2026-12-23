@@ -12,7 +12,7 @@ const KEY = [
   { y: .24, top: '#0868b4', hor: '#e2cfab', col: [1.25, .84, .46], amb: .94, hemi: .33, exp: .74, k: 4.2, light: '#ffcf96' },
   { y: .62, top: '#0660b0', hor: '#9fcfea', col: [1.05, 1, .92], amb: 1, hemi: .35, exp: .69, k: 4.3, light: '#fff4e2' },
 ].map(k => ({ ...k, top: C(k.top), hor: C(k.hor), light: C(k.light || '#ff9d62') }));
-const MOON = C('#9db9ff'), NAMES = { sun: 'Sunny', rain: 'Rain', fog: 'Fog' };
+const MOON = C('#9db9ff');
 
 export class Weather {
   constructor(renderer, scene, sun, hemi, skyMesh) {
@@ -23,10 +23,9 @@ export class Weather {
     this.drops = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...sky, uWind: wind.uWind }, vertexShader: `attribute float end;uniform float uTime;uniform vec3 uWind;varying float vA;void main(){vec3 B=vec3(26.,15.,26.);vec3 v=vec3(uWind.x*3.2,-15.-4.*fract(position.x*37.),uWind.z*3.2);vec3 w=position*B+v*uTime;w=mod(w-cameraPosition+B*.5,B)-B*.5+cameraPosition;w-=v*end*.042;vA=smoothstep(13.,5.,length(w-cameraPosition));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`, fragmentShader: `uniform float uRain,uAmb;varying float vA;void main(){gl_FragColor=vec4(vec3(.78,.86,.95)*(.25+uAmb*.75),vA*uRain*.62);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); this.drops.frustumCulled = false; this.drops.renderOrder = 6; scene.add(this.drops);
   }
   set(kind) { this.kind = kind; this.left = 55 + Math.random() * 50; }
-  /** button: auto -> sunny -> rain -> fog -> auto */
-  cycle() { const o = ['auto', 'sun', 'rain', 'fog'], n = o[(o.indexOf(this.auto ? 'auto' : this.kind) + 1) % 4]; this.auto = n === 'auto'; if (!this.auto) this.set(n); else this.left = 40; return this.auto ? 'Changing weather' : NAMES[n]; }
-  /** button: glide on to the next part of the day */
-  next() { const stops = [[.30, 'Morning'], [.5, 'Midday'], [.735, 'Sunset'], [.95, 'Night']], s = stops.find(q => q[0] > this.tod + .03) || stops[0]; this.skip = (s[0] - this.tod + 1) % 1; return s[1]; }
+  /** settings menu: hold one kind of weather, or let it drift again */
+  pin(k) { this.auto = k === 'auto'; if (!this.auto) this.set(k); else this.left = 30; }
+  goto(t) { this.skip = (t - this.tod + 1) % 1; }
   update(dt, sound, playing) {
     const adv = this.skip > 0 ? Math.min(this.skip, dt * .16) : 0; this.skip -= adv; this.tod = (this.tod + adv + (playing ? dt / DAY : 0)) % 1;
     if (playing && this.auto && (this.left -= dt) < 0) { const r = Math.random(); this.set(this.kind !== 'sun' ? 'sun' : r < .5 ? 'rain' : r < .85 ? 'fog' : 'sun'); }

@@ -4,7 +4,7 @@ import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { loft } from './rider.js';
 import { windAt } from './world.js';
 import { goatCoat } from './genes.js';
-import { height, offshore, shoreR, pondEdge, noise, waterY, smooth as ss } from './island.js';
+import { height, offshore, shoreR, fresh, noise, waterY, smooth as ss } from './island.js';
 const V = THREE.Vector3, rnd = Math.random, angle = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), damp = THREE.MathUtils.damp;
 const Zed = g => g.rotateX(Math.PI / 2); // loft axis Y -> Z, ring z -> -y
 
@@ -32,7 +32,7 @@ class Goat {
     this.t += dt; const dx = this.pos.x - threat.x, dz = this.pos.z - threat.z, d = Math.hypot(dx, dz); let want = 0, dir = null; const calm = this.friend || this.follow > 0, scare = calm ? speed > 5 && d < 4 : d < (speed < 2.3 ? 1.7 : 2.2 + speed * 1.15); this.follow = Math.max(0, this.follow - dt); if (this.follow > 0) { this.goal = d > 2.6 ? new V(threat.x + (this.pos.x - threat.x) / d * 1.9, 0, threat.z + (this.pos.z - threat.z) / d * 1.9) : null; if (d <= 2.6) this.wait = .4; } if (this.pen && !this.follow) { const q = this.env?.penOf(this.pen); if (q) { leader = null; this.home.set(q.x, 0, q.z); this.roam = Math.min(6, Math.sqrt(q.area) * .4); } }
     if (scare) { want = 4.4; dir = Math.atan2(dx, dz) + Math.sin(this.t * 3) * .4; if (!this.sc && d < 14) sound.bleat(this.kid, 1 - d / 16); this.wait = 1 + rnd() * 2; this.goal = null; } this.sc = scare;
     if (!scare) { this.wait -= dt; if (this.wait <= 0 && !this.goal) { const c = leader || this.home, r = leader ? 5 : this.pen ? this.roam || 3 : 14; this.goal = new V(c.x + (rnd() - .5) * 2 * r, 0, c.z + (rnd() - .5) * 2 * r); } if (this.goal) { const gx = this.goal.x - this.pos.x, gz = this.goal.z - this.pos.z, g = Math.hypot(gx, gz); if (g < .7 || (this.gt = (this.gt || 0) + dt) > 20) { this.goal = null; this.gt = 0; this.wait = 3 + rnd() * 9; if (rnd() < .3 && d < 26) sound.bleat(this.kid, .5 * (1 - d / 28)); } else { want = this.follow > 0 ? Math.min(4.4, 1 + g * .7) : g > 9 ? 2.3 : .8; dir = Math.atan2(gx, gz); } } }
-    if (dir !== null) this.yaw += THREE.MathUtils.clamp(angle(this.yaw, dir) * 5, -4, 4) * dt; this.v = damp(this.v, want, 4, dt); const nx = this.pos.x + Math.sin(this.yaw) * this.v * dt, nz = this.pos.z + Math.cos(this.yaw) * this.v * dt; if (offshore(nx, nz) < -3 && Math.hypot(nx, nz) > pondEdge(Math.atan2(nz, nx)) + .5) { this.pos.x = nx; this.pos.z = nz; } else { this.yaw += 2.5 * dt; this.goal = null; }
+    if (dir !== null) this.yaw += THREE.MathUtils.clamp(angle(this.yaw, dir) * 5, -4, 4) * dt; this.v = damp(this.v, want, 4, dt); const nx = this.pos.x + Math.sin(this.yaw) * this.v * dt, nz = this.pos.z + Math.cos(this.yaw) * this.v * dt; if (offshore(nx, nz) < -3 && fresh(nx, nz) > .5) { this.pos.x = nx; this.pos.z = nz; } else { this.yaw += 2.5 * dt; this.goal = null; }
     if (this.env?.block(this.pos, .34) && this.goal && !this.follow) { this.goal = null; this.wait = 1 + rnd() * 3; }
     if ((this.hop -= dt) < 0 && this.y === 0 && (this.kid || this.v > 2)) { this.hop = this.kid ? 1 + rnd() * 5 : 1.5 + rnd() * 5; this.vy = 1.9; } this.vy -= 9.8 * dt; this.y = Math.max(0, this.y + this.vy * dt); if (!this.y) this.vy = 0;
     const h = height(this.pos.x, this.pos.z), hf = height(this.pos.x + Math.sin(this.yaw) * .35, this.pos.z + Math.cos(this.yaw) * .35); this.pos.y = h; this.root.position.set(this.pos.x, h + this.y, this.pos.z); this.root.visible = cam; if (!cam) return; this.root.rotation.set(-Math.atan2(hf - h, .35) * .8 - this.vy * .08, this.yaw, 0);
@@ -60,7 +60,7 @@ class Flock {
 export class Animals {
   constructor(crowns) {
     this.group = new THREE.Group(); this.goats = [];
-    const herds = this.herds = [[2.95, 58], [5.75, 52], [.92, 52]], pool = [['f', { W: 'Wn', B: 'Bn', S: 'nn', P: 'nn' }], ['m', { W: 'nn', B: 'Bn', S: 'Sn', P: 'nn' }], ['f', { W: 'nn', B: 'nn', S: 'Sn', P: 'Pn' }], ['f', { W: 'nn', B: 'Bn', S: 'nn', P: 'nn' }]]; this.nextId = 1; this.env = null;
+    const herds = this.herds = [[.72, 60], [1.45, 95], [3.55, 120], [5.95, 62]], pool = [['f', { W: 'Wn', B: 'Bn', S: 'nn', P: 'nn' }], ['m', { W: 'nn', B: 'Bn', S: 'Sn', P: 'nn' }], ['f', { W: 'nn', B: 'nn', S: 'Sn', P: 'Pn' }], ['f', { W: 'nn', B: 'Bn', S: 'nn', P: 'nn' }]]; this.nextId = 1; this.env = null;
     herds.forEach(([a, inl], h) => { const r = shoreR(a) - inl; let lead = null; for (let i = 0; i < 4; i++) { const [sex, g] = pool[(i + h * (i > 1 ? 1 : 0)) % 4]; const q = this.addGoat({ sex: i === 1 ? 'm' : sex === 'm' ? 'f' : sex, g: i === 1 ? pool[1][1] : g, age: i === 3 ? 1 : 3, x: Math.cos(a) * r + (rnd() - .5) * 9, z: Math.sin(a) * r + (rnd() - .5) * 9, h: [Math.cos(a) * r, Math.sin(a) * r] }); q.lead = lead; lead ??= q; } });
     // gulls: some circle over the surf, some stand on the wet sand until you ride up
     this.gulls = []; this.gf = new Flock(birdGeo(1.15, ['#f7f6f2', '#b9c1c8', '#2b2d31', '#e8a02c'], .05), 26, 1.15); this.group.add(this.gf.mesh);

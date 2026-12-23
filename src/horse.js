@@ -26,6 +26,7 @@ export class Horse {
       if (!m.isMesh) return; m.material = m.material.clone(); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
       const n = m.material.name;
       if (n === 'Lash' || n === 'Shoe' || n === 'Sole') { m.castShadow = false; (this.small ??= []).push(m); }
+      if (n === 'Eye_Brown') { m.castShadow = false; m.receiveShadow = false; m.material.clearcoat = 0; m.material.envMapIntensity = .35; m.material.roughness = .32; m.material.color.setScalar(.62); m.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{vec3 e=normalize(vNormal);float up=dot(e,normalize(vec3(.12,.62,.78)));outgoingLight*=.75+.5*smoothstep(-.4,.9,e.z);outgoingLight+=vec3(.95,.98,1.)*smoothstep(.962,.985,up)*.85+vec3(.30,.36,.42)*smoothstep(.55,.95,up)*.16;}\n#include <opaque_fragment>'); }; m.material.customProgramCacheKey = () => 'eye'; }
       if (n === 'Coat') { this.coat = m; m.material.envMapIntensity = .7; this.coatShader(m.material); }
       if (n === 'Hair') { this.hair = m; m.material.envMapIntensity = .9; this.hairWind(m.material); }
     });
@@ -95,11 +96,12 @@ export class Horse {
       if(sd<0.&&abs(b.x)>.05){on=true;c=${LE}*(sd>-.012?.6:1.);}`, .5);
     const strap = (e, w) => `abs(${e})<${w}`;
     shell(.007, (x, y, z) => z > .85 && y > 1.45, `
-      vec3 r=b-vec3(0.,2.2,1.2);float t=dot(r,vec3(0.,-.85,.53)),v=dot(r,vec3(0.,.53,.85));
-      bool nose=${strap('t-.50', .016)};bool brow=${strap('t-.13-v*.35', .011)}&&v>-.10;
-      bool cheek=${strap('v+.105+t*.05', .010)}&&t>-.02&&t<.53&&abs(b.x)>.03;
-      bool poll=${strap('b.z-1.115', .013)}&&b.y>2.02;
-      if(nose||brow||cheek||poll){on=true;c=${LE}*1.05;}`, .5);
+      vec2 r=vec2(b.z-1.08,b.y-2.12);float t=r.x*.62-r.y*.78,v=r.x*.78+r.y*.62;
+      bool nose=${strap('t-.515+v*.16', .015)};bool brow=${strap('t-.100+v*.12', .010)}&&v>-.03;
+      bool cheek=(${strap('v+.012+t*.085', .0095)}&&t>.03&&t<.615)&&abs(b.x)>.02;
+      bool poll=${strap('t-.045', .012)}&&v>-.02;
+      if((nose||brow||cheek||poll)&&b.y<2.150){on=true;c=${LE}*1.05;}`, .5);
+    this.bits = new THREE.Group(); this.bits.matrixAutoUpdate = false; for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.031, .0042, 7, 20), new THREE.MeshStandardMaterial({ color: '#d6d8da', metalness: .9, roughness: .22 })); r.position.set(s * .103, 1.592, 1.424); r.rotation.y = Math.PI / 2 - s * .22; this.bits.add(r); } this.model.add(this.bits);
     // seat
     const g = new THREE.PlaneGeometry(1, 1, 16, 20), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -123,7 +125,7 @@ export class Horse {
   }
   /** matrix that carries a bind-pose point on the back to where it is now (world) */
   backMatrix(out) { return out.multiplyMatrices(this.spine.matrixWorld, this.spineInv); }
-  bit(side, out) { return out.set(side * .062, 1.755, 1.44).applyMatrix4(tmpM.multiplyMatrices(this.head.matrixWorld, this.headInv)); }
+  bit(side, out) { return out.set(side * .106, 1.575, 1.405).applyMatrix4(tmpM.multiplyMatrices(this.head.matrixWorld, this.headInv)); }
   updateReins(L, R) { if (!this.reins) return; // world-space hand positions, or null: reins rest on the neck
     const a = this.reinGeo.attributes.position, A = new V(), B = new V(), M = new V();
     for (let r = 0; r < 2; r++) {
@@ -158,7 +160,7 @@ export class Horse {
     for (const n of this.neck) { n.rotateOnWorldAxis(tmp.set(0, 1, 0), THREE.MathUtils.clamp(this.turn * .11, -.16, .16)); }
     this.uT.value = t; this.uWindL.value.copy(windL);
     this.root.position.copy(this.pos); this.root.rotation.set(this.pitch, this.yaw, this.roll); this.root.updateMatrixWorld(true);
-    if (this.saddle) { this.saddle.matrix.copy(this.backMatrix(tmpM)).premultiply(this.model.matrixWorld.clone().invert()); this.saddle.updateMatrixWorld(true); };
+    if (this.saddle) { this.saddle.matrix.copy(this.backMatrix(tmpM)).premultiply(this.model.matrixWorld.clone().invert()); this.saddle.updateMatrixWorld(true); this.bits.matrix.multiplyMatrices(this.head.matrixWorld, this.headInv).premultiply(this.model.matrixWorld.clone().invert()); this.bits.updateMatrixWorld(true); }
     if (this.garland) { this.garland.matrix.multiplyMatrices(this.neck[0].matrixWorld, this.neckInv).premultiply(this.model.matrixWorld.clone().invert()); this.garland.updateMatrixWorld(true); }
     // footfalls: from the hooves themselves, so sound, prints and splashes all agree
     const inv = this.root.matrixWorld.clone().invert();

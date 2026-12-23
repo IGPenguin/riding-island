@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 
 export const POND_Y = 2.15;
-const R = [[17, 2, .6], [11, 3, 2.1], [6, 5, 4], [2.5, 9, 1]];
-export const shoreR = a => R.reduce((r, [k, n, p]) => r + k * Math.sin(n * a + p), 170);
+const R = [[28, 2, .6], [18, 3, 2.1], [9, 5, 4], [4, 9, 1]];
+export const shoreR = a => R.reduce((r, [k, n, p]) => r + k * Math.sin(n * a + p), 290);
 /** metres from the waterline: positive = out to sea, negative = inland */
 export const offshore = (x, z) => Math.hypot(x, z) - shoreR(Math.atan2(z, x));
 
@@ -19,20 +19,35 @@ export function noise(x, y) {
 export const fbm = (x, y) => noise(x, y) * .55 + noise(x * 2.1 + 9, y * 2.1) * .28 + noise(x * 4.3, y * 4.3 + 5) * .17;
 export const smooth = ss;
 export const pondEdge = a => 25 + 4 * Math.sin(2 * a + 1) + 2.2 * Math.sin(3 * a + 4) + Math.sin(7 * a);
+/** two fresh waters: the oasis in the middle and a lagoon in the marsh. Distance to the nearest bank, negative = in the water */
+export const LAGOON = { x: 178, z: -108, k: 1.12, turn: 1.9 };
+export const fresh = (x, z) => { const X = x - LAGOON.x, Z = z - LAGOON.z; return Math.min(Math.hypot(x, z) - pondEdge(Math.atan2(z, x)), Math.hypot(X, Z) - LAGOON.k * pondEdge(Math.atan2(Z, X) + LAGOON.turn)); };
+
+// ---- the lie of the land -----------------------------------------------------
+/** places with a character of their own: centre and reach in metres */
+export const PLACES = [
+  { id: 'high', name: 'The Lookout', x: -138, z: -108, r: 112 }, { id: 'dune', name: 'The Dunes', x: -160, z: 118, r: 92 }, { id: 'meadow', name: 'Flower Meadow', x: 62, z: 168, r: 98 },
+  { id: 'jungle', name: 'The Deep Green', x: 12, z: -176, r: 98 }, { id: 'marsh', name: 'Heron Lagoon', x: 178, z: -108, r: 66 }, { id: 'oasis', name: 'The Oasis', x: 0, z: 0, r: 52 }, { id: 'camp', name: 'Wreck Beach', x: 262, z: 111, r: 58 },
+];
+const P = Object.fromEntries(PLACES.map(p => [p.id, p]));
+/** how much (0..1) a spot belongs to a place; edges wander so nothing looks drawn with a compass */
+export const share = (id, x, z) => { const p = P[id], d = Math.hypot(x - p.x, z - p.z) / p.r; return d > 1.35 ? 0 : ss(1.06, .74, d + (noise(x * .025 + 40, z * .025 + 9) - .5) * .42); };
+export const placeAt = (x, z) => { let b = null, m = .55; for (const p of PLACES) { const s = share(p.id, x, z); if (s > m) { m = s; b = p; } } return b; };
 
 export function height(x, z) {
   const s = offshore(x, z), inl = -s;
   if (s > 0) return Math.max(-7, -.055 * s);
-  let h = inl < 26 ? .055 * inl : 1.43 + .02 * (inl - 26);
-  const k = ss(24, 60, inl);
-  h += k * (fbm(x * .035 + 7, z * .035) * 3.4 - .6) + ss(18, 34, inl) * ss(60, 36, inl) * (.35 + .9 * noise(x * .06, z * .06));
-  // a lookout hill
-  h += 15 * Math.exp(-(((x + 72) / 27) ** 2 + ((z + 52) / 24) ** 2));
-  // the oasis pond
-  const d = Math.hypot(x, z) - pondEdge(Math.atan2(z, x));
-  const bank = POND_Y + .1 + Math.max(0, d) * .06;
-  h = h * ss(2, 22, d) + bank * (1 - ss(2, 22, d));
-  if (d < 1.5) h = Math.min(h, POND_Y + .19 - ss(1.5, -9, d) * 1.35);
+  let h = inl < 26 ? .055 * inl : 1.43 + .02 * Math.min(inl - 26, 90);
+  const k = ss(24, 60, inl), far = ss(40, 95, inl), marsh = share('marsh', x, z);
+  h += k * (1 - marsh * .8) * (fbm(x * .035 + 7, z * .035) * 3.4 - .6) + ss(18, 34, inl) * ss(60, 36, inl) * (.35 + .9 * noise(x * .06, z * .06));
+  h += far * (1 - marsh) * (noise(x * .013 + 5, z * .013 + 2) * .65 + noise(x * .027, z * .027 + 8) * .35 - .30) * 15; // long rolling hills
+  const dx = x - P.high.x, dz = z - P.high.z;
+  if (Math.abs(dx) < 170 && Math.abs(dz) < 150) { // the highland: a broad mountain with a shoulder and rocky ribs
+    const m = Math.exp(-((dx / 60) ** 2 + (dz / 47) ** 2)), q = Math.exp(-(((dx - 62) / 34) ** 2 + ((dz + 34) / 30) ** 2)), rib = 1 - Math.abs(noise(x * .045 + 3, z * .045) * 2 - 1);
+    h += ss(8, 60, inl) * (m * 38 + q * 13 + ss(.12, .5, m) * (rib * rib * 7 - 2.5)); }
+  const dn = share('dune', x, z); if (dn > 0) { const u = (x * .55 + z * .84) * .185 + noise(x * .03, z * .03) * 5; h += dn * ss(16, 50, inl) * (1.4 + 2.5 * (.5 + .5 * Math.sin(u + .55 * Math.sin(u))) * (.5 + noise(x * .02 + 9, z * .02))); }
+  // fresh water lies flat, with a gentle bank
+  const d = fresh(x, z); if (d < 26) { const w = ss(2, 26, d), bank = POND_Y + .1 + Math.max(0, d) * .06; h = h * w + bank * (1 - w); if (d < 1.5) h = Math.min(h, POND_Y + .19 - ss(1.5, -9, d) * 1.35); }
   return h;
 }
 
@@ -60,7 +75,7 @@ export function waterY(x, z, t) {
 
 export const GLSL_WAVES = /* glsl */`
 #define TAU 6.2831853
-float shoreR(float a){return 170.+17.*sin(2.*a+.6)+11.*sin(3.*a+2.1)+6.*sin(5.*a+4.)+2.5*sin(9.*a+1.);}
+float shoreR(float a){return 290.+28.*sin(2.*a+.6)+18.*sin(3.*a+2.1)+9.*sin(5.*a+4.)+4.*sin(9.*a+1.);}
 float bedY(float s){return max(-7.,-.055*s);}
 float wob(float a){return .32*sin(3.*a)+.2*sin(7.*a+1.)+.1*sin(13.*a+2.);}
 float sig(float s){return s/34.+1.2*(1.-exp(-s/24.));}

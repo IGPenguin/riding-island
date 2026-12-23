@@ -1,15 +1,17 @@
 // Every sound is synthesised, so there is nothing to download.
+import { Band } from './music.js';
 export class Sound {
-  constructor() { this.on = true; this.ctx = null; }
+  constructor() { this.on = true; this.tunes = true; this.ctx = null; }
   start() {
     if (this.ctx) { this.ctx.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C();
     this.master = c.createGain(); this.master.gain.value = this.on ? .8 : 0; this.master.connect(c.destination);
+    const mg = c.createGain(); mg.gain.value = .62; mg.connect(c.destination); this.band = new Band(c, mg); this.band.set(this.tunes);
     const n = this.noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * .97 + w * .03; d[i] = w * .5 + b * 3; }
     const bed = (type, f, q) => { const s = c.createBufferSource(); s.buffer = n; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(this.master); s.start(0, Math.random() * 2); return { fl, g }; };
     this.sea = bed('lowpass', 500, .3); this.surf = bed('bandpass', 1500, .4); this.wind = bed('bandpass', 420, .8); this.hiss = bed('highpass', 3200, .2); this.rainBed = bed('highpass', 1900, .3);
   }
-  mute() { this.on = !this.on; if (this.ctx) this.master.gain.setTargetAtTime(this.on ? .8 : 0, this.ctx.currentTime, .05); return this.on; }
+  set(music, fx) { this.on = !!fx; this.tunes = !!music; if (!this.ctx) return; const t = this.ctx.currentTime; this.master.gain.setTargetAtTime(this.on ? .8 : 0, t, .05); this.band?.set(this.tunes); }
   ambient(shore, surge, wind, speed, rain = 0, night = 0) { // shore 0..1 closeness, surge 0..1 swash
     if (!this.ctx) return; const t = this.ctx.currentTime, s = (g, v) => g.gain.setTargetAtTime(v, t, .25);
     s(this.sea.g, .05 + shore * .30); s(this.surf.g, shore * (.03 + surge * .16)); s(this.hiss.g, shore * surge * .035); s(this.wind.g, .02 + wind * .05 + speed * .012); this.wind.fl.frequency.setTargetAtTime(300 + wind * 260 + speed * 30, t, .3);
