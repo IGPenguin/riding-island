@@ -12,13 +12,15 @@ vec3 shade(vec3 N,vec3 V,vec3 body,float rough){
   vec3 H=normalize(V+uSun);float sp=pow(max(dot(N,H),1e-4),rough)*rough*.012;
   vec3 L=uLamp.xyz-vP;float ld=dot(L,L),lk=uLamp.w/(1.+ld*.05);L/=sqrt(ld)+1e-3;return mix(body,skyCol(R),F)+uSunC*sp+vec3(1.,.42,.12)*lk*(.05+pow(max(dot(N,normalize(L+V)),1e-4),60.)*2.2);}`;
 
+/** what stands in the surf: x, z and how thick; the sea breaks white around it */
+export const seaRocks = Array.from({ length: 12 }, () => new THREE.Vector3(9999, 9999, 0)); let rocksN = 0; export const inSurf = (x, z, r) => { if (rocksN < 12) seaRocks[rocksN++].set(x, z, r); };
 export function makeOcean(normals) {
   // A polar grid whose rings follow the shoreline: dense where waves break, coarse at the horizon.
   const rings = []; for (let s = -13; s < 1900; s += s < 42 ? .42 : (s - 42) * .055 + .5) rings.push(s);
   const SEG = 8, PER = 64, group = new THREE.Group();
   const mat = new THREE.ShaderMaterial({
     transparent: true,
-    uniforms: { ...sky, uN: { value: normals } },
+    uniforms: { ...sky, uN: { value: normals }, uRocks: { value: seaRocks } },
     vertexShader: /* glsl */`
       attribute vec2 sa;uniform float uTime;varying vec3 vP,vN;varying vec4 vW;varying float vS;
       ${GLSL_WAVES}
@@ -39,7 +41,7 @@ export function makeOcean(normals) {
         vS=s;vW=vec4(w.x,w.z,a,y);vP=vec3(p.x,y+.05*smoothstep(4.,0.,s),p.y);
         gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
     fragmentShader: /* glsl */`
-      varying vec3 vP,vN;varying vec4 vW;varying float vS;
+      varying vec3 vP,vN;varying vec4 vW;varying float vS;uniform vec3 uRocks[12];
       ${FRAG_COMMON}
       ${GLSL_WAVES}
       void main(){
@@ -75,7 +77,9 @@ export function makeOcean(normals) {
         fo=max(fo,smoothstep(1.06,1.34,sheet+tex)*.8);
         fo=max(fo,edge*smoothstep(.35,.7,tex)*.95);
         float cap=smoothstep(30.,80.,vS)*smoothstep(400.,80.,D)*smoothstep(.70,.80,big)*smoothstep(-.1,0.,f)*smoothstep(.12,.02,f);
-        fo=max(fo,cap*smoothstep(.55,.8,tex)*.7);fo=clamp(fo,0.,1.);
+        fo=max(fo,cap*smoothstep(.55,.8,tex)*.7);
+        if(vS<90.)for(int i=0;i<12;i++){float rl=length(q-uRocks[i].xy)-uRocks[i].z;if(rl<6.){float sz=.45+uRocks[i].z*.34,w=sz*(1.+(big-.5)*1.1+.28*sin(uTime*1.25+float(i)*2.3));fo=max(fo,(1.-smoothstep(0.,w,rl))*smoothstep(.40,.86,tex+.42*(1.-smoothstep(0.,w*.5,rl))));}}
+        fo=clamp(fo,0.,1.);
         float lit=.55+.5*max(dot(normalize(N+vec3(0.,.6,0.)),uSun),0.);
         // tiny sun glitter
         float gl=pow(max(dot(reflect(-V,normalize(N+vec3(rp.z,0.,rp.x)*.8)),uSun),0.),420.)*smoothstep(300.,20.,D);col+=uSunC*gl*3.;

@@ -5,6 +5,7 @@ import { mergeGeometries, mergeVertices } from '../lib/utils/BufferGeometryUtils
 import { height, offshore, shoreR, noise, fbm, fresh, sky, smooth as ss, GLSL_SKY } from './island.js';
 import { addShade, reserve, floor } from './shade.js';
 import { addLOD, windAt } from './world.js';
+import { inSurf } from './ocean.js';
 import { Cave } from './cave.js';
 import { Temple, inTemple } from './temple.js';
 const V = THREE.Vector3, UP = new V(0, 1, 0), v = (x, y, z) => new V(x, y, z);
@@ -38,7 +39,7 @@ export class Sights {
     this.group = new THREE.Group(); this.spots = {}; this.solids = solids; this.t = 0; const S = this.rock = strata(), add = (g, m, p = this.group, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; p.add(o); return o; }; this.add = add; this.T = tools;
     // red buttes round the Lookout; three more stand in the sea off the Dunes
     this.high = []; for (const [x, z, H, R0, sd] of [[-204, -74, 17, 9.5, 1], [-186, -160, 22, 11, 2], [-92, -168, 13, 8, 3], [-62, -96, 10.5, 6.2, 4], [-222, -120, 11, 6, 5]]) { if (offshore(x, z) > -10) continue; const y = Math.min(height(x, z), height(x + R0 * .8, z), height(x - R0 * .8, z), height(x, z + R0 * .8), height(x, z - R0 * .8)); const m = add(butte(H, R0, sd), S); m.position.set(x, y - .3, z); solids.push({ x, z, r: R0 * 1.22, big: 1 }); addShade(x, z, R0 * 1.9, .55); this.clear(x, z, R0 * 1.55); }
-    for (const [a, o, H, R0, sd] of [[2.30, 34, 15, 5, 6], [2.36, 50, 9, 4, 7], [2.80, 42, 19, 6, 8]]) { const r = shoreR(a) + o, m = add(butte(H, R0, sd), S); m.position.set(Math.cos(a) * r, -3, Math.sin(a) * r); solids.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, r: R0 * 1.2 }); }
+    for (const [a, o, H, R0, sd] of [[2.30, 34, 15, 5, 6], [2.36, 50, 9, 4, 7], [2.80, 42, 19, 6, 8]]) { const r = shoreR(a) + o, m = add(butte(H, R0, sd), S); m.position.set(Math.cos(a) * r, -3, Math.sin(a) * r); solids.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, r: R0 * 1.2 }); inSurf(Math.cos(a) * r, Math.sin(a) * r, R0 * 1.02); }
     this.cave = new Cave(this); this.temple = new Temple(this);
     this.arch(); this.falls(); this.home(); this.stones(); this.bones(); { const [x, z] = inTemple(-3.6, -1.7); this.gift('temple', x, this.temple.y + .06, z, 1.2); } this.group.traverse(m => { m.updateMatrix(); if (!m.userData.live) m.matrixAutoUpdate = false; }); this.group.updateMatrixWorld(true);
     for (const [id, d] of [['home', 210], ['stones', 150], ['bones', 260]]) { const q = this.spots[id], near = this.group.children.filter(m => m !== this.head.parent && Math.hypot(this.at_(m).x - q.x, this.at_(m).z - q.z) < 12); if (near.length) addLOD({ x: q.x, z: q.z, r: 0, near, d }); }

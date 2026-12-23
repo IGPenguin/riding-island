@@ -6,6 +6,7 @@ import { TEMPLE, height, noise, fbm, smooth as ss } from './island.js';
 import { addShade, reserve, floor, noiseTex } from './shade.js';
 import { addLOD } from './world.js';
 import { loft } from './rider.js';
+import { inSurf } from './ocean.js';
 const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z), { lerp } = THREE.MathUtils, D = Math.atan2(-TEMPLE.z, -TEMPLE.x), CD = Math.cos(D), SD = Math.sin(D), H = 5.3, R0 = .47, R1 = .37, LX = 9.6, LZ = 5;
 let sd = 4242; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a);
 /** the temple's own axes: +x looks back at the island (temples face the sunrise), -x at the open sea */
@@ -81,7 +82,7 @@ export class Temple {
     const lie = (x, z, a, n, gap) => { let d = 0; for (let k = 0; k < n; k++) { const L = H / 5, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d, [wx, wz] = inTemple(X, Z), h = height(wx, wz) - y0, r = lerp(R0, R1, k / 5); N(put(drum(k), X, h + r * .74, Z, 0, -a + rr(-.09, .09), rr(-.05, .05))); F(put(shade(new THREE.CylinderGeometry(r, r, L, 10), () => .9).toNonIndexed().rotateZ(Math.PI / 2), X, h + r * .74, Z, 0, -a)); rock(X, Z, .50, .9); d += L + gap * rr(.4, 1.5); } const [wx, wz] = inTemple(x + Math.cos(a) * (d + .5), z + Math.sin(a) * (d + .5)); N(put(capN.clone().translate(0, -.2, 0), x + Math.cos(a) * (d + .5), height(wx, wz) - y0 + .42, z + Math.sin(a) * (d + .5), 1.9, .6, .4)); }; lie(-1.2, -6.9, -1.42, 5, .16); lie(4.9, 7.6, 1.15, 4, .30);
     for (let i = 0; i < 26; i++) { const a = rr(0, 6.283), d = rr(8, 17), x = Math.cos(a) * d * 1.15, z = Math.sin(a) * d; if (Math.abs(z) < 7.4 && Math.abs(x) < 13 || x > 11 && Math.abs(z) < 3) continue; const [wx, wz] = inTemple(x, z), s = rr(.4, 1.1); N(put(block(s * 1.2, s * .5, s * .8, .12, 2), x, height(wx, wz) - y0 + s * .08, z, rr(-.3, .3), rr(0, 6), rr(-.3, .3))); if (s > .8) rock(x, z, s * .5, .5); }
     // and the ones that walked into the sea
-    for (const [x, z, f, t] of [[-36, -5.5, .52, .10], [-43, 5, .7, -.12], [-50, -4.6, .86, .07], [-57, 5.4, .8, -.05], [-65, -4.2, .95, .16], [-74, 5.6, .9, -.1]]) { const [wx, wz] = inTemple(x, z), y = Math.max(-3.4, height(wx, wz)) - .5 - y0; N(put(shaft(f, true, x), x, y, z, t, x, t * .7)); F(put(shaft(f, false, x), x, y, z, t, x, t * .7)); rock(x, z, .62, 6); }
+    for (const [x, z, f, t] of [[-36, -5.5, .52, .10], [-43, 5, .7, -.12], [-50, -4.6, .86, .07], [-57, 5.4, .8, -.05], [-65, -4.2, .95, .16], [-74, 5.6, .9, -.1]]) { const [wx, wz] = inTemple(x, z), y = Math.max(-3.4, height(wx, wz)) - .5 - y0; N(put(shaft(f, true, x), x, y, z, t, x, t * .7)); F(put(shaft(f, false, x), x, y, z, t, x, t * .7)); rock(x, z, .62, 6); if (x < -44) inSurf(wx, wz, .46); }
     // the god: a plinth, two feet, a bronze trident and the hand on it
     B(block(2.5, .42, 2.9, .05, 4).translate(-5.4, .21, 0)); B(block(2.1, .86, 2.5, .05, 4).translate(-5.4, .84, 0)); B(block(2.35, .16, 2.75, .04, 4).translate(-5.4, 1.34, 0)); rock(-5.4, 0, 1.45, 1.4);
     for (const [z, x, ry, sd_] of [[-.40, -5.95, .10, 1], [.38, -5.62, -.14, -1]]) N(put(foot(sd_).scale(1.16, 1.16, 1.16), x, 1.42, z, 0, ry, 0));
