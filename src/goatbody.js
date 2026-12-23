@@ -79,7 +79,7 @@ function sculpt(kind, lo) {
   return { K, cut };
 }
 // ---- shared geometry: kind (doe, buck, kid) x detail x horned. Layers of coat are instances of the same body
-const LAY = [1, 1, 3, 4, 8], CACHE = {};
+const LAY = [1, 1, 3, 5, 9], CACHE = {};
 export function body(kind, level, horned) {
   const lo = level ? 0 : 1, key = kind + level + (horned ? 'h' : ''); if (CACHE[key]) return CACHE[key]; const raw = CACHE[kind + 'raw' + lo] ??= (() => { const { K, cut } = sculpt(kind, lo), f = (a, n, T = Float32Array) => new THREE.BufferAttribute(new T(a), n); return { cut, all: K.I.length, a: { position: f(K.P, 3), normal: f(K.N, 3), uv: f(K.U, 2), comb: f(K.C, 3), kind: f(K.K, 4), skinIndex: f(K.B, 4, Uint8Array), skinWeight: f(K.W, 4) }, i: new THREE.BufferAttribute(new Uint16Array(K.I), 1) }; })();
   const g = new THREE.InstancedBufferGeometry(); for (const k in raw.a) g.setAttribute(k, raw.a[k]); g.setIndex(raw.i); const n = LAY[level]; g.setAttribute('lay', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: n }, (_, i) => n > 1 ? i / (n - 1) : 0)), 1)); g.instanceCount = n; g.setDrawRange(0, horned ? raw.all : raw.cut); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .5, 0), 1.2); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 1.3, 1)); return CACHE[key] = g;
