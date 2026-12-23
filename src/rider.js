@@ -51,7 +51,7 @@ export class Rider {
       ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb'].forEach((F, k) => [1, 2, 3].forEach(j => { const n = J[S + 'Hand' + F + j]; n.f = (k * 3 + j - 1) * 3; n.side = i; })); J[S + 'Leg'].leg = J[S + 'UpLeg'].leg = i; }
     const flat = [[.05, .06, .04], [.05, .07, .05], [.06, .08, .05], [.08, .10, .06]], grip = r => ({ r, tilt: .16 });
     this.shapes = [0, 1].map(i => { const k = s => this.mould(i, s); return { // o: where the held thing sits: out of the palm, towards the thumb, along the palm
-      relax: k({ f: [[.16, .24, .14], [.22, .32, .18], [.28, .38, .22], [.32, .42, .24]], thumb: [.040, .030, .088], o: [.034, -.010, .082] }), axe: k(grip(.0165)), torch: k(grip(.020)), rod: k(grip(.0145)), rope: k(grip(.010)), rein: k({ r: .008, tilt: .05 }), bow: k(grip(.019)),
+      relax: k({ f: [[.16, .24, .14], [.22, .32, .18], [.28, .38, .22], [.32, .42, .24]], thumb: [.040, .030, .088], o: [.034, -.010, .082] }), axe: k(grip(.0165)), torch: k(grip(.020)), rod: k(grip(.0145)), rope: k(grip(.010)), rein: k({ r: .008, tilt: .05 }), fist: k(grip(.006)), stone: k({ f: [[.50, .80, .45], [.52, .84, .45], [.60, .90, .50], [.75, 1.0, .55]], thumb: [.074, .022, .096], o: [.050, -.002, .098] }), bow: k(grip(.019)),
       flat: k({ f: flat, spread: .05, thumb: [.022, .062, .070], o: [.020, -.008, .086] }), nut: k({ f: [[.18, .34, .24], [.16, .32, .24], [.18, .34, .24], [.24, .38, .26]], spread: .16, thumb: [.062, .058, .062], o: [.123, -.004, .092] }),
       string: k({ f: [[.30, 1.25, .55], [.34, 1.28, .55], [.40, 1.30, .55], [.95, 1.35, .7]], thumb: [.030, .010, .080], pad: 1 }), lips: k({ f: [[.10, .16, .08], [.10, .16, .08], [1.15, 1.45, .8], [1.2, 1.45, .8]], thumb: [.040, -.014, .088], tip: 1 }), pinch: k({ f: [[.62, .62, .28], [.70, .75, .35], [.8, .9, .45], [.9, 1.0, .5]], thumb: [.052, .018, .118], o: [.050, .012, .124] }) }; });
     this.S = [0, 1].map(i => this.shapes[i].relax.slice());
@@ -139,6 +139,8 @@ export class Rider {
   ik(l, target, pole) { const i = this.arms.indexOf(l); if (i < 0) return; const c = this.cmd[i]; c.q = c.to = null; this.tor(target, c.p); c.pole.copy(pole).applyQuaternion(this.tq); }
   /** a hanging or swinging arm: a forward from the shoulder, b bend of the elbow, out from the body, inn forearm across it */
   swing(i, a, b, out = .12, inn = 0, roll = 0) { const s = i ? 1 : -1, o = new V(s * .172, .336, -.059), u = new V(s * Math.sin(out), -Math.cos(out) * Math.cos(a), Math.cos(out) * Math.sin(a)), io = out - inn, f = new V(s * Math.sin(io), -Math.cos(io) * Math.cos(a + b), Math.cos(io) * Math.sin(a + b)), el = o.clone().addScaledVector(u, .2527), w = el.clone().addScaledVector(f, .2401), c = this.cmd[i]; c.q = c.to = null; const d = w.clone().sub(o).normalize(), e = el.sub(o); e.addScaledVector(d, -e.dot(d)); if (e.length() < .012) e.set(0, 0, -.02).addScaledVector(d, .02 * d.z); this.tor(w, c.p); c.pole.copy(e.normalize()).applyQuaternion(this.tq); c.roll = roll; }
+  /** her lips, in her own space, and a little off them (in head space) */
+  mouth(o) { return this.tor((o || new V()).clone().add(new V(0, .035, .115)).applyQuaternion(this.head.quaternion).add(this.head.position)); }
   toHips(l, p, pole, a, b, toe) { this.foot(this.legs.indexOf(l), p, pole, toe); }
 
   /** seated pose. lean: 0 upright .. 1 forward seat; post: rise at the trot; steer: -1..1; stir: where the stirrups are in the world */

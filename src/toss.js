@@ -1,9 +1,10 @@
 // Coconuts and stones fly. Hold to wind up, let go to throw: they bounce, roll downhill, bonk goats, shake coconuts out of palms,
 // and disappear into the Old Man with a gulp. Coconuts float. A flat stone, thrown low, skips over the water.
 import * as THREE from 'three';
+import { palm } from './rider.js';
 import { height, offshore, noise, share, fresh } from './island.js';
 import { reserved } from './shade.js';
-const V = THREE.Vector3, G = 15, hyp = Math.hypot, rr = (a, b) => a + Math.random() * (b - a), clamp = THREE.MathUtils.clamp, turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+const V = THREE.Vector3, G = 15, hyp = Math.hypot, rr = (a, b) => a + Math.random() * (b - a), clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, REL = .13, turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 let nutG = null, nutM = null;
 /** a husked coconut: slightly three-sided, fibrous, with three dark eyes at one end */
 export function nutMesh() {
@@ -33,19 +34,20 @@ export class Toss {
   /** what is in her hand to throw, if anything */
   get kind() { const t = this.s.tool; return FLY[t] && this.s.items[t] > 0 ? t : null; }
   get held() { return this.hold[this.s.tool] || this.hold.coconut; }
-  get can() { const s = this.s, c = s.c; return this.kind && c.playing() && c.mode() !== 'trans' && !c.combo() && !s.ranch.mode && !s.open && !s.panel && !s.rest && s.busy <= 0 && !c.input.photo; }
+  get can() { const s = this.s, c = s.c; return this.kind && !this.go && c.playing() && c.mode() !== 'trans' && !c.combo() && !s.ranch.mode && !s.open && !s.panel && !s.rest && s.busy <= 0 && !c.input.photo; }
   /** speed and direction of a throw with wind-up k, along the camera */
   aim(k, out = new V()) { const c = this.s.c, F = FLY[this.kind] || FLY.coconut, y = c.camYaw(), el = clamp(F.up - c.pitch() * .95, -.35, 1.15), v = F.v0 + F.v1 * k, m = c.mover(); return out.set(Math.sin(y) * Math.cos(el) * v + m.x * .7, Math.sin(el) * v, Math.cos(y) * Math.cos(el) * v + m.z * .7); }
-  from(out = new V()) { const R = this.s.c.rider; R.hand(1, out); return out; }
+  from(out = new V()) { const R = this.s.c.rider; R.hand(0, out); return out; }
   throw(vel, at, kind = this.kind || 'coconut') {
     const s = this.s, c = s.c; if (!(s.items[kind] > 0)) return; s.items[kind]--; s.dirty = true; const m = kind === 'stone' ? stoneMesh(STONE[0]) : nutMesh(), p = this.from().clone(); m.position.copy(p); s.group.add(m); this.live.push({ m, p, k: kind, F: FLY[kind], v: vel, w: kind === 'stone' ? new V(0, 1, 0) : new V(rr(-1, 1), rr(-1, 1), rr(-1, 1)).normalize(), sp: kind === 'stone' ? 26 : rr(7, 13), t: 0, x0: p.x, z0: p.z, at }); this.arm = .42; c.sound.swish(); c.input.rumble(.3, 90); s.log('toss'); if (!s.items[kind]) c.toast('That was the last one', 1500);
   }
   /** one tap at the rim: straight into the middle of the lake */
-  feed() { const s = this.s, c = s.c, R = c.rider.pos; if (s.busy > 0) return; const p = this.from(), y = c.volcano.crater.y, T = 1.35, tx = rr(-1.6, 1.6), tz = rr(-1.6, 1.6); s.busy = .55; c.rider.yaw = Math.atan2(-R.x, -R.z); this.throw(new V((tx - p.x) / T, (y - p.y + .5 * G * T * T) / T, (tz - p.z) / T), 1, 'coconut'); }
+  feed() { const s = this.s, c = s.c, R = c.rider.pos; if (s.busy > 0) return; const y = c.volcano.crater.y, T = 1.35, tx = rr(-1.6, 1.6), tz = rr(-1.6, 1.6); s.busy = .55; c.rider.yaw = Math.atan2(-R.x, -R.z); this.go = { t: REL * 2, k: 'coconut', at: 1, v: () => { const p = this.from(); return new V((tx - p.x) / T, (y - p.y + .5 * G * T * T) / T, (tz - p.z) / T); } }; }
   update(dt) {
     const s = this.s, c = s.c, I = c.input; this.pebbles.update(dt, c.me(), c.time()); this.arm = Math.max(0, this.arm - dt);
     if (this.can && I.pull) { if (!this.on) { this.on = true; this.k = 0; } this.k = Math.min(1, this.k + dt / .85); if (c.mode() === 'walk') c.rider.yaw += turn(c.rider.yaw, c.camYaw()) * Math.min(1, dt * 12); this.preview(); }
-    else if (this.on) { const ok = this.can; this.on = false; this.dots.visible = this.ring.visible = false; if (ok) this.throw(this.aim(Math.max(.12, this.k))); this.k = 0; }
+    else if (this.on) { const ok = this.can; this.on = false; this.dots.visible = this.ring.visible = false; if (ok) { const v = this.aim(Math.max(.12, this.k)); this.go = { t: REL, k: this.kind, v: () => v }; } this.k = 0; }
+    if (this.go && (this.go.t -= dt) <= 0) { const g = this.go; this.go = null; this.last = g.k; this.throw(g.v(), g.at, g.k); } // the arm comes over first, then it leaves the hand
     for (let i = this.live.length - 1; i >= 0; i--) if (this.step(this.live[i], dt)) this.live.splice(i, 1);
   }
   preview() {
@@ -87,8 +89,11 @@ export class Toss {
     const s = this.s, c = s.c, V_ = c.volcano, y = V_.crater.y; this.fed++; V_.crater.gulp(x, z); c.sound.burst(420, .7, .5, 'lowpass', .7, 90); c.sound.burst(2400, 1.4, .16, 'bandpass', .5, 700); for (let i = 0; i < 46; i++) { const a = rr(0, 6.283), r = rr(.4, 3.4); c.fx.emit(x, y + .2, z, Math.cos(a) * r, rr(4, 10), Math.sin(a) * r, rr(.05, .13), 1.7, [4.4, rr(1, 2.2), .22], 1, 9.5); }
     c.lookAt?.(0, 0, 2.6); s.deeds.hit('coco'); s.log('fedhim'); if (this.fed % 5 !== 0) V_.soothe = Math.min(.8, V_.soothe + .03); setTimeout(() => { if (!c.playing()) return; V_.burp(c.fx, c.sound); c.toast(['He swallowed it whole. Then he burped.', 'He seems to like those', 'Another burp. Excuse you.', 'I think he is smiling', 'He would like something else now, please'][(this.fed - 1) % 5], 3600); }, 1250);
   }
-  pose() {
-    const s = this.s, R = s.c.rider, walk = s.c.mode() === 'walk', show = !!this.kind && !s.rest && s.c.mode() !== 'trans' && !s.fish.on && !s.petting; for (const k in this.hold) this.hold[k].visible = false; this.held.visible = show && this.arm < .05 || this.on; if (!this.on && !(this.arm > 0)) { if (show) { R.follow(0); R.hand(1, this.held.position); this.held.position.y -= .06; } return; }
-    const yaw = s.c.camYaw(), base = walk ? R.yaw : R.root.rotation.y, back = this.on ? .35 + .65 * this.k : Math.max(0, (this.arm - .30) / .12), T = clamp(turn(base, yaw), -1.6, 1.6); R.torso.rotation.y = T + back * .38 - (this.on ? 0 : Math.sin((.42 - this.arm) / .42 * Math.PI) * .5); R.torso.rotation.x += this.on ? -.10 * back : .22 * Math.sin((.42 - this.arm) / .42 * Math.PI); const f = this.on ? 0 : Math.min(1, (.42 - this.arm) / .16), h = new V(.24 - .10 * f, .52 + .10 * back - .22 * f, -.20 * back + .50 * f); R.ik(R.arms[1], h, new V(1, -.1, -.5), .27, .25); R.ik(R.arms[0], new V(-.16, .34, .34), new V(-1, -.5, -.1), .27, .25); R.follow(0); if (this.on) { R.hand(1, this.held.position); this.held.position.y += .07; }
+  /** wind up behind the ear, step into it, let go with the arm long and follow through; a stone for the water goes low, from the hip */
+  pose(torch) {
+    const s = this.s, R = s.c.rider, walk = s.c.mode() === 'walk', stone = (this.go?.k || this.last || this.kind) === 'stone', yaw = s.c.camYaw(), base = walk ? R.yaw : R.root.rotation.y, T = clamp(turn(base, yaw), -1.6, 1.6), el = .62 - s.c.pitch() * .95, side = stone ? clamp((.62 - el) / .3, 0, 1) : 0, k = this.on ? .45 + .55 * this.k : 1, u = this.on ? 0 : this.go ? 1 - Math.max(0, this.go.t) / REL : 1, f = this.on || this.go ? 0 : clamp(1 - this.arm / .42, 0, 1), mix = (a, b) => new V(...a).lerp(new V(...b), side), e = u * u * (3 - 2 * u);
+    const A = mix([-.345, .455, -.08 - .10 * k], [-.42, .10, -.17 * k]), B = mix([-.20, .60, .40], [-.26, .10, .42]), C = mix([.02, .16, .46], [.16, .22, .38]), p = A.clone().lerp(B, e).add(mix([-.05, .12, 0], [-.10, -.03, 0]).multiplyScalar(Math.sin(e * Math.PI) * .7)).lerp(C, f * f * (3 - 2 * f)), oa = mix([.10, .55, .85], [.35, .90, .25]), ob = mix([.05, -.25, 1], [.80, .45, .45]), oc = mix([.2, -1, .1], [.3, -.8, -.4]), out = oa.lerp(ob, e).lerp(oc, f), za = mix([.10, .85, -.50], [-.80, -.10, -.45]), zb = mix([.05, 1, .15], [-.10, .05, 1]), zc = mix([.3, -.25, 1], [.9, .1, .5]), z = za.lerp(zb, e).lerp(zc, f);
+    const open = Math.sin(f * Math.PI), tw = this.on ? -.52 * k : lerp(-.52, .40, e) - .28 * f; R.calm = 1; if (walk) { R.hips.rotation.y += tw * .35; R.hips.position.z += (this.on ? -.03 : .06 * e * (1 - f)); R.crouch(side * .07 * (1 - f) + .02, side * .06); } R.torso.rotation.set((this.on ? -.08 * k : lerp(-.08, .20, e) - .16 * f) + side * .12, T + tw * (walk ? .75 : 1), side * -.12 * (1 - f)); R.head.rotation.set(.02, clamp(-tw * .9, -.6, .6), 0);
+    R.hold(0, p, palm(0, out, z), f > .02 ? 'relax' : stone ? 'stone' : 'nut', mix([-1, -.15 - e * .3, -.45], [-.9, -.35, -.8])); if (!torch) { s.hands.on.free = walk ? 1 : 0; if (walk) R.hold(1, new V(.20 + .04 * e, lerp(.38, .10, e), lerp(.40, .06, e)), palm(1, new V(-.2, -1, .15), new V(-.05, .15 - e * .6, 1)), 'relax', new V(.9, -.6, -.3)); } s.hands.on.nut = this.on || this.go ? 1 : 0; R.settle = this.on ? .26 : .10; R.act += this.on ? '|wind' : this.go ? '|hurl' : '|let';
   }
 }
