@@ -144,15 +144,15 @@ export class Rider {
   toHips(l, p, pole, a, b, toe) { this.foot(this.legs.indexOf(l), p, pole, toe); }
 
   /** seated pose. lean: 0 upright .. 1 forward seat; post: rise at the trot; steer: -1..1; stir: where the stirrups are in the world */
-  ride({ lean, post, steer, t, sway, stir }) {
+  ride({ lean, post, steer, t, sway, stir, ease = 0 }) {
     this.begin('ride', 'seat'); this.plant = null; this.hips.position.set(0, .10 + post + lean * .055, -.02 + lean * .03); this.hips.rotation.set(lean * .26, 0, sway * .5);
     this.torso.rotation.set(lean * .42 - .02 + Math.sin(t * 1.6) * .008, steer * .10, -sway * .3); this.head.rotation.set(-lean * .55 + .03, steer * .35, 0);
-    this.stirrups(stir); this.reins(steer, lean);
+    this.hips.rotation.x -= ease * .05; this.torso.rotation.x += ease * .07; this.head.rotation.x += ease * .05; this.head.rotation.y += ease * Math.sin(t * .33) * .22; this.stirrups(stir); this.reins(steer, lean, ease);
   }
   /** boots in the stirrups, heels a little down */
   stirrups(stir, only) { for (const i of [0, 1]) { if (only !== undefined && only !== i) continue; const s = i ? 1 : -1, p = stir ? this.own(stir[i]).add(new V(-s * .020, .045, -.115)) : new V(s * .335, -.490, .030); this.foot(i, p, new V(s * .55, .25, 1), -.10, s * .20); } }
-  /** a rein in each hand, low and still over the withers */
-  reins(steer = 0, lean = 0, only) { for (const i of [0, 1]) { if (only !== undefined && only !== i) continue; const s = i ? 1 : -1; this.hold(i, new V(s * .070 + steer * .05, .285 + lean * .045, .415 + lean * .06), frame(new V(-s * .30, 1, .12), new V(-s * .22, -.22, 1)), 'rein', new V(s * .45, -.8, -.45), true); } }
+  /** a rein in each hand, side by side over the withers with bent elbows; ease 1: at a halt or while the horse eats, hands down by the saddle and long reins */
+  reins(steer = 0, lean = 0, ease = 0, only) { for (const i of [0, 1]) { if (only !== undefined && only !== i) continue; const s = i ? 1 : -1; this.hold(i, new V(s * .062 + steer * .04, lerp(.245, .200, ease) + lean * .055, lerp(.335, .285, ease) + lean * .15), frame(new V(-s * .28, 1, .10), new V(-s * .26, -.18 - ease * .12, 1)), 'rein', new V(s * .42, -.85, -.55), true); } }
   /** walking, running, standing, wading, swimming and jumping; root at ground level. v along dir, an angle from where she faces */
   walk(dt, v, t) {
     const run = ss(1.9, 3.6, v), y0 = this.y0 ?? this.root.rotation.y, spin = dt ? wrap(this.root.rotation.y - y0) / dt : 0; this.y0 = this.root.rotation.y; this.spin = lerp(this.spin || 0, clamp(spin, -7, 7), Math.min(1, dt * 14));
@@ -210,7 +210,7 @@ export class Rider {
     const pq = i => inv(O.quaternion).multiply(yq).multiply(palm(i, new V(0, -1, 0), new V(-s * .75, -.25, i === near ? .35 : -.1))), H = (i, x, y, z) => this.hold(i, this.own(W(x, y, z)), pq(i), 'flat', bend(new V(s * (i === near ? .3 : .6), -.3, i === near ? .8 : -1)), true); if (up ? k < .80 : k > .04 && k < .60) H(near, s * .05, sy + .13, .36); if (up ? k < .56 : k > .10 && k < .52) H(far, s * .04, sy + (up ? .13 : .13), up ? -.22 : .22); if (up ? k >= .80 : k <= .04) this.reinsAt(o, near); if (up ? k >= .56 : k <= .10) this.reinsAt(o, far); if (!up) { if (k >= .60) this.swing(near, .25 * (1 - ss(.7, 1, k)), .5 - .3 * ss(.7, 1, k), .3 - .17 * ss(.7, 1, k)); if (k >= .52) this.swing(far, .1, .5 - .3 * ss(.7, 1, k), .4 - .27 * ss(.7, 1, k)); }
     this.settle = up ? .22 : .22;
   }
-  reinsAt(o, i) { const s = i ? 1 : -1, f = new V(Math.sin(o.yaw), 0, Math.cos(o.yaw)), l = new V(f.z, 0, -f.x), rq = inv(this.root.quaternion).multiply(rot(Y, o.yaw)); this.hold(i, this.own(o.seat.clone().addScaledVector(l, s * .07).addScaledVector(f, .415).add(new V(0, .285, 0))), rq.clone().multiply(frame(new V(-s * .30, 1, .12), new V(-s * .22, -.22, 1))), 'rein', new V(s * .45, -.8, -.45).applyQuaternion(rq), true); }
+  reinsAt(o, i) { const s = i ? 1 : -1, f = new V(Math.sin(o.yaw), 0, Math.cos(o.yaw)), l = new V(f.z, 0, -f.x), rq = inv(this.root.quaternion).multiply(rot(Y, o.yaw)); this.hold(i, this.own(o.seat.clone().addScaledVector(l, s * .062).addScaledVector(f, .285).add(new V(0, .200, 0))), rq.clone().multiply(frame(new V(-s * .28, 1, .10), new V(-s * .26, -.30, 1))), 'rein', new V(s * .42, -.85, -.55).applyQuaternion(rq), true); }
   /** thrown: over in a curve, arms and legs everywhere, down on her feet with bent knees */
   thrown(k, o) {
     const s = o.side, a = 1 - ss(0, .82, k), at = o.at.clone().lerp(o.seat, a); this.root.position.copy(o.at); this.root.rotation.set(0, o.yaw, 0); this.root.updateMatrixWorld(true); this.begin('thrown', 'ground'); this.plant = null; const h = this.own(at), fly = Math.sin(Math.min(1, k / .82) * Math.PI), land = ss(.72, .86, k) * (1 - ss(.86, 1.1, k)); this.hips.position.set(h.x, Math.max(.55, lerp(.96, h.y + .10, a) + fly * .55 - land * .34), h.z); this.hips.rotation.set(.25 * fly + land * .35, 0, -s * fly * 1.25); this.torso.rotation.set(.2 + land * .3, 0, -s * fly * .3); this.head.rotation.set(-.2, 0, s * fly * .4);

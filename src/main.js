@@ -193,7 +193,7 @@ function placeRiderOnHorse(dt) {
   const H = horse; H.backMatrix(sm); seat.makeTranslation(0, 1.63, .02).premultiply(sm); seat.decompose(sp, sq, ss_);
   const gal = ss(5, 8, H.speed), tr = ss(1.9, 2.6, H.speed) * (1 - gal); const post = tr * Math.max(0, Math.sin(H.phase * Math.PI * 2)) * .075 + gal * (.03 + .02 * Math.sin(H.phase * Math.PI * 2)) + (H.air ? .08 : 0) + H.buck * .16;
   rider.root.position.copy(sp); const e = new THREE.Euler().setFromQuaternion(sq, 'YXZ'); rider.root.rotation.set(e.x * .55 + H.pitch * .2, H.yaw, e.z * .7 + (combo?.type === 'break' ? combo.bal * -.42 : 0));
-  rider.lean = damp(rider.lean || 0, clamp(gal * .75 + (H.air ? .35 : 0) + tr * .15 + (H.rearT >= 0 ? .8 : 0) - (combo?.type === 'break' ? .1 : 0), 0, 1), 5, dt); rider.ride({ lean: rider.lean, post, steer: clamp(H.turn * .35, -1, 1), t, sway: H.speed < 2 ? Math.sin(H.phase * Math.PI * 2) * .05 * Math.min(1, H.speed) : 0, stir: stirrupsOf(H) });
+  rider.lean = damp(rider.lean || 0, clamp(gal * .75 + (H.air ? .35 : 0) + tr * .15 + (H.rearT >= 0 ? .8 : 0) - (combo?.type === 'break' ? .1 : 0), 0, 1), 5, dt); rider.ride({ lean: rider.lean, post, steer: clamp(H.turn * .35, -1, 1), t, sway: H.speed < 2 ? Math.sin(H.phase * Math.PI * 2) * .05 * Math.min(1, H.speed) : 0, stir: stirrupsOf(H), ease: rider.ease = damp(rider.ease ?? 1, combo ? 0 : Math.max(1 - ss(.2, 1.3, H.speed), ss(.3, 1.0, sp.y - H.bit(1, ss_).y)), 4, dt) });
 }
 function updateRider(dt) {
   if (surv.rest) { const r = surv.rest; rider.pos.set(r.x, height(r.x, r.z), r.z); rider.yaw = r.yaw; rider.speed = 0; rider.root.position.set(r.x, rider.pos.y + r.y * (1 - ss(1, 2, r.k)), r.z); rider.root.rotation.set(0, r.yaw, 0); rider.wake(r.k, t); rider.tuck(r.bag && r.k < .75); }
