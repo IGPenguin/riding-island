@@ -16,6 +16,7 @@ import { Wildlife } from './wildlife.js';
 import { Volcano } from './volcano.js';
 import { Hud } from './hud.js';
 import { Think } from './think.js';
+import { safely, crashed, fine, errors } from './safe.js';
 import { Pace } from './pace.js';
 import { edges, fullButton } from './screen.js';
 import { Animals } from './animals.js';
@@ -24,7 +25,7 @@ import { HORSES } from './genes.js';
 import { grassAt } from './world.js';
 import { Rider } from './rider.js';
 import { ICON, iconFor } from './icons.js';
-import { migrate, WORLD } from './migrate.js';
+import { migrate, WORLD, mend } from './migrate.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { Particles, Prints, Floaties, Rope, Contact, Rings } from './effects.js';
@@ -256,6 +257,15 @@ function aimSun() {
   const T = sun.target.position, px = 52 / sun.shadow.mapSize.x, a = T.dot(sideX), b = T.dot(sideY); T.addScaledVector(sideX, Math.round(a / px) * px - a).addScaledVector(sideY, Math.round(b / px) * px - b); sun.position.copy(T).addScaledVector(sunDir, 80);
 }
 // ---- frame -----------------------------------------------------------------------------
+/** wedged between two rocks: whoever has pushed in three different directions for four seconds without getting anywhere is set free beside them */
+const jam = { t: 0, x: 0, z: 0, d: [] };
+function unjam(dt) {
+  const M = mode === 'ride' ? horse : rider, p = M.pos; if (!Number.isFinite(p.x + p.y + p.z)) { const [x, z] = jam.ok || surv.wake0; p.set(x, height(x, z), z); M.speed = 0; if (M.vy) M.vy = 0; return; }
+  if (!playing || mode === 'trans' || combo || surv.rest || surv.busy > 0 || surv.panel || surv.open || surv.fish.on || Math.hypot(input.x, input.y) < .5) { jam.t = 0; jam.d.length = 0; jam.x = p.x; jam.z = p.z; return; }
+  if (Math.hypot(p.x - jam.x, p.z - jam.z) > .5) { jam.t = 0; jam.d.length = 0; jam.x = p.x; jam.z = p.z; jam.ok = [p.x, p.z]; return; }
+  jam.t += dt; const a = camYaw + Math.atan2(-input.x, input.y); if (!jam.d.some(q => Math.abs(angle(q, a)) < 1.2)) jam.d.push(a); if (jam.t < 4 || jam.d.length < 3) return; const R = mode === 'ride' ? .9 : .4;
+  for (let i = 0; i < 40; i++) { const e = i * 2.4, d = 1 + i * .09, x = p.x + Math.cos(e) * d, z = p.z + Math.sin(e) * d; if (offshore(x, z) > -2 || Math.abs(height(x, z) - p.y) > 1.6 || solids.some(o => Math.hypot(o.x - x, o.z - z) < o.r + R)) continue; p.set(x, height(x, z), z); break; } jam.t = 0; jam.d.length = 0;
+}
 function step(dt) {
   t += dt; sky.uTime.value = t; input.poll(dt);
   // slow swings in wind strength and direction
@@ -270,7 +280,7 @@ function step(dt) {
       hurdles(horse, true);
     }
   } else if (herd.includes(horse)) { driveHorse(horse, dt, 0, null); }
-  weather.pace = surv.story.clock(); weather.update(dt, sound, playing); sound.band?.update({ tod: weather.tod, rain: weather.rain, speed: mode === 'ride' ? horse.speed : 0, playing }, dt); updateCombo(dt);
+  weather.pace = surv.story.clock(); weather.update(dt, sound, playing); safely('music', () => sound.band?.update({ tod: weather.tod, rain: weather.rain, speed: mode === 'ride' ? horse.speed : 0, playing }, dt)); updateCombo(dt);
   surv.leads.update(dt, t); const me = mePos(), loud = mode === 'ride' ? ss(1.8, 6, horse.speed) : ss(1.6, 3.4, rider.speed);
   Horse.me = me; Horse.rain = weather.wet; for (const H of herd) {
     H.ridden = H === horse && mode !== 'walk'; if (H.happy > 0) H.happy -= dt; if (H.calmed > 0 && !H.lead) { H.calmed -= dt; if (H.calmed <= 0 && H.wild) H.scare = 4; }
@@ -281,15 +291,15 @@ function step(dt) {
     else if (H.comeT > 0) { hurdles(H, false); comeAI(H, dt, me); } else { H.arrived = Math.max(0, (H.arrived || 0) - dt); const [w, dir] = H.arrived > 0 || !playing ? [0, null] : surv.bond.heel(H, dt) || surv.ranch.amble(H, dt); H.graze = damp(H.graze, H.arrived > 0 || w || !H.turf ? 0 : 1, w ? 4 : 1.3, dt); if (H.graze > .7) H.fed = Math.min(1, H.fed + dt / 40); driveHorse(H, dt, w, dir); }
     const cd = H.pos.distanceTo(camera.position), vis = cd < 20 || inView(H.pos); H.root.visible = vis; H.detail(cd < 60 && (H === horse && mode !== 'walk' || cd < (touch ? 7.5 : 11))); if (H.reins) H.reins.visible = vis; if (vis && cd > 70 && H !== horse && (H.skip = !H.skip)) { H.root.position.copy(H.pos); continue; } if (vis || H === horse) { H.animate(dt, t, localWind(H)); if (H.snorted) { H.snorted = 0; if (cd < 15) sound.snort(); } if (H !== horse || mode !== 'ride') H.updateReins(null, null); } else { H.root.position.copy(H.pos); }
   }
-  updateRider(dt); if (mode === 'ride') horse.updateReins(...surv.hands.reins());
-  surv.update(dt, t); floaties.update(dt, t, surfaceAt, windAt, wv, herd, rider, fx, sound); fx.update(dt, wv); prints.update(dt, t); rings.update(dt, surfaceAt);
+  unjam(dt); updateRider(dt); if (mode === 'ride') horse.updateReins(...surv.hands.reins());
+  surv.update(dt, t); safely('floats', () => floaties.update(dt, t, surfaceAt, windAt, wv, herd, rider, fx, sound)); fx.update(dt, wv); prints.update(dt, t); rings.update(dt, surfaceAt);
   if (mode !== 'trans') for (const s of shells.list) { const u = s.userData; if (u.taken) continue; if (Math.hypot(s.position.x - me.x, s.position.z - me.z) < 1.7) { u.taken = true; s.visible = false; found++; sound.chime(found * .03); surv.log('shell'); toast(found === shells.list.length ? 'That was the last one. I have every shell on this island!' : found === 1 ? `A lovely one. There must be more, ${shells.list.length} or so.` : `That makes ${found}.`, found === shells.list.length ? 5000 : 1500); fx.burst(s.position.x, s.position.y, s.position.z, 14, true); } }
   contact.begin(); for (const H of herd) if (H.root.visible && !H.air && H.swim < .3 && H.pos.distanceTo(camera.position) < 90) contact.put(H.pos.x, H.pos.z, height, H.yaw, 1.05 * H.size, 2.5 * H.size); if (mode === 'walk' && !surv.rest) contact.put(rider.pos.x, rider.pos.z, height, rider.yaw, .72, .72);
   for (const g of animals.goats) if (g.root.visible && !g.dead) contact.put(g.pos.x, g.pos.z, height, g.yaw, .62 * g.root.scale.x, 1.2 * g.root.scale.x); contact.end();
-  volcano.update(dt, { span: surv.story.mood(), day: surv.diary.page.n, playing: playing && !(surv.rest && surv.busy > 5), me, cam: camera.position, fx, sound, shake: k => { shake = Math.max(shake, k); }, toast, log: k => surv.log(k), startle });
-  sights.update(dt, t, me, wv, fx, sound, inView); wild.update(dt, t, { me: !playing && !TEST_CAM ? camera.position : me, speed: mode === 'ride' ? horse.speed : rider.speed, riding: mode === 'ride', cam: camera.position, wind: wv, night: weather.night, rain: weather.rain, sound, fx, bite: s => surv.bitten(s), spook: s => spook(s), warn: s => surv.warnSnake(s), see: inView, whale: () => { if (!playing) return; if (!surv.flags.whale) { surv.flag('whale'); toast('Out there, past the breakers. A whale!', 4200); } surv.deeds.hit('whale'); } });
-  sights.cave.update(dt, t, { me, speed: mode === 'ride' ? horse.speed : rider.speed, cam: camera.position, weather, sound, fx, playing, goats: animals.goats, herd, toast });
-  animals.update(dt, t, me, mode === 'ride' ? horse.speed : rider.speed, camera.position, inView, wv, sound); if (combo) ropeDraw?.(); surv.leads.draw();
+  safely('volcano', () => volcano.update(dt, { span: surv.story.mood(), day: surv.diary.page.n, playing: playing && !(surv.rest && surv.busy > 5), me, cam: camera.position, fx, sound, shake: k => { shake = Math.max(shake, k); }, toast, log: k => surv.log(k), startle }));
+  safely('sights', () => sights.update(dt, t, me, wv, fx, sound, inView)); safely('wildlife', () => wild.update(dt, t, { me: !playing && !TEST_CAM ? camera.position : me, speed: mode === 'ride' ? horse.speed : rider.speed, riding: mode === 'ride', cam: camera.position, wind: wv, night: weather.night, rain: weather.rain, sound, fx, bite: s => surv.bitten(s), spook: s => spook(s), warn: s => surv.warnSnake(s), see: inView, whale: () => { if (!playing) return; if (!surv.flags.whale) { surv.flag('whale'); toast('Out there, past the breakers. A whale!', 4200); } surv.deeds.hit('whale'); } }));
+  safely('cave', () => sights.cave.update(dt, t, { me, speed: mode === 'ride' ? horse.speed : rider.speed, cam: camera.position, weather, sound, fx, playing, goats: animals.goats, herd, toast }));
+  safely('animals', () => animals.update(dt, t, me, mode === 'ride' ? horse.speed : rider.speed, camera.position, inView, wv, sound)); if (combo) ropeDraw?.(); surv.leads.draw();
   grass.userData.me.set(me.x, me.z, 0, 0); surv.builds.filter(b => b.id !== 'jump').slice(-8).forEach((b, i) => grass.userData.clear[i].set(b.x, b.z, { fire: 1.25, shelter: 2.2, tent: 2.0, bed: 1.05 }[b.id] || .01));
   if (weather.night > .6 && weather.rain < .3 && Math.random() < .22) { const a = Math.random() * 6.28, r = 3 + Math.random() * 15, x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r; if (offshore(x, z) < -34) fx.emit(x, height(x, z) + .4 + Math.random() * 1.6, z, (Math.random() - .5) * .5, .1, (Math.random() - .5) * .5, .05, 2.4, [2.2, 3.0, .7], .9, -.02); }
   if (weather.rain > .15) for (let i = weather.rain * dt * 760 * Math.random() | 0; i > 0; i--) { const a = Math.random() * 6.28, r = 1 + Math.random() * 10, x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r, q = surfaceAt(x, z); if (sights.cave.inside(x, z)) continue; weather.pour.land(x, Math.max(q.h, q.water) + .01, z); }
@@ -348,8 +358,8 @@ async function boot() {
   const nm = new THREE.TextureLoader().loadAsync('assets/waternormals.jpg').then(x => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; return x; });
   const [buf, lodBuf, normals, girl] = await Promise.all([get('assets/horse.glb', v => prog(.05 + v * .5), 2820132), get('assets/horse-lod.bin'), nm, get('assets/rider.glb')]); const gltf = await new GLTFLoader().parseAsync(buf, ''); rider.dress(await new GLTFLoader().parseAsync(girl, '')); prog(.65); await new Promise(r => setTimeout(r));
   const [nc, nh] = new Uint32Array(lodBuf, 0, 2), lod = [new Uint32Array(lodBuf, 8, nc), new Uint32Array(lodBuf, 8 + nc * 4, nh)];
-  let saved = null; try { saved = JSON.parse(store.get('save', 'null')); if (saved && !(saved.w >= WORLD)) { store.set('save.small', store.get('save', 'null')); store.set('save', JSON.stringify(migrate(saved))); } } catch (e) { console.warn('save not moved', e); } 
-  makeRoom(store); // anything built where the cave now stands moves out in front of it
+  let saved = null; try { saved = mend(store); if (saved && !(saved.w >= WORLD)) { store.set('save.small', store.get('save', 'null')); store.set('save', JSON.stringify(migrate(saved))); } } catch (e) { console.warn('save not moved', e); } 
+  G.booting = !!saved; makeRoom(store); // anything built where the cave now stands moves out in front of it
   weather.apply(); scene.add(makeGround(renderer), makeOcean(normals), makePonds(normals)); prog(.75); await new Promise(r => setTimeout(r)); volcano = new Volcano(); scene.add(volcano.group); G.volcano = volcano; sights = new Sights(solids, { cyl, box, wood: woodMat, mat: stoneMat }); scene.add(sights.group); G.sights = sights; await new Promise(r => setTimeout(r)); const crowns = [], palms = makePalms(solids, crowns); scene.add(palms, makeIslets()); animals = new Animals(crowns); scene.add(animals.group); G.animals = animals; const sc = makeScatter(solids, touch ? .7 : 1); scene.add(sc.group); logs = [...sc.logs, ...palms.userData.fallen]; const built = (() => { try { const s = JSON.parse(store.get('save', 'null')); return s ? [...(s.builds || []).map(b => [b[1], b[2]]), ...(s.ranch?.seg || []).flatMap(q => [[q[0], q[1]], [q[2], q[3]]])] : []; } catch { return []; } })(); scene.add(makeFlora(solids, touch ? .75 : 1, (x, z, r) => built.some(b => Math.abs(b[0] - x) < r + 2.6 && Math.abs(b[1] - z) < r + 2.6))); prog(.82); await new Promise(r => setTimeout(r)); grass = makeGrass(touch ? 11000 : 22000); scene.add(grass); prog(.88); await new Promise(r => setTimeout(r));
   wild = new Wildlife(solids); scene.add(wild.group); G.wild = wild; shells = makeShells(); scene.add(shells.group); contact = new Contact(); scene.add(contact.mesh, rings.mesh); floaties = new Floaties(shoreR, height); rope = new Rope(); scene.add(floaties.group, rope.group, fx.points, prints.mesh);
   let hid = 6; const mk = d => { const H = new Horse(gltf, lod, { ...d, age: Math.max(0, d.age ?? 3) }); H.age = d.age ?? 3; H.id = d.id || ++hid; hid = Math.max(hid, H.id); H.uC.seed.value = H.id * 7.31 % 50; H.pos.set(d.x, height(d.x, d.z), d.z); H.yaw = Math.random() * 6; H.graze = 1; H.fed = d.fed ?? .8; H.wait = d.wait || 0; H.bond = d.bd ?? (d.tame ? 12 : 0); H.onHoof = onHoof(H, false); H.root.position.copy(H.pos); H.home = H.pos.clone(); if (d.gar) H.wearGarland(sc.bloom); if (d.cl) H.setCloth(d.cl); return H; }, join = H => { herd.push(H); scene.add(H.root); if (H.reins) scene.add(H.reins); return H; };
@@ -377,12 +387,17 @@ function quality(q) { q === 1 ? look(2.25, 1, 1) : q === 2 ? look(1, 0, .4) : lo
 let last = 0, beat = 0; const spf = []; edges();
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; if (raw > 0 && !surv?.opts.q && pace.frame(raw)) return;
-  const t0 = performance.now(); step(Math.min(.05, raw || .016)); const t1 = performance.now();
+  const t0 = performance.now(); try { step(Math.min(.05, raw || .016)); fine(); } catch (e) { crashed(e, () => surv?.save()); } const t1 = performance.now();
   // on phones the shadows are drawn every other frame: half the work, and nobody can tell
   if (touch) { renderer.shadowMap.autoUpdate = false; if (++beat % 2) renderer.shadowMap.needsUpdate = true; } post.render(scene, camera);
-  if (surv?.opts.fps) { spf.push([raw * 1000, t1 - t0, performance.now() - t1]); if (spf.length > 40) { const m = k => spf.reduce((a, q) => a + q[k], 0) / spf.length; $('fps').textContent = `${Math.round(1000 / m(0))} fps  game ${m(1).toFixed(1)} ms  draw ${m(2).toFixed(1)} ms  picture ${pace.i + 1}/${STEPS.length} at ${dpr.toFixed(2)}x  ${renderer.info.render.calls ? '' : ''}${canvas_()}`; spf.length = 0; } }
+  if (surv?.opts.fps) { spf.push([raw * 1000, t1 - t0, performance.now() - t1]); if (spf.length > 40) { const m = k => spf.reduce((a, q) => a + q[k], 0) / spf.length; $('fps').textContent = `${Math.round(1000 / m(0))} fps  game ${m(1).toFixed(1)} ms  draw ${m(2).toFixed(1)} ms  picture ${pace.i + 1}/${STEPS.length} at ${dpr.toFixed(2)}x  ${canvas_()}`; spf.length = 0; } }
 }
 document.querySelectorAll('[data-icon]').forEach(e => e.querySelector('svg').innerHTML = ICON[e.dataset.icon]); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); $('go').onclick = begin;
 for (const [id, n] of [['bGallop', 'gallop'], ['bJump', 'jump'], ['bMount', 'mount'], ['bPet', 'pet'], ['bWhistle', 'whistle'], ['bAct', 'act'], ['bMenu', 'menu'], ['bSwap', 'swap'], ['bBag', 'bag'], ['bDiary', 'diary'], ['bLight', 'light'], ['bPack', 'pack']]) input.button($(id), n);
 const mo = m => { document.body.dataset.input = m; hud(); }; input.onMode = mo; mo(input.mode); addEventListener('gamepadconnected', () => { input.set('pad'); note('Gamepad connected'); }); document.addEventListener('visibilitychange', () => { if (document.hidden) surv?.save(); if (!sound.ctx) return; document.hidden ? sound.ctx.suspend() : sound.ctx.resume(); });
-boot().catch(e => { console.error(e); $('go').textContent = 'Could not load. Reload to try again.'; });
+boot().then(() => { G.booting = 0; try { sessionStorage.removeItem('ri.retry'); } catch { } }).catch(e => {
+  console.error(e); const go = $('go'); let n = 0; try { n = +sessionStorage.getItem('ri.retry') || 0; sessionStorage.setItem('ri.retry', n + 1); } catch { n = 9; }
+  if (n === 0) return location.replace(location.pathname + '?r=' + Date.now()); // most likely half an update: ask for everything again
+  const old = store.get('save.prev', null); if (G.booting && old && n < 9) { store.set('save.broken', store.get('save', '')); store.set('save', old); store.set('save.prev', ''); go.disabled = false; go.textContent = 'Load the save from before'; go.onclick = () => location.reload(); return; }
+  go.disabled = false; go.textContent = 'Could not load. Tap to try again.'; go.onclick = () => location.reload();
+});
