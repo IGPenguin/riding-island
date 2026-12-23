@@ -25,6 +25,9 @@ const DAWN = [NIGHT, { ...DUSK[1], hor: '#3b4f7c', glo: [.26, .10, .08] }, { ...
 const HEX = ['top', 'hor', 'light'], RGB = ['glo', 'anti', 'cs', 'cc', 'col', 'sh', 'li'], ready = L => L.map(k => { const o = { ...k }; for (const n of HEX) o[n] = C(k[n] || '#ff7a3c'); for (const n of RGB) o[n] = new THREE.Color(...k[n]); return o; });
 const AM = ready(DAWN), PM = ready(DUSK), MOON = C('#a9c4ff'), WHITE = C('#ffffff'), SOIL = C('#94805a'), SOIL_N = C('#1c2a48');
 
+// the axes three blurs its sky around, one after the other
+const GR = (1 + Math.sqrt(5)) / 2, AXES = [[1, 1, 1], [-1, 1, 1], [1, 1, -1], [-1, 1, -1], [0, GR, 1 / GR], [0, GR, -1 / GR], [1 / GR, 0, GR], [-1 / GR, 0, GR], [GR, 1 / GR, 0], [-GR, 1 / GR, 0]].map(a => new THREE.Vector3(...a));
+
 export class Weather {
   constructor(renderer, scene, sun, hemi, skyMesh) {
     Object.assign(this, { renderer, scene, sun, hemi, skyMesh }); this.tod = .37; this.skip = 0; this.kind = 'sun'; this.auto = true; this.left = 70; this.rain = 0; this.fog = 0; this.mist = 0; this.cloud = .1; this.wet = 0; this.flash = 0; this.bolt = 12; this.envT = 0; this.pmrem = new THREE.PMREMGenerator(renderer); this.night = 0; this.dir = new THREE.Vector3(); this.clouds = new Clouds(renderer); this.lit = new THREE.Vector3(); this.pt = 0; this.bow = 0; this.now = Object.fromEntries([...HEX, ...RGB].map(n => [n, new THREE.Color()])); this.tmp = new THREE.Color();
@@ -41,7 +44,7 @@ export class Weather {
     const q = (v, t, r) => v + (t - v) * (1 - Math.exp(-r * dt)), T = sky.uTime.value; this.rain = q(this.rain, this.kind === 'rain' ? .86 + .14 * Math.sin(T * .31) * Math.sin(T * .13 + 2) : 0, .22); this.fog = q(this.fog, this.kind === 'fog' ? 1 : this.kind === 'rain' ? .22 : 0, .16); this.cloud = q(this.cloud, this.kind === 'rain' ? 1 : this.kind === 'fog' ? .35 : .07 + .07 * Math.sin(T * .011 + 1), .2); this.mist = ss(.205, .235, this.tod) * ss(.35, .275, this.tod); this.wet = q(this.wet, this.rain > .3 ? 1 : 0, this.rain > .3 ? .12 : .035);
     this.bow = this.rain > .5 ? 1 : this.bow * Math.exp(-dt * .016); // the air is washed for a good minute after the rain
     if (this.rain > .7 && (this.bolt -= dt) < 0) this.strike(sound); this.flash = Math.max(0, this.flash - dt * 1.7); this.pour.update(dt, this.rain);
-    this.apply(); if ((this.envT -= dt) < 0 || adv && this.envT < 4.2) { this.envT = Math.abs(this.dir.y) < .3 ? 2.5 : 5; this.bake(); }
+    this.apply(); if ((this.envT -= dt) < 0 || adv && this.envT < 4.2) { this.envT = Math.abs(this.dir.y) < .3 ? 2.5 : 5; if (this.scene.environment) { this.fresh(); this.job ??= this.light(); } else this.bake(); }
   }
   /** a flash inside the clouds, more often than not in front of the player; two in three send a bolt down to the sea */
   strike(sound) { this.bolt = 9 + Math.random() * 18; this.flash = 1; const e = sky.uEye.value.elements, a = Math.random() < .7 ? Math.atan2(-e[8], -e[6]) + (Math.random() - .5) * 1.1 : Math.random() * 6.283, far = .8 + Math.random() * 2.2; sky.uFlash.value.set(Math.cos(a), Math.random() < .66 ? .05 + Math.random() * .9 : -1, Math.sin(a), 0); setTimeout(() => sound?.thunder(1.2 / far), far * 1000); }
@@ -67,9 +70,18 @@ export class Weather {
   ahead(s = 0) { const a = (this.tod + s * rate(this.tod) - .25) * Math.PI * 2, L = this.lit.set(Math.cos(a) * .9, .72 * Math.sin(a) + .16, .42).normalize(); if (L.y < -.11) this.moonAt(a, L.y, L); return L; }
   moonAt(a, y, o) { return o.set(-Math.cos(a) * .7, .22 - y * .42, -.5).normalize(); } // it rises low over the sea as the sun goes, and stands higher towards midnight
   /** once per drawn frame */
-  paint(cam) { this.pour.see(cam.getWorldPosition(this.eye ??= new THREE.Vector3())); const t = sky.uTime.value, dt = Math.min(.1, Math.max(0, t - this.pt)), W = wind.uWind.value; this.pt = t; this.clouds.tick(dt, this.ahead(4), this.cloud, W.x, W.z); }
-  bake() { if (!(this.skip > 0)) { const L = this.ahead(1); if (this.clouds.stale(L, this.cloud)) this.clouds.all(L, this.cloud); }
-    // image-based light from the current sky
-    const s = this.bakeScene ??= new THREE.Scene(), par = this.skyMesh.parent; s.add(this.skyMesh); const tm = this.renderer.toneMapping; this.renderer.toneMapping = THREE.NoToneMapping; sky.uBake.value = 1; const rt = this.pmrem.fromScene(s, 0, 1, 4000); sky.uBake.value = 0; this.renderer.toneMapping = tm; par?.add(this.skyMesh); this.scene.environment = rt.texture; this.rt?.dispose(); this.rt = rt;
+  paint(cam) { this.pour.see(cam.getWorldPosition(this.eye ??= new THREE.Vector3())); const t = sky.uTime.value, dt = Math.min(.1, Math.max(0, t - this.pt)), W = wind.uWind.value; this.pt = t; if (this.job?.next().done) this.job = null; this.clouds.tick(dt, this.ahead(4), this.cloud, W.x, W.z); }
+  /** clouds that no longer fit the hour are painted again at once */
+  fresh() { if (this.skip > 0) return; const L = this.ahead(1); if (this.clouds.stale(L, this.cloud)) this.clouds.all(L, this.cloud); }
+  bake() { this.fresh(); this.job = null; for (const _ of this.light()); }
+  /** Light from the sky for everything that shines: the sky on six small sides, then blurred step by step (three's own PMREM, driven by hand). At once that is as much work as a whole frame,
+   * so in play every frame does one step. The finished picture is copied over the old one: the same texture stays in use, and no material has to be looked at again */
+  *light() {
+    const r = this.renderer, P = this.pmrem, S = 256; if (!this.env) { P._setSize(S); this.raw = P._allocateTargets(); this.env = P._allocateTargets(); this.env.scissorTest = false; const s = this.box = new THREE.Scene(), m = new THREE.Mesh(this.skyMesh.geometry, this.skyMesh.material); m.frustumCulled = false; s.add(m); this.eye6 = [[1, 0, 0, 0, 1, 0], [0, 1, 0, 0, 0, -1], [0, 0, 1, 0, 1, 0], [-1, 0, 0, 0, 1, 0], [0, -1, 0, 0, 0, 1], [0, 0, -1, 0, 1, 0]].map(([x, y, z, a, b, c]) => { const q = new THREE.PerspectiveCamera(90, 1, 1, 4000); q.up.set(a, b, c); q.lookAt(x, y, z); return q; }); this.cam1 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      this.copy = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: this.raw.texture } }, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}' })); this.copy.frustumCulled = false; }
+    const work = f => { const had = r.getRenderTarget(), tm = r.toneMapping, sh = r.shadowMap.autoUpdate, ac = r.autoClear; r.toneMapping = THREE.NoToneMapping; r.shadowMap.autoUpdate = r.autoClear = false; f(); r.toneMapping = tm; r.shadowMap.autoUpdate = sh; r.autoClear = ac; r.setRenderTarget(had); };
+    for (let e = 0; e < 6; e++) { work(() => { const x = e % 3 * S, y = e > 2 ? S : 0; this.raw.viewport.set(x, y, S, S); this.raw.scissor.set(x, y, S, S); r.setRenderTarget(this.raw); sky.uBake.value = 1; r.render(this.box, this.eye6[e]); sky.uBake.value = 0; }); yield; }
+    const g = P._sigmas; for (let e = 1; e < P._lodPlanes.length; e++) { work(() => P._blur(this.raw, e - 1, e, Math.sqrt(g[e] * g[e] - g[e - 1] * g[e - 1]), AXES[(e - 1) % 10])); yield; }
+    work(() => { r.setRenderTarget(this.env); r.render(this.copy, this.cam1); }); this.scene.environment = this.env.texture;
   }
 }
