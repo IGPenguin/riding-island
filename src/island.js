@@ -44,15 +44,22 @@ export const CONE = { H: 56, R: 92, rim: 12.5, floor: 11 }, GULLY = [2.35, 3.95,
 const gully = (i, r) => GULLY[i] + .10 * Math.sin(r * .075 + i * 2.1) + .05 * Math.sin(r * .19 + i), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** metres sideways from the nearest gully's middle, measured in gully widths: under 1 is inside */
 export function inGully(x, z, r = Math.hypot(x, z), a = Math.atan2(z, x)) { let b = 9, k = 0; for (let i = 0; i < 3; i++) { const d = r * Math.abs(wrap(a - gully(i, r))) / (1.5 + .022 * r); if (d < b) { b = d; k = i; } } return [b, k]; }
-export function lavaAt(x, z, mood, pad = 0) { const r = Math.hypot(x, z); if (r > 90) return false; if (r < 7.4 + pad) return true; const [d, i] = inGully(x, z, r); return d < 1 + pad * .5 && r < 13 + 70 * REACH[i] * ss(.55, 1, mood) - 2 + pad; }
+export function lavaAt(x, z, mood, pad = 0) { const r = Math.hypot(x, z); if (r > 90) return false; if (r < 15) { const a = Math.atan2(z, x); if (r < crest(a) - .05 + pad) return true; } const [d, i] = inGully(x, z, r); return d < 1 + pad * .5 && r < 13 + 70 * REACH[i] * ss(.55, 1, mood) - 2 + pad; }
+/** where the path reaches the rim: a flat shoulder to stand on. The lava stands higher the angrier he is. */
+export const LOOK = .70, SUM = 27, lavaLevel = m => 44.6 + 7.4 * Math.min(1, m) ** 2; const crest = a => CONE.rim + .75 * Math.sin(a * 2 + 1.3) * (1 - shoulder(a)) + .4 * Math.sin(a * 5 + .4) * (1 - shoulder(a)), shoulder = a => Math.exp(-((wrap(a - LOOK) / .32) ** 2));
+/** the top of the volcano in detail: jagged rim, sheer throat with a ledge half way down */
+export function summit(x, z) {
+  const r = Math.hypot(x, z), a = Math.atan2(z, x), c = crest(a), n = shoulder(a), u = Math.max(r, c) / (r || 1), X = r ? x * u : c, Z = z * u; let y = cone(X, Z, 3.4); const cr = ss(7, 0, Math.abs(r - c)), ca = Math.cos(a), sa = Math.sin(a);
+  y += cr * (1 - n) * ((noise(ca * 5 + 8, sa * 5 + 8) - .42) * 5.2 + (noise(ca * 17 + 3, sa * 17 + 3) - .5) * 1.7) + (noise(x * .7, z * .7) - .5) * .5 * ss(4, 9, r) * (1 - n * cr); y += (56.7 + (noise(x * .9, z * .9) - .5) * .12 - y) * n * ss(19, 16.4, r);
+  const t = c - r; if (t > 0) { const w = (noise(ca * 9 + 60, sa * 9 + 60) - .5) * .7, k = .60 * ss(-.05, 1.05, t) + .40 * ss(1.75 + w, 2.9 + w, t); y += (42 - y) * k; if (k < .985) y += (noise(ca * 26 + y * .35, sa * 26) - .5) * 1.3 * ss(0, .4, t); } return y;
+}
 function cone(x, z, h) {
   const r0 = Math.hypot(x, z); if (r0 > 100) return h; const a = Math.atan2(z, x), r = r0 * (1 + .10 * (noise(Math.cos(a) * 2.2 + 4, Math.sin(a) * 2.2 + 4) - .5) * ss(8, 40, r0)), { H, R, rim, floor } = CONE;
   const up = Math.max(0, (R - r) / (R - rim)), rib = noise(Math.cos(a) * 7 + 30, Math.sin(a) * 7 + 30) - .5, base = 3.4 + (h - 3.4) * ss(40, 92, r0); let y = base + H * Math.pow(Math.min(1, up), 1.45) + rib * 4.2 * ss(92, 60, r) * ss(10, 26, r) + (noise(x * .12, z * .12) - .5) * 1.8 * ss(94, 70, r);
-  if (r < rim + 1) y = base + H - floor * ss(rim, 6.5, r) - (r >= rim ? 0 : 0) + (noise(Math.cos(a) * 3, Math.sin(a) * 3) - .5) * 2.6 * ss(6, rim, r);
   const [d] = inGully(x, z, r0, a); if (r0 > 7) y -= ss(1.5, .35, d) * (1.3 + 1.9 * ss(20, 11, r0)) * ss(90, 70, r0) * ss(6, 11, r0); return y;
 }
 export function height(x, z) {
-  if (mesh) { const r = Math.hypot(x, z), a = Math.atan2(z, x), R = shoreR(a); if (r < R - 2.01) return onMesh(x, z, r, R, a); }
+  if (mesh) { const r = Math.hypot(x, z), a = Math.atan2(z, x), R = shoreR(a); if (r < SUM) { const s = summit(x, z); return r < SUM - 4 ? s : s + (onMesh(x, z, r, R, a) - s) * ss(SUM - 4, SUM, r); } if (r < R - 2.01) return onMesh(x, z, r, R, a); }
   const s = offshore(x, z), inl = -s;
   if (s > 0) return Math.max(-7, -.055 * s);
   let h = inl < 26 ? .055 * inl : 1.43 + .02 * Math.min(inl - 26, 90);
