@@ -67,8 +67,10 @@ export class Animals {
     this.crowns = crowns; const kinds = [['#d3261f', '#e9b429', '#1f5fb8', '#e8dcc4'], ['#2060c4', '#2a78d6', '#efb52a', '#23201d'], ['#2e9b3a', '#37b04a', '#d8412f', '#e6c36a']]; this.parrots = []; this.pf = kinds.map(k => { const f = new Flock(birdGeo(.95, k, .30), 10, .95); this.group.add(f.mesh); return f; });
     for (let i = 0; i < 30; i++) { const c = crowns[(rnd() * crowns.length) | 0]; this.parrots.push({ k: i % 3, c, p: c.clone(), v: new V(), st: 0, yaw: rnd() * 6, ph: rnd() * 6, t: rnd() * 40 + 5 }); }
   }
+  /** a palm was felled: its birds leave and nobody lands there again */
+  cut(x, z) { this.crowns = this.crowns.filter(c => c.bx !== x || c.bz !== z); for (const b of this.parrots) if (b.c.bx === x && b.c.bz === z) b.t = -1; }
   update(dt, t, me, speed, cam, inView, wind, sound) {
-    for (const g of this.goats) { const d = Math.hypot(g.pos.x - cam.x, g.pos.z - cam.z); g.update(dt, me, speed, g.lead?.pos, sound, d < 95 && (d < 5 || inView(g.pos))); }
+    for (const g of this.goats) { if (g.dead) { g.dead += dt; g.back -= dt; const k = Math.min(1, g.dead * 2.2); g.root.rotation.z = k * k * 1.45; g.root.position.y = g.pos.y + k * .12; if (g.looted) { g.fade = (g.fade || 0) + dt * 1.6; g.root.visible = g.fade < 1; } if (g.back < 0 && Math.hypot(g.pos.x - me.x, g.pos.z - me.z) > 35) { g.dead = 0; g.looted = false; g.fade = 0; g.pos.set(g.home.x + (rnd() - .5) * 8, 0, g.home.z + (rnd() - .5) * 8); g.goal = null; g.root.rotation.z = 0; } continue; } const d = Math.hypot(g.pos.x - cam.x, g.pos.z - cam.z); g.update(dt, me, speed, g.lead?.pos, sound, d < 95 && (d < 5 || inView(g.pos))); }
     const a0 = Math.atan2(me.z, me.x), r0 = shoreR(a0) + 14, cx = Math.cos(a0) * r0, cz = Math.sin(a0) * r0; this.cx = damp(this.cx ?? cx, cx, .15, dt); this.cz = damp(this.cz ?? cz, cz, .15, dt);
     this.gulls.forEach((g, i) => {
       g.t += dt; if (!g.stand) { g.c += g.s * dt; const f = Math.sin(g.t * .4) > .1 ? 0 : 1; g.p.set(this.cx + Math.cos(g.c) * g.r, g.h + Math.sin(g.t * .5) * 2, this.cz + Math.sin(g.c) * g.r); g.ph += dt * 8.5; g.f = damp(g.f || 0, f, 3, dt); this.gf.put(i, g.p, -g.c + (g.s > 0 ? 0 : Math.PI), 0, g.s > 0 ? -.35 : .35, g.ph, .12 + g.f * .55, 0); if (rnd() < .0005 && g.p.distanceTo(cam) < 45) sound.gull(); return; }

@@ -58,6 +58,7 @@ export class Rider {
     this.braid = []; const n = 9; for (let i = 0; i < n; i++) { const r = .034 * (1 - i / n * .5); const m = M(new THREE.SphereGeometry(r, 12, 9).scale(1.05, 1.15, .85), i === n - 1 ? band : hair, this.root); m.matrixAutoUpdate = true; this.braid.push({ m, p: new V(), o: new V(), init: false }); }
     this.detached = new THREE.Group(); this.braid.forEach(b => this.detached.add(b.m)); // simulated in world space
   }
+  wearPoncho() { if (this.poncho) return; const g = loft([[.43, .085, .070, -.004], [.40, .165, .095, -.004], [.34, .215, .135, .004], [.22, .245, .175, .012], [.10, .262, .195, .014]], 28); const c = new Float32Array(g.attributes.position.count * 3), a = new THREE.Color('#a4623a'), b = new THREE.Color('#ead7b0'), k = new THREE.Color(); for (let i = 0; i < c.length / 3; i++) { const y = g.attributes.position.getY(i); k.copy(Math.abs(y - .17) < .022 || Math.abs(y - .28) < .014 ? b : a); c.set([k.r, k.g, k.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); this.poncho = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide })); this.poncho.castShadow = this.poncho.receiveShadow = true; this.torso.add(this.poncho); }
   ik(l, target, pole, L1, L2) { // target & pole in the limb parent's space
     const o = l.a.position, d = target.clone().sub(o); let len = d.length(); const D = Math.min(len, L1 + L2 - .002); d.normalize();
     const ca = (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), A = Math.acos(Math.max(-1, Math.min(1, ca)));

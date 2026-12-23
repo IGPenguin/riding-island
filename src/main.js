@@ -6,6 +6,7 @@ import { makeSky, makeGround, makePalms, makeScatter, makeShells, makeIslets, wi
 import { Weather } from './weather.js';
 import { Post } from './post.js';
 import { makeGrass } from './grass.js';
+import { Survival } from './survival.js';
 import { Animals } from './animals.js';
 import { Horse } from './horse.js';
 import { Rider } from './rider.js';
@@ -31,7 +32,7 @@ const skyMesh = makeSky(); scene.add(skyMesh); const weather = new Weather(rende
 // ---- state ---------------------------------------------------------------------
 const input = new Input($('view'), $('stick')), sound = new Sound(), rider = new Rider(), fx = new Particles(), prints = new Prints(), solids = [];
 const wv = wind.uWind.value;
-let grass, animals, horse, herd = [], logs = [], shells, floaties, rope, t = 0, playing = false, mode = 'ride', trans = null, camYaw = 0, camPitch = .22, camDist = 6.4, zoom = 1, lookT = 0, found = 0, camPos = new V(), camAim = new V(), shake = 0, combo = null;
+let surv, grass, animals, horse, herd = [], logs = [], shells, floaties, rope, t = 0, playing = false, mode = 'ride', trans = null, camYaw = 0, camPitch = .22, camDist = 6.4, zoom = 1, lookT = 0, found = 0, camPos = new V(), camAim = new V(), shake = 0, combo = null;
 const G = window.__game = { get horse() { return horse; }, get herd() { return herd; }, rider, input, scene, camera, renderer, get mode() { return mode; }, get combo() { return combo; }, get rope() { return rope; }, get logs() { return logs; }, get shells() { return shells; }, V };
 
 const toast = (m, ms = 2600) => { const e = $('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); };
@@ -75,7 +76,7 @@ function hurdles(H, ridden) {
     const half = L.userData.half; if (Math.abs(L.position.x - H.pos.x) + Math.abs(L.position.z - H.pos.z) > half * 1.5 + 6) continue;
     const c = L.worldToLocal(new V().copy(H.pos)), f = L.worldToLocal(new V(H.pos.x + fx_ * 1.0, H.pos.y, H.pos.z + fz * 1.0)), v = L.userData;
     if (!ridden) { if (!H.air && H.speed > 2 && Math.abs(f.x) < half && Math.abs(f.z) < 1.1 && Math.abs(f.z) < Math.abs(c.z)) jump(H); continue; }
-    const over = Math.abs(c.x) < half && Math.abs(c.z) < .5; if (over && H.air && !v.done) { v.done = t; sound.chime(.12); toast(half > 3 ? 'Over the palm!' : 'Clean jump!', 1300); } if (v.done && t - v.done > 3) v.done = 0;
+    const over = Math.abs(c.x) < half && Math.abs(c.z) < .5; if (over && H.air && !v.done) { v.done = t; sound.chime(.12); toast(L.userData.built ? 'Clear round!' : half > 3 ? 'Over the palm!' : 'Clean jump!', 1300); } if (v.done && t - v.done > 3) v.done = 0;
     if (H.air || H.swim > .5) continue; const n = new V(0, 0, 1).transformDirection(L.matrixWorld);
     if (Math.abs(f.x) < half && Math.abs(f.z) < .38 && Math.abs(c.z) > .38) { const s = Math.sign(c.z), e = s > 0 ? .38 - f.z : -.38 - f.z; H.pos.x += n.x * e; H.pos.z += n.z * e; if (H.speed > 3) sound.snort(); H.speed = Math.min(H.speed, .8); }
     else if (over) { const e = (Math.sign(c.z) || 1) * .5 - c.z; H.pos.x += n.x * e * .2; H.pos.z += n.z * e * .2; }
@@ -104,6 +105,7 @@ function comeAI(H, dt, me) {
 const ropeHand = new V(), neckP = new V();
 const neckOf = H => H.neck[1].getWorldPosition(new V()).add(new V(0, -.08, 0));
 function throwLasso() {
+  if (!surv.items.lasso) return toast('You need a rope. Search the shipwreck up the beach.');
   if (mode === 'trans' || combo) return; const me = mePos(); let best = null, bs = 1e9, nearest = 1e9;
   for (const H of herd) { if (H.tame) continue; const d = Math.hypot(H.pos.x - me.x, H.pos.z - me.z), a = Math.abs(angle(camYaw, Math.atan2(H.pos.x - me.x, H.pos.z - me.z))); nearest = Math.min(nearest, d); if (d < 19 && a < .95 && d + a * 8 < bs) { bs = d + a * 8; best = H; } }
   combo = { type: 'swing', t: 0, target: best, power: 0 }; if (!best) toast(nearest > 19 ? 'No wild horse in range. Get within 15 metres.' : 'Face the horse to throw');
@@ -143,6 +145,8 @@ function saveTamed() { store.set('tamed', herd.filter(h => h.breed && h.tame).ma
 // ---- mounting -------------------------------------------------------------------------
 const mePos = () => mode === 'ride' ? horse.pos : rider.pos;
 const nearHorse = () => { let b = null, bd = 3.1; for (const H of herd) { if (H.wild && !(H.calmed > 0)) continue; const d = Math.hypot(H.pos.x - rider.pos.x, H.pos.z - rider.pos.z); if (d < bd) { bd = d; b = H; } } return b; };
+/** the action button does whatever is closest and in front: a thing to use, or a horse to climb on */
+function pickAct(H) { if (combo) return null; const A = surv.action(); if (!A || !H) return A; const d = Math.max(0, Math.hypot(H.pos.x - rider.pos.x, H.pos.z - rider.pos.z) - .7) + Math.abs(angle(rider.yaw, toward({ pos: rider.pos }, H.pos))) * .55; return A.d < d ? A : null; }
 function setHorse(H) { if (horse) horse.onHoof = onHoof(horse, false); horse = H; H.onHoof = onHoof(H, true); }
 function mount(H) { if (combo && combo.type !== 'rope') return; if (combo) return; setHorse(H); H.comeT = 0; H.graze = 0; H.speed = 0; const l = new V(Math.cos(H.yaw), 0, -Math.sin(H.yaw)), side = (rider.pos.x - H.pos.x) * l.x + (rider.pos.z - H.pos.z) * l.z > 0 ? 1 : -1; mode = 'trans'; trans = { kind: 'up', t: 0, side, from: rider.pos.clone(), yaw: rider.yaw }; sound.burst(500, .25, .10); input.toggleGallop = false; hud(); }
 function dismount(thrown) { if (mode !== 'ride' || (combo && !thrown)) return; const side = thrown ? (Math.random() < .5 ? 1 : -1) : 1; mode = 'trans'; const l = new V(Math.cos(horse.yaw), 0, -Math.sin(horse.yaw)), to = horse.pos.clone().addScaledVector(l, side * (thrown ? 1.9 : .95)); trans = { kind: 'down', t: 0, side, to, thrown }; input.toggleGallop = false; hud(); }
@@ -159,9 +163,9 @@ function placeRiderOnHorse(dt) {
 function updateRider(dt) {
   if (mode === 'ride') { placeRiderOnHorse(dt); rider.pos.copy(horse.pos); rider.yaw = horse.yaw; }
   else if (mode === 'walk') {
-    const mag = Math.hypot(input.x, input.y), pulling = combo?.type === 'rope'; let want = mag * (input.gallop ? 4.6 : 2.0) * (pulling ? .5 : 1), { water, h } = surfaceAt(rider.pos.x, rider.pos.z), dep = Math.max(0, water - h); want *= 1 - .7 * ss(.2, 1.1, dep);
-    if (mag > .08) { const d = Math.atan2(-input.x, input.y) + camYaw; rider.yaw += clamp(angle(rider.yaw, d) * 9, -8, 8) * dt; } else if (pulling) rider.yaw += angle(rider.yaw, toward({ pos: rider.pos }, combo.target.pos)) * 5 * dt; else if (combo?.target) rider.yaw += angle(rider.yaw, toward({ pos: rider.pos }, combo.target.pos)) * 6 * dt;
-    rider.speed = damp(rider.speed, want, 8, dt); rider.pos.x += Math.sin(rider.yaw) * rider.speed * dt; rider.pos.z += Math.cos(rider.yaw) * rider.speed * dt;
+    const mag = Math.hypot(input.x, input.y), pulling = combo?.type === 'rope'; let want = (surv.busy > 0 ? 0 : 1) * surv.slow() * (surv.aiming ? .45 : 1) * mag * (input.gallop ? 4.6 : 2.0) * (pulling ? .5 : 1), { water, h } = surfaceAt(rider.pos.x, rider.pos.z), dep = Math.max(0, water - h); want *= 1 - .7 * ss(.2, 1.1, dep);
+    if (mag > .08 && !surv.aiming && !(surv.busy > 0)) { const d = Math.atan2(-input.x, input.y) + camYaw; rider.yaw += clamp(angle(rider.yaw, d) * 9, -8, 8) * dt; } else if (pulling) rider.yaw += angle(rider.yaw, toward({ pos: rider.pos }, combo.target.pos)) * 5 * dt; else if (combo?.target) rider.yaw += angle(rider.yaw, toward({ pos: rider.pos }, combo.target.pos)) * 6 * dt;
+    rider.speed = damp(rider.speed, want, 8, dt); { const h = surv.aiming && mag > .08 ? camYaw + Math.atan2(-input.x, input.y) : rider.yaw; rider.pos.x += Math.sin(h) * rider.speed * dt; rider.pos.z += Math.cos(h) * rider.speed * dt; }
     const s = offshore(rider.pos.x, rider.pos.z), r = Math.hypot(rider.pos.x, rider.pos.z) || 1, push = s > 2 ? Math.max(0, water) * .9 + Math.max(0, s - 17) * 3 : 0; rider.pos.x -= rider.pos.x / r * push * dt; rider.pos.z -= rider.pos.z / r * push * dt;
     for (const o of [...solids, ...herd.map(H => ({ x: H.pos.x, z: H.pos.z, r: .52 }))]) { const dx = rider.pos.x - o.x, dz = rider.pos.z - o.z, d = Math.hypot(dx, dz), m = o.r + .24; if (d < m && d > 0) { rider.pos.x += dx / d * (m - d); rider.pos.z += dz / d * (m - d); } }
     const gy = height(rider.pos.x, rider.pos.z), wl = surfaceAt(rider.pos.x, rider.pos.z).water - 1.22, floor = Math.max(gy, wl); rider.vy -= 13 * dt; rider.pos.y += rider.vy * dt; const ground = rider.pos.y <= floor + .02; if (ground) { rider.pos.y = damp(rider.pos.y, floor, 20, dt); if (rider.pos.y < floor) rider.pos.y = floor; rider.vy = 0; if (input.jumpNow) { rider.vy = 4.1; } }
@@ -175,7 +179,7 @@ function updateRider(dt) {
     if (k >= 1) { if (T.kind === 'up') { mode = 'ride'; if (H.wild) { combo = { type: 'break', t: 0, prog: 0, bal: 0, drift: 0, seed: Math.random() * 9 }; H.calmed = 0; } } else { mode = 'walk'; rider.yaw = H.yaw; rider.speed = 0; rider.vy = 0; sound.thud(); H.arrived = 9; } trans = null; hud(); }
   }
   if (mode === 'ride' && (combo?.type === 'swing' || combo?.type === 'fly')) armUp(); else if (mode === 'ride' && combo?.type === 'rope') armsPull();
-  rider.root.updateMatrixWorld(true); const vel = new V(Math.sin(rider.yaw), 0, Math.cos(rider.yaw)).multiplyScalar(mode === 'ride' ? horse.speed : rider.speed), w = windAt(rider.pos.x, rider.pos.z, t), l = Math.hypot(wv.x, wv.z); rider.simulateBraid(dt, new V(wv.x / l * w * 5, 0, wv.z / l * w * 5).addScaledVector(vel, -.55), new V());
+  surv.pose(); rider.root.updateMatrixWorld(true); const vel = new V(Math.sin(rider.yaw), 0, Math.cos(rider.yaw)).multiplyScalar(mode === 'ride' ? horse.speed : rider.speed), w = windAt(rider.pos.x, rider.pos.z, t), l = Math.hypot(wv.x, wv.z); rider.simulateBraid(dt, new V(wv.x / l * w * 5, 0, wv.z / l * w * 5).addScaledVector(vel, -.55), new V());
 }
 const armUp = () => { const a = (combo.type === 'swing' ? combo.t * 14 : .8); rider.ik(rider.arms[1], new V(.20 + Math.cos(a) * .06, .80, .06 + Math.sin(a) * .06), new V(1, 0, -.4), .27, .25); };
 const armsPull = () => { const p = input.pull ? 0 : .14, j = Math.sin(t * 9) * .012; rider.ik(rider.arms[0], new V(-.03, .24 + j, .30 + p), new V(-.7, -.6, -.2), .27, .25); rider.ik(rider.arms[1], new V(.05, .26 - j, .20 + p), new V(.7, -.6, -.4), .27, .25); rider.torso.rotation.x -= input.pull ? .22 : 0; };
@@ -185,9 +189,10 @@ function step(dt) {
   t += dt; sky.uTime.value = t; input.poll(dt);
   // slow swings in wind strength and direction
   const wa = .42 + .35 * Math.sin(t * .021), ws = (1 + weather.rain * .55 - weather.fog * .45) * (.85 + .45 * Math.sin(t * .037 + 1) + .2 * Math.sin(t * .11)); wv.set(Math.cos(wa) * ws, 0, Math.sin(wa) * ws);
-  if (input.take('start') && !playing) begin(); input.jumpNow = input.take('jump'); if (input.take('time')) toast(weather.next()); if (input.take('weather')) toast(weather.cycle()); if (input.take('camera')) zoom = zoom > 1.3 ? .62 : zoom < .8 ? 1 : 1.5; const m = input.take('mount'), w = input.take('whistle'), ls = input.take('lasso');
+  if (input.take('start') && !playing) begin(); input.jumpNow = input.take('jump'); if (input.take('time')) toast(weather.next()); if (input.take('weather')) toast(weather.cycle()); if (input.take('camera')) zoom = zoom > 1.3 ? .62 : zoom < .8 ? 1 : 1.5; const m = input.take('mount'), w = input.take('whistle'), ls = input.take('lasso'), sw = input.take('swap'), bg = input.take('bag'), cl = input.take('close');
+  if (playing) { if (bg) surv.toggle(); if (cl && surv.open) surv.toggle(false); if (sw && !combo) surv.swap(); }
   if (playing) {
-    if (w) whistle(); if (ls && !combo) throwLasso(); if (m) { if (mode === 'ride') { if (horse.speed > 5) toast('Slow down first'); else if (horse.depth > 1) toast('Too deep to get down here'); else if (combo) toast(combo.type === 'break' ? 'No getting off now!' : 'Hands full of rope'); else dismount(); } else if (mode === 'walk') { const H = nearHorse(); H ? mount(H) : toast('Whistle for your horse first'); } }
+    if (w) whistle(); if (ls && !combo && surv.tool !== 'bow') throwLasso(); if (m) { if (mode === 'ride') { if (horse.speed > 5) toast('Slow down first'); else if (horse.depth > 1) toast('Too deep to get down here'); else if (combo) toast(combo.type === 'break' ? 'No getting off now!' : 'Hands full of rope'); else dismount(); } else if (mode === 'walk' && !(surv.busy > 0) && !surv.aiming) { const H = nearHorse(), A = pickAct(H); A ? A.run() : H ? mount(H) : toast(surv.items.lasso ? 'Nothing to use here. Whistle for your horse?' : 'Whistle for your horse first'); } }
     if (mode === 'ride' && combo?.type !== 'break') {
       const mag = Math.min(1, Math.hypot(input.x, input.y)), roped = combo?.type === 'rope'; let want = mag < .08 ? 0 : input.gallop ? lerp(7, 11.2, mag) : mag < .55 ? 1.45 : lerp(1.5, 4.2, ss(.55, 1, mag)); if (roped) want = Math.min(want, 4);
       if (input.jumpNow) jump(horse); if (horse.rearT >= 0) want = 0; horse.graze = damp(horse.graze, 0, 4, dt); driveHorse(horse, dt, want, mag > .08 ? camYaw + Math.atan2(-input.x, input.y) : null);
@@ -205,10 +210,10 @@ function step(dt) {
     const cd = H.pos.distanceTo(camera.position), vis = cd < 20 || inView(H.pos); H.root.visible = vis; H.detail(H === horse || cd < 9); if (H.reins) H.reins.visible = vis; if (vis || H === horse) { H.animate(dt, t, localWind(H)); if (H !== horse || mode !== 'ride') H.updateReins(null, null); } else { H.root.position.copy(H.pos); }
   }
   updateRider(dt); if (mode === 'ride') { const both = combo && combo.type !== 'break'; horse.updateReins(both ? null : rider.hand(0, new V()), both ? null : rider.hand(1, ropeHand)); }
-  floaties.update(dt, t, surfaceAt, windAt, wv, herd, rider, fx, sound); fx.update(dt, wv); prints.update(dt, t);
+  surv.update(dt, t); floaties.update(dt, t, surfaceAt, windAt, wv, herd, rider, fx, sound); fx.update(dt, wv); prints.update(dt, t);
   if (mode !== 'trans') for (const s of shells.list) { const u = s.userData; if (u.taken) continue; u.halo.material.opacity = .45 + .3 * Math.sin(t * 3); u.halo.scale.setScalar(1 + .12 * Math.sin(t * 3)); if (Math.hypot(s.position.x - me.x, s.position.z - me.z) < 1.7) { u.taken = true; s.visible = false; found++; sound.chime(found * .03); $('shells').textContent = `${found}/${shells.list.length}`; toast(found === shells.list.length ? 'You found every shell on the island!' : `Shell ${found} of ${shells.list.length}`, found === shells.list.length ? 5000 : 1500); fx.burst(s.position.x, s.position.y, s.position.z, 14, true); } }
   animals.update(dt, t, me, mode === 'ride' ? horse.speed : rider.speed, camera.position, inView, wv, sound);
-  grass.userData.me.set(me.x, me.z, 0, 0);
+  grass.userData.me.set(me.x, me.z, 0, 0); surv.builds.slice(-8).forEach((b, i) => grass.userData.clear[i].set(b.x, b.z, b.id === 'fire' ? 1.25 : b.id === 'shelter' ? 2.1 : .01));
   if (weather.night > .6 && weather.rain < .3 && Math.random() < .22) { const a = Math.random() * 6.28, r = 3 + Math.random() * 15, x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r; if (offshore(x, z) < -34) fx.emit(x, height(x, z) + .4 + Math.random() * 1.6, z, (Math.random() - .5) * .5, .1, (Math.random() - .5) * .5, .05, 2.4, [2.2, 3.0, .7], .9, -.02); }
   if (weather.rain > .3) for (let i = 0; i < 4; i++) { const a = Math.random() * 6.28, r = 2 + Math.random() * 9, x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r, q = surfaceAt(x, z); fx.emit(x, Math.max(q.h, q.water) + .02, z, 0, .9, 0, .02, .18, [.85, .92, 1], .55, 6, .15); }
   // drifting beach sand in strong gusts
@@ -217,29 +222,29 @@ function step(dt) {
   if ((hudT -= dt) < 0) { hudT = .2; hud(); }
   sun.target.position.set(me.x, me.y, me.z).addScaledVector(new V(Math.sin(camYaw), 0, Math.cos(camYaw)), 9); sun.target.position.x = Math.round(sun.target.position.x * 20) / 20; sun.target.position.z = Math.round(sun.target.position.z * 20) / 20; sunDir.copy(sky.uSun.value); sunDir.y = Math.max(sunDir.y, .12); sun.position.copy(sun.target.position).addScaledVector(sunDir.normalize(), 80); skyMesh.position.set(0, 0, 0);
 }
-const sunDir = new V(), tmp = new V(), frustum = new THREE.Frustum(), sph = new THREE.Sphere(new V(), 2.4); let hudT = 0;
+const sunDir = new V(), tmp = new V(), frustum = new THREE.Frustum(), sph = new THREE.Sphere(new V(), 2.4); let hudT = 0, aimK = 0;
 const inView = p => { sph.center.copy(p).y += 1; return frustum.intersectsSphere(sph); };
 function updateCamera(dt) {
   const riding = mode === 'ride' || mode === 'trans', me = riding ? horse.pos : rider.pos, v = riding ? horse.speed : rider.speed, yaw = riding ? horse.yaw : rider.yaw;
   if (input.zoom) { zoom = clamp(zoom + input.zoom * .1, .5, 2.2); input.zoom = 0; }
   if (Math.abs(input.lx) + Math.abs(input.ly) > .0005) lookT = 1.6; else lookT -= dt; camYaw -= input.lx; camPitch = clamp(camPitch + input.ly, -.18, 1.15); input.lx = input.ly = 0;
-  if (playing && lookT < 0 && v > .4) { const back = input.y < -.35; if (!back) camYaw += angle(camYaw, yaw) * Math.min(1, dt * (riding ? 1.15 : .9) * ss(.2, 3, v)); camPitch = damp(camPitch, .17, .8, dt); }
+  if (playing && lookT < 0 && v > .4 && !surv.aiming) { const back = input.y < -.35; if (!back) camYaw += angle(camYaw, yaw) * Math.min(1, dt * (riding ? 1.15 : .9) * ss(.2, 3, v)); camPitch = damp(camPitch, .17, .8, dt); }
   if (!playing) camYaw += dt * .05;
-  camDist = damp(camDist, (riding ? 5.7 + v * .11 : 3.7) * zoom, 3, dt); const aim = new V(me.x, me.y + (riding ? 1.78 : 1.35), me.z); if (!playing) aim.y -= .15; camAim.x = aim.x; camAim.z = aim.z; camAim.y = camAim.y ? damp(camAim.y, aim.y, 9, dt) : aim.y;
+  camDist = damp(camDist, surv.aiming ? (riding ? 2.9 : 1.9) : (riding ? 5.7 + v * .11 : 3.7) * zoom, surv.aiming ? 7 : 3, dt); const aim = new V(me.x, me.y + (riding ? 1.78 : 1.35), me.z); aimK = damp(aimK, surv.aiming ? 1 : 0, 9, dt); aim.x -= Math.cos(camYaw) * aimK * .52; aim.z += Math.sin(camYaw) * aimK * .52; aim.y += aimK * (riding ? .62 : .22); if (!playing) aim.y -= .15; camAim.x = aim.x; camAim.z = aim.z; camAim.y = camAim.y ? damp(camAim.y, aim.y, 9, dt) : aim.y;
   const c = Math.cos(camPitch), d = camDist; camPos.set(camAim.x - Math.sin(camYaw) * c * d, camAim.y + Math.sin(camPitch) * d, camAim.z - Math.cos(camYaw) * c * d); const s = surfaceAt(camPos.x, camPos.z), fl = Math.max(s.h, s.water, offshore(camPos.x, camPos.z) > 0 ? .5 : -9) + .45; if (camPos.y < fl) camPos.y = fl;
   shake = Math.max(0, shake - dt * 1.6); camera.position.copy(camPos); camera.position.y += Math.sin(t * 38) * shake * .05; camera.lookAt(camAim); if (riding) camera.rotateZ(clamp(-horse.turn * v * .0016, -.03, .03));
-  const fov = (camera.aspect < 1 ? 64 : 50) + ss(5, 11, v) * 9; if (Math.abs(camera.fov - fov) > .02) { camera.fov = damp(camera.fov, fov, 3, dt); camera.updateProjectionMatrix(); }
+  const fov = (camera.aspect < 1 ? 64 : 50) + ss(5, 11, v) * 9 - aimK * 9 - surv.draw * 5; if (Math.abs(camera.fov - fov) > .02) { camera.fov = damp(camera.fov, fov, 3, dt); camera.updateProjectionMatrix(); }
   camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
 }
 function hud() {
-  if (!horse) return; const near = mode === 'walk' ? nearHorse() : null, b = $('bMount'), roped = combo?.type === 'rope'; b.querySelector('span').textContent = mode === 'ride' ? 'Get down' : 'Get on'; b.classList.toggle('dim', mode === 'walk' && !near || mode === 'trans' || !!combo); b.classList.toggle('glow', !!near); $('bGallop').classList.toggle('on', input.gallop); $('bGallop').querySelector('span').textContent = mode === 'ride' ? 'Gallop' : 'Run'; $('bLasso').querySelector('span').textContent = roped ? 'Pull' : 'Lasso'; $('bLasso').classList.toggle('glow', roped);
+  if (!horse || !surv) return; const near = mode === 'walk' ? nearHorse() : null, b = $('bMount'), roped = combo?.type === 'rope'; const A = mode === 'walk' && playing ? pickAct(near) : null; b.querySelector('span').textContent = mode === 'ride' ? 'Get down' : A ? A.label.split(' ')[0] : 'Get on'; b.classList.toggle('dim', mode === 'walk' && !near && !A || mode === 'trans' || !!combo); b.classList.toggle('glow', !!near || !!A); $('bGallop').classList.toggle('on', input.gallop); $('bGallop').querySelector('span').textContent = mode === 'ride' ? 'Gallop' : 'Run'; $('bLasso').querySelector('span').textContent = roped ? 'Pull' : surv.tool === 'bow' ? `Bow ${surv.items.arrows || 0}` : 'Lasso'; $('bLasso').classList.toggle('glow', roped);
   $('hname').textContent = mode === 'ride' || !horse.wild ? horse.name : ''; $('tamed').textContent = `${herd.filter(h => h.breed && h.tame).length}/${herd.length - 1}`;
-  const wildNear = !combo && mode !== 'trans' && herd.some(H => H.wild && !(H.calmed > 0) && Math.hypot(H.pos.x - mePos().x, H.pos.z - mePos().z) < 19); let p = ''; if (mode === 'walk' && near) p = `${K('E', 'X', 'Get on')}${input.mode === 'touch' ? '' : ': get on'} ${near.wild ? '(it will buck!)' : near.name}`; else if (wildNear) p = K('F: throw the lasso', 'B: throw the lasso', 'Wild horse in range: Lasso'); $('prompt').textContent = p; $('prompt').classList.toggle('on', !!p && playing);
+  const wildNear = surv.tool === 'lasso' && !combo && mode !== 'trans' && herd.some(H => H.wild && !(H.calmed > 0) && Math.hypot(H.pos.x - mePos().x, H.pos.z - mePos().z) < 19); let p = ''; if (A) p = `${K('E: ', 'X: ', '')}${input.mode === 'touch' ? A.label : A.label[0].toLowerCase() + A.label.slice(1)}`; else if (mode === 'walk' && near) p = `${K('E', 'X', 'Get on')}${input.mode === 'touch' ? '' : ': get on'} ${near.wild ? '(it will buck!)' : near.name}`; else if (wildNear) p = K('F: throw the lasso', 'B: throw the lasso', 'Wild horse in range: Lasso'); $('prompt').textContent = p; $('prompt').classList.toggle('on', !!p && playing);
 }
 
 // ---- boot --------------------------------------------------------------------------------
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 64 : 50; camera.updateProjectionMatrix(); post.size(); }
-function begin() { if (playing || !horse) return; playing = true; const n = $('name').value.trim().slice(0, 18) || 'Luna'; herd[0].name = n; store.set('name', n); document.activeElement?.blur?.(); document.body.classList.add('play'); sound.start(); camYaw = horse.yaw + .35; camPitch = .16; lookT = 1; hud(); setTimeout(() => toast(K('WASD to ride, Shift to gallop, drag to look', 'Left stick to ride, RT to gallop', 'Left thumb rides, right thumb looks around'), 4200), 500); }
+function begin() { if (playing || !horse) return; playing = true; const n = $('name').value.trim().slice(0, 18) || 'Luna'; herd[0].name = n; store.set('name', n); document.activeElement?.blur?.(); document.body.classList.add('play'); sound.start(); camYaw = horse.yaw + .35; camPitch = .16; lookT = 1; hud(); addEventListener('pagehide', () => surv.save()); setTimeout(() => toast(K('WASD to ride, Shift to gallop, drag to look', 'Left stick to ride, RT to gallop', 'Left thumb rides, right thumb looks around'), 4200), 500); }
 async function boot() {
   const prog = v => $('load').firstElementChild.style.width = v * 100 + '%'; prog(.05);
   const get = async (u, f, a, b) => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); if (!f || !r.body) return r.arrayBuffer(); const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; f(Math.min(1, n / a)); } const o = new Uint8Array(n); let k = 0; for (const c of parts) { o.set(c, k); k += c.length; } return o.buffer; };
@@ -248,6 +253,7 @@ async function boot() {
   const [nc, nh] = new Uint32Array(lodBuf, 0, 2), lod = [new Uint32Array(lodBuf, 8, nc), new Uint32Array(lodBuf, 8 + nc * 4, nh)];
   weather.apply(); scene.add(makeGround(), makeOcean(normals), makePond(normals)); prog(.75); await new Promise(r => setTimeout(r)); const crowns = [], palms = makePalms(solids, crowns); scene.add(palms, makeIslets()); animals = new Animals(crowns); scene.add(animals.group); G.animals = animals; const sc = makeScatter(solids, touch ? .7 : 1); scene.add(sc.group); logs = [...sc.logs, ...palms.userData.fallen]; grass = makeGrass(touch ? 9000 : 16000); scene.add(grass); prog(.88); await new Promise(r => setTimeout(r));
   shells = makeShells(); scene.add(shells.group); $('shells').textContent = `0/${shells.list.length}`; floaties = new Floaties(shoreR, height); rope = new Rope(); scene.add(floaties.group, rope.group, fx.points, prints.mesh);
+  surv = new Survival({ solids, rider, fx, sound, input, store, toast, weather, camera, surface: surfaceAt, herd: () => herd, logs: () => logs, animals: () => animals, floaties: () => floaties, mode: () => mode, combo: () => combo, playing: () => playing, me: mePos, camYaw: () => camYaw, pitch: () => camPitch, depth: () => { const p = mePos(), s = surfaceAt(p.x, p.z); return s.water - s.h; } }); scene.add(surv.group); G.surv = surv; input.onNav = d => surv.nav(d);
   const tamed = store.get('tamed', '').split(','); const place = (H, a, inl, yaw) => { const r = shoreR(a) - inl; H.pos.set(Math.cos(a) * r, 0, Math.sin(a) * r); H.pos.y = height(H.pos.x, H.pos.z); H.yaw = yaw; };
   const main = new Horse(gltf, lod, { tacked: true, name: store.get('name', 'Luna') }); place(main, .25, 7, -.35); herd.push(main);
   for (const [breed, coat, hair, name, a, inl] of [['palomino', '#cf9246', '#fff0cf', 'Amber', .62, 22], ['black', '#2a2523', '#1a1716', 'Shadow', 2.2, 30], ['chestnut', '#a04f22', '#b8662f', 'Ember', 3.9, 16], ['dun', '#b79a74', '#3a2c22', 'Dune', 5.2, 40]]) { const T = tamed.includes(breed), H = new Horse(gltf, lod, { coat, hair, name, tacked: T }); H.breed = breed; place(H, a, inl, Math.random() * 6); H.graze = 1; herd.push(H); }
@@ -261,6 +267,6 @@ function loop(now) {
   if (raw < .2 && ++frames > 60) { slow = raw > .023 ? slow + 1 : Math.max(0, slow - .5); if (slow > 50 && (dpr > .85 || post.on)) { if (dpr <= 1.25 && post.on) post.on = false; else dpr = Math.max(.85, dpr - .2); renderer.setPixelRatio(dpr); resize(); slow = 0; frames = 0; } }
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); $('name').value = store.get('name', 'Luna'); $('go').onclick = begin; $('name').addEventListener('keydown', e => e.key === 'Enter' && begin());
-for (const [id, n] of [['bGallop', 'gallop'], ['bJump', 'jump'], ['bMount', 'mount'], ['bWhistle', 'whistle'], ['bLasso', 'lasso'], ['bTime', 'time'], ['bWeather', 'weather'], ['bCam', 'camera']]) input.button($(id), n);
+for (const [id, n] of [['bGallop', 'gallop'], ['bJump', 'jump'], ['bMount', 'mount'], ['bWhistle', 'whistle'], ['bLasso', 'lasso'], ['bTime', 'time'], ['bWeather', 'weather'], ['bSwap', 'swap'], ['bBag', 'bag'], ['bCam', 'camera']]) input.button($(id), n);
 $('bMute').onclick = () => { $('bMute').classList.toggle('off', !sound.mute()); }; const mo = m => { document.body.dataset.input = m; hud(); }; input.onMode = mo; mo(input.mode); addEventListener('gamepadconnected', () => { input.set('pad'); toast('Gamepad connected'); }); document.addEventListener('visibilitychange', () => { if (!sound.ctx) return; document.hidden ? sound.ctx.suspend() : sound.ctx.resume(); });
 boot().catch(e => { console.error(e); $('go').textContent = 'Could not load. Reload to try again.'; });

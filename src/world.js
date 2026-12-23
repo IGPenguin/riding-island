@@ -137,7 +137,7 @@ export function makeGround() {
 }
 
 // ---- palms -----------------------------------------------------------------
-function frondTexture() {
+export function frondTexture() {
   return tex(canvas(256, 512, (c, W, H) => {
     c.clearRect(0, 0, W, H);
     for (let i = 0; i < 74; i++) {
@@ -189,7 +189,7 @@ export function makePalms(solids, crowns = []) {
   for (let i = 0; i < 165; i++) { const a = rr(0, 6.283), r = shoreR(a) - rr(22, 52); add(Math.cos(a) * r, Math.sin(a) * r, rr(.8, 1.25)); }            // beach fringe
   for (let i = 0; i < 520; i++) { const a = rr(0, 6.283), r = rr(48, 122), x = Math.cos(a) * r, z = Math.sin(a) * r; if (fbm(x * .03 + 20, z * .03) > .50) add(x, z, rr(.8, 1.3)); }
   const cells = new Map();
-  for (const sp of spots) { const k = (rnd() * 3) | 0, c = (Math.floor((Math.atan2(sp[1], sp[0]) + Math.PI) / 6.284 * 8)) + '|' + (Math.hypot(sp[0], sp[1]) > 85) + '|' + k; (cells.get(c) || cells.set(c, { k, l: [] }).get(c)).l.push(sp); solids.push({ x: sp[0], z: sp[1], r: .42 }); }
+  for (const sp of spots) { const k = (rnd() * 3) | 0, c = (Math.floor((Math.atan2(sp[1], sp[0]) + Math.PI) / 6.284 * 8)) + '|' + (Math.hypot(sp[0], sp[1]) > 85) + '|' + k; (cells.get(c) || cells.set(c, { k, l: [] }).get(c)).l.push(sp); sp.solid = { x: sp[0], z: sp[1], r: .42 }; solids.push(sp.solid); }
   const fm = frondTexture();
   const M = kinds.map(g => {
     const t = windy(new THREE.MeshStandardMaterial({ map: bark, roughness: .95 }), sway(g.H));
@@ -200,9 +200,10 @@ export function makePalms(solids, crowns = []) {
   const o = new THREE.Object3D();
   for (const { k, l } of cells.values()) {
     const ms = [[kinds[k].trunk, M[k].t], [kinds[k].fronds, M[k].f], [kinds[k].nuts, M[k].n]].map(([g, m], i) => { const im = new THREE.InstancedMesh(g, m, l.length); im.castShadow = i < 2; im.receiveShadow = i < 2; if (i == 1) im.customDepthMaterial = M[k].d; group.add(im); return im; });
-    l.forEach(([x, z, s], i) => {
+    l.forEach((sp, i) => {
+      const [x, z, s] = sp;
       const s0 = offshore(x, z) > -52 ? Math.atan2(-z, x) + rr(-.5, .5) : rr(0, 6.283); // shore palms lean to the sea
-      o.position.set(x, height(x, z), z); o.rotation.set(0, s0, 0); o.scale.setScalar(s); o.updateMatrix(); ms.forEach(m => m.setMatrixAt(i, o.matrix)); kinds[k].perch.slice(0, 4).forEach(q => { const p = q.clone().applyMatrix4(o.matrix); p.bx = x; p.bz = z; p.k = Math.min(1.25, q.y / kinds[k].H) ** 2 * .62; crowns.push(p); });
+      o.position.set(x, height(x, z), z); o.rotation.set(0, s0, 0); o.scale.setScalar(s); o.updateMatrix(); ms.forEach(m => m.setMatrixAt(i, o.matrix)); sp.solid.tree = { ms, i, matrix: o.matrix.clone(), s, H: kinds[k].H }; kinds[k].perch.slice(0, 4).forEach(q => { const p = q.clone().applyMatrix4(o.matrix); p.bx = x; p.bz = z; p.k = Math.min(1.25, q.y / kinds[k].H) ** 2 * .62; crowns.push(p); });
     });
     ms.forEach(m => m.computeBoundingSphere());
   }

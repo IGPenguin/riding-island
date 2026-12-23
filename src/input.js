@@ -3,8 +3,8 @@ export class Input {
   constructor(el, stickEl) {
     this.x = this.y = 0; this.lx = this.ly = 0; this.gallop = false; this.pull = false; this.tap = {}; this.zoom = 0; this.mode = matchMedia('(pointer:coarse)').matches ? 'touch' : 'keys';
     this.keys = new Set(); this.toggleGallop = false; this.lasso = false; this.stick = null; this.lookId = null; this.pad = {}; this.onMode = null;
-    const K = { Space: 'jump', KeyE: 'mount', KeyQ: 'whistle', KeyF: 'lasso', KeyC: 'camera', KeyT: 'time', KeyR: 'weather' };
-    addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; this.set('keys'); if (!e.repeat && K[e.code]) this.tap[K[e.code]] = 1; this.keys.add(e.code); if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); });
+    const K = { Space: 'jump', KeyE: 'mount', KeyQ: 'whistle', KeyF: 'lasso', KeyC: 'camera', KeyT: 'time', KeyR: 'weather', KeyX: 'swap', Digit1: 'swap', KeyI: 'bag', Tab: 'bag', Escape: 'close' };
+    addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; this.set('keys'); if (!e.repeat && K[e.code]) this.tap[K[e.code]] = 1; this.keys.add(e.code); if (/^(Arrow|Space|Tab)/.test(e.code) && !(this.frozen && e.code !== 'Tab')) e.preventDefault(); });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.lasso = false; this.stick = this.lookId = null; stickEl.classList.remove('on'); });
     el.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch') this.set('touch'); el.setPointerCapture?.(e.pointerId);
@@ -23,9 +23,10 @@ export class Input {
   set(m) { if (m !== this.mode) { this.mode = m; this.onMode?.(m); } }
   drawStick(el) { const s = this.stick; el.style.left = s.x + 'px'; el.style.top = s.y + 'px'; el.firstElementChild.style.transform = `translate(${s.dx * 46}px,${s.dy * 46}px)`; }
   button(el, name) { // on-screen buttons
-    const dn = e => { e.preventDefault(); e.stopPropagation(); el.classList.add('hit'); if (name === 'gallop') { this.toggleGallop = !this.toggleGallop; } else this.tap[name] = 1; if (name === 'lasso') this.lasso = true; };
+    const dn = e => { e.preventDefault(); e.stopPropagation(); el.classList.add('hit'); if (name === 'gallop') { this.toggleGallop = !this.toggleGallop; } else this.tap[name] = 1; if (name === 'lasso') { this.lasso = true; try { el.setPointerCapture(e.pointerId); } catch { } this.bx = e.clientX; this.by = e.clientY; } };
+    if (name === 'lasso') el.addEventListener('pointermove', e => { if (!this.lasso || !(e.clientX || e.clientY)) return; this.lx += (e.clientX - this.bx) * .0048; this.ly += (e.clientY - this.by) * .0048; this.bx = e.clientX; this.by = e.clientY; }); // hold the tool button and slide to aim
     const up = () => { el.classList.remove('hit'); if (name === 'lasso') this.lasso = false; };
-    el.addEventListener('pointerdown', dn); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(e, up);
+    el.addEventListener('pointerdown', dn); for (const e of name === 'lasso' ? ['pointerup', 'pointercancel', 'lostpointercapture'] : ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(e, up);
     el.addEventListener('click', e => { if (e.detail === 0) { dn(e); up(); } }); // keyboard / switch control
   }
   poll(dt) {
@@ -37,11 +38,12 @@ export class Input {
       if (!g || !g.connected) continue; const dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84, b = i => g.buttons[i]?.pressed || g.buttons[i]?.value > .4;
       const gx = dz(g.axes[0] || 0), gy = dz(g.axes[1] || 0), rx = dz(g.axes[2] || 0), ry = dz(g.axes[3] || 0);
       if (gx || gy) { x = gx; y = -gy; this.set('pad'); } if (rx || ry) { this.lx += rx * Math.abs(rx) * 2.9 * dt; this.ly += ry * Math.abs(ry) * 2 * dt; this.set('pad'); }
-      const M = { 0: 'jump', 2: 'mount', 3: 'whistle', 1: 'lasso', 5: 'lasso', 11: 'camera', 9: 'start', 8: 'time', 12: 'weather' };
+      const M = { 0: 'jump', 2: 'mount', 3: 'whistle', 1: 'lasso', 5: 'lasso', 11: 'camera', 9: 'start', 8: 'time', 12: 'weather', 13: 'bag', 4: 'swap' };
+      if (this.frozen) { for (const [i, d] of [[12, -1], [13, 1], [14, -1], [15, 1], [0, 0]]) { const p = b(i); if (p && !this.pad[i]) this.onNav?.(d); this.pad[i] = p; } for (const i of [1, 9, 8]) { const p = b(i); if (p && !this.pad[i]) this.tap.close = 1; this.pad[i] = p; } break; }
       for (const i in M) { const p = b(i); if (p && !this.pad[i]) { this.tap[M[i]] = 1; this.set('pad'); } this.pad[i] = p; }
       if (b(7) || b(6)) { gal = true; this.set('pad'); } if (b(1) || b(5)) pull = true; this.gp = g; break;
     }
-    this.x = x; this.y = y; this.gallop = gal; this.pull = pull;
+    if (this.frozen) { x = y = 0; gal = pull = false; this.lx = this.ly = 0; for (const n of ['jump', 'mount', 'whistle', 'lasso', 'swap']) this.tap[n] = 0; } this.x = x; this.y = y; this.gallop = gal; this.pull = pull;
   }
   rumble(s, ms) { if (this.mode === 'pad') try { this.gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: s, weakMagnitude: s * .6 })?.catch?.(() => { }); } catch { } else if (this.mode === 'touch') try { navigator.vibrate?.(ms / 3); } catch { } }
   take(n) { const v = this.tap[n]; this.tap[n] = 0; return !!v; }

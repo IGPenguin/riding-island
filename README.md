@@ -12,12 +12,16 @@ Ride through the surf, get on and off, whistle for your horse, collect shells, j
 | Look | right thumb | drag | right stick |
 | Gallop / run | Gallop (toggle) | Shift | RT or LT |
 | Jump (rear when standing) | Jump | Space | A |
-| Get on / down | Get on | E | X |
+| Get on / down, chop, take, cook, sleep | middle button | E | X |
 | Whistle | Call | Q | Y |
-| Lasso, hold to pull | Lasso | F | B or RB |
+| Use tool: lasso (hold to pull), bow (hold to aim, let go to shoot) | tool button, slide to aim | F | B or RB |
+| Switch lasso / bow | small button | X | LB |
+| Bag and crafting | bag button | I or Tab | D-pad down |
 | Camera distance | top right | C | R3 |
 | Skip to next time of day | top right | T | Back |
 | Weather: changing, sunny, rain, fog | top right | R | D-pad up |
+
+**Living here:** the shipwreck up the beach holds a lasso, an axe and a bow. Chop palms for wood, leaves and coconuts, then make boards, arrows, a campfire, a shelter or a horse jump. Goats give meat and hides. Food and warmth fall slowly; running low only slows you down on foot. Progress saves in the browser.
 
 **Taming:** get within about 15 m of a wild horse, face it and throw. Hold to pull while it is calm, let go when it bolts. Then climb on and keep your balance until it settles.
 
@@ -37,6 +41,7 @@ Every push to `main` deploys through `.github/workflows/deploy.yml`. In the repo
 - `src/ocean.js`, `src/world.js` sea, ground, sky, palms, plants, wind
 - `src/horse.js`, `src/rider.js` gaits, tack, rider
 - `src/weather.js`, `src/post.js`, `src/grass.js` day cycle and weather, bloom and sun shafts, grass field
+- `src/survival.js` shipwreck, bag, crafting, archery, camp, saving
 - `src/animals.js` goats, gulls, parrots
 - `src/main.js` game rules, herd, lasso, camera
 - `tools/` scripts that made the white coat and the lighter herd mesh

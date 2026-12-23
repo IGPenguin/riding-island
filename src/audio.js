@@ -16,10 +16,10 @@ export class Sound {
     s(this.rainBed.g, rain * .11); if (rain < .3 && night < .4 && Math.random() < .004 * (1.2 - shore)) this.bird(); if (night > .5 && rain < .4 && Math.random() < .05 * (1.1 - shore)) for (let i = 0; i < 4; i++) this.tone(4300, 4250, .035, .006, 'triangle', i * .055);
   }
   burst(f, dur, vol, type = 'lowpass', q = .8, f2) {
-    if (!this.ctx) return; const c = this.ctx, t = c.currentTime, s = c.createBufferSource(); s.buffer = this.noise; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q;
+    if (!this.ctx || !(vol > .0004)) return; const c = this.ctx, t = c.currentTime, s = c.createBufferSource(); s.buffer = this.noise; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q;
     const g = c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(fl).connect(g).connect(this.master); s.start(t, Math.random() * 2, dur + .05);
   }
-  tone(f1, f2, dur, vol, type = 'sine', at = 0) { if (!this.ctx) return; const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g).connect(this.master); o.start(t); o.stop(t + dur + .05); }
+  tone(f1, f2, dur, vol, type = 'sine', at = 0) { if (!this.ctx || !(vol > .0004)) return; const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g).connect(this.master); o.start(t); o.stop(t + dur + .05); }
   hoof(surface, v, vol = 1) { const k = (.16 + Math.min(1, v / 9) * .30) * vol; if (surface === 'water') { this.burst(1400, .22, k * .8, 'bandpass', .6, 500); this.burst(240, .10, k); } else { this.burst(surface === 'sand' ? 190 : 330, .11, k * 1.3); this.tone(surface === 'sand' ? 78 : 105, 46, .09, k * .8); } }
   whistle() { this.tone(1500, 2350, .22, .10); this.tone(2350, 1650, .30, .11, 'sine', .24); }
   snort() { this.burst(700, .35, .16, 'bandpass', 1.5, 260); this.burst(480, .28, .12, 'bandpass', 2, 200); }
@@ -29,6 +29,14 @@ export class Sound {
   bleat(kid, v) { if (!this.ctx || v < .05) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), d = .45 + Math.random() * .35, p = (kid ? 520 : 310) * (.9 + Math.random() * .2); o.type = 'sawtooth'; o.frequency.setValueAtTime(p * .9, t); o.frequency.linearRampToValueAtTime(p * 1.08, t + d * .3); o.frequency.linearRampToValueAtTime(p * .85, t + d); l.frequency.value = 13; lg.gain.value = p * .07; l.connect(lg).connect(o.frequency); f.type = 'bandpass'; f.frequency.value = kid ? 1500 : 1050; f.Q.value = 1.3; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.11 * v, t + .05); g.gain.linearRampToValueAtTime(.07 * v, t + d * .8); g.gain.linearRampToValueAtTime(.0001, t + d); o.connect(f).connect(g).connect(this.master); o.start(t); l.start(t); o.stop(t + d); l.stop(t + d); }
   gull() { for (let i = 0; i < 3; i++) this.tone(1350 - i * 60, 820 - i * 50, .26, .016, 'triangle', i * .30); }
   parrot(v) { for (let i = 0; i < 2; i++) this.tone(1900, 1150, .13, .022 * v, 'sawtooth', i * .19); }
+  chop() { this.burst(900, .09, .5, 'bandpass', 1.2, 380); this.tone(210, 90, .10, .25); }
+  creak() { this.tone(130, 70, 1.1, .05, 'sawtooth'); this.burst(700, 1.2, .10, 'bandpass', 3, 300); }
+  rustle() { this.burst(3200, .28, .12, 'bandpass', .7, 1800); }
+  munch() { for (let i = 0; i < 3; i++) setTimeout(() => this.burst(1300, .08, .14, 'bandpass', 1.4, 700), i * 190); }
+  sizzle() { this.burst(5200, 1.6, .07, 'highpass', .4); }
+  crackle(v) { this.burst(1600 + Math.random() * 2400, .03, .10 * v, 'bandpass', 2.5); }
+  twang() { this.tone(240, 120, .22, .13, 'triangle'); this.burst(2400, .16, .10, 'bandpass', 1.2, 900); }
+  tick() { this.burst(1500, .06, .16, 'bandpass', 1.5, 500); }
   thunder(v) { this.burst(150, 3.2, .55 * v, 'lowpass', .5, 45); this.burst(420, .9, .16 * v, 'lowpass', .6, 90); }
   bird() { const f = 2200 + Math.random() * 1500; for (let i = 0; i < 3 + Math.random() * 3; i++) this.tone(f, f * 1.25, .09, .012, 'sine', i * .14); }
 }
