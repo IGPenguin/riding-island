@@ -35,7 +35,7 @@ export class Boons {
     if (at('bones', 18) && this.has('bones')) { const q = this.pile; if (q.visible) near(q.position.x, q.position.z, 2.2, 'Gather the driftwood', () => { s.done.drift = day; q.visible = false; s.busy = .5; s.add('wood', 4); s.c.sound.thud(); s.c.sound.rustle(); s.save(); }); }
   }
   thirsty(x, z) { return this.s.c.herd().filter(h => h.tame && hyp(h.pos.x - x, h.pos.z - z) < 14); }
-  water(H, day) { const s = this.s; s.done.drank = day; s.busy = .6; for (const h of H) { h.happy = Math.max(h.happy || 0, 300); h.fed = 1; s.hearts(h); } s.c.sound.munch(); s.c.toast(H.length > 1 ? 'They drink until their whiskers drip. Everybody is happy' : `${H[0].name} drinks for a long time, and is happy`, 3200); s.save(); }
+  water(H, day) { const s = this.s; s.done.drank = day; s.busy = .6; for (const h of H) { h.happy = Math.max(h.happy || 0, 300); h.fed = 1; s.hearts(h); s.bond.add(h, 3, 'water', 60); } s.c.sound.munch(); s.c.toast(H.length > 1 ? 'They drink until their whiskers drip. Everybody is happy' : `${H[0].name} drinks for a long time, and is happy`, 3200); s.save(); }
   wash() { const s = this.s; s.busy = .6; s.sting = 0; s.c.sound.burst(1200, .25, .14, 'bandpass', .6, 500); s.c.toast('Cold water. The sting is gone', 2400); }
   /** her own hand among the old ones */
   touch(h) { const s = this.s; s.busy = 1.0; s.hands.take(h.p.x, h.p.y, h.p.z, () => { for (let i = 0; i < 14; i++) s.c.fx.emit(h.p.x + h.n.x * .1, h.p.y, h.p.z + h.n.z * .1, h.n.x * .3 + (Math.random() - .5) * .8, (Math.random() - .5) * .8, h.n.z * .3 + (Math.random() - .5) * .8, .035, .9, [.62, .28, .16], .5, .3, .4); }, 'open'); s.hands.face = Math.atan2(-h.n.x, -h.n.z); s.c.sound.burst(300, .2, .12); this.give('cave', 1100); }
