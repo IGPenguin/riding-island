@@ -135,11 +135,30 @@ export const sky = {
   uSun: { value: new THREE.Vector3(.55, .42, .3).normalize() },
   uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() },
   uTime: { value: 0 }, uAmb: { value: 1 }, uNight: { value: 0 }, uCloud: { value: 0 }, uRain: { value: 0 }, uWet: { value: 0 }, uBow: { value: 0 }, uStar: { value: new THREE.Vector4(0, 1, 0, 9) }, uStarE: { value: new THREE.Vector3(1, 0, 0) }, uFogD: { value: .0014 }, uBake: { value: 0 }, uAnger: { value: 0 }, uLamp: { value: new THREE.Vector4(0, -99, 0, 0) }, uGround: { value: new THREE.Color(.5, .42, .28) }, uFogC: { value: new THREE.Color() },
+  // the glow of dawn and dusk stays with the real sun after it has set (uSun turns to the moon): where it stands, its colour, and the rosy band opposite
+  uDusk: { value: new THREE.Vector3(1, 0, 0) }, uGlo: { value: new THREE.Color(0, 0, 0) }, uAnti: { value: new THREE.Color(0, 0, 0) },
+  // clouds (clouds.js): two painted panoramas, how far the wind has carried each since (metres), the blend between them; colour of sun and sky on them
+  uAirN: { value: null }, uCloA: { value: null }, uCloB: { value: null }, uCloO: { value: new THREE.Vector4() }, uCloK: { value: 0 }, uCloS: { value: new THREE.Color(1.5, 1.42, 1.28) }, uCloC: { value: new THREE.Color(.26, .34, .44) }, uFlash: { value: new THREE.Vector4(1, 0, 0, 0) },
+  // air (air.js), the same numbers in every material of the game. G: glow of the horizon, w thickness of the mist. S: where the glow is, w how fast mist thins upwards. M: colour of mist, w its level. W: cloud shadows: offset, scale, depth
+  uAirG: { value: new Float32Array(4) }, uAirS: { value: new Float32Array([1, 0, 0, .1]) }, uAirM: { value: new Float32Array(4) }, uAirW: { value: new Float32Array(4) },
+  // the eye, so that any shader can tell which way a pixel looks: its axes, and 1 / picture size, tangent of half the view
+  uEye: { value: new THREE.Matrix3() }, uPx: { value: new THREE.Vector4(1, 1, 1, 1) },
 };
+/** what the air does to something seen from r metres away: distant land turns blue (blue light is scattered first), the haze glows towards the sun, and mist lies in low ground */
+export const GLSL_AIR = /* glsl */`
+uniform vec4 uAirG,uAirS,uAirM;
+vec3 airOn(vec3 c,vec3 r,vec3 haze,float dn,float n){float D=length(r);vec3 d=r/max(D,1e-3);float q=dn*D,a=dot(d.xz,uAirS.xz)/(length(d.xz)+1e-3)*.5+.5;
+  vec3 g=uAirG.rgb*a*a*a*exp(-max(d.y,0.)*5.),e=exp(-q*q*vec3(.70,1.,1.42));c=c*e+(haze+g)*(1.-e);
+  float t=clamp(r.y*uAirS.w,-12.,12.);t=uAirG.w*n*D*exp(-max(cameraPosition.y-uAirM.w,-2.)*uAirS.w)*(abs(t)<.02?1.-.5*t:(1.-exp(-t))/t);return mix(c,uAirM.rgb+g*.8,1.-exp(-t));}`;
+/** the panorama: azimuth across, height upwards, with most rows close to the horizon, where the player looks */
+export const GLSL_DOME = /* glsl */`
+vec3 domeDir(vec2 v){float q=v.y*.8198+.2,y=q*q-.04,a=(v.x-.5)*6.2831853,r=sqrt(max(0.,1.-y*y));return vec3(cos(a)*r,y,sin(a)*r);}
+vec2 domeUv(vec3 d){return vec2(atan(d.z,d.x)*.15915494+.5,clamp((sqrt(max(d.y,0.)+.04)-.2)*1.2198,.002,.998));}`;
 export const GLSL_SKY = /* glsl */`
-uniform vec3 uSun,uTop,uHor,uSunC,uFogC;uniform float uAmb,uNight,uCloud,uRain,uFogD;
-vec3 fogMix(vec3 c,float D){float q=uFogD*D;return mix(c,uFogC,1.-exp(-q*q));}
+uniform vec3 uSun,uTop,uHor,uSunC,uFogC,uDusk,uGlo,uAnti;uniform float uAmb,uNight,uCloud,uRain,uFogD;uniform mat3 uEye;uniform vec4 uPx;${GLSL_AIR}
+vec3 fogMix(vec3 c,float D){return airOn(c,normalize(uEye*vec3((gl_FragCoord.xy*uPx.xy*2.-1.)*uPx.zw,-1.))*D,uFogC,uFogD,1.);}
 vec3 skyCol(vec3 d){float h=max(d.y,0.);vec3 c=mix(uHor,uTop,1.-exp(-h*4.2));
+  float a=dot(d.xz,uDusk.xz)/(length(d.xz)+1e-4)*.5+.5;c+=uGlo*(a*a*a*exp(-h*7.5)+pow(a,14.)*exp(-h*4.2)*.9)+uAnti*((1.-a)*(1.-a)*smoothstep(0.,.10,h)*exp(-h*5.));
   float m=max(dot(d,uSun),0.);return c+uSunC*(pow(m,6.)*.13+pow(m,60.)*.22);}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
