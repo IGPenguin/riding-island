@@ -13,6 +13,7 @@ import { makeRoom } from './cave.js';
 import { Wildlife } from './wildlife.js';
 import { Volcano } from './volcano.js';
 import { Hud } from './hud.js';
+import { Pace } from './pace.js';
 import { Animals } from './animals.js';
 import { Horse } from './horse.js';
 import { HORSES } from './genes.js';
@@ -289,10 +290,11 @@ function updateCamera(dt) {
 }
 const setIcon = (el, k, label) => { if (el.dataset.i !== k) { el.dataset.i = k; el.querySelector('svg').innerHTML = ICON[k]; } const q = el.querySelector('span'); if (q && q.textContent !== label) q.textContent = label; };
 function hud() {
+  if (surv) document.body.classList.toggle('cine', playing && !!(surv.rest || surv.cook.run));
   if (!horse || !surv) return; const idle = surv.rest || surv.busy > 5, near = mode === 'walk' && !idle && !combo ? nearHorse() : null, roped = combo?.type === 'rope', A = playing ? doing() : null, tool = surv.tool, T = tool === 'lasso' && !combo && mode !== 'trans' && playing ? wildAhead() : null, rope_ = T && (T.neck ? T.tame ? T.name : 'the wild horse' : T.friend ? 'your goat' : 'the goat'), b = $('bAct'), shot = surv.items.arrows || 0;
   if (roped) setIcon(b, 'lasso', 'Pull'); else if (surv.fish.on) setIcon(b, 'rod', { power: 'Cast', fly: 'Cast', wait: 'Reel in', bite: 'Strike!', fight: 'Reel', land: 'Got it' }[surv.fish.on]); else if (A) setIcon(b, iconFor(A.label), A.label.split(' ')[0]); else if (tool === 'bow') setIcon(b, 'bow', shot ? `Shoot ${shot}` : 'No arrows'); else if (tool === 'lasso') setIcon(b, 'lasso', 'Throw'); else if (tool === 'rod') setIcon(b, 'rod', 'Fish'); else if (surv.toss.kind) setIcon(b, tool === 'stone' ? 'stone' : 'nut', `Throw ${surv.items[tool]}`); else if (mode === 'ride') setIcon(b, 'heart', 'Stroke'); else setIcon(b, tool === 'axe' ? 'axe' : 'fist', tool === 'axe' ? 'Swing' : 'Punch');
   b.classList.toggle('glow', !!A || roped || !!rope_ || ['bite', 'fight'].includes(surv.fish.on)); b.classList.toggle('dim', mode === 'trans' || !!idle || !A && tool === 'bow' && !shot);
-  ui?.mark(playing && !surv.open && !surv.panel ? A : null, rope_ ? T : null); $('bLight').hidden = !surv.items.torch; $('bLight').classList.toggle('on', !!surv.torchOn); { const L = surv.leads.active.length; setIcon($('bWhistle'), L ? 'lasso' : 'call', L ? 'Let go' : 'Whistle'); } const m = $('bMount'), up = mode === 'ride'; m.hidden = !(up || near) || !!combo; setIcon(m, up ? 'down' : 'up', up ? 'Get down' : 'Get on'); m.classList.toggle('glow', !!near); const pet = petable(); $('bPet').hidden = !pet; setIcon($('bJump'), up && horse.speed < 1.2 ? 'rear' : 'jump', up && horse.speed < 1.2 ? 'Rear up' : 'Jump'); $('bWhistle').hidden = up && !surv.leads.active.length || mode === 'trans' || !!near; $('bGallop').classList.toggle('on', input.gallop); setIcon($('bGallop'), up ? 'gallop' : 'run', up ? 'Gallop' : 'Run'); $('hname').textContent = up ? horse.name || 'Horse' : '';
+  ui?.mark(playing && !surv.open && !surv.panel ? A : null, rope_ ? T : null); $('bLight').hidden = !surv.items.torch; $('bLight').classList.toggle('on', !!surv.torchOn); { const L = surv.leads.active.length; setIcon($('bWhistle'), L ? 'lasso' : 'call', L ? 'Let go' : 'Whistle'); } const m = $('bMount'), up = mode === 'ride'; m.hidden = !(up || near) || !!combo; setIcon(m, up ? 'down' : 'up', up ? 'Get down' : 'Get on'); m.classList.toggle('glow', !!near); const pet = petable(); $('bPet').hidden = !pet || b.textContent.includes('Stroke'); /* one button for it is enough */ setIcon($('bJump'), up && horse.speed < 1.2 ? 'rear' : 'jump', up && horse.speed < 1.2 ? 'Rear up' : 'Jump'); $('bWhistle').hidden = up && !surv.leads.active.length || mode === 'trans' || !!near; $('bGallop').classList.toggle('on', input.gallop); setIcon($('bGallop'), up ? 'gallop' : 'run', up ? 'Gallop' : 'Run'); $('hname').textContent = up ? horse.name || 'Horse' : '';
   const low = q => q[0].toLowerCase() + q.slice(1), who = near ? near.wild ? 'the wild horse (it will buck!)' : near.name : '', P = []; if (input.mode !== 'touch') { if (A) P.push(`${K('E', 'X')}: ${low(A.label)}`); else if (rope_) P.push(`${K('E', 'X')}: rope ${rope_}`); if (near) P.push(`${K('G', 'B')}: get on ${who}`); if (pet && !(A && /^Stroke/.test(A.label))) P.push(`${K('H', 'D-pad up')}: pet`); } else if (A) P.push(A.label); else if (near) P.push(`Get on ${who}`); else if (rope_) P.push(`Rope ${rope_}`); const p = P.join('   '); if (hud.p !== p) { hud.p = p; $('prompt').replaceChildren(...P.flatMap(x => { const m = /^([A-Z]|D-pad up): (.*)/.exec(x), b = document.createElement('b'); if (!m) return [x]; b.textContent = m[1]; return [b, m[2] + ' ']; })); } $('prompt').classList.toggle('on', !!p && playing);
 }
 
@@ -324,12 +326,13 @@ async function boot() {
   resize(); step(.016); renderer.compile(scene, camera); prog(1); $('go').disabled = false; $('go').textContent = surv.fresh ? 'Wake up' : 'Continue'; G.friend = () => friend; G.pool = pool; document.body.classList.add('ready'); G.step = step; G.camSet = a => { camYaw = a; }; G.begin = begin; G.weather = weather; G.post = post; G.render = () => post.render(scene, camera); G.throwLasso = throwLasso; G.ready = true; if (!TEST) requestAnimationFrame(loop);
 }
 /** settings: 0 adapts to the phone, 1 always the best picture, 2 always the lightest */
-function quality(q) { dpr = Math.min(devicePixelRatio, q === 1 ? 2.25 : q === 2 ? 1 : touch ? 1.75 : 2); post.on = q !== 2 && post.can; if (grass) grass.geometry.instanceCount = Math.round(grass.userData.n * (q === 1 ? 1 : q === 2 ? .4 : .8)); renderer.setPixelRatio(dpr); resize(); slow = frames = 0; }
-let last = 0, slow = 0, fast = 0, frames = 0;
+const STEPS = touch ? [[1.75, 1, .8], [1.5, 1, .8], [1.3, 1, .65], [1.12, 1, .55], [1, 0, .5]] : [[2, 1, .8], [1.6, 1, .8], [1.3, 1, .7], [1, 1, .6], [1, 0, .5]], look = (r, p, g) => { dpr = Math.min(devicePixelRatio, r); post.on = !!p && post.can; if (grass) grass.geometry.instanceCount = Math.round(grass.userData.n * g); renderer.setPixelRatio(dpr); resize(); };
+const pace = G.pace = new Pace(i => look(...STEPS[i]), STEPS.length); // sharpness, light effects, share of the grass
+function quality(q) { q === 1 ? look(2.25, 1, 1) : q === 2 ? look(1, 0, .4) : look(...STEPS[0]); pace.reset(); }
+let last = 0;
 function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; const dt = Math.min(.05, raw || .016); step(dt); post.render(scene, camera);
-  // keep it smooth: lower the resolution a notch if the phone can't hold ~45 fps
-  if (raw < .2 && ++frames > 60 && !surv?.opts.q) { slow = raw > .023 ? slow + 1 : Math.max(0, slow - .5); if (slow > 50 && (dpr > .85 || post.on)) { if (dpr <= 1.25 && post.on) post.on = false; else dpr = Math.max(.85, dpr - .2); renderer.setPixelRatio(dpr); resize(); slow = 0; frames = 0; } }
+  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; if (raw > 0 && !surv?.opts.q && pace.frame(raw)) return;
+  step(Math.min(.05, raw || .016)); post.render(scene, camera);
 }
 document.querySelectorAll('[data-icon]').forEach(e => e.querySelector('svg').innerHTML = ICON[e.dataset.icon]); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); $('go').onclick = begin;
 for (const [id, n] of [['bGallop', 'gallop'], ['bJump', 'jump'], ['bMount', 'mount'], ['bPet', 'pet'], ['bWhistle', 'whistle'], ['bAct', 'act'], ['bMenu', 'menu'], ['bSwap', 'swap'], ['bBag', 'bag'], ['bDiary', 'diary'], ['bLight', 'light']]) input.button($(id), n);

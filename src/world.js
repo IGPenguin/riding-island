@@ -144,6 +144,9 @@ export function makeGround() {
       diffuseColor.rgb*=ao;
       wetK=0.;
       if(length(p)>205.){float a=atan(p.y,p.x);float lv=soaked(a,uTime),sh=runup(a,uTime);
+        // the wrack line: weed, twigs and broken shell where the highest wave turned back, and a fainter one from last night
+        {float w1=vn(p*.17+5.)*.16+vn(p*.9)*.05,b1=smoothstep(.085,.01,abs(vW.y-.50-w1)),b2=smoothstep(.04,.0,abs(vW.y-.86-w1*1.4))*.5,fb=smoothstep(.50,.64,vn(p*4.3)*.42+vn(p*12.)*.36+vn(p*29.)*.22),pt=smoothstep(.25,.6,vn(p*.45+21.));float wk=(b1+b2)*fb*pt*(1.-smoothstep(25.,70.,dst)*.6);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.13,.095,.05),vec3(.27,.20,.10),t2.r),wk*.85);
+        float sh1=step(.987,fract(sin(dot(floor(p*31.),vec2(12.99,78.23)))*43758.5))*smoothstep(.20,.05,abs(vW.y-.46-w1))*near;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.80,.72),sh1*.6*smoothstep(.45,.2,length(fract(p*31.)-.5)));}
         float damp=smoothstep(.62,.12,vW.y+(n2-.5)*.18)*.55;float film=smoothstep(.05,-.01,vW.y-max(lv,sh));wetK=max(damp,film);
         // a line of foam bubbles left where the last wave stopped
         float ln=smoothstep(.03,.0,abs(vW.y-lv-.004))*smoothstep(.45,.7,vn(p*6.))*step(sh,lv)*smoothstep(.02,.10,vW.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95),ln*.55);
