@@ -17,7 +17,7 @@ export class Band {
     // one string, plucked: a burst of noise going round a short delay, losing its edge each time
     this.str = {}; for (const [name, f, bright, dec, sec] of [['harp', 196, .46, .9975, 2.6], ['uke', 262, .36, .9915, 1.4]]) { const N = c.sampleRate * sec | 0, B = c.createBuffer(1, N, c.sampleRate), d = B.getChannelData(0), P = Math.round(c.sampleRate / f), q = new Float32Array(P); let lp = 0; for (let i = 0; i < P; i++) { lp += (Math.random() * 2 - 1 - lp) * .5; q[i] = lp; } const m = q.reduce((a, x) => a + x, 0) / P; for (let i = 0; i < P; i++) q[i] -= m; let j = 0, pk = 0; for (let i = 0; i < N; i++) { const k = (j + 1) % P, v = q[j]; d[i] = v; q[j] = (v * (1 - bright) + q[k] * bright) * dec; j = k; pk = Math.max(pk, Math.abs(v)); } for (let i = 0; i < N; i++) d[i] *= Math.min(1, i / 30) * Math.min(1, (N - i) / 4000) / pk; this.str[name] = { B, f: c.sampleRate / (P - bright) }; }
     const K = c.sampleRate * .3 | 0; this.noise = c.createBuffer(1, K, c.sampleRate); { const d = this.noise.getChannelData(0); for (let i = 0; i < K; i++) d[i] = Math.random() * 2 - 1; }
-    this.next = null; this.wait = 3; this.gal = 0;
+    this.next = null; this.wait = 3; this.gal = 0; this.sw = 0; this.swT = 0;
   }
   set(on) { this.off = !on; this.gain.gain.setTargetAtTime(on ? 1 : 0, this.c.currentTime, .4); if (!on) { this.next = null; this.wait = 4; } }
   env(t, a, peak, d) { const g = this.c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); return g; }
@@ -38,14 +38,18 @@ export class Band {
     for (let i = 0; i < 16; i++) { const part = (i >> 2) === 2 ? B : A, ch = M.chords[order[i % 4]].map(x => x + M.root), soft = i < 2 ? .6 : i > 13 ? .6 : 1; add(i, t => this.pad(ch, t, bar, M.pad * soft));
       const arp = mood === 'day' ? [0, 1, 2, 3, 2, 1, 2, 3] : mood === 'night' ? [0, null, 2, null, 3, null, 1, null] : [0, null, 1, 2, null, 3, 2, null]; arp.forEach((q, k) => { if (q !== null && r() > .08 + thin * .35) add(i + k / 8, t => this.pluck(mood === 'day' ? 'uke' : 'harp', ch[q % ch.length], t + (r() - .5) * .012, (k ? .15 : .22) * soft)); });
       if (i % 2 === 0 && i > 0 && i < 15) part.forEach(([k, d, v], n) => { const e = part[n + 1]?.[0] ?? 16, var_ = i % 4 === 2 && n > part.length - 3 ? pick(r, [0, 0, 1, -1]) : 0; add(i + k / 8, t => this.lead(M.lead, up + at(d + var_), t + (r() - .5) * .014, (e - k) / 8 * bar, .34 * v * soft)); }); }
-    ev.sort((a, b) => a.b - b.b); return { M, mood, bar, ev, i: 0, len: 16 };
+    ev.sort((a, b) => a.b - b.b); return { M, mood, bar, ev, i: 0, len: 16, chord: i => M.chords[order[((i % 4) + 4) % 4]].map(x => x + M.root) };
   }
+  /** something big is happening: start at once if it was quiet, and bring in low strings and a driving bass */
+  swell(k) { this.swT = k; if (k && !this.next) this.wait = .05; }
+  strings(ms, t, len, v) { const f = this.c.createBiquadFilter(), g = this.c.createGain(); f.type = 'lowpass'; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1900, t + len * .6); f.frequency.linearRampToValueAtTime(900, t + len); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + len * .3); g.gain.linearRampToValueAtTime(.0001, t + len + .4); f.connect(g).connect(this.wet); g.connect(this.gain); for (const m of ms) for (const d of [-9, 0, 8]) this.osc('sawtooth', hz(m), t, t + len + .5, f, d); }
   /** call every frame; schedules a fifth of a second ahead */
   update({ tod, rain = 0, speed = 0, playing = true }, dt) {
-    if (this.off) return; const c = this.c, now = c.currentTime; this.gal += ((speed > 6 ? 1 : 0) - this.gal) * Math.min(1, dt * 1.2);
+    if (this.off) return; const c = this.c, now = c.currentTime; this.gal += ((speed > 6 ? 1 : 0) - this.gal) * Math.min(1, dt * 1.2); this.sw += (this.swT - this.sw) * Math.min(1, dt * .8);
     if (!this.next) { if (!playing) return; this.wait -= dt * (speed > 6 ? 2 : 1); if (this.wait > 0) return; this.next = this.compose(moodAt(tod), rain); this.t0 = now + .15; this.beat = 0; }
     const P = this.next, end = now + .22; while (P.i < P.ev.length && this.t0 + P.ev[P.i].b * P.bar < end) { const e = P.ev[P.i++], t = this.t0 + e.b * P.bar; if (t > now - .05) e.f(Math.max(t, now)); }
-    while (this.t0 + this.beat * P.bar / 8 < end && this.beat < P.len * 8) { const k = this.beat++ % 8, t = Math.max(now, this.t0 + (this.beat - 1) * P.bar / 8), g = this.gal; if (g > .15) { this.hit(t, 6200, .8, .05, (k % 2 ? .020 : .034) * g); if (k === 0 || k === 3 || k === 4) this.drum(t, k === 4 ? 98 : 74, .15 * g); if (k === 6) this.drum(t, 130, .08 * g); } }
+    while (this.t0 + this.beat * P.bar / 8 < end && this.beat < P.len * 8) { const k = this.beat++ % 8, t = Math.max(now, this.t0 + (this.beat - 1) * P.bar / 8), g = this.gal; if (g > .15) { this.hit(t, 6200, .8, .05, (k % 2 ? .020 : .034) * g); if (k === 0 || k === 3 || k === 4) this.drum(t, k === 4 ? 98 : 74, .15 * g); if (k === 6) this.drum(t, 130, .08 * g); }
+      if (this.sw > .12) { const w = this.sw, ch = P.chord((this.beat - 1) >> 3); if (k % 2 === 0 || k === 3 || k === 7) this.pluck('harp', ch[k === 3 || k === 7 ? 1 : 0] - 12, t, (k === 0 ? .34 : .22) * w); if (k === 0) this.strings([ch[0], ch[1], ch[2] + 12, ch[3]], t, P.bar, .020 * w); if (k === 0 || k === 6) this.drum(t, 58, .20 * w); if (k % 4 === 2) this.hit(t, 1900, 1.2, .09, .05 * w); } }
     if (now > this.t0 + P.len * P.bar + 1.5) { const [a, b] = P.M.rest; this.next = null; this.wait = a + this.r() * (b - a); }
   }
 }
