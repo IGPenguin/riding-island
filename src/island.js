@@ -34,6 +34,8 @@ const P = Object.fromEntries(PLACES.map(p => [p.id, p]));
 export const share = (id, x, z) => { const p = P[id], d = Math.hypot(x - p.x, z - p.z) / p.r; return d > 1.35 ? 0 : ss(1.06, .74, d + (noise(x * .025 + 40, z * .025 + 9) - .5) * .42); };
 export const placeAt = (x, z) => { let b = null, m = .55; for (const p of PLACES) { const s = share(p.id, x, z); if (s > m) { m = s; b = p; } } return b; };
 
+/** where the cave stands: centre of the hollow, height of its floor, and which way the mouth looks (radians from +x towards +z). The land is level within r0 and back to itself at r1 */
+export const CAVE = { x: -153, z: -10, y: 10.6, a: .10, r0: 14, r1: 27 };
 let mesh = null;
 /** once the ground mesh exists, everything stands on that exact surface: feet never hover over or sink into a rib of rock */
 export const standOn = m => { mesh = m; };
@@ -70,6 +72,7 @@ export function height(x, z) {
   if (Math.abs(dx) < 170 && Math.abs(dz) < 150) { // the highland: a broad mountain with a shoulder and rocky ribs
     const m = Math.exp(-((dx / 60) ** 2 + (dz / 47) ** 2)), q = Math.exp(-(((dx - 62) / 34) ** 2 + ((dz + 34) / 30) ** 2)), rib = 1 - Math.abs(noise(x * .045 + 3, z * .045) * 2 - 1);
     h += ss(8, 60, inl) * (m * 38 + q * 13 + ss(.12, .5, m) * (rib * rib * 7 - 2.5)); }
+  { const q = Math.hypot(x - CAVE.x, z - CAVE.z); if (q < CAVE.r1) h += (CAVE.y - h) * ss(CAVE.r1, CAVE.r0, q); } // level ground for the cave
   const dn = share('dune', x, z); if (dn > 0) { const u = (x * .55 + z * .84) * .185 + noise(x * .03, z * .03) * 5; h += dn * ss(16, 50, inl) * (1.4 + 2.5 * (.5 + .5 * Math.sin(u + .55 * Math.sin(u))) * (.5 + noise(x * .02 + 9, z * .02))); }
   // fresh water lies flat, with a gentle bank
   const d = fresh(x, z); if (d < 26) { const w = ss(2, 26, d), bank = POND_Y + .1 + Math.max(0, d) * .06; h = h * w + bank * (1 - w); if (d < 1.5) h = Math.min(h, POND_Y + .19 - ss(1.5, -9, d) * 1.35); }
@@ -126,7 +129,7 @@ vec3 wave(float s,float a,float t){
 export const sky = {
   uSun: { value: new THREE.Vector3(.55, .42, .3).normalize() },
   uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() },
-  uTime: { value: 0 }, uAmb: { value: 1 }, uNight: { value: 0 }, uCloud: { value: 0 }, uRain: { value: 0 }, uWet: { value: 0 }, uBow: { value: 0 }, uFogD: { value: .0014 }, uBake: { value: 0 }, uAnger: { value: 0 }, uLamp: { value: new THREE.Vector4(0, -99, 0, 0) }, uGround: { value: new THREE.Color(.5, .42, .28) }, uFogC: { value: new THREE.Color() },
+  uTime: { value: 0 }, uAmb: { value: 1 }, uNight: { value: 0 }, uCloud: { value: 0 }, uRain: { value: 0 }, uWet: { value: 0 }, uBow: { value: 0 }, uStar: { value: new THREE.Vector4(0, 1, 0, 9) }, uStarE: { value: new THREE.Vector3(1, 0, 0) }, uFogD: { value: .0014 }, uBake: { value: 0 }, uAnger: { value: 0 }, uLamp: { value: new THREE.Vector4(0, -99, 0, 0) }, uGround: { value: new THREE.Color(.5, .42, .28) }, uFogC: { value: new THREE.Color() },
 };
 export const GLSL_SKY = /* glsl */`
 uniform vec3 uSun,uTop,uHor,uSunC,uFogC;uniform float uAmb,uNight,uCloud,uRain,uFogD;

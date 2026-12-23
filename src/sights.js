@@ -5,11 +5,13 @@ import { mergeGeometries, mergeVertices } from '../lib/utils/BufferGeometryUtils
 import { height, offshore, shoreR, noise, fbm, fresh, sky, smooth as ss, GLSL_SKY } from './island.js';
 import { addShade, reserve, floor } from './shade.js';
 import { addLOD, windAt } from './world.js';
+import { Cave } from './cave.js';
 const V = THREE.Vector3, UP = new V(0, 1, 0), v = (x, y, z) => new V(x, y, z);
 export const SIGHTS = [
   { id: 'home', name: 'The Homestead', note: 'Somebody lived here once. They left in good order: the chairs are pushed in.' }, { id: 'arch', name: 'Red Arch', note: 'A doorway in the rock, big enough for a horse and a half. We rode through it twice.' },
   { id: 'falls', name: 'The Veil', note: 'Cold, clear water straight out of the red rock. I stood under it with my boots on.' }, { id: 'stones', name: 'The Old Stones', note: 'A ring of standing stones. The carvings glow a little after dark, or I am very tired.' },
   { id: 'bones', name: 'The Bones', note: 'A whale, a long time ago. You can ride right through the ribs.' },
+  { id: 'cave', name: 'Painted Cave', note: 'Dry, and out of the wind. Somebody painted horses in here, long before me. The legs are wrong. The feeling is right.' },
 ];
 /** saddle blankets: name, cloth, stripe */
 export const CLOTHS = [['Sea teal', '#0c5a66', '#0c5a66'], ['Homestead red', '#8e2c20', '#e6cfa0'], ['Desert mustard', '#c08a26', '#5a2a18'], ['River blue', '#28507e', '#d9dfe0'], ['Moss green', '#4a5a2a', '#c9b77e'], ['Bone and black', '#e2d8c2', '#231c18'], ['Royal plum', '#4d1f45', '#d9a940']];
@@ -18,8 +20,8 @@ export const CLOTHS = [['Sea teal', '#0c5a66', '#0c5a66'], ['Homestead red', '#8
 export function strata() {
   const m = new THREE.MeshStandardMaterial({ roughness: .96, side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR,vRn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=(modelMatrix*vec4(position,1.)).xyz;vRn=normalize(mat3(modelMatrix)*normal);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR,vRn;float hq(vec3 p){p=fract(p*vec3(.1031,.11369,.13787));p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);}float nq(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hq(i),hq(i+vec3(1,0,0)),f.x),mix(hq(i+vec3(0,1,0)),hq(i+vec3(1,1,0)),f.x),f.y),mix(mix(hq(i+vec3(0,0,1)),hq(i+vec3(1,0,1)),f.x),mix(hq(i+vec3(0,1,1)),hq(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
-      .replace('#include <color_fragment>', `{vec3 q=vR;float w=nq(q*.12)*3.2+nq(q*.5)*.7,y=q.y+w,b=nq(vec3(2.,y*.95,5.)),b2=nq(vec3(9.,y*3.6,1.)),g=nq(q*2.1),f=nq(q*9.),v=nq(vec3(q.x*1.3,q.y*.16,q.z*1.3));
-        vec3 c=mix(vec3(.36,.165,.095),vec3(.62,.36,.215),smoothstep(.25,.72,b));c=mix(c,vec3(.72,.54,.38),smoothstep(.62,.78,b)*.75);c=mix(c,vec3(.24,.11,.075),smoothstep(.34,.20,b)*.65);c*=.80+.30*b2;c*=.68+.42*g*.6+.36*f*.6;c*=.72+.42*smoothstep(.25,.62,v);
+      .replace('#include <color_fragment>', `{vec3 q=vR;float w=nq(q*.12)*3.2+nq(q*.5)*.7+nq(q*1.7)*.22,y=q.y+w,bend=(q.x*.8+q.z*.6)*.10,b=nq(vec3(2.,y*.62+.55*sin(y*.37),5.))*.62+nq(vec3(4.,y*1.7,8.))*.38,b2=nq(vec3(9.,y*3.6,1.))*.6+nq(vec3(3.,(y+bend*2.)*8.5,6.))*.4,g=nq(q*2.1),f=nq(q*9.)*.6+nq(q*23.)*.4,v=nq(vec3(q.x*.9+w*1.9,q.y*.11+nq(q*.7)*1.4,q.z*.9-w*1.6))*.65+nq(vec3(q.x*3.1+w*2.,q.y*.22,q.z*3.1))*.35;
+        vec3 c=mix(vec3(.36,.165,.095),vec3(.62,.36,.215),smoothstep(.25,.72,b));c=mix(c,vec3(.72,.54,.38),smoothstep(.62,.78,b)*.75);c=mix(c,vec3(.24,.11,.075),smoothstep(.34,.20,b)*.65);c*=.80+.30*b2;c*=.68+.42*g*.6+.36*f*.6;c*=mix(1.,.62+.50*smoothstep(.30,.60,v),.35+.45*smoothstep(.35,.65,nq(q*.33+7.)));
         c=mix(c,vec3(.58,.43,.29)*(.8+.4*f),smoothstep(.62,.92,vRn.y)*.75);c=mix(c,c*vec3(.45,.42,.42),smoothstep(1.1,.0,q.y)*.7);diffuseColor.rgb=c;}`)
       .replace('#include <normal_fragment_maps>', `{float e=.22,fd=1.-smoothstep(20.,90.,length(vViewPosition));vec3 q=vR*vec3(1.2,2.0,1.2);
 #define RH(d) (nq(q+(d)*1.2)+.42*nq((q+(d))*2.7)+.16*nq((q+(d)*.4)*8.))
@@ -33,6 +35,7 @@ export class Sights {
     // red buttes round the Lookout; three more stand in the sea off the Dunes
     this.high = []; for (const [x, z, H, R0, sd] of [[-204, -74, 17, 9.5, 1], [-186, -160, 22, 11, 2], [-92, -168, 13, 8, 3], [-62, -96, 10.5, 6.2, 4], [-222, -120, 11, 6, 5]]) { if (offshore(x, z) > -10) continue; const y = Math.min(height(x, z), height(x + R0 * .8, z), height(x - R0 * .8, z), height(x, z + R0 * .8), height(x, z - R0 * .8)); const m = add(butte(H, R0, sd), S); m.position.set(x, y - .3, z); solids.push({ x, z, r: R0 * 1.22, big: 1 }); addShade(x, z, R0 * 1.9, .55); this.clear(x, z, R0 * 1.55); }
     for (const [a, o, H, R0, sd] of [[2.30, 34, 15, 5, 6], [2.36, 50, 9, 4, 7], [2.80, 42, 19, 6, 8]]) { const r = shoreR(a) + o, m = add(butte(H, R0, sd), S); m.position.set(Math.cos(a) * r, -3, Math.sin(a) * r); solids.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, r: R0 * 1.2 }); }
+    this.cave = new Cave(this);
     this.arch(); this.falls(); this.home(); this.stones(); this.bones(); this.group.traverse(m => { m.updateMatrix(); if (!m.userData.live) m.matrixAutoUpdate = false; }); this.group.updateMatrixWorld(true);
     for (const [id, d] of [['home', 210], ['stones', 150], ['bones', 260]]) { const q = this.spots[id], near = this.group.children.filter(m => m !== this.head.parent && Math.hypot(this.at_(m).x - q.x, this.at_(m).z - q.z) < 12); if (near.length) addLOD({ x: q.x, z: q.z, r: 0, near, d }); }
   }

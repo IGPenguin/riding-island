@@ -2,7 +2,9 @@
 
 A 3D horse riding game on a tropical oasis island, built with three.js. No build step: the repo is the site.
 
-You wake up beside a shipwreck, alone. On the second morning there are hoofprints. Tame and name wild horses, ride the surf, build a camp and a paddock, herd goats, and breed foals with real coat genetics. Goats, gulls and parrots live here too. A full day and night takes five minutes, and the weather drifts between sun, rain and fog.
+You wake up beside a shipwreck, alone. On the second morning there are hoofprints. Tame and name wild horses, ride the surf, build a camp and a paddock, herd goats, and breed foals with real coat genetics. In the middle of the island stands a volcano, the Old Man, and he is a little angrier every day.
+
+**The story** has eight chapters and an end: get dry, catch a horse, make a home, fence a paddock, see the island, climb the volcano, light a signal, and decide what to do when somebody sees it. Somebody lived here before you; her eight pages are hidden around the island. After the end you can keep playing, and the diary lists what is still out there.
 
 ## Controls
 
@@ -14,22 +16,36 @@ You wake up beside a shipwreck, alone. On the second morning there are hoofprint
 | Jump; standing still on a horse, rear up | Jump / Rear up | Space | A |
 | Pet a horse or goat, on foot or from the saddle | Pet | H | D-pad up |
 | Action: whatever makes sense here (take, chop, cook, feed, sleep), otherwise the tool in hand (throw, shoot, swing) | big button | E, F or click | X or RB |
-| Bow: hold to aim, let go to shoot. Lasso: hold to pull | hold the big button, slide to aim | hold E | hold X |
+| Bow, coconut, stone: hold to aim, let go. Lasso: hold to pull. Rod: hold to cast, tap on a bite, hold and release to reel | hold the big button, slide to aim | hold E | hold X |
 | Get on / down | Get on, Get down | G | B |
 | Whistle for the horse you rode last | Whistle | Q | Y |
-| Switch lasso / bow / axe | small button | X | LB |
+| Switch what is in your hand (lasso, bow, axe, rod, coconut, stone) | small button | X | LB |
+| Torch on / off | flame button | T | click left stick |
 | Bag and crafting | Bag | I or Tab | D-pad down |
 | Diary and map | Diary | J | D-pad left |
 | Fences: place / fence, gate, take down / done | big button, bar | E / X / Esc | X / LB / B |
-| Settings: sound, camera, save code, time and weather | gear | M or Esc | Back |
+| Settings: sound, camera, look speed, picture quality, save code, time and weather | gear | M or Esc | Back |
+| Photo mode | camera | camera button | |
 
 **Living here:** the shipwreck up the beach holds a lasso, an axe and a bow. Fell a palm, chop the trunk into logs and gather the pieces, then make boards, arrows, a campfire, a shelter or a horse jump. Pick bananas, coconuts, clams and flowers, and gather fur where the goats graze. Goats give meat, fur and hides. Put up to five ingredients in the pot: the mix decides the dish and its bonus. The diary holds each day's list, and writes a recap from what you did. Food and warmth fall slowly; running low only slows you down on foot. Progress saves in the browser; Settings has a link or code that carries the whole game to another phone.
 
-**The island** is about 600 m across: Wreck Beach, the Oasis, the Lookout (a rocky mountain), the Dunes, the Flower Meadow, the Deep Green (jungle) and Heron Lagoon. Places appear on the map in the diary once you have been there. Saves from the first, smaller island are moved over, camp and fences included (`src/migrate.js`).
+**The island** is about 600 m across: Wreck Beach, the Oasis, the Lookout (a rocky mountain), the Dunes, the Flower Meadow, the Deep Green (jungle), Heron Lagoon and the volcano. Six landmarks are worth the ride, among them a waterfall, a stone arch and a cave you can ride into and camp in. Places appear on the map in the diary once you have been there. Older saves are moved over, camp, fences and animals included (`src/migrate.js`).
+
+**The Old Man** starts out asleep. As the days pass he smokes, grumbles, glows at night and sends lava down his gullies. Climb the path to the rim and give him three flowers to calm him for a while. He also accepts coconuts.
+
+**Fishing:** make a rod, face the sea, the oasis or the lagoon, and cast. Eleven kinds of fish, some only at dusk, at night or in the rain, and seven treasures.
+
+**Throwing:** coconuts bounce, roll, float and shake more coconuts out of palms. Flat stones skip over the water.
+
+**From the sea:** crates, barrels and, rarely, a chest wash up overnight, more often after a storm. Dolphins pass close to the beach, whales far out.
+
+**Wildlife:** goats, gulls, parrots, crabs, snakes (they only strike if you crowd them; food helps), flamingos, turtles, butterflies, vultures.
+
+**Achievements** are on the last page of the diary.
 
 **Feeding:** gather tall grass and give it to horses and goats by hand. Horses also like bananas and coconut.
 
-**Ranching:** make boards, choose Fences and gates in the bag, and walk along placing panels. Face a gap to close it. Gates open for a rider. A flower makes a goat follow you, or walk behind goats to push them. A mare and a stallion (or two goats) that spend the night in the same grassy pen, and are not family, have young in the morning. Foals grow up in three days.
+**Ranching:** make boards, choose Fences and pens in the bag, then either walk the line yourself or set down a whole pen with one tap. Gates open for a rider. Throw the lasso over a goat or a horse to lead it, up to three at a time, and tie them to a hitching rail. A mare and a stallion (or two goats) that spend the night in the same grassy pen, and are not family, have young in the morning. Foals grow up in three days.
 
 **Coat genetics:** Extension, Agouti, Cream, Dun, Grey and Tobiano, each inherited as two copies (`src/genes.js`). The white mare is a grey who was born bay, so she can have coloured foals. The herd page in the diary shows parents and hidden genes.
 
@@ -55,7 +71,12 @@ GitHub Pages serves the `main` branch from the root folder (Settings â†’ Pages â
 - `src/quest.js` the diary: checklists and recaps
 - `src/cook.js`, `src/forage.js` dishes and gathering
 - `src/survival.js` shipwreck, bag, crafting, archery, camp, saving
-- `src/animals.js` goats, gulls, parrots
+- `src/story.js`, `src/lore.js`, `src/deeds.js` the last chapters and the endings, Ida's pages, achievements
+- `src/volcano.js`, `src/crater.js` the Old Man's moods, smoke and eruption; the lava lake
+- `src/fishing.js`, `src/toss.js`, `src/tide.js` fishing, throwing, what washes ashore
+- `src/leads.js`, `src/lights.js`, `src/hud.js` leading animals on a rope, fire and torch light, compass and photo mode
+- `src/sights.js`, `src/cave.js`, `src/flora.js`, `src/leaf.js`, `src/shade.js` landmarks, the cave, trees and plants, leaf textures, tree shade and trails
+- `src/animals.js`, `src/wildlife.js` goats, gulls and parrots; everything smaller, and the whales
 - `src/music.js`, `src/audio.js` generated music that follows the time of day; synthesised sounds
 - `src/map.js`, `src/icons.js`, `src/savecode.js` hand-drawn map, icons, save codes
 - `src/main.js` game rules, herd, lasso, camera

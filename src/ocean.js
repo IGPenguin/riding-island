@@ -84,7 +84,7 @@ export function makeOcean(normals) {
         float alpha=1.-exp(-depth*2.1);alpha=max(alpha,.16*smoothstep(0.,.03,depth));
         alpha=max(alpha,fo);alpha=max(alpha,smoothstep(.55,.95,1.-max(dot(N,V),0.))*.7*smoothstep(0.,.08,depth));
         vec3 vd=-V;vd.y=max(vd.y,0.);
-        col=mix(col,skyCol(normalize(vec3(vd.x,.012,vd.z))),1.-exp(-pow(D/900.,1.6)));col=fogMix(col,D);alpha=max(alpha,smoothstep(.5,1.,uFogD*D));
+        col=mix(col,skyCol(normalize(vec3(vd.x,.012,vd.z))),1.-exp(-pow(D/900.,1.6)));col=fogMix(col,D);alpha=max(alpha,smoothstep(.5,1.,uFogD*D));alpha*=mix(1.,smoothstep(.0,.022,depth),smoothstep(60.,20.,D)*step(vS,8.));
         gl_FragColor=vec4(col,alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

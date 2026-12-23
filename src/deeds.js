@@ -1,5 +1,6 @@
 // Things nobody at home will believe: achievements, written down in her diary the moment they happen.
 import { ICON } from './icons.js';
+import { sky } from './island.js';
 import { FISH, FINDS } from './fishing.js';
 import { SIGHTS, CLOTHS } from './sights.js';
 import { PAGES } from './lore.js';
@@ -19,18 +20,20 @@ export const DEEDS = [
   ['night', 'Moonlighting', 'Half a kilometre by torchlight. Something walked beside us for a while.', 'Ride through the night with a torch', ICON.moon, s => s.deeds.n.night >= 500],
   ['storm', 'Weather with you', 'Galloped straight through a storm, shouting.', 'Gallop when it pours', P('M7 13a4 4 0 0 1 0-8c1-3 8-3 9 1 4 0 4 7 0 7M9 16l-1 4M13 16l-2 5M17 16l-1 4'), s => s.deeds.n.storm > 6],
   ['bow', 'Worth getting wet for', 'A rainbow, end to end, right over the Old Man.', 'Look up after the rain', P('M3 19a9 9 0 0 1 18 0M6.500 19a5.500 5.500 0 0 1 11 0M10 19a2 2 0 0 1 4 0')],
+  ['wish', 'I wished for apples', 'A falling star. You are not supposed to tell. I told the horse.', 'Look up on a clear night', P('M15 4l1.300 2.700 3 .4-2.200 2.100.5 3-2.600-1.400-2.600 1.400.5-3L10.700 7.100l3-.4zM11 12l-7 8M8.500 10.500 4 15M14 14l-4 5')],
   ['swim', 'Horsepower', 'Took a horse swimming. We both pretended it was my idea.', 'Go for a swim, but not alone', P('M3 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 21c2-2 4-2 6 0s4 2 6 0 4-2 6 0M8 13c1-5 4-7 8-7l2-2v4'), s => s.deeds.n.swim > 12],
   ['peak', 'She carried me, I helped', 'All the way up to the rim, on horseback.', 'Ride to the edge of the crater', P('M2 20 9 8h6l7 12zM9 8l1.500 2h3L15 8M12 5V2M8.500 5.500 7 3.500M15.500 5.500 17 3.500'), s => s.c.mode() === 'ride' && r(s) < 17],
   ['brow', 'Singed eyebrows', 'Stood one step from the lava. Took no further steps.', 'How close can you get?', ICON.fire],
   ['arm', 'Arm like a cannon', 'Threw a coconut more than thirty metres. Nobody saw.', 'Hold, aim high, let go', P('M3 18C6 8 12 5 18 6') + '<circle cx="19" cy="8" r="2.500"/>' + P('M3 21h6')],
   ['two', 'Two for one', 'Hit a palm with a coconut. It paid me back double.', 'Palms do not like being hit either', P('M12 22c0-7 0-10-1-14M11 8c-4-4-8-2-8 1M11 8c4-4 8-2 9 1M11 8c0-4 3-5 5-5') + '<circle cx="8.500" cy="11.500" r="1.800"/><circle cx="14" cy="11.500" r="1.800"/>'],
+  ['skip', 'Skipping lunch', 'Five skips with one stone. I bowed to the gulls.', 'Flat stone, low arm, calm hand', P('M3 9c2-3 5-3 6 0M9 9c1.500-2.500 4-2.500 5 0M14 9c1-2 3-2 4 0M2 15h5M9.500 15h4M16 15h3M5 19h14') + '<ellipse cx="20.500" cy="8.500" rx="2" ry="1.200"/>'],
   ['bonk', 'Sorry! Sorry!', 'Hit a goat with a coconut. It is fine. It will remember.', 'Not on purpose, surely', nut + P('M3 5l2 2M21 5l-2 2M12 2v2')],
   ['bite', 'Supper bit back', 'Bitten by a snake. Ate something. Got better.', 'Hopefully never', P('M4 18c4 3 7-1 5-4s0-6 4-5 3 6 7 4M20 13l2-1M20 13l1.500 1.500'), s => s.deeds.n.bite && !(s.sting > 0)],
   ['crab', 'Pinched', 'Ten crabs, by hand. They were faster nine times.', 'Catch ten crabs', P('M8 13a4 3 0 0 0 8 0 4 3 0 0 0-8 0zM8 12 4 9M16 12l4-3M4 9c-2-2 0-5 2-4M20 9c2-2 0-5-2-4M8.500 15.500 6 19M15.500 15.500 18 19'), s => s.deeds.n.crab >= 10, s => [s.deeds.n.crab || 0, 10]],
   ['king', 'The Old King', 'He came up in the rain, longer than I am. I said thank you and let nobody hear.', 'Something huge lives in the lagoon. It likes rain', P('M2 12c4-6 11-7 16-1l4-3v8l-4-3c-5 6-12 5-16-1zM7 11h.01M6 4l1.500 2L9 3l1.500 3L12 4'), s => s.fish.log.tarpon],
   ['fish', 'Eleven kinds of wet', 'Met every fish there is to meet.', 'Every kind of fish', ICON.rod, s => FISH.every(f => s.fish.log[f.id]), s => [Object.keys(s.fish.log).length, FISH.length]],
   ['find', 'Finders keepers', 'Everything the sea had to give back.', 'The sea keeps treasure', P('M4 11h16v9H4zM4 11c0-7 16-7 16 0M10 11v4h4v-4'), s => FINDS.every(f => s.fish.finds[f.id]), s => [Object.keys(s.fish.finds).length, FINDS.length]],
-  ['land', 'Everywhere there is', 'Seen every corner. Would see again.', 'Five places worth the ride', P('M9 4 3 6.500v14L9 18l6 2.500 6-2.500V4l-6 2.500zM9 4v14M15 6.500v14'), s => SIGHTS.every(q => s.seen['s_' + q.id]), s => [SIGHTS.filter(q => s.seen['s_' + q.id]).length, SIGHTS.length]],
+  ['land', 'Everywhere there is', 'Seen every corner. Would see again.', 'Six places worth the ride', P('M9 4 3 6.500v14L9 18l6 2.500 6-2.500V4l-6 2.500zM9 4v14M15 6.500v14'), s => SIGHTS.every(q => s.seen['s_' + q.id]), s => [SIGHTS.filter(q => s.seen['s_' + q.id]).length, SIGHTS.length]],
   ['ida', 'Pen friends', 'All of Ida’s pages. I read the last one twice.', 'Somebody was here before you', P('M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4'), s => s.lore.count >= PAGES.length, s => [s.lore.count, PAGES.length]],
   ['cook', 'Chef of the whole island', 'Eight different dishes. Not one complaint.', 'Cook eight different dishes', P('M4 11h16l-1.500 9h-13zM2 11h20M9 7c-1-2 1-3 0-5M14 7c-1-2 1-3 0-5'), s => s.deeds.dish.length > 7, s => [s.deeds.dish.length, 8]],
   ['wear', 'Dressed for dinner', 'A blanket for every mood.', 'Blankets are hidden all over the island', P('M4 6c5 3 11 3 16 0v10c-5 3-11 3-16 0zM4 10c5 3 11 3 16 0M8 18.500V21M16 18.500V21'), s => CLOTHS.every((_, i) => !i || s.cloths[i]), s => [CLOTHS.filter((_, i) => !i || s.cloths[i]).length, CLOTHS.length]],
@@ -51,7 +54,7 @@ export class Deeds {
   hit(id) { if (this.got[id] || !DEEDS.some(d => d.id === id)) return; this.got[id] = this.s.diary.page.n; this.q.push(id); this.s.dirty = true; }
   update(dt) {
     const s = this.s, c = s.c, H = c.ridden(); if (H) { if (s.torchOn && c.weather.night > .5) this.n.night = (this.n.night || 0) + H.speed * dt; if (c.weather.rain > .6 && H.speed > 7) this.n.storm = (this.n.storm || 0) + dt; if (H.swim > .5) this.n.swim = (this.n.swim || 0) + dt; }
-    if ((this.t -= dt) < 0) { this.t = 1; for (const d of DEEDS) if (!this.got[d.id] && d.ok) { let y = false; try { y = d.ok(s); } catch { } if (y) this.hit(d.id); } if (c.weather.bow > .5) this.hit('bow'); }
+    if ((this.t -= dt) < 0) { this.t = 1; for (const d of DEEDS) if (!this.got[d.id] && d.ok) { let y = false; try { y = d.ok(s); } catch { } if (y) this.hit(d.id); } { const u = sky.uSun.value, w = c.camYaw(); if (sky.uBow.value > .5 && !s.rest && -(Math.sin(w) * u.x + Math.cos(w) * u.z) / Math.hypot(u.x, u.z) > .6) this.hit('bow'); } if (c.weather.star) { c.weather.star = 0; const q = c.weather.starAt, y = c.camYaw(); if (!s.rest && (Math.sin(y) * q.x + Math.cos(y) * q.z) / Math.hypot(q.x, q.z) > .72 && c.pitch() < .12) this.hit('wish'); } }
     if ((this.wait -= dt) < 0 && this.q.length && !s.panel && !s.open && !s.rest && !c.combo() && !s.fish.on && document.getElementById('card').hidden) { const id = this.q.shift(), d = DEEDS.find(q => q.id === id); this.wait = 6; s.card(stamp(d), d.name, d.text, `Achievement ${this.count} of ${DEEDS.length}`, 5200, true); c.sound.tada(true); c.input.rumble(.4, 160); s.save(); }
   }
   page(el) {
