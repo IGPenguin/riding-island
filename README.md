@@ -2,7 +2,7 @@
 
 A 3D horse riding game on a tropical oasis island, built with three.js. No build step: the repo is the site.
 
-Ride through the surf, get on and off, whistle for your horse, collect shells, jump driftwood, swim, and lasso and tame four wild horses.
+Ride through the surf, get on and off, whistle for your horse, collect shells, jump driftwood, swim, and lasso and tame four wild horses. Goats, gulls and parrots live here too.
 
 ## Controls
 
@@ -34,6 +34,7 @@ Every push to `main` deploys through `.github/workflows/deploy.yml`. In the repo
 - `src/island.js` island shape and wave maths, shared by gameplay and shaders
 - `src/ocean.js`, `src/world.js` sea, ground, sky, palms, plants, wind
 - `src/horse.js`, `src/rider.js` gaits, tack, rider
+- `src/animals.js` goats, gulls, parrots
 - `src/main.js` game rules, herd, lasso, camera
 - `tools/` scripts that made the white coat and the lighter herd mesh
 

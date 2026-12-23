@@ -3,7 +3,7 @@ import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 const V = THREE.Vector3;
 
 /** smooth body part from elliptical rings: [y, radiusX, radiusZ, centreZ=0, centreX=0] */
-function loft(rings, seg = 20, sub = 4) {
+export function loft(rings, seg = 20, sub = 4) {
   const c = rings.map(r => [...r, 0, 0].slice(0, 5)), P = [], I = [], cr = (a, b, d, e, t) => .5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t);
   const rows = []; for (let i = 0; i < c.length - 1; i++) for (let k = 0; k < sub; k++) { const g = j => c[Math.max(0, Math.min(c.length - 1, j))]; rows.push([0, 1, 2, 3, 4].map(q => cr(g(i - 1)[q], g(i)[q], g(i + 1)[q], g(i + 2)[q], k / sub))); } rows.push(c.at(-1));
   rows.forEach(([y, rx, rz, z, x]) => { for (let s = 0; s < seg; s++) { const a = s / seg * Math.PI * 2; P.push(x + Math.cos(a) * Math.max(rx, .001), y, z + Math.sin(a) * Math.max(rz, .001)); } });

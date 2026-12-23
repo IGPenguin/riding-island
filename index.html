@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Riding Island</title>
-<meta name="claude:search" content="Riding Island is a 3D horse riding game on a tropical oasis island. The player rides a white horse along a beach with breaking waves, gets on and off, whistles for it, collects shells, and lassos and tames wild horses. Plays with touch, keyboard or gamepad.">
+<meta name="claude:search" content="Riding Island is a 3D horse riding game on a tropical oasis island. The player rides a white horse along a beach with breaking waves, gets on and off, whistles for it, collects shells, and lassos and tames wild horses, among goats, gulls and parrots. Plays with touch, keyboard or gamepad.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Riding Island">
@@ -29,6 +29,7 @@ input{display:block;width:100%;height:52px;margin-top:5px;border:0;border-radius
 #go:disabled{background:#476b75;cursor:default}
 #load{width:100%;max-width:470px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}#load i{display:block;height:100%;width:2%;background:var(--sand);transition:width .3s}.ready #load{visibility:hidden}
 .keys{font-size:14px!important;color:#cfe2e2!important}
+#view+#grade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,rgba(4,24,34,.34) 115%)}
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}.play #hud{opacity:1}
 #hud button{pointer-events:auto}
 body:not(.play) #hud button{pointer-events:none}
@@ -62,7 +63,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-l
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body data-input="touch">
-<canvas id="view" aria-label="3D view of the island"></canvas>
+<canvas id="view" aria-label="3D view of the island"></canvas><div id="grade"></div>
 <div id="hud">
   <div class="stat"><div id="hname"></div>
     <span title="Shells found"><svg viewBox="0 0 24 24"><path d="M12 20 3.5 10.5a8.5 8.5 0 0 1 17 0zM12 20V3M12 20 7 4.500M12 20l5-15.5"/></svg><b id="shells">0/12</b></span>

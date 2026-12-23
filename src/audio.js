@@ -26,5 +26,8 @@ export class Sound {
   swish() { this.burst(900, .3, .10, 'bandpass', 1.2, 2200); }
   chime(k = 0) { [523, 659, 784, 1047].forEach((f, i) => this.tone(f * (1 + k), f * (1 + k), .6, .06, 'triangle', i * .09)); }
   thud() { this.burst(140, .25, .5); }
+  bleat(kid, v) { if (!this.ctx || v < .05) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), d = .45 + Math.random() * .35, p = (kid ? 520 : 310) * (.9 + Math.random() * .2); o.type = 'sawtooth'; o.frequency.setValueAtTime(p * .9, t); o.frequency.linearRampToValueAtTime(p * 1.08, t + d * .3); o.frequency.linearRampToValueAtTime(p * .85, t + d); l.frequency.value = 13; lg.gain.value = p * .07; l.connect(lg).connect(o.frequency); f.type = 'bandpass'; f.frequency.value = kid ? 1500 : 1050; f.Q.value = 1.3; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.11 * v, t + .05); g.gain.linearRampToValueAtTime(.07 * v, t + d * .8); g.gain.linearRampToValueAtTime(.0001, t + d); o.connect(f).connect(g).connect(this.master); o.start(t); l.start(t); o.stop(t + d); l.stop(t + d); }
+  gull() { for (let i = 0; i < 3; i++) this.tone(1350 - i * 60, 820 - i * 50, .26, .016, 'triangle', i * .30); }
+  parrot(v) { for (let i = 0; i < 2; i++) this.tone(1900, 1150, .13, .022 * v, 'sawtooth', i * .19); }
   bird() { const f = 2200 + Math.random() * 1500; for (let i = 0; i < 3 + Math.random() * 3; i++) this.tone(f, f * 1.25, .09, .012, 'sine', i * .14); }
 }

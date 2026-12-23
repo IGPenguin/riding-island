@@ -53,6 +53,8 @@ export function makeOcean(normals) {
         float k=1.-exp(-depth*.42);
         vec3 body=mix(shal,mid,smoothstep(0.,.45,k));body=mix(body,deep,smoothstep(.45,.98,k));
         float patchy=fbm2(vP.xz*.03);body*=.78+.45*patchy;
+        // seagrass and coral heads seen through the lagoon
+        float reef=smoothstep(.52,.62,fbm2(vP.xz*.085+9.))*smoothstep(12.,26.,vS)*smoothstep(120.,60.,vS);body=mix(body,body*vec3(.42,.52,.50)+vec3(.012,.018,.004),reef*.75);
         // light shining through thin crests
         float back=pow(max(dot(-V,normalize(uSun+vec3(0.,-.25,0.))),0.),2.);
         float thin=smoothstep(.15,1.,vP.y)*smoothstep(-.3,0.,f);
@@ -75,6 +77,8 @@ export function makeOcean(normals) {
         float cap=smoothstep(30.,80.,vS)*smoothstep(400.,80.,D)*smoothstep(.70,.80,big)*smoothstep(-.1,0.,f)*smoothstep(.12,.02,f);
         fo=max(fo,cap*smoothstep(.55,.8,tex)*.7);fo=clamp(fo,0.,1.);
         float lit=.55+.5*max(dot(normalize(N+vec3(0.,.6,0.)),uSun),0.);
+        // tiny sun glitter
+        float gl=pow(max(dot(reflect(-V,normalize(N+vec3(rp.z,0.,rp.x)*.8)),uSun),0.),420.)*smoothstep(300.,20.,D);col+=uSunC*gl*3.;
         vec3 foam=mix(uHor*.5,vec3(1.)*(uSunC*.35+.62),.75)*lit*(.66+.42*smoothstep(.35,.95,tex));
         col=mix(col,foam,fo);
         float alpha=1.-exp(-depth*2.1);alpha=max(alpha,.16*smoothstep(0.,.03,depth));

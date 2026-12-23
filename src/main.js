@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { height, offshore, shoreR, waterY, wavePhase, smooth as ss, sky, POND_Y, pondEdge } from './island.js';
 import { makeOcean, makePond } from './ocean.js';
-import { makeSky, makeGround, makePalms, makeScatter, makeShells, wind, windAt } from './world.js';
+import { makeSky, makeGround, makePalms, makeScatter, makeShells, makeIslets, wind, windAt } from './world.js';
+import { Animals } from './animals.js';
 import { Horse } from './horse.js';
 import { Rider } from './rider.js';
 import { Input } from './input.js';
@@ -38,7 +39,7 @@ function setTime(i) {
 // ---- state ---------------------------------------------------------------------
 const input = new Input($('view'), $('stick')), sound = new Sound(), rider = new Rider(), fx = new Particles(), prints = new Prints(), solids = [];
 const wv = wind.uWind.value;
-let horse, herd = [], logs = [], shells, floaties, rope, t = 0, playing = false, mode = 'ride', trans = null, camYaw = 0, camPitch = .22, camDist = 6.4, zoom = 1, lookT = 0, found = 0, camPos = new V(), camAim = new V(), shake = 0, combo = null;
+let animals, horse, herd = [], logs = [], shells, floaties, rope, t = 0, playing = false, mode = 'ride', trans = null, camYaw = 0, camPitch = .22, camDist = 6.4, zoom = 1, lookT = 0, found = 0, camPos = new V(), camAim = new V(), shake = 0, combo = null;
 const G = window.__game = { get horse() { return horse; }, get herd() { return herd; }, rider, input, scene, camera, renderer, get mode() { return mode; }, get combo() { return combo; }, get rope() { return rope; }, get logs() { return logs; }, get shells() { return shells; }, V };
 
 const toast = (m, ms = 2600) => { const e = $('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); };
@@ -201,6 +202,7 @@ function step(dt) {
   updateRider(dt); if (mode === 'ride') { const both = combo && combo.type !== 'break'; horse.updateReins(both ? null : rider.hand(0, new V()), both ? null : rider.hand(1, ropeHand)); }
   floaties.update(dt, t, surfaceAt, windAt, wv, herd, rider, fx, sound); fx.update(dt, wv); prints.update(dt, t);
   if (mode !== 'trans') for (const s of shells.list) { const u = s.userData; if (u.taken) continue; u.halo.material.opacity = .45 + .3 * Math.sin(t * 3); u.halo.scale.setScalar(1 + .12 * Math.sin(t * 3)); if (Math.hypot(s.position.x - me.x, s.position.z - me.z) < 1.7) { u.taken = true; s.visible = false; found++; sound.chime(found * .03); $('shells').textContent = `${found}/${shells.list.length}`; toast(found === shells.list.length ? 'You found every shell on the island!' : `Shell ${found} of ${shells.list.length}`, found === shells.list.length ? 5000 : 1500); fx.burst(s.position.x, s.position.y, s.position.z, 14, true); } }
+  animals.update(dt, t, me, mode === 'ride' ? horse.speed : rider.speed, camera.position, inView, wv, sound);
   // drifting beach sand in strong gusts
   if (Math.random() < windAt(camera.position.x, camera.position.z, t) * .5) { const a = Math.random() * 6.28, r = 4 + Math.random() * 16, x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r, h = height(x, z); if (h > .7 && h < 2.2) fx.drift(x, h, z, wv); }
   updateCamera(dt); const a = Math.atan2(me.z, me.x), q = wavePhase(a, t) % 1, surge = Math.exp(-(((((q + 1) % 1) - .15) / .22) ** 2)); if (Math.random() < .25) sound.ambient(ss(75, 4, -offshore(me.x, me.z)), surge, windAt(me.x, me.z, t), mode === 'ride' ? horse.speed : 0);
@@ -236,7 +238,7 @@ async function boot() {
   const nm = new THREE.TextureLoader().loadAsync('assets/waternormals.jpg').then(x => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; return x; });
   const [buf, lodBuf, normals] = await Promise.all([get('assets/horse.glb').then(b => (prog(.55), b)), get('assets/horse-lod.bin'), nm]); const gltf = await new GLTFLoader().parseAsync(buf, ''); prog(.65); await new Promise(r => setTimeout(r));
   const [nc, nh] = new Uint32Array(lodBuf, 0, 2), lod = [new Uint32Array(lodBuf, 8, nc), new Uint32Array(lodBuf, 8 + nc * 4, nh)];
-  setTime(timeIdx); scene.add(makeGround(), makeOcean(normals), makePond(normals)); prog(.75); await new Promise(r => setTimeout(r)); scene.add(makePalms(solids)); const sc = makeScatter(solids, touch ? .7 : 1); scene.add(sc.group); logs = sc.logs; prog(.88); await new Promise(r => setTimeout(r));
+  setTime(timeIdx); scene.add(makeGround(), makeOcean(normals), makePond(normals)); prog(.75); await new Promise(r => setTimeout(r)); const crowns = []; scene.add(makePalms(solids, crowns), makeIslets()); animals = new Animals(crowns); scene.add(animals.group); G.animals = animals; const sc = makeScatter(solids, touch ? .7 : 1); scene.add(sc.group); logs = sc.logs; prog(.88); await new Promise(r => setTimeout(r));
   shells = makeShells(); scene.add(shells.group); $('shells').textContent = `0/${shells.list.length}`; floaties = new Floaties(shoreR, height); rope = new Rope(); scene.add(floaties.group, rope.group, fx.points, prints.mesh);
   const tamed = store.get('tamed', '').split(','); const place = (H, a, inl, yaw) => { const r = shoreR(a) - inl; H.pos.set(Math.cos(a) * r, 0, Math.sin(a) * r); H.pos.y = height(H.pos.x, H.pos.z); H.yaw = yaw; };
   const main = new Horse(gltf, lod, { tacked: true, name: store.get('name', 'Luna') }); place(main, .25, 7, -.35); herd.push(main);

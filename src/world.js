@@ -32,6 +32,11 @@ export function windy(mat, bend) {
   mat.customProgramCacheKey = () => bend; return mat;
 }
 
+/** sunlight shining through leaves and grass when you look toward the sun */
+function glow(mat, k = .55) {
+  const base = mat.onBeforeCompile, key = mat.customProgramCacheKey(); mat.onBeforeCompile = s => { base(s); s.uniforms.uSun = sky.uSun; s.uniforms.uSunC = sky.uSunC; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSun,uSunC;')
+    .replace('#include <opaque_fragment>', `{vec3 vd=normalize((vec4(-normalize(vViewPosition),0.)*viewMatrix).xyz);float b=pow(max(dot(vd,uSun),0.),3.)*.8+.12;outgoingLight+=diffuseColor.rgb*uSunC*b*${k.toFixed(2)}*vec3(1.1,1.25,.5);}\n#include <opaque_fragment>`); }; mat.customProgramCacheKey = () => key + 'glow' + k; return mat;
+}
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 function tex(c, o = {}) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return Object.assign(t, o); }
 
@@ -97,6 +102,10 @@ export function makeGround() {
       float gk=smoothstep(.35,.62,vK.x+(n2-.5)*.45+(n3-.5)*.2);
       diffuseColor.rgb=mix(mix(sand,gr,gk),rk,vK.y);
       float dst=length(cameraPosition-vW);
+      float near=1.-smoothstep(8.,30.,dst);vec2 gc=floor(p*58.);float g1=fract(sin(dot(gc,vec2(12.9898,78.233)))*43758.5453);float grit=step(.984,g1)*near;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.95,.90,.80),vec3(.30,.22,.16),step(.993,g1)),grit*(1.-gk)*(1.-vK.y)*.75);
+      diffuseColor.rgb*=1.-.16*near*(vn(p*26.)-.5)*2.;
+      float litter=smoothstep(.62,.75,vn(p*3.1+4.))*gk*smoothstep(.45,.7,n1);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.24,.12)*(.7+.6*n3),litter*.6);
+      float cs=smoothstep(.42,.66,vn(p*.014+uTime*.012)*.65+vn(p*.037+uTime*.02)*.35);diffuseColor.rgb*=1.-.24*cs;
       wetK=0.;
       if(length(p)>110.){float a=atan(p.y,p.x);float lv=soaked(a,uTime),sh=runup(a,uTime);
         float damp=smoothstep(.62,.12,vW.y+(n2-.5)*.18)*.55;float film=smoothstep(.05,-.01,vW.y-max(lv,sh));wetK=max(damp,film);
@@ -136,7 +145,7 @@ function palmGeometry(H, lean, nF) {
   for (let i = 0; i < p.count; i++) { const t = uv.getX(i), c = curve.getPoint(t), r = .125 + .15 * (1 - t) ** 5 + .055 * (1 - t); p.setXYZ(i, c.x + (p.getX(i) - c.x) * r, c.y + (p.getY(i) - c.y) * r, c.z + (p.getZ(i) - c.z) * r); }
   T.computeVertexNormals();
   // fronds: folded strips that arch and droop
-  const P = [], U = [], I = [], N = [];
+  const P = [], U = [], I = [], N = [], perch = [];
   for (let f = 0; f < nF; f++) {
     const az = f * 2.39996 + rr(-.2, .2), lay = f / nF, el = 1.15 - lay * 1.5 + rr(-.12, .12), L = rr(3.0, 3.9) * (1 - .18 * (1 - lay)), W = .62, S = 7;
     const dir = new THREE.Vector3(Math.cos(az), 0, Math.sin(az)), side = new THREE.Vector3(-dir.z, 0, dir.x);
@@ -146,7 +155,7 @@ function palmGeometry(H, lean, nF) {
       for (const s of [-1, 0, 1]) {
         const fold = s ? -.20 - .15 * t : 0;
         P.push(lean + dir.x * x + side.x * s * W + up.x * fold, H + .05 + y + up.y * fold, dir.z * x + side.z * s * W + up.z * fold); U.push(.5 + s * .5, 1 - (1 - t));
-        const nn = up.clone().multiplyScalar(1).addScaledVector(side, s * .35).add(new THREE.Vector3(0, .5, 0)).normalize(); N.push(nn.x, nn.y, nn.z);
+        if (!s && k === 3 && f < 7) perch.push(new THREE.Vector3(...P.slice(-3)).add(new THREE.Vector3(0, .05, 0))); const nn = up.clone().multiplyScalar(1).addScaledVector(side, s * .35).add(new THREE.Vector3(0, .5, 0)).normalize(); N.push(nn.x, nn.y, nn.z);
       }
       x += Math.cos(ang) * L / S; y += Math.sin(ang) * L / S; ang -= (.19 + .16 * t) * (1.15 - lay * .25);
     }
@@ -154,25 +163,25 @@ function palmGeometry(H, lean, nF) {
   }
   const F = new THREE.BufferGeometry(); F.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); F.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); F.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); F.setIndex(I);
   const nuts = []; for (let k = 0; k < 4; k++) { const a = k * 1.7 + rnd(); nuts.push(new THREE.IcosahedronGeometry(.13, 1).scale(1, 1.15, 1).translate(lean + Math.cos(a) * .2, H - .12, Math.sin(a) * .2)); }
-  return { trunk: T, fronds: F, nuts: mergeGeometries(nuts), H };
+  return { trunk: T, fronds: F, nuts: mergeGeometries(nuts), H, perch };
 }
-export function makePalms(solids) {
+export function makePalms(solids, crowns = []) {
   const group = new THREE.Group(), kinds = [palmGeometry(7.2, 1.7, 17), palmGeometry(9.4, 2.9, 19), palmGeometry(5.4, .6, 15)];
   const bark = tex(canvas(64, 256, (c, W, H) => { c.fillStyle = '#8d7a62'; c.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 14) { c.fillStyle = `rgba(50,38,26,${.45 + rnd() * .3})`; c.fillRect(0, y, W, 3); c.fillStyle = 'rgba(205,188,160,.35)'; c.fillRect(0, y + 4, W, 3); } for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(${rnd() > .5 ? '30,22,15' : '210,195,170'},.16)`; c.fillRect(rnd() * W, rnd() * H, 1, 6); } }));
   bark.wrapS = bark.wrapT = THREE.RepeatWrapping; bark.repeat.set(5, 2); bark.rotation = Math.PI / 2;
   const sway = H => `float k=clamp(position.y/${H.toFixed(1)},0.,1.25);transformed+=lw*g*k*k*.62;`;
   const spots = [];
-  const add = (x, z, s) => { if (spots.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 9)) return; spots.push([x, z, s]); };
-  for (let i = 0; i < 46; i++) { const a = rr(0, 6.283), r = pondEdge(a) + rr(2.5, 13); add(Math.cos(a) * r, Math.sin(a) * r, rr(.85, 1.2)); }       // around the oasis
-  for (let i = 0; i < 95; i++) { const a = rr(0, 6.283), r = shoreR(a) - rr(24, 48); add(Math.cos(a) * r, Math.sin(a) * r, rr(.8, 1.25)); }            // beach fringe
-  for (let i = 0; i < 260; i++) { const a = rr(0, 6.283), r = rr(48, 122), x = Math.cos(a) * r, z = Math.sin(a) * r; if (fbm(x * .03 + 20, z * .03) > .53) add(x, z, rr(.8, 1.3)); }
+  const add = (x, z, s) => { if (spots.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 6.5)) return; spots.push([x, z, s]); };
+  for (let i = 0; i < 74; i++) { const a = rr(0, 6.283), r = pondEdge(a) + rr(2.5, 16); add(Math.cos(a) * r, Math.sin(a) * r, rr(.85, 1.2)); }       // around the oasis
+  for (let i = 0; i < 165; i++) { const a = rr(0, 6.283), r = shoreR(a) - rr(22, 52); add(Math.cos(a) * r, Math.sin(a) * r, rr(.8, 1.25)); }            // beach fringe
+  for (let i = 0; i < 520; i++) { const a = rr(0, 6.283), r = rr(48, 122), x = Math.cos(a) * r, z = Math.sin(a) * r; if (fbm(x * .03 + 20, z * .03) > .50) add(x, z, rr(.8, 1.3)); }
   const cells = new Map();
   for (const sp of spots) { const k = (rnd() * 3) | 0, c = (Math.floor((Math.atan2(sp[1], sp[0]) + Math.PI) / 6.284 * 8)) + '|' + (Math.hypot(sp[0], sp[1]) > 85) + '|' + k; (cells.get(c) || cells.set(c, { k, l: [] }).get(c)).l.push(sp); solids.push({ x: sp[0], z: sp[1], r: .42 }); }
   const fm = frondTexture();
   const M = kinds.map(g => {
     const t = windy(new THREE.MeshStandardMaterial({ map: bark, roughness: .95 }), sway(g.H));
     const f = windy(new THREE.MeshStandardMaterial({ map: fm, alphaTest: .38, side: THREE.DoubleSide, roughness: .6 }), sway(g.H) + `float q=length(position.xz-vec2(${(g.fronds.attributes.position.getX(1)).toFixed(2)},0.));transformed.y+=sin(uTime*2.3+q*1.1+position.x*2.+wp.x)*q*.045*g;transformed+=lw*g*q*.05*sin(uTime*3.1+position.z*2.);`);
-    const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: fm, alphaTest: .38 });
+    glow(f); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: fm, alphaTest: .38 });
     return { t, f, n: windy(new THREE.MeshStandardMaterial({ color: '#6b4a22', roughness: .7 }), sway(g.H)), d };
   });
   const o = new THREE.Object3D();
@@ -180,7 +189,7 @@ export function makePalms(solids) {
     const ms = [[kinds[k].trunk, M[k].t], [kinds[k].fronds, M[k].f], [kinds[k].nuts, M[k].n]].map(([g, m], i) => { const im = new THREE.InstancedMesh(g, m, l.length); im.castShadow = i < 2; im.receiveShadow = i < 2; if (i == 1) im.customDepthMaterial = M[k].d; group.add(im); return im; });
     l.forEach(([x, z, s], i) => {
       const s0 = offshore(x, z) > -52 ? Math.atan2(-z, x) + rr(-.5, .5) : rr(0, 6.283); // shore palms lean to the sea
-      o.position.set(x, height(x, z), z); o.rotation.set(0, s0, 0); o.scale.setScalar(s); o.updateMatrix(); ms.forEach(m => m.setMatrixAt(i, o.matrix));
+      o.position.set(x, height(x, z), z); o.rotation.set(0, s0, 0); o.scale.setScalar(s); o.updateMatrix(); ms.forEach(m => m.setMatrixAt(i, o.matrix)); kinds[k].perch.slice(0, 4).forEach(q => { const p = q.clone().applyMatrix4(o.matrix); p.bx = x; p.bz = z; p.k = Math.min(1.25, q.y / kinds[k].H) ** 2 * .62; crowns.push(p); });
     });
     ms.forEach(m => m.computeBoundingSphere());
   }
@@ -203,7 +212,7 @@ export function makeScatter(solids, q = 1) {
   const tuftTex = tex(canvas(256, 256, (c, W, H) => { for (let i = 0; i < 62; i++) { const x = W * rr(.2, .8), t = x + rr(-60, 60), h = H * rr(.45, .97), w = rr(3, 7), g = rnd() * 60; c.fillStyle = `rgb(${88 + g},${112 + g * .8},${36 + g * .3})`; c.beginPath(); c.moveTo(x - w, H); c.quadraticCurveTo(x - w * .4 + (t - x) * .2, H - h * .6, t, H - h); c.quadraticCurveTo(x + w * .6 + (t - x) * .25, H - h * .5, x + w, H); c.fill(); } }));
   const fernTex = tex(canvas(256, 256, (c, W, H) => { for (let i = 0; i < 26; i++) { const a = rr(-1.25, 1.25), L = H * rr(.55, .92), g = rnd() * 40; c.strokeStyle = c.fillStyle = `rgb(${40 + g},${88 + g},${34 + g * .4})`; for (let k = 2; k < 26; k++) { const t = k / 26, x = W / 2 + Math.sin(a * t * 1.15) * L * t, y = H - Math.cos(a * t) * L * t, l = 17 * Math.sin(t * 3); for (const s of [-1, 1]) { c.beginPath(); c.ellipse(x + s * l * .6, y - 2, l * .75, 2.6, s * -.6 + a * .5, 0, 7); c.fill(); } } } }));
   const cross = (w, h, n) => { const gs = []; for (let i = 0; i < n; i++) { const g = new THREE.PlaneGeometry(w, h, 1, 2).translate(0, h / 2, 0).rotateY(i * Math.PI / n); const N = g.attributes.normal; for (let k = 0; k < N.count; k++) N.setXYZ(k, 0, 1, 0); gs.push(g); } return mergeGeometries(gs); };
-  const plant = (map, h) => windy(new THREE.MeshStandardMaterial({ map, alphaTest: .42, side: THREE.DoubleSide, roughness: .9 }), `float k=clamp(position.y/${h.toFixed(2)},0.,1.);transformed+=lw*g*k*k*.32;transformed.x+=sin(uTime*3.+wp.x*1.7+wp.z)*.03*k*g;`);
+  const plant = (map, h) => glow(windy(new THREE.MeshStandardMaterial({ map, alphaTest: .42, side: THREE.DoubleSide, roughness: .9 }), `float k=clamp(position.y/${h.toFixed(2)},0.,1.);transformed+=lw*g*k*k*.32;transformed.x+=sin(uTime*3.+wp.x*1.7+wp.z)*.03*k*g;`), .4);
   const inland = (a, b) => { const t = rr(0, 6.283), r = Math.sqrt(rnd()) * 150, x = Math.cos(t) * r, z = Math.sin(t) * r, i = -offshore(x, z), d = r - pondEdge(t); return i > a && i < b && d > .4 ? { x, z, d, i } : null; };
   const lush = p => fbm(p.x * .05 + 3, p.z * .05);
   place(cross(1.25, .75, 3), plant(tuftTex, .75), 5200 * q | 0, () => { const p = inland(34, 999); return p && lush(p) * 46 + p.i > 66 ? { ...p, s: rr(.6, 1.5), dy: -.04 } : null; });
@@ -237,4 +246,10 @@ export function makeShells(n = 12) {
     s.add(m, h); s.position.set(x, height(x, z) + .06, z); s.rotation.y = rr(0, 6); s.userData = { shell: m, halo: h, taken: false }; group.add(s); list.push(s);
   }
   return { group, list };
+}
+
+export function makeIslets() {
+  const g = new THREE.Group(); for (const [a, d, w, h] of [[.9, 1150, 210, 62], [1.12, 1300, 120, 34], [3.4, 1000, 260, 84], [4.9, 1250, 170, 48]]) {
+    const P = [], I = [], N = 60; for (let i = 0; i <= N; i++) { const t = i / N, x = (t - .5) * w * 2, y = h * Math.pow(Math.sin(t * Math.PI), 1.4) * (.55 + .6 * fbm(t * 6 + a * 9, a)) + (t > .04 && t < .96 ? 5 * noise(t * 90, a) + 4 : 0); P.push(x, -4, 0, x, y, 0); if (i < N) { const q = i * 2; I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
+    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setIndex(I); const m = new THREE.Mesh(b, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...sky, uH: { value: h } }, vertexShader: 'varying float vY;varying vec3 vW;void main(){vY=position.y;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: `varying float vY;varying vec3 vW;uniform float uH;${GLSL_SKY} void main(){vec3 c=mix(vec3(.07,.16,.15),vec3(.10,.22,.13),clamp(vY/uH,0.,1.));vec3 d=normalize(vW-cameraPosition);c=mix(c*(.4+uSunC*.6),skyCol(vec3(d.x,.02,d.z)),.66-.10*clamp(vY/uH,0.,1.));gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); m.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); m.lookAt(0, 0, 0); g.add(m); } return g;
 }
