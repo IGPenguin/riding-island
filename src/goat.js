@@ -64,7 +64,7 @@ export class Goat {
   }
   /** two goats, one argument: back off, run in, bang */
   fight(dt, sound, d) {
-    const b = this.butt, o = b.o; b.t += dt; const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, g = hypot(dx, dz), dir = atan2(dx, dz), touch = .60 * (this.root.scale.x + o.root.scale.x); if (o.butt?.o !== this || b.t > 6 || o.dead || g > 6) { this.butt = null; return [0, null]; } b.low = b.t > .8 && g < touch + 1 ? 1 : 0; if (b.t < 1.0) return [g > touch + .5 ? .8 : 0, dir]; if (g > touch + .04 && !b.hit) return [2.6, dir];
+    const b = this.butt, o = b.o; b.t += dt; const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, g = hypot(dx, dz), dir = atan2(dx, dz), touch = .73 * (this.root.scale.x + o.root.scale.x); if (o.butt?.o !== this || b.t > 6 || o.dead || g > 6) { this.butt = null; return [0, null]; } b.low = b.t > .8 && g < touch + 1 ? 1 : 0; if (b.t < 1.0) return [g > touch + .5 ? .8 : 0, dir]; if (g > touch + .04 && !b.hit) return [2.6, dir];
     if (!b.hit) { b.hit = b.t; this.v = 0; if (b.first && d < 24) sound.burst?.(520, .09, .22 * (1 - d / 26)); } b.low = b.t - b.hit < .9 ? 1 : 0; if (b.t - b.hit > 1.6) { this.butt = null; this.wait = 3 + rnd() * 6; } return [0, dir];
   }
   pose(dt, air, scare, d, threat, S) {
