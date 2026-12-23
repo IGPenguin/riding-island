@@ -10,10 +10,12 @@ const TOE = [[-.183, .143], [-.196, .142]];
 // ---- the four gaits ----
 // when each hoof (left fore, right fore, left hind, right hind) lands, as a part of the stride. Canter and gallop come in two leads.
 const WALK = [.25, .75, 0, .5], TROT = [.5, 1, 0, .5], LAND = [[WALK, TROT, [.27, 1, 0, .70], [.27, 1.12, -.16, .70]], [WALK, TROT, [.5, .77, .20, .5], [.62, .77, .20, .34]]];
-const DUTY = [[.57, .61], [.42, .43], [.37, .39], [.27, .30]], REACH = [.98, 1.24], UP = [2.0, 4.75, 8.0, 99], DOWN = [0, 1.75, 4.35, 7.4], MID = [[.665, -.585], [.70, -.56], [.735, -.52], [.755, -.47]], DROP = [-.012, -.030, -.055, -.075];
-const period = (g, v) => g === 0 ? 1.42 / (1 + .30 * v) : g === 1 ? .74 - .025 * (v - 2.2) : g === 2 ? .60 - .012 * (v - 5) : max(.42, .50 - .012 * (v - 8));
+const DUTY = [[.57, .61], [.42, .43], [.37, .39], [.27, .30]], REACH = [.92, 1.12], UP = [2.0, 4.75, 8.0, 99], DOWN = [0, 1.75, 4.35, 7.4], MID = [[.665, -.585], [.69, -.52], [.715, -.42], [.72, -.36]], DROP = [-.012, -.030, -.055, -.075];
+const period = (g, v) => g === 0 ? 1.42 / (1 + .30 * v) : g === 1 ? .74 - .025 * (v - 2.2) : g === 2 ? .60 - .012 * (v - 5) : max(.40, .48 - .013 * (v - 8));
 /** the part of each clip's cycle where the hoof is on the ground: [lands, leaves] */
 const CLIP = { Walk: [[.285, .72], [.785, 1.225], [-.02, .645], [.48, 1.145]], Trot: [[.50, .80], [0, .30], [-.02, .46], [.48, .93]], Gallop: [[.635, .765], [.50, .655], [0, .30], [-.075, .14]] };
+/** how far the folded leg trails behind, against the clip */
+const TRAIL = { Walk: [.8, 1], Trot: [.6, .9], Gallop: [.42, .8] };
 const setQ = (q, x, y, z) => { const a = sin(x / 2), b = cos(x / 2), c = sin(y / 2), d = cos(y / 2), e = sin(z / 2), f = cos(z / 2); q._x = a * d * f + b * c * e; q._y = b * c * f - a * d * e; q._z = b * d * e + a * c * f; q._w = b * d * f - a * c * e; };
 
 let T = null;
@@ -29,7 +31,7 @@ function tables(gltf) {
     const W = CLIP[g]; if (!W) continue;
     T.leg[g] = LEGS.map((names, i) => { // rows over the leg's own cycle: first half on the ground, second half in the air. Angles, then the path of the toe
       const o = new Float32Array((K + 1) * KL), [a, b] = W[i], at = u => { const s = fr(u < .5 ? a + (b - a) * u * 2 : b + (a + 1 - b) * (u - .5) * 2) * c.D, r = fk(c, s, [...(i < 2 ? front : chain), ...names]).slice(-4), f = r[3], [ty, tz] = TOE[i >> 1], cs = cos(f[1]), sn = sin(f[1]); return [...r.map(x => x[1]), f[0].y + ty * cs - tz * sn, f[0].z + ty * sn + tz * cs]; };
-      const lo = at(.5), td = at(.9999); for (let k = 0; k <= K; k++) { const u = k / K, r = at(min(u, .9999)), s = max(0, (u - .5) * 2), m = ss(0, 1, s); r[4] = s ? max(0, r[4] - lo[4] * (1 - m) - td[4] * m) : 0; r[5] = s ? r[5] - (lo[5] + (td[5] - lo[5]) * m) : 0; r[4] += .035 * sin(s * Math.PI) ** .7; o.set(r, k * KL); } return o; });
+      const lo = at(.5), td = at(.9999); for (let k = 0; k <= K; k++) { const u = k / K, r = at(min(u, .9999)), s = max(0, (u - .5) * 2), m = ss(0, 1, s); r[4] = s ? max(0, r[4] - lo[4] * (1 - m) - td[4] * m) : 0; r[5] = s ? (r[5] - (lo[5] + (td[5] - lo[5]) * m)) * TRAIL[g][i >> 1] : 0; r[4] += .035 * sin(s * Math.PI) ** .7; o.set(r, k * KL); } return o; });
   }
   T.leg.Canter = T.leg.Trot.map((a, i) => a.map((x, k) => x * .45 + T.leg.Gallop[i][k] * .55)); T.gaits = [T.leg.Walk, T.leg.Trot, T.leg.Canter, T.leg.Gallop]; return T;
 }
@@ -167,7 +169,7 @@ export class Motion {
     const k = TOE[hind], dx = x - Sx, full = g.ul + g.ll + g.cl; let p = l.p, a = G[0] , b = G[1], c = G[2], Fy = 0, Fz = 0, h = 0, D = 0, tilt = 0;
     for (let n = 0; n < 6; n++) { const fy = y - ry(k, p) - Sy; Fz = z - rz(k, p) - Sz; h = sqrt(max(.01, dx * dx + fy * fy - g.cx * g.cx)); tilt = atan2(dx, -fy) - atan2(g.cx, h); D = hypot(h, Fz); if (D < full * .992 || p > 1.0 || Fz > 0) break; p += .16; } // too far behind: the heel comes up first
     l.pp = p; Fy = -h; if (D > full * .999) { const q = full * .999 / D; Fy *= q; Fz *= q; D = full * .999; }
-    const aF = atan2(Fz, -Fy), gy = ry(g.u, a) + ry(g.l, b) + ry(g.c, c), gz = rz(g.u, a) + rz(g.l, b) + rz(g.c, c); let uA = g.uA - a + wrap(aF - atan2(gz, -gy)) * (hind ? .55 : .60); const Rm = (g.ll + g.cl) * (hind ? .985 : .9985), Rn = abs(g.ll - g.cl) + .16;
+    const aF = atan2(Fz, -Fy), gy = ry(g.u, a) + ry(g.l, b) + ry(g.c, c), gz = rz(g.u, a) + rz(g.l, b) + rz(g.c, c); let uA = g.uA - a + wrap(aF - atan2(gz, -gy)) * (hind ? .55 : .60); uA = hind ? clamp(uA, .12, 1.75) : clamp(uA, -1.35, .28); const Rm = (g.ll + g.cl) * (hind ? .985 : .9985), Rn = abs(g.ll - g.cl) + .16;
     for (let n = 0; n < 2; n++) { const ez = g.ul * sin(uA), ey = -g.ul * cos(uA), e = hypot(Fz - ez, Fy - ey), lim = e > Rm ? Rm : e < Rn ? Rn : 0; if (!lim) break; const cg = clamp((g.ul * g.ul + D * D - lim * lim) / (2 * g.ul * D), -1, 1); uA = aF + acos(cg) * (hind ? 1 : -1); }
     if (!hind && l.str > 0) { const r = (g.ll + g.cl) * .9975, cg = (g.ul * g.ul + D * D - r * r) / (2 * g.ul * D); if (cg < 1 && cg > 0) uA += (aF - acos(cg) - uA) * l.str * ss(0, .4, cg); } // a fore leg that carries weight is straight at the knee; the shoulder gives instead
     const ez = g.ul * sin(uA), ey = -g.ul * cos(uA), wz = Fz - ez, wy = Fy - ey, e = min(hypot(wz, wy), g.ll + g.cl - 1e-4), an = acos(clamp((g.ll * g.ll + e * e - g.cl * g.cl) / (2 * g.ll * e), -1, 1)), lA = atan2(wz, -wy) + (hind ? -an : an), kz = ez + g.ll * sin(lA), ky = ey - g.ll * cos(lA), cA = atan2(Fz - kz, -(Fy - ky)); l.ang[0] = g.uA - uA; l.ang[1] = g.lA - lA; l.ang[2] = g.cA - cA; l.ang[3] = p; this.write(i, qp, tilt, l.ang);
