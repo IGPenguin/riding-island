@@ -114,13 +114,14 @@ export function makeOcean(normals) {
 /** what stands around a pond, seen from the middle of the water: painted face by face while you ride up to it, in plain light, and lit in the water by whatever the sky does now */
 class Bank {
   constructor(x, z) { this.rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cube = new THREE.CubeCamera(7, 420, this.rt); this.cube.position.set(x, POND_Y + .35, z); this.at = 0; this.uOn = { value: 0 }; this.busy = false; }
-  /** called while the water is drawn */
-  step(r, scene, cam) {
-    if (this.busy || this.at > 4 || cam.position.distanceTo(this.cube.position) > 170) return; this.busy = true; const C = this.cube; if (!this.at) { C.coordinateSystem = r.coordinateSystem; C.updateCoordinateSystem(); C.updateMatrixWorld(true); }
+  /** one face: at loading (near), or, should that not have happened, while the water is drawn */
+  step(r, scene, cam, near) {
+    if (this.busy || this.at > 4 || !near && cam.position.distanceTo(this.cube.position) > 170) return; this.busy = true; const C = this.cube; if (!this.at) { C.coordinateSystem = r.coordinateSystem; C.updateCoordinateSystem(); C.updateMatrixWorld(true); }
     const face = [0, 1, 2, 4, 5][this.at++], had = r.getRenderTarget(), f0 = r.getActiveCubeFace(), m0 = r.getActiveMipmapLevel(), auto = r.shadowMap.autoUpdate, clear = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), hid = [], sun = scene.children.find(o => o.isDirectionalLight), hemi = scene.children.find(o => o.isHemisphereLight), keep = [sun.intensity, hemi.intensity, hemi.color.clone(), hemi.groundColor.clone(), scene.fog.density, sky.uSunC.value.clone(), sky.uNight.value];
-    for (const o of scene.children) if (o.visible && !o.isLight && !o.userData.still) { hid.push(o); o.visible = false; } sun.intensity = 0; hemi.intensity = Math.PI; hemi.color.set('#fff'); hemi.groundColor.set('#777'); scene.fog.density = 0; sky.uSunC.value.setRGB(.5, .5, .5); sky.uNight.value = 0;
+    const lamps = []; scene.traverse(o => { if (o.isPointLight) { lamps.push([o, o.intensity]); o.intensity = 0; } }); // dark, but still there: without them every material would be built a second time, for a scene with no lamps
+    for (const o of scene.children) if (o.visible && !o.isLight && !o.userData.still) for (const q of lamps.some(l => l[0].parent === o) ? o.children : [o]) if (q.visible && !q.isLight) { hid.push(q); q.visible = false; } sun.intensity = 0; hemi.intensity = Math.PI; hemi.color.set('#fff'); hemi.groundColor.set('#777'); scene.fog.density = 0; sky.uSunC.value.setRGB(.5, .5, .5); sky.uNight.value = 0;
     thin(C.position); r.shadowMap.autoUpdate = false; r.setClearColor(0, 0); r.setRenderTarget(this.rt, face); r.state.buffers.depth.setMask(true); this.rt.texture.generateMipmaps = this.at > 4; r.clear(); r.render(scene, C.children[face]);
-    thin(cam.position); for (const o of hid) o.visible = true; [sun.intensity, hemi.intensity] = keep; hemi.color.copy(keep[2]); hemi.groundColor.copy(keep[3]); scene.fog.density = keep[4]; sky.uSunC.value.copy(keep[5]); sky.uNight.value = keep[6]; r.setClearColor(clear, ca); r.shadowMap.autoUpdate = auto; r.setRenderTarget(had, f0, m0); if (cam.viewport) r.state.viewport(cam.viewport); if (this.at > 4) this.uOn.value = 1; this.busy = false;
+    thin(cam.position); for (const o of hid) o.visible = true; for (const [l, k] of lamps) l.intensity = k; [sun.intensity, hemi.intensity] = keep; hemi.color.copy(keep[2]); hemi.groundColor.copy(keep[3]); scene.fog.density = keep[4]; sky.uSunC.value.copy(keep[5]); sky.uNight.value = keep[6]; r.setClearColor(clear, ca); r.shadowMap.autoUpdate = auto; r.setRenderTarget(had, f0, m0); if (cam.viewport) r.state.viewport(cam.viewport); if (this.at > 4) this.uOn.value = 1; this.busy = false;
   }
 }
 export function makePonds(normals) { const G = new THREE.Group(); G.add(makePond(normals, OASIS, 0), makePond(normals, LAGOON, 1)); return G; }
@@ -158,5 +159,5 @@ function makePond(normals, { x, z, k, turn }, marsh) {
         #include <colorspace_fragment>
       }`,
   }));
-  m.onBeforeRender = (r, s, c) => bank.step(r, s, c); m.position.set(x, POND_Y, z); m.renderOrder = 1; return m;
+  m.onBeforeRender = (r, s, c) => bank.step(r, s, c); m.userData.paint = (r, s, c) => bank.step(r, s, c, true); m.position.set(x, POND_Y, z); m.renderOrder = 1; return m;
 }

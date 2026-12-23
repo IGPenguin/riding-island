@@ -5,7 +5,9 @@ import { sky } from './island.js';
 export const grade = { uSh: { value: new THREE.Color(1, 1, 1) }, uLi: { value: new THREE.Color(1, 1, 1) }, uK: { value: new THREE.Vector4(1, 1, .3, .42) } };
 export class Post {
   constructor(renderer) {
-    this.r = renderer; this.can = this.on = renderer.capabilities.isWebGL2 && !!renderer.extensions.get('EXT_color_buffer_float'); const H = { type: THREE.HalfFloatType, depthBuffer: false };
+    this.r = renderer; this.can = this.on = renderer.capabilities.isWebGL2 && !!(renderer.extensions.get('EXT_color_buffer_float') || renderer.extensions.get('EXT_color_buffer_half_float')); const H = { type: THREE.HalfFloatType, depthBuffer: false };
+    // k: how sharp the scene is drawn, as a share of the canvas. rich: glow and sun shafts, or only the grade. Neither changes what the shaders are built for, so a step up or down never builds them again
+    this.k = 1; this.rich = true; this.dark = new THREE.DataTexture(new Uint8Array(4), 1, 1); this.dark.needsUpdate = true;
     this.main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.q = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(4, 4, H)); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new THREE.Scene(); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.scene.add(this.quad); this.sv = new THREE.Vector3(); this.sz = new THREE.Vector2();
     const M = (u, f) => new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v;' + f });
     this.bright = M({ t: { value: null }, px: { value: new THREE.Vector2() } }, 'uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);c+=min(texture2D(t,v+o*px).rgb,vec3(6.));}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.95,2.2,l),1.);}');
@@ -29,14 +31,14 @@ export class Post {
       #include <colorspace_fragment>
       gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.014;}`);
   }
-  size() { const s = this.r.getDrawingBufferSize(new THREE.Vector2()); this.main.setSize(s.x, s.y); this.q.forEach(q => q.setSize(Math.max(2, s.x >> 2), Math.max(2, s.y >> 2))); this.bright.uniforms.px.value.set(1 / s.x, 1 / s.y); }
+  size() { const s = this.r.getDrawingBufferSize(this.sz); if (!this.on) return; s.multiplyScalar(this.k).round(); this.main.setSize(s.x, s.y); this.q.forEach(q => q.setSize(Math.max(2, s.x >> 2), Math.max(2, s.y >> 2))); this.bright.uniforms.px.value.set(1 / s.x, 1 / s.y); this.r.properties.get(this.main).__ignoreDepthValues = true; /* nobody reads the depth afterwards: a phone need not write it to memory, four samples a pixel */ }
   pass(m, out) { this.quad.material = m; this.r.setRenderTarget(out); this.r.render(this.scene, this.cam); }
   render(scene, cam) {
-    const r = this.r; cam.updateMatrixWorld(); sky.uEye.value.setFromMatrix4(cam.matrixWorld); { const s = r.getDrawingBufferSize(this.sz), h = Math.tan(cam.fov * Math.PI / 360) / cam.zoom; sky.uPx.value.set(1 / s.x, 1 / s.y, h * cam.aspect, h); } this.sky?.paint(cam); if (!this.on) { r.setRenderTarget(null); r.render(scene, cam); return; }
-    r.setRenderTarget(this.main); r.render(scene, cam); const [a, b, c] = this.q, sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
+    const r = this.r; cam.updateMatrixWorld(); sky.uEye.value.setFromMatrix4(cam.matrixWorld); { const s = this.on ? this.sz.set(this.main.width, this.main.height) : r.getDrawingBufferSize(this.sz), h = Math.tan(cam.fov * Math.PI / 360) / cam.zoom; sky.uPx.value.set(1 / s.x, 1 / s.y, h * cam.aspect, h); } this.sky?.paint(cam); if (!this.on) { r.setRenderTarget(null); r.render(scene, cam); return; }
+    r.setRenderTarget(this.main); r.render(scene, cam); const [a, b, c] = this.q, sh = r.shadowMap.autoUpdate, u = this.final.uniforms; r.shadowMap.autoUpdate = false; u.t.value = this.main.texture; u.b.value = u.r.value = this.dark; if (!this.rich) { this.pass(this.final, null); r.shadowMap.autoUpdate = sh; return; }
     this.bright.uniforms.t.value = this.main.texture; this.pass(this.bright, a); const sv = this.sv.copy(sky.uSun.value).multiplyScalar(1000).add(cam.position).project(cam), f = sv.z < 1 ? Math.max(0, 1 - Math.max(0, Math.hypot(sv.x, sv.y) - .9) / .7) : 0;
-    this.rays.uniforms.t.value = a.texture; this.rays.uniforms.s.value.set(sv.x * .5 + .5, sv.y * .5 + .5); this.rays.uniforms.k.value = f * .75 * (1 - sky.uNight.value * .7); this.pass(this.rays, c);
+    if (f > .002) { this.rays.uniforms.t.value = a.texture; this.rays.uniforms.s.value.set(sv.x * .5 + .5, sv.y * .5 + .5); this.rays.uniforms.k.value = f * .75 * (1 - sky.uNight.value * .7); this.pass(this.rays, c); u.r.value = c.texture; } // no shafts with the sun behind
     for (const w of [1, 2.2]) { this.blur.uniforms.t.value = a.texture; this.blur.uniforms.d.value.set(w / a.width, 0); this.pass(this.blur, b); this.blur.uniforms.t.value = b.texture; this.blur.uniforms.d.value.set(0, w / a.height); this.pass(this.blur, a); }
-    const u = this.final.uniforms; u.t.value = this.main.texture; u.b.value = a.texture; u.r.value = c.texture; this.pass(this.final, null); r.shadowMap.autoUpdate = sh;
+    u.b.value = a.texture; this.pass(this.final, null); r.shadowMap.autoUpdate = sh;
   }
 }

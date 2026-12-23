@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { sky, GLSL_AIR } from './island.js';
 import { SPREAD } from './clouds.js';
-const C = THREE.ShaderChunk, own = { uAirG: sky.uAirG, uAirS: sky.uAirS, uAirM: sky.uAirM, uAirW: sky.uAirW, uAirN: sky.uAirN };
+const uSunMap = { value: null }, uSunN = { value: 1 }, C = THREE.ShaderChunk, own = { uAirG: sky.uAirG, uAirS: sky.uAirS, uAirM: sky.uAirM, uAirW: sky.uAirW, uAirN: sky.uAirN, uSunMap, uSunN };
 C.fog_pars_vertex = `#ifdef USE_FOG
 varying vec3 vAir;varying vec2 vAirK;uniform vec4 uAirW;uniform sampler2D uAirN;
 #endif`;
@@ -23,6 +23,16 @@ C.lights_pars_begin = C.lights_pars_begin.replace('light.color = directionalLigh
 #ifdef USE_FOG
 light.color *= vAirK.x;
 #endif`);
+// Shadows: three reads sixteen spots of the map per pixel and compares each by hand. The graphics card can compare and blend four at a time, so four looks at the depth itself
+// give the very same soft edge (weights 1-f, 1, 1, f both ways). Lamps that are off or too far away are not worked out at all: most of the day that is three times the light for nothing.
+C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('uniform sampler2D directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];', `uniform highp sampler2DShadow uSunMap;uniform float uSunN;
+float sunShadow(vec4 c,float bias){vec3 p=c.xyz/c.w;p.z+=bias;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.)return 1.;
+vec2 u=p.xy*uSunN,f=fract(u+.5),b=u-f,w0=2.-f,w1=1.+f,q=(b-1.+1./w0)/uSunN,r=(b+1.+f/w1)/uSunN;
+return (texture(uSunMap,vec3(q,p.z))*w0.x*w0.y+texture(uSunMap,vec3(r.x,q.y,p.z))*w1.x*w0.y+texture(uSunMap,vec3(q.x,r.y,p.z))*w0.x*w1.y+texture(uSunMap,vec3(r,p.z))*w1.x*w1.y)/9.;}`);
+C.lights_fragment_begin = C.lights_fragment_begin.replace('pointLight = pointLights[ i ];', 'pointLight = pointLights[ i ];\nif ( pointLight.color.r > 0.0 ) {').replace(/(getPointShadow\([^;]*;\s*#endif\s*)(RE_Direct\([^;]*;)/, '$1if ( directLight.visible ) $2\n}')
+  .replace(/getShadow\( directionalShadowMap\[ i \], [^)]*vDirectionalShadowCoord\[ i \] \)/, 'sunShadow( vDirectionalShadowCoord[ i ], directionalLightShadow.shadowBias )');
+/** the picture the lamp takes: its depth is what the shaders read, in 16 bits (2 mm steps) */
+export function sunMap(shadow) { const n = shadow.mapSize.x, d = new THREE.DepthTexture(n, n, THREE.UnsignedShortType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; shadow.map = new THREE.WebGLRenderTarget(n, n, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d }); shadow.map.texture.name = 'sun'; uSunMap.value = d; uSunN.value = n; }
 for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical', 'toon', 'matcap', 'points', 'dashed', 'sprite', 'shadow']) Object.assign(THREE.ShaderLib[k].uniforms, own); // plain number arrays are handed on, not copied: one change reaches all
 /** set by the weather: depth of the cloud shadows, where the sun stands, how far the clouds have come */
 export function shadeBy(depth, S, drift) { const w = sky.uAirW.value, k = 760 / Math.max(.28, S.y); w[0] = S.x * k + drift.x; w[1] = S.z * k + drift.y; w[2] = 1 / SPREAD; w[3] = depth; }
