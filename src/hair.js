@@ -6,6 +6,9 @@ const V = THREE.Vector3, { sin, cos, min, max, abs, sqrt, hypot, exp, PI } = Mat
 export const KN = 9; // weights on a string
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
+/** a cube of soft noise that repeats: three plain ones, and in alpha the distance to the nearest of a scatter of points, for dapples */
+let FUR = null;
+export const furNoise = () => { if (FUR) return FUR; const n = 32, D = new Uint8Array(n * n * n * 4); let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (x + (y + z * n) * n) * 4; for (let k = 0; k < 3; k++) D[i + k] = r() * 255; } const P = n / 8, q = Array.from({ length: 8 * 8 * 8 * 3 }, r); for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let d = 9; const X = x / P, Y = y / P, Z = z / P, a = Math.floor(X), b = Math.floor(Y), c = Math.floor(Z); for (let k = -1; k < 2; k++) for (let l = -1; l < 2; l++) for (let m = -1; m < 2; m++) { const j = ((a + m & 7) + ((b + l & 7) + (c + k & 7) * 8) * 8) * 3, u = a + m + .15 + q[j] * .7 - X, v = b + l + .15 + q[j + 1] * .7 - Y, w = c + k + .15 + q[j + 2] * .7 - Z; d = Math.min(d, u * u + v * v + w * w); } D[(x + (y + z * n) * n) * 4 + 3] = Math.min(255, Math.sqrt(d) * 255); } FUR = new THREE.Data3DTexture(D, n, n, n); FUR.wrapS = FUR.wrapT = FUR.wrapR = THREE.RepeatWrapping; FUR.minFilter = FUR.magFilter = THREE.LinearFilter; FUR.needsUpdate = true; return FUR; };
 let TEX = null;
 /** four kinds of lock side by side, root at the bottom row: light of the strand, a number of its own, coverage. The strands gather into points towards the tip */
 function strands() {
@@ -120,7 +123,7 @@ export class Strings {
           a.addScaledVector(b, 1 - exp(-c * h)); { const u = P[g * KN + i - 1], uo = O[g * KN + i - 1]; b.subVectors(u, uo).divideScalar(i === this.pins ? this.h0 : h).clampLength(0, 24).sub(a); a.addScaledVector(b, 1 - exp(-(11 - 5 * e) * h)); } // hair rubs on hair: it follows what it hangs from and soon stops swinging
           a.y -= 9.8 * h * (1 - .10 * min(1, stir)); const w = stir * h * 9 * e; a.addScaledVector(across, w * (sin(N * 11.3 + i * 1.1 + g * 2.1) * .8 + sin(N * 6.1 + i * .7) * .7) + kick * h * (1.25 - .5 * e)); a.y += w * .6 * sin(N * 7.2 - i * .6 + g * 1.4); o.copy(q); q.addScaledVector(a, h); }
       for (let it = 0; it < 4; it++) for (let g = 0; g < 3; g++) for (let i = this.pins; i < KN; i++) { const q = P[g * KN + i], u = P[g * KN + i - 1], uu = P[g * KN + max(0, i - 2)]; // straight on is easier than round the corner, more so near the root
-          const st = this.stiff * (1 - .75 * (i - this.pins) / (KN - this.pins)); a.subVectors(u, uu).setLength(L).add(u); q.lerp(a, st * .05); if (g) { b.copy(P[i]).addScaledVector(across, (g === 1 ? -1 : 1) * this.half[i] * k * fan); q.lerp(b, .06); } push(q, i); a.subVectors(q, u); const l = a.length() || 1; q.copy(u).addScaledVector(a, L / l); } }
+          const st = this.stiff * (1 - .75 * (i - this.pins) / (KN - this.pins)); a.subVectors(u, uu).setLength(L).add(u); q.lerp(a, st * (.05 + .10 * min(1, stir))); if (g) { b.copy(P[i]).addScaledVector(across, (g === 1 ? -1 : 1) * this.half[i] * k * fan); q.lerp(b, .06); } push(q, i); a.subVectors(q, u); const l = a.length() || 1; q.copy(u).addScaledVector(a, L / l); } }
   }
   /** into the space of the mesh that draws it */
   write(U, inv) { const u = U.uG.value; for (let i = 0; i < u.length; i++) u[i].copy(this.p[i]).applyMatrix4(inv); }

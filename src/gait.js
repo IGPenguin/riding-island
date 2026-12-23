@@ -68,11 +68,13 @@ export class Motion {
     B.fill(0); H.idleT += dt; const rw = H.rearT < 0 ? 0 : ss(0, .25, H.rearT) * ss(T.rearD, T.rearD - .35, H.rearT), run = W[2] + W[3], gz = ss(.02, .97, L.g = damp(L.g || 0, H.graze * ss(1.4, .7, v), 3.2, dt)) * (1 - rw);
     if (m < .999) add(T.body.Idle, H.idleT / 4, 1 - m, B); if (m > .001) { if (W[0] > .01) add(T.body.Walk, F, m * W[0], B); if (W[1] > .01) add(T.body.Trot, F, m * W[1] * (1 - .6 * swim), B); if (run > .01) { if (ld < .99) this.bound(F - .70, m * (1 - ld), W); if (ld > .01) this.bound(F - .20, m * ld, W); } }
     if (gz > .004) this.grazing(gz, H, M, s); if (rw > .001) { for (let i = 0; i < NC; i++) B[i] *= 1 - rw; add(T.body.Rear, clamp(H.rearT / T.rearD, 0, .999), rw, B); B[ROOT + 2] -= .16 * rw * ss(.3, .8, -B[HIPS] / .7); }
+    // seen from behind a walking horse sways: the hip sinks on the side whose leg swings
+    { const a = sin((F - .06) * TAU), b = sin((F - .06) * TAU * 2), k = m * (1 - rw) * (1 - swim); B[HIPS + 2] += k * (W[0] * .034 * a + W[1] * .014 * a); B[SPINE + 2] -= k * (W[0] * .026 * a + W[1] * .010 * a); B[ROOT] += k * W[0] * .012 * a; B[HIPS + 1] += k * W[0] * .022 * cos((F - .06) * TAU); B[SPINE + 1] -= k * W[0] * .020 * cos((F - .06) * TAU); B[ROOT + 1] += k * W[1] * .010 * b; }
     B[ROOT + 1] += m * (W[0] * DROP[0] + W[1] * DROP[1] + W[2] * DROP[2] + W[3] * DROP[3]);
     { const k = (1 - m + m * (W[0] + W[1] * .5)) * (1 - rw) * (1 - swim); B[ROOT + 1] += .028 * k; B[HIPS] += .025 * k; } // the croup stands high, so the hocks open
     this.alive(H, dt, t, m, gz, rw, v); this.leap(H, dt, t);
     // braking sits it down on its haunches, setting off leans into it
-    const br = clamp(this.acc * -.014, -.05, .085) * m * (H.air ? 0 : 1); B[HIPS] -= br; B[ROOT + 1] -= max(0, br) * .7; B[N1] -= br * .8; B[HEAD] += br * .9;
+    const br = clamp(this.acc * (this.acc < 0 ? -.030 * ss(1.2, 4, v) - .008 : -.016), -.06, .17) * m * (H.air ? 0 : 1); B[HIPS] -= br; B[SPINE] += br * .25; B[ROOT + 1] -= max(0, br) * .62; B[N1] -= br * .9; B[N2] -= max(0, br) * .3; B[HEAD] += br * 1.2; if (br > .06) B[JAW] += (br - .06) * .8; this.sit = br;
     const bend = clamp(om * .11, -.17, .17); B[N1 + 1] += bend; B[N2 + 1] += bend; B[N3 + 1] += bend * .8; B[CHEST + 1] += bend * .30; B[SPINE + 1] += bend * .25; B[HIPS + 1] -= bend * .3;
     if (swim > .01) { B[N1] -= .30 * swim; B[N2] -= .06 * swim; B[HEAD] += .26 * swim; B[ROOT + 1] += .02 * sin(F * TAU) * swim; }
     for (let i = 0; i < 10; i++) setQ(this.b[i].quaternion, B[i * 3], B[i * 3 + 1], B[i * 3 + 2]); this.tails(H, dt, t, m, W, rw, swim); this.root.position.set(B[ROOT], B[ROOT + 1] + .01, B[ROOT + 2]);
@@ -89,7 +91,7 @@ export class Motion {
       // what the clips say for this moment of the leg's own cycle
       const f = this.phi(-1, i), lam = fr(F - f), b0 = W[0] * DUTY[0][hind] + W[1] * DUTY[1][hind] + W[2] * DUTY[2][hind] + W[3] * DUTY[3][hind], beta = min(b0 * (1 - .07 * min(2, spin)), REACH[hind] * this.long / vt), len = vt * beta, down = !this.go || lam < beta, sw = down ? 0 : (lam - beta) / (1 - beta), q = down ? .5 * lam / beta : .5 + .5 * sw;
       G.fill(0); if (m > .01) for (let k = 0; k < 4; k++) if (W[k] > .01) { const x = q * K, n = min(K - 1, floor(x)), r = x - n, o = n * KL, tb = T.gaits[k][i]; for (let j = 0; j < KL; j++) G[j] += (tb[o + j] + (tb[o + KL + j] - tb[o + j]) * r) * W[k] * (j < 4 ? m : 1); }
-      const mz = (W[0] * MID[0][hind] + W[1] * MID[1][hind] + W[2] * MID[2][hind] + W[3] * MID[3][hind]) * this.zk, zi = (hind ? -.635 : .55) * this.zk, slow = min(1, v / .5), z0 = zi + (mz - zi) * m * slow - (hind ? clamp(this.acc * .022, -.12, .03) * m : 0), x0 = (hind ? .171 : .163) * (1 - .28 * run * m) * sd, dir = v > .02 ? v / u : 0;
+      const mz = (W[0] * MID[0][hind] + W[1] * MID[1][hind] + W[2] * MID[2][hind] + W[3] * MID[3][hind]) * this.zk, zi = (hind ? -.635 : .55) * this.zk, slow = min(1, v / .5), z0 = zi + (mz - zi) * m * slow - (hind ? clamp(this.acc * .034, -.20, .03) * m : 0), x0 = (hind ? .171 : .163) * (1 - .28 * run * m) * sd, dir = v > .02 ? v / u : 0;
       const vx = om * z0 * per * beta, vz = len * dir - om * x0 * per * beta, k = down ? .5 - lam / beta : back(sw, -min(1.5, .62 * (1 - beta) / beta)); l.str = down ? 1 : max(ss(.22, 0, sw), ss(.74, .97, sw));
       if (this.go) { // ---- travelling ----
         const nx = x0 + clamp(vx, -.5, .5) * k, nz = z0 + vz * k + G[5] * slow; this.world(M, nx, 0, nz, P); const free = swim > .3; l.h = free ? 0 : height(P.x, P.z);
@@ -127,8 +129,8 @@ export class Motion {
   want(M, i, x, z, jx, rest, o) { return this.world(M, x + jx * (i % 2 ? -1 : 1) - rest * .03 * (i % 2 ? -1 : 1), 0, z + rest * .10, o); }
   /** canter and gallop: the back rocks once a stride, a: phase since the trailing hind landed */
   bound(a, w, W) {
-    const c = W[2] * w, g = W[3] * w, r = x => cos((a - x) * TAU), rock = c * .066 + g * .050; const p = -r(.10) * rock, f = r(.30) * (c * .062 + g * .105), up = r(.93) * (c * .046 + g * .040), nod = r(.70) * (c * .085 + g * .100);
-    B[HIPS] += p + f; B[ROOT + 1] += up + p * .52; B[SPINE] -= f * .75; B[CHEST] -= f * .35; const S = c + g; B[N1] += c * .05 + g * .185 + nod - p * .5; B[N2] += c * .04 + g * .115 + nod * .45; B[N3] += c * .03 + g * .07; B[HEAD] += -c * .10 - g * .34 - nod * .8 + p * .4; B[EL] -= g * .22 + c * .04; B[ER] -= g * .22 + c * .04; B[HIPS + 2] += S * .012 * r(.2) * (this.lead > .5 ? -1 : 1);
+    const c = W[2] * w, g = W[3] * w, r = x => cos((a - x) * TAU), rock = c * .080 + g * .066; const p = -r(.10) * rock, f = r(.30) * (c * .062 + g * .105), up = r(.93) * (c * .052 + g * .048), nod = r(.70) * (c * .085 + g * .100);
+    B[HIPS] += p + f; B[ROOT + 1] += up + p * .52; B[SPINE] -= f * .75; B[CHEST] -= f * .35; const S = c + g; B[N1] += c * .05 + g * .185 + nod - p * .5; B[N2] += c * .04 + g * .115 + nod * .45; B[N3] += c * .03 + g * .07; B[HEAD] += -c * .10 - g * .34 - nod * .8 + p * .4; B[EL] -= g * .22 + c * .04; B[ER] -= g * .22 + c * .04; const sd = this.lead > .5 ? -1 : 1; B[HIPS + 2] += S * .034 * r(.12) * sd; B[SPINE + 2] -= S * .022 * r(.12) * sd; B[CHEST + 2] += S * .016 * r(.42) * sd; B[HIPS + 1] += S * .022 * r(.0) * sd; B[SPINE + 1] -= S * .020 * r(.0) * sd; B[ROOT] += S * .008 * r(.1) * sd;
   }
   /** head down: the whole neck reaches forward and down in one line from the withers and the lips find the real ground, uphill or down.
    * It bites, chews, and looks up now and then */
@@ -159,8 +161,8 @@ export class Motion {
   /** jumping and bucking: the trunk */
   leap(H, dt, t) {
     if (H.air) { if (!this.up) { this.up = 1; this.v0y = max(1, H.vy); this.air = 0; } this.air += dt; const u = this.u = clamp((this.v0y - H.vy) / (2 * this.v0y), 0, 1.1), arc = sin(min(1, u) * Math.PI); if (H.buck > .02) { const k = H.buck; B[ROOT + 1] += .42 * max(0, H.pitch); B[N1] += .42 * k; B[N2] += .30 * k; B[N3] += .14 * k; B[HEAD] -= .30 * k; B[HIPS] += .16 * k; B[SPINE] += .10 * k; B[HIPS + 2] += .12 * k * (H.buckS || 1); } else { B[N1] += -.12 * ss(.35, 0, u) + .24 * arc; B[N2] += .10 * arc; B[HEAD] -= .24 * arc; B[HIPS] += -.10 * arc + .16 * ss(.55, .95, u); B[SPINE] += .10 * arc; B[N1] -= .20 * ss(.7, 1, u); } }
-    else if (this.up) { this.up = 0; this.landed = 1; this.dipV = -min(1.5, .30 + abs(this.v0y) * .16) * (H.swim > .3 ? .2 : 1); } // the legs take the weight
-    this.dipV += (-this.dip * 95 - this.dipV * 13) * dt; this.dip += this.dipV * dt; B[ROOT + 1] += this.dip; B[HIPS] -= this.dip * .55; B[N1] -= this.dip * 1.6; B[HEAD] += this.dip * .6;
+    else if (this.up) { this.up = 0; this.landed = 1; this.dipV = -min(1.9, .34 + abs(this.v0y) * .21) * (H.swim > .3 ? .2 : 1); } // the legs take the weight
+    this.dipV += (-this.dip * 95 - this.dipV * 13) * dt; this.dip += this.dipV * dt; B[ROOT + 1] += this.dip; B[HIPS] -= this.dip * .85; B[SPINE] += this.dip * .5; B[N1] -= this.dip * 1.9; B[HEAD] += this.dip * .6;
   }
   /** legs that are not on the ground at all; returns how fast to get into the pose, 0: no pose */
   pose(H, i, rw, o) {
@@ -187,8 +189,8 @@ export class Motion {
   }
   /** five springs in a row: it streams at speed, hangs at rest, swishes at flies */
   tails(H, dt, t, m, W, rw, swim) {
-    const L = this.life, S = this.tail, h = min(dt, .033), lift = m * (W[0] * .06 + W[1] * .22 + W[2] * .42 + W[3] * .66) + rw * .40 + (H.air ? .35 : 0) + swim * .60, sw = H.graze > .5 ? .7 : 1; if ((L.swT -= dt) < 0) { L.swT = (1.4 + R() * 7) * (m > .5 ? 2.5 : sw); L.sw = 0; L.swD = R() < .5 ? -1 : 1; L.swA = .5 + R() * .6; } L.sw += dt;
-    for (let j = 0; j < 5; j++) { const q = S[j], a = L.sw - j * .075, k = a > 0 && a < .95 ? sin(a / .95 * Math.PI * 2) * L.swA * L.swD * [.45, .5, .55, .55, .5][j] * (1 - .6 * m) : 0, idle = sin(t * (1.5 + W[1] * 2) + H.id - j * .7) * (.035 + .02 * j) * (1 - .3 * m), bounce = sin((H.phase - .06 * j) * TAU * (W[0] + W[1] > .5 ? 2 : 1)) * m * (.02 + .05 * (W[1] + W[2] + W[3])) * [1, .8, .8, .7, .7][j]; const wp = lift * [1, .30, .24, .10, .06][j] + bounce, wy = k + idle - clamp(H.turn, -1.5, 1.5) * [.10, .12, .13, .12, .10][j], st = 90 - j * 9; q[2] += ((wp - q[0]) * st - q[2] * 9) * h; q[3] += ((wy - q[1]) * st - q[3] * 9) * h; q[0] = clamp(q[0] + q[2] * h, -.12, 1.25); q[1] = clamp(q[1] + q[3] * h, -.9, .9); setQ(this.b[10 + j].quaternion, q[0], q[1], 0); }
+    const L = this.life, S = this.tail, h = min(dt, .033), lift = m * (W[0] * .10 + W[1] * .34 + W[2] * .50 + W[3] * .62) + rw * .40 + (H.air ? .35 : 0) + swim * .60, sw = H.graze > .5 ? .7 : 1; if ((L.swT -= dt) < 0) { L.swT = (1.4 + R() * 7) * (m > .5 ? 2.5 : sw); L.sw = 0; L.swD = R() < .5 ? -1 : 1; L.swA = .5 + R() * .6; } L.sw += dt;
+    for (let j = 0; j < 5; j++) { const q = S[j], a = L.sw - j * .075, k = a > 0 && a < .95 ? sin(a / .95 * Math.PI * 2) * L.swA * L.swD * [.45, .5, .55, .55, .5][j] * (1 - .6 * m) : 0, idle = sin(t * (1.5 + W[1] * 2) + H.id - j * .7) * (.035 + .02 * j) * (1 - .3 * m), bounce = sin((H.phase - .06 * j) * TAU * (W[0] + W[1] > .5 ? 2 : 1)) * m * (.02 + .035 * (W[1] + W[2] + W[3])) * [1, .8, .8, .7, .7][j]; const wp = lift * [1, .30, .24, .10, .06][j] + bounce, wy = k + idle - clamp(H.turn, -1.5, 1.5) * [.10, .12, .13, .12, .10][j], st = 90 - j * 9; q[2] += ((wp - q[0]) * st - q[2] * 9) * h; q[3] += ((wy - q[1]) * st - q[3] * 9) * h; q[0] = clamp(q[0] + q[2] * h, -.12, 1.25); q[1] = clamp(q[1] + q[3] * h, -.9, .9); setQ(this.b[10 + j].quaternion, q[0], q[1], 0); }
   }
 }
 /** the hoof swings forward past the spot and comes back to meet the ground */

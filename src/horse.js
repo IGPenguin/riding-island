@@ -4,8 +4,9 @@ import { clone as cloneSkinned } from '../lib/utils/SkeletonUtils.js';
 import { smooth as ss } from './island.js';
 import { horseCoat } from './genes.js';
 import { CLOTHS } from './sights.js';
+import { skins, saddle } from './tack.js';
 import { Motion } from './gait.js';
-import { horseHair, hairUniforms, hairMaterial, hairDepth, Strings } from './hair.js';
+import { furNoise, horseHair, hairUniforms, hairMaterial, hairDepth, Strings } from './hair.js';
 
 const V = THREE.Vector3, tmp = new V(), tmpM = new THREE.Matrix4();
 const REIN = 18, lerp = THREE.MathUtils.lerp; // pieces in a rein
@@ -17,8 +18,6 @@ function stiffSkull(gltf) {
     for (let i = 0; i < P.count; i++) { const z = P.getZ(i); if (z < 1.09 || P.getY(i) < 1.4) continue; const r = ss(1.09, 1.20, z); let f = 0, at = -1; for (let k = 0; k < 4; k++) { const j = J[get[k]](i), w = W[get[k]](i); if (w > 0 && nk.includes(j)) { f += w * r; W[set[k]](i, w * (1 - r)); } else if (j === hd && w > 0) at = k; } if (!f) continue; if (at < 0) { at = 0; for (let k = 1; k < 4; k++) if (W[get[k]](i) < W[get[at]](i)) at = k; if (W[get[at]](i) > .02) continue; J[set[at]](i, hd); W[set[at]](i, 0); } W[set[at]](i, W[get[at]](i) + f); }
   });
 }
-/** a cube of soft noise that repeats: three plain ones, and in alpha the distance to the nearest of a scatter of points, for dapples */
-let FUR = null; const furNoise = () => { if (FUR) return FUR; const n = 32, D = new Uint8Array(n * n * n * 4); let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (x + (y + z * n) * n) * 4; for (let k = 0; k < 3; k++) D[i + k] = r() * 255; } const P = n / 8, q = Array.from({ length: 8 * 8 * 8 * 3 }, r); for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let d = 9; const X = x / P, Y = y / P, Z = z / P, a = Math.floor(X), b = Math.floor(Y), c = Math.floor(Z); for (let k = -1; k < 2; k++) for (let l = -1; l < 2; l++) for (let m = -1; m < 2; m++) { const j = ((a + m & 7) + ((b + l & 7) + (c + k & 7) * 8) * 8) * 3, u = a + m + .15 + q[j] * .7 - X, v = b + l + .15 + q[j + 1] * .7 - Y, w = c + k + .15 + q[j + 2] * .7 - Z; d = Math.min(d, u * u + v * v + w * w); } D[(x + (y + z * n) * n) * 4 + 3] = Math.min(255, Math.sqrt(d) * 255); } FUR = new THREE.Data3DTexture(D, n, n, n); FUR.wrapS = FUR.wrapT = FUR.wrapR = THREE.RepeatWrapping; FUR.minFilter = FUR.magFilter = THREE.LinearFilter; FUR.needsUpdate = true; return FUR; };
 /** a foal is not a small horse: long legs, a narrow tucked-up body, a short nose. f: 1 newborn .. 0 grown. The same bend is done to the skin (in the shaders) and to the bones */
 const FOAL = 'uniform float uFoal;uniform float uBreath;uniform vec3 uTw;vec3 foal(vec3 p){float f=uFoal;if(f<=0.)return p;vec3 q=p;q.y+=f*(.17*min(p.y,.95)+.05*smoothstep(1.40,1.05,p.y)*smoothstep(.80,.98,p.y));q.x*=1.-f*.15*smoothstep(.70,1.,p.y)*smoothstep(1.25,.95,p.z);q.z-=f*.10*clamp(p.z,-.62,.55);if(p.z>1.18){float e=max(0.,(p.z-1.141)*.62-(p.y-2.048)*.78-.22)*.16*f;q.y+=e*.78;q.z-=e*.62;}return q;}';
 const foal = (x, y, z, f, o) => { const Y = y + f * (.17 * Math.min(y, .95) + .05 * ss(1.40, 1.05, y) * ss(.80, .98, y)), Z = z - f * .10 * Math.min(.55, Math.max(-.62, z)), e = z > 1.18 ? Math.max(0, (z - 1.141) * .62 - (y - 2.048) * .78 - .22) * .16 * f : 0; return o.set(x * (1 - f * .15 * ss(.70, 1, y) * ss(1.25, .95, z)), Y + e * .78, Z - e * .62); };
@@ -117,50 +116,11 @@ export class Horse {
     mat.customProgramCacheKey = () => 'eye3';
   }
   setCloth(i) { this.cloth = i; const c = CLOTHS[i] || CLOTHS[0]; this.uCa.value.set(c[1]); this.uCb.value.set(c[2]); }
-  /** blanket, saddle flaps, girth and bridle are offset shells of the horse's own skin, so they move with it */
+  /** blanket, skirts, straps and bridle move with her skin; the saddle sits on her back and its stirrups swing */
   tack() {
-    this.tame = true; const src = this.coat, G = this.lods ? this.lods[0][1] : src.geometry, P = G.attributes.position, N = G.attributes.normal, ix = G.index.array;
-    const shell = (off, keep, paint, rough) => {
-      const map = new Map(), idx = [], pos = [], nor = [], si = [], sw = [], bp = [], A = G.attributes.skinIndex, W = G.attributes.skinWeight;
-      const vid = i => { let k = map.get(i); if (k === undefined) { k = map.size; map.set(i, k); const x = P.getX(i), y = P.getY(i), z = P.getZ(i), nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i); pos.push(x + nx * off, y + ny * off, z + nz * off); bp.push(x, y, z); nor.push(nx, ny, nz); for (const c of ['getX', 'getY', 'getZ', 'getW']) { si.push(A[c](i)); sw.push(W[c](i)); } } return k; };
-      for (let t = 0; t < ix.length; t += 3) { const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]]; if (keep(P.getX(a), P.getY(a), P.getZ(a))) idx.push(vid(a), vid(b), vid(c)); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('bp', new THREE.Float32BufferAttribute(bp, 3));
-      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx);
-      const m = new THREE.MeshStandardMaterial({ roughness: rough, side: THREE.DoubleSide });
-      m.onBeforeCompile = s => {
-        s.uniforms.uCa = this.uCa; s.uniforms.uCb = this.uCb; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bp;varying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;uniform vec3 uCa,uCb;').replace('#include <color_fragment>', `{vec3 b=vB;vec3 c=vec3(0.);bool on=false;${paint} if(!on)discard;diffuseColor.rgb=c;}`);
-      }; m.customProgramCacheKey = () => paint;
-      const sk = new THREE.SkinnedMesh(g, m); sk.bind(src.skeleton, src.bindMatrix); sk.frustumCulled = false; sk.castShadow = false; sk.receiveShadow = true; src.parent.add(sk); return sk;
-    };
-    const LE = 'vec3(.115,.042,.018)';
-    shell(.012, (x, y, z) => y > .75 && z > -.5 && z < .5, `
-      vec2 q=vec2(b.z+.02,b.y-1.62);float r=max(abs(q.x)-.27,-q.y-.36);vec2 e=vec2(abs(q.x)-.27,-q.y-.36);float sd=length(max(e+.10,0.))+min(max(e.x+.10,e.y+.10),0.)-.10;
-      if(sd<0.){on=true;c=sd>-.022?vec3(.86,.78,.62):mix(uCa,uCb,max(step(abs(abs(q.x)-.185),.022),step(abs(q.y+.27),.02)))*(.9+.1*sin((b.z+b.y)*160.)*sin((b.z-b.y)*160.));}
-      else if(abs(b.z-.13)<.035&&b.y<1.3){on=true;c=${LE}*1.1;}`, .92);
-    shell(.030, (x, y, z) => y > 1.0 && z > -.4 && z < .5, `
-      float h=1.62-b.y;float mid=.10+h*.10;float w=.17-.10*smoothstep(.22,.42,h);float sd=max(abs(b.z-mid)-w,h-.42);
-      if(sd<0.&&abs(b.x)>.05){on=true;c=${LE}*(sd>-.012?.6:1.);}`, .5);
-    const strap = (e, w) => `abs(${e})<${w}`;
-    shell(.007, (x, y, z) => z > .85 && y > 1.45, `
-      vec2 r=vec2(b.z-1.08,b.y-2.12);float t=r.x*.62-r.y*.78,v=r.x*.78+r.y*.62;
-      bool nose=${strap('t-.515+v*.16', .015)};bool brow=${strap('t-.100+v*.12', .010)}&&v>-.03;
-      bool cheek=(${strap('v+.012+t*.085', .0095)}&&t>.03&&t<.615)&&abs(b.x)>.02;
-      bool poll=${strap('t-.045', .012)}&&v>-.02;
-      if((nose||brow||cheek||poll)&&b.y<2.150){on=true;c=${LE}*1.05;}`, .5);
+    this.tame = true; const src = this.coat; src.parent.add(this.skins = skins(src, this.lods[0][1], this.uCa, this.uCb, this.uWet));
     this.bits = new THREE.Group(); this.bits.matrixAutoUpdate = false; for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.031, .0042, 7, 20), new THREE.MeshStandardMaterial({ color: '#d6d8da', metalness: .9, roughness: .22 })); r.position.set(s * .103, 1.592, 1.424); r.rotation.y = Math.PI / 2 - s * .22; this.bits.add(r); } this.model.add(this.bits);
-    // seat
-    const g = new THREE.PlaneGeometry(1, 1, 16, 20), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) * 2, t = p.getY(i) + .5, z = -.25 + t * .50, w = (.155 - .075 * ss(.35, .85, t)) * (1 - .55 * ss(.12, 0, t));
-      const top = 1.675 + .085 * ss(.30, 0, t) + .075 * ss(.68, .97, t) - .07 * ss(.96, 1, t) - .05 * ss(.05, 0, t);
-      p.setXYZ(i, Math.sin(u * 1.45) * w * 1.05, top - (1 - Math.cos(u * 1.45)) * .10, z);
-    } g.computeVertexNormals();
-    const seat = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#5a2c17', roughness: .42, side: THREE.DoubleSide })); seat.castShadow = true;
-    this.saddle = new THREE.Group(); this.saddle.add(seat); this.saddle.matrixAutoUpdate = false; this.model.add(this.saddle);
-    // stirrups
-    const st = new THREE.MeshStandardMaterial({ color: '#c9ccd0', metalness: .9, roughness: .25 }), lm = new THREE.MeshStandardMaterial({ color: '#4a2413', roughness: .5 });
-    this.stirrups = [-1, 1].map(s => { const k = new THREE.Group(); const i = new THREE.Mesh(new THREE.TorusGeometry(.062, .008, 6, 18), st); i.scale.set(1, 1.15, 1); i.rotation.y = Math.PI / 2; const l = new THREE.Mesh(new THREE.BoxGeometry(.008, .46, .03).translate(0, .30, 0), lm); k.add(i, l); k.position.set(s * .355, 1.03, .10); l.rotation.z = s * .10; this.saddle.add(k); return k; });
+    const S = saddle(); this.saddle = S.group; this.hang = S.hang; this.stirrups = S.stirrups; this.saddle.matrixAutoUpdate = false; this.model.add(this.saddle);
     this.reinGeo = new THREE.BufferGeometry(); this.reinGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * (REIN + 1) * 4 * 3), 3)); const I = [];
     for (let r = 0; r < 3; r++) for (let k = 0; k < REIN; k++) for (let c = 0; c < 4; c++) { const o = r * (REIN + 1) * 4, a = o + k * 4 + c, b = o + k * 4 + (c + 1) % 4; I.push(a, b, a + 4, b, b + 4, a + 4); }
     this.reinGeo.setIndex(I); this.reins = new THREE.Mesh(this.reinGeo, new THREE.MeshStandardMaterial({ color: '#4a2413', roughness: .55, side: THREE.DoubleSide })); this.reins.frustumCulled = false;
@@ -201,6 +161,7 @@ export class Horse {
     this.head.scale.setScalar(this.headK); this.uT.value = t;
     this.root.position.copy(this.pos); this.root.rotation.set(this.pitch, this.yaw, this.roll); this.root.updateMatrix();
     if (this.rearT >= 0) { this.rearT += dt; if (this.rearT > 2.6) this.rearT = -1; } this.motion.update(this, dt, t); this.uFlex.value.fromArray(this.motion.flex); { const L = this.motion.life; this.uTw.value.set(L.tw < .4 ? Math.sin(L.tw / .4 * Math.PI) * .007 : 0, L.twZ || 0, L.twS || 1); } this.uBreath.value = (Math.sin(this.motion.life.breath) * .5 + .5) * (.006 + this.motion.life.ex * .010); this.uBlink.value = Math.sin(Math.min(1, this.motion.life.blink / .24) * Math.PI); this.root.updateMatrixWorld(true);
+    if (this.hang) { const M = this.motion, W = M.w, k = M.m, hs = this.hs ??= [0, 0, 0, 0], own = this.ridden ? .28 : 1, h = Math.min(dt, .033), b = Math.cos((this.phase - .1) * 6.2832 * (W[0] + W[1] > .5 ? 2 : 1)) * k * (W[0] * .05 + W[1] * .30 + W[2] * .24 + W[3] * .20) * own, back = Math.min(.5, this.speed * .028) * own - M.acc * .012; for (const i of [0, 1]) { hs[i * 2 + 1] += ((-back + b * .7 - hs[i * 2]) * 60 - hs[i * 2 + 1] * 7) * h; hs[i * 2] += hs[i * 2 + 1] * h; this.hang[i].rotation.x = -hs[i * 2]; this.hang[i].rotation.z = (i ? 1 : -1) * (.165 + Math.max(0, b) * .35) - this.roll * .6; } }
     if (this.saddle) { this.saddle.matrix.copy(this.backMatrix(tmpM)).premultiply(this.model.matrixWorld.clone().invert()); this.saddle.updateMatrixWorld(true); this.bits.matrix.multiplyMatrices(this.head.matrixWorld, this.headInv).premultiply(this.model.matrixWorld.clone().invert()); this.bits.updateMatrixWorld(true); }
     if (this.garland) { this.garland.matrix.multiplyMatrices(this.neck[0].matrixWorld, this.neckInv).premultiply(this.model.matrixWorld.clone().invert()); this.garland.updateMatrixWorld(true); } this.animateHair(dt, windL);
   }

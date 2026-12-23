@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { wearShirt, wearBreeches, wearBoots, kit, strawMat, hatShape, wind as gust } from './dress.js';
+import { ponytail, hairUniforms, hairMaterial, hairDepth, Strings } from './hair.js';
 const V = THREE.Vector3;
 
 /** smooth body part from elliptical rings: [y, radiusX, radiusZ, centreZ=0, centreX=0] */
@@ -28,21 +30,19 @@ export class Rider {
     this.legs = [-1, 1].map(s => { const a = G(this.hips, s * .088, -.06, 0), b = G(a, 0, -TH, 0); b.foot = G(b, 0, -SH, 0); return { a, b }; });
     this.arms = [-1, 1].map(s => { const a = G(this.torso, s * .172, .336, -.059), b = G(a, 0, -UA, 0); return { a, b }; });
     this.chest = G(this.root); this.crownAt = G(this.root); this.chest.matrixAutoUpdate = this.crownAt.matrixAutoUpdate = false; // follow the real chest and head; clothes hang on these
-    const straw = new THREE.MeshStandardMaterial({ color: '#cdaa6c', roughness: .95, side: THREE.DoubleSide }), band = new THREE.MeshStandardMaterial({ color: '#b8483c', roughness: .7, side: THREE.DoubleSide }), M = (g, m, p) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
+    const straw = strawMat(), band = new THREE.MeshStandardMaterial({ color: '#b8483c', roughness: .7, side: THREE.DoubleSide }), M = (g, m, p) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
     this.hat = G(this.crownAt, 0, .163, -.002); this.hat.rotation.x = -.13; this.hat.scale.set(.93, .92, .97);
-    const brim = loft([[.004, .088, .103], [.0, .12, .135], [-.010, .17, .185], [-.022, .205, .22], [-.028, .212, .227], [-.020, .204, .219], [.006, .12, .135], [.012, .088, .103]], 40, 3), bp = brim.attributes.position;
-    for (let i = 0; i < bp.count; i++) { const x = bp.getX(i), z = bp.getZ(i), r = Math.hypot(x, z); bp.setY(i, bp.getY(i) + Math.max(0, r - .1) * (.55 * (x / r) ** 2 - .28 * (z / r) ** 2) + Math.sin(r * 420) * .0006); } brim.computeVertexNormals(); M(brim, straw, this.hat);
-    M(loft([[.0, .090, .105], [.04, .088, .102], [.085, .078, .092], [.108, .055, .068], [.102, .02, .03], [.100, .001, .001]], 30), straw, this.hat);
-    this.bandG = loft([[.006, .0925, .1075], [.034, .0915, .1055]], 30, 2); this.bandM = band; M(this.bandG, band, this.hat);
+    const { brim, crown } = hatShape(loft); M(brim, straw, this.hat); M(crown, straw, this.hat);
+    this.bandG = loft([[.003, .0915, .1065], [.006, .0932, .1082], [.030, .0922, .1068], [.033, .0900, .1045]], 36, 2); this.bandM = band; M(this.bandG, band, this.hat);
     // what the body is asked to do this frame. act names the movement: when it changes, the leftover difference eases away instead of popping
     this.cmd = [0, 1].map(() => ({ p: new V(), q: null, pole: new V(0, 0, -1), to: null, roll: 0 })); this.leg = [0, 1].map(() => ({ p: new V(), q: new Q(), pole: new V(0, 0, 1), toe: 0 })); this.shape = ['relax', 'relax']; this.G = [0, 1].map(() => ({ p: new V(), q: new Q() })); this.C = {}; this.act = this.was = ''; this.base = this.base0 = ''; this.world0 = new THREE.Matrix4(); this.settle = .28; this.load = [0, 0]; this.ld = [0, 0]; this.plant = null; this.dip = this.dipV = 0; this.deep = 0; this.aloft = 0; this.dir = 0; this.idle = 0; this.smile = 1; this.belt = G(this.root); this.belt.matrixAutoUpdate = false;
-    this.want = 0; this.blink = 3; this.tail = [0, 1].map(() => ({ p: new V(), o: new V(), on: false }));
+    this.want = 0; this.blink = 3; this.clock = 0; this.wind = new V();
   }
   /** put the skinned woman on the rig */
   dress(gltf) {
     const W = this.body = gltf.scene; this.root.add(W); let sk; W.traverse(m => { if (!m.isSkinnedMesh) return; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; sk = m.skeleton; const part = m.material.name; if (part === 'head') this.face = m; if (m.material.map) m.material.map.anisotropy = 4; m.material.envMapIntensity = part === 'head' || part === 'skin' ? .7 : .8; });
     W.updateMatrixWorld(true); const bones = sk.bones, name = b => b.name.replace(/_\d+$/, ''); this.N = bones.map((b, i) => { const m = sk.boneInverses[i].clone().invert(), p = new V(), q = new Q(), s = new V(); m.decompose(p, q, s); return { b, id: name(b), up: bones.indexOf(b.parent), bp: p, bq: q, lp: b.position.clone(), lq: b.quaternion.clone(), p: new V(), q: new Q(), f: -1 }; }); this.J = Object.fromEntries(this.N.map(n => [n.id, n]));
-    const J = this.J, basis = (d, f) => { const y = d.clone().normalize().negate(), z = f.clone().addScaledVector(y, -f.dot(y)).normalize(); return new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V().crossVectors(y, z), y, z)); }; this.basis = basis;
+    this.clothe(sk); const J = this.J, basis = (d, f) => { const y = d.clone().normalize().negate(), z = f.clone().addScaledVector(y, -f.dot(y)).normalize(); return new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V().crossVectors(y, z), y, z)); }; this.basis = basis;
     this.off = {}; this.H = []; for (const [i, S] of [[0, 'Right'], [1, 'Left']]) { // offsets from plain limb frames to the skeleton's
       const a = J[S + 'UpLeg'], b = J[S + 'Leg'], c = J[S + 'Foot'], f = new V(0, 0, 1), u = J[S + 'Arm'], e = J[S + 'ForeArm'], h = J[S + 'Hand']; const o = (n, x, y, F) => this.off[n.id] = basis(y.bp.clone().sub(x.bp), F).invert().multiply(n.bq.clone()); o(a, a, b, f); o(b, b, c, f); this.legL = [a.bp.distanceTo(b.bp), b.bp.distanceTo(c.bp)];
       const line = h.bp.clone().sub(u.bp).normalize(), el = e.bp.clone().sub(u.bp), side = el.addScaledVector(line, -el.dot(line)).normalize(); o(u, u, e, side); o(e, e, h, side); this.len = [u.bp.distanceTo(e.bp), e.bp.distanceTo(h.bp)];
@@ -118,21 +118,29 @@ export class Rider {
       else if (/Leg|Foot|ToeBase/.test(n.id)) { /* done above */ }
       else if (n.f < 0 && /Shoulder$/.test(n.id)) this.arm(n.id[0] === 'L' ? 1 : 0, dt); else if (n.f < 0 && /Arm$|Hand$/.test(n.id)) { /* done by the arm */ }
       else { if (!u) n.p.set(0, -.06, 0).applyQuaternion(hq).add(hp); else n.p.copy(n.lp).applyQuaternion(u.q).add(u.p);
-        if (n.id === 'Tail1' || n.id === 'Tail2') this.hair(n, u, dt); else if (set[n.id]) n.q.copy(set[n.id]); else { n.q.copy(u.q).multiply(n.lq); if (n.f >= 0) { const s = this.S[n.side], v = new V(s[n.f], s[n.f + 1], s[n.f + 2]); n.q.multiply(fromRV(v)); } } } };
+        if (set[n.id]) n.q.copy(set[n.id]); else { n.q.copy(u.q).multiply(n.lq); if (n.f >= 0) { const s = this.S[n.side], v = new V(s[n.f], s[n.f + 1], s[n.f + 2]); n.q.multiply(fromRV(v)); } } } };
     this.order[0].forEach(put); const first = this.cmd[0].to ? 1 : 0; this.order[1 + first].forEach(put); this.order[2 - first].forEach(put);
     for (const n of this.N) { const u = this.N[n.up]; n.b.position.copy(u ? n.p.clone().sub(u.p).applyQuaternion(inv(u.q)) : n.p); n.b.quaternion.copy(u ? inv(u.q).multiply(n.q) : n.q); }
     for (const [g, n, o] of [[this.chest, J.Spine2, [0, 1.044, -.002]], [this.crownAt, J.Head, [0, 1.522, -.056]], [this.belt, J.Hips, [0, 1.0, 0]]]) { const q = n.q.clone().multiply(inv(n.bq)); g.position.set(...o).sub(n.bp).applyQuaternion(q).add(n.p); g.quaternion.copy(q); g.updateMatrix(); }
     if (dt) { this.blink -= dt; const e = this.asleep ? 1 : this.blink < 0 ? Math.sin(Math.min(1, -this.blink / .16) * Math.PI) : 0; if (this.blink < -.16) this.blink = 1.5 + Math.random() * 4; const f = this.face.morphTargetInfluences; f[this.mo.eyeBlinkLeft] = f[this.mo.eyeBlinkRight] = e; this.smileK = lerp(this.smileK ?? 1, this.smile, Math.min(1, dt * 10)); f[this.mo.mouthSmileLeft] = f[this.mo.mouthSmileRight] = .62 * this.smileK; }
-    R.updateMatrixWorld(true);
+    R.updateMatrixWorld(true); if (dt) { this.clock += dt; const w = Math.hypot(this.air?.x || 0, this.air?.z || 0), g = gust.uRide.value; gust.uDamp.value += ((this.rain || 0) * .8 + (this.deep > 1.0 ? 1 : 0) > gust.uDamp.value ? dt * .5 : -dt / 60); gust.uDamp.value = clamp(gust.uDamp.value, 0, 1); g.set(lerp(g.x, clamp((w - .8) / 6, 0, 1) * (1 - .75 * gust.uDamp.value), Math.min(1, dt * 3)), this.clock % 628.3, this.torso.rotation.y * 1.6 + this.torso.rotation.z * 2, this.torso.rotation.x + this.hips.rotation.x); this.hair(dt); }
   }
   /** in a sleeping bag the legs are under the cover */
   tuck(on) { this.body?.traverse(m => { if (['breeches', 'boots'].includes(m.material?.name)) m.visible = !on; }); }
-  /** the ponytail: two weights on strings, moved by the ride and the wind */
-  hair(n, u, dt) {
-    const i = n.id === 'Tail1' ? 0 : 1, T = this.tail[i], L = i ? .13 : .134, rest = new V(0, -.94, i ? -.18 : -.34).normalize(), M = this.root.matrixWorld, a = n.p.clone().applyMatrix4(M), hq = this.J.Head.q.clone().multiply(this.J.Head.bq.clone().invert()), want = rest.clone().applyQuaternion(hq).transformDirection(M).multiplyScalar(L).add(a);
-    if (!T.on || T.p.distanceTo(a) > 1) { T.p.copy(want); T.o.copy(want); T.on = true; } else if (dt) { const h = Math.min(dt, .033), w = this.air || new V(), v = T.p.clone().sub(T.o).multiplyScalar(.90); T.o.copy(T.p); T.p.add(v).add(new V(w.x, -9.8, w.z).multiplyScalar(h * h)).lerp(want, 1 - Math.exp(-h * 5)); }
-    const back = new V(0, 0, 1).applyQuaternion(hq).transformDirection(M), k = T.p.clone().sub(a).dot(back); if (k > -.035) T.p.addScaledVector(back, -.035 - k); T.p.sub(a).setLength(L).add(a); // never through the neck
-    const d = T.p.clone().sub(a).transformDirection(M.clone().invert()), from = rest.applyQuaternion(hq); n.q.copy(new Q().setFromUnitVectors(from, d).multiply(hq)).multiply(n.bq);
+  /** cloth, leather, straw and hair on the plain shapes of the model. The painted ponytail is cut off and a real one tied in its place */
+  clothe(sk) {
+    const tl = ['Tail1', 'Tail2'].map(k => this.N.indexOf(this.J[k])), W = this.body; let bind = null; W.traverse(m => { if (!m.isSkinnedMesh) return; const k = m.material.name; bind ??= m.bindMatrix; if (k === 'shirt') wearShirt(m.material); if (k === 'breeches') wearBreeches(m.material); if (k === 'boots') wearBoots(m.material);
+      if (k === 'head' || k === 'hair') { const g = m.geometry, I = g.index, A = g.attributes.skinIndex, B = g.attributes.skinWeight, get = ['getX', 'getY', 'getZ', 'getW'], tail = i => { let w = 0; for (const f of get) if (tl.includes(A[f](i))) w += B[f](i); return w > .5; }, o = []; for (let i = 0; i < I.count; i += 3) { const a = I.getX(i), b = I.getX(i + 1), c = I.getX(i + 2); if (!(tail(a) && tail(b) && tail(c))) o.push(a, b, c); } g.setIndex(o); } });
+    W.children[0].add(this.kit = kit(this, sk, bind)); const U = this.uH = hairUniforms({ shape: [.030, .017, 1.4, 0] }), h = this.pony = new THREE.Mesh(ponytail(), hairMaterial(U, 'p')); U.uRoot.value.setRGB(.155, .078, .030); U.uTip.value.setRGB(.40, .235, .095); U.uOdd.value.set(.085, .040, .016, .28); h.customDepthMaterial = hairDepth(U); h.castShadow = h.receiveShadow = true; h.frustumCulled = false; this.root.add(h); this.knot = new THREE.Mesh(new THREE.TorusGeometry(.0125, .0062, 7, 14), new THREE.MeshStandardMaterial({ color: '#5a2418', roughness: .8 })); this.root.add(this.knot); this.str = new Strings({ seg: .037, pins: 2, half: [.006, .011, .017, .021, .024, .024, .022, .018, .012], drag: .13, stiff: .5 }); this.hI = new THREE.Matrix4(); this.hB = new THREE.Matrix4();
+  }
+  /** the ponytail: strings tied to the back of her head, moved by the ride and the wind, never through the neck */
+  hair(dt) {
+    const H = this.J.Head.b, S = this.J.Spine2.b, R = this.root, bk = this.hv ??= new V(), ac = this.ha ??= new V(), v = Math.hypot(this.air?.x || 0, this.air?.z || 0); this.hB.copy(S.matrixWorld).invert(); ac.set(1, 0, 0).transformDirection(R.matrixWorld);
+    const e = this.J.Head, q = this.hq ??= new Q(), qi = this.hqi ??= new Q(); q.copy(e.q).multiply(qi.copy(e.bq).invert()); // how the head has turned since the model was made
+    const at = (x, y, z, o) => o.set(x - e.bp.x, y - e.bp.y, z - e.bp.z).applyQuaternion(q).add(e.p).applyMatrix4(R.matrixWorld), s = this.J.Spine2, sq = (this.hs ??= new Q()).copy(s.q).multiply(qi.copy(s.bq).invert()), si = (this.hsi ??= new Q()).copy(sq).invert();
+    this.hI.copy(R.matrixWorld).invert(); const wet = gust.uDamp.value, stir = Math.min(.8, v * .10) * (1 - .5 * wet);
+    this.str.update(dt, (k, side, o) => k ? at(side, 1.640, -.189, o) : at(side, 1.655, -.156, o), this.wind, 1, ac, p => { bk.copy(p).applyMatrix4(this.hI).sub(s.p).applyQuaternion(si).add(s.bp); const y = bk.y, z = y > 1.50 ? -.128 : y > 1.44 ? -.150 : -.172; if (bk.z > z) { bk.z = z; p.copy(bk.sub(s.bp).applyQuaternion(sq).add(s.p)).applyMatrix4(R.matrixWorld); } }, { wet, stir, fan: 1 }); this.str.write(this.uH, this.hI); this.uH.uHair.value.set(1, wet, this.clock % 628.3, stir);
+    at(0, 1.6505, -.166, this.knot.position).applyMatrix4(this.hI); this.knot.quaternion.copy(q); this.knot.rotateX(-.35);
   }
   wearPoncho() { if (this.poncho) return; const g = loft([[.43, .085, .070, -.004], [.40, .165, .095, -.004], [.34, .215, .135, .004], [.22, .245, .175, .012], [.10, .262, .195, .014]], 28); const c = new Float32Array(g.attributes.position.count * 3), a = new THREE.Color('#a4623a'), b = new THREE.Color('#ead7b0'), k = new THREE.Color(); for (let i = 0; i < c.length / 3; i++) { const y = g.attributes.position.getY(i); k.copy(Math.abs(y - .17) < .022 || Math.abs(y - .28) < .014 ? b : a); c.set([k.r, k.g, k.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); this.poncho = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide })); this.poncho.castShadow = this.poncho.receiveShadow = true; this.poncho.position.set(0, -.022, -.050); this.poncho.scale.set(1.04, 1, 1.04); this.chest.add(this.poncho); }
   /** an arm by its wrist, the hand left to hang naturally: target and pole in torso space */
@@ -143,16 +151,19 @@ export class Rider {
   mouth(o) { return this.tor((o || new V()).clone().add(new V(0, .035, .115)).applyQuaternion(this.head.quaternion).add(this.head.position)); }
   toHips(l, p, pole, a, b, toe) { this.foot(this.legs.indexOf(l), p, pole, toe); }
 
-  /** seated pose. lean: 0 upright .. 1 forward seat; post: rise at the trot; steer: -1..1; stir: where the stirrups are in the world */
-  ride({ lean, post, steer, t, sway, stir, ease = 0 }) {
-    this.begin('ride', 'seat'); this.plant = null; this.hips.position.set(0, .10 + post + lean * .055, -.02 + lean * .03); this.hips.rotation.set(lean * .26, 0, sway * .5);
-    this.torso.rotation.set(lean * .42 - .02 + Math.sin(t * 1.6) * .008, steer * .10, -sway * .3); this.head.rotation.set(-lean * .55 + .03, steer * .35, 0);
-    this.hips.rotation.x -= ease * .05; this.torso.rotation.x += ease * .07; this.head.rotation.x += ease * .05; this.head.rotation.y += ease * Math.sin(t * .33) * .22; this.stirrups(stir); this.reins(steer, lean, ease);
+  /** in the saddle. lean: 0 upright .. 1 forward seat; post: rise at the trot; steer: -1..1; stir: where the stirrups are in the world.
+   * can, gal: how much canter and gallop; ph: where the horse is in its stride; brake: 0..1 sitting back; float: how far she stays behind when the saddle jumps up */
+  ride({ lean, post, steer, t, sway, stir, ease = 0, can = 0, gal = 0, ph = 0, brake = 0, float = 0, hop = 0 }) {
+    this.begin('ride', 'seat'); this.plant = null; const w = Math.PI * 2, r = Math.cos((ph - .18) * w), r2 = Math.cos((ph - .42) * w), k = can * (1 - gal), up = gal * .062;
+    // at a canter the hips go with the saddle and the shoulders stay; at a gallop she stands in the stirrups and folds over the withers
+    this.hips.position.set(steer * .014, .10 + post + lean * .030 + up + float + k * .010 * r2, -.02 + lean * .02 + gal * .050 - brake * .05 + k * .016 * r); this.hips.rotation.set(lean * .24 + gal * .10 - k * .13 * r - gal * .035 * r - brake * .16, steer * .05, sway * .5 - steer * .05);
+    this.torso.rotation.set(lean * .40 + gal * .10 - .02 + Math.sin(t * 1.6) * .008 + k * .11 * r + gal * .05 * r2 - brake * .16 + hop * .15, steer * .20, -sway * .3 - steer * .07); this.head.rotation.set(-lean * .50 - gal * .12 + .03 + k * .025 * r - gal * .022 * r2 + brake * .20 - hop * .1, steer * .42, steer * .05);
+    this.hips.rotation.x -= ease * .05; this.torso.rotation.x += ease * .07; this.head.rotation.x += ease * .05; this.head.rotation.y += ease * Math.sin(t * .33) * .22; this.stirrups(stir); this.give = (k * .035 + gal * .045) * Math.cos((ph - .70) * w); this.reins(steer, lean + gal * .12, ease);
   }
   /** boots in the stirrups, heels a little down */
   stirrups(stir, only) { for (const i of [0, 1]) { if (only !== undefined && only !== i) continue; const s = i ? 1 : -1, p = stir ? this.own(stir[i]).add(new V(-s * .020, .045, -.115)) : new V(s * .335, -.490, .030); this.foot(i, p, new V(s * .55, .25, 1), -.10, s * .20); } }
   /** a rein in each hand, side by side over the withers with bent elbows; ease 1: at a halt or while the horse eats, hands down by the saddle and long reins */
-  reins(steer = 0, lean = 0, ease = 0, only) { for (const i of [0, 1]) { if (only !== undefined && only !== i) continue; const s = i ? 1 : -1; this.hold(i, new V(s * .062 + steer * .04, lerp(.245, .200, ease) + lean * .055, lerp(.335, .285, ease) + lean * .15), frame(new V(-s * .28, 1, .10), new V(-s * .26, -.18 - ease * .12, 1)), 'rein', new V(s * .42, -.85, -.55), true); } }
+  reins(steer = 0, lean = 0, ease = 0, only) { for (const i of [0, 1]) { if (only !== undefined && only !== i) continue; const s = i ? 1 : -1; this.hold(i, new V(s * .062 + steer * .04, lerp(.245, .200, ease) + lean * .055, lerp(.335, .285, ease) + lean * .15 + (ease < .5 ? this.give || 0 : 0) - (steer * s < 0 ? 0 : Math.abs(steer) * .035)), frame(new V(-s * .28, 1, .10), new V(-s * .26, -.18 - ease * .12, 1)), 'rein', new V(s * .42, -.85, -.55), true); } }
   /** walking, running, standing, wading, swimming and jumping; root at ground level. v along dir, an angle from where she faces */
   walk(dt, v, t) {
     const run = ss(1.9, 3.6, v), y0 = this.y0 ?? this.root.rotation.y, spin = dt ? wrap(this.root.rotation.y - y0) / dt : 0; this.y0 = this.root.rotation.y; this.spin = lerp(this.spin || 0, clamp(spin, -7, 7), Math.min(1, dt * 14));
