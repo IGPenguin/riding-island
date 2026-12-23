@@ -7,7 +7,8 @@ import { shadeBy } from './air.js';
 import { Rain } from './effects.js';
 import { grade } from './post.js';
 const C = c => new THREE.Color(c);
-export const DAY = 300;
+/** a day: ten minutes of light, and five of dark for those who stay up. How much of the clock goes by in a second */
+export const rate = t => { const k = ss(.235, .265, t) * ss(.765, .735, t); return .505 / 300 + (.495 / 600 - .505 / 300) * k; };
 // Colours by the height of the sun (y of its direction). top, hor: the sky overhead and at the edge. glo: glow around the place where the sun rises or sets.
 // anti: the rosy band opposite. cs, cc: sun and sky on the clouds. col: sunlight for the shaders. light, k: the lamp that casts shadows. sh, li: tint of shade and of light in the final picture, sat its colour
 const NIGHT = { y: -.36, top: '#0d1c3a', hor: '#22395c', glo: [0, 0, 0], anti: [0, 0, 0], cs: [.155, .205, .32], cc: [.026, .042, .080], col: [.13, .175, .28], amb: .16, hemi: .50, exp: 1.22, k: 0, sh: [.86, .98, 1.20], li: [.96, 1, 1.06], sat: 1 };
@@ -29,13 +30,13 @@ export class Weather {
     Object.assign(this, { renderer, scene, sun, hemi, skyMesh }); this.tod = .37; this.skip = 0; this.kind = 'sun'; this.auto = true; this.left = 70; this.rain = 0; this.fog = 0; this.mist = 0; this.cloud = .1; this.wet = 0; this.flash = 0; this.bolt = 12; this.envT = 0; this.pmrem = new THREE.PMREMGenerator(renderer); this.night = 0; this.dir = new THREE.Vector3(); this.clouds = new Clouds(renderer); this.lit = new THREE.Vector3(); this.pt = 0; this.bow = 0; this.now = Object.fromEntries([...HEX, ...RGB].map(n => [n, new THREE.Color()])); this.tmp = new THREE.Color();
     this.pour = new Rain(); this.drops = this.pour.drops; this.off = this.pour.off; scene.add(this.pour.group);
   }
-  set(kind) { this.kind = kind; this.left = 55 + Math.random() * 50; }
+  set(kind) { this.kind = kind; this.left = (kind === 'sun' ? 130 : 80) + Math.random() * 80; }
   /** settings menu: hold one kind of weather, or let it drift again */
   pin(k) { this.auto = k === 'auto'; if (!this.auto) this.set(k); else this.left = 30; }
   goto(t) { this.skip = (t - this.tod + 1) % 1; }
   update(dt, sound, playing) {
     { const q = sky.uStar.value; if (q.w < 1) q.w += dt * 1.15; else if (this.night > .8 && this.cloud < .5 && (this.wish = (this.wish ?? 6) - dt) < 0) { this.wish = 7 + Math.random() * 16; const a = Math.random() * 6.283, h = .32 + Math.random() * .5, b = a + (Math.random() < .5 ? 1 : -1) * (1.2 + Math.random()); q.set(Math.cos(a), h, Math.sin(a), 0); sky.uStarE.value.set(Math.cos(b) * .55, -.28, Math.sin(b) * .55); this.star = 1; this.starAt = q; } } // a falling star now and then
-    const adv = this.skip > 0 ? Math.min(this.skip, dt * .16) : 0; this.skip -= adv; this.tod = (this.tod + adv + (playing ? dt / DAY * (this.pace ?? 1) : 0)) % 1;
+    const adv = this.skip > 0 ? Math.min(this.skip, dt * .16) : 0; this.skip -= adv; this.tod = (this.tod + adv + (playing ? dt * rate(this.tod) * (this.pace ?? 1) : 0)) % 1;
     if (playing && this.auto && (this.left -= dt) < 0) { const r = Math.random(); this.set(this.kind !== 'sun' ? 'sun' : r < .5 ? 'rain' : r < .85 ? 'fog' : 'sun'); }
     const q = (v, t, r) => v + (t - v) * (1 - Math.exp(-r * dt)), T = sky.uTime.value; this.rain = q(this.rain, this.kind === 'rain' ? .86 + .14 * Math.sin(T * .31) * Math.sin(T * .13 + 2) : 0, .22); this.fog = q(this.fog, this.kind === 'fog' ? 1 : this.kind === 'rain' ? .22 : 0, .16); this.cloud = q(this.cloud, this.kind === 'rain' ? 1 : this.kind === 'fog' ? .35 : .07 + .07 * Math.sin(T * .011 + 1), .2); this.mist = ss(.205, .235, this.tod) * ss(.35, .275, this.tod); this.wet = q(this.wet, this.rain > .3 ? 1 : 0, this.rain > .3 ? .12 : .035);
     this.bow = this.rain > .5 ? 1 : this.bow * Math.exp(-dt * .016); // the air is washed for a good minute after the rain
@@ -63,7 +64,7 @@ export class Weather {
     grade.uSh.value.copy(N.sh); grade.uLi.value.copy(N.li); grade.uK.value.set((f('sat') + .05 * fresh) * (1 - .20 * c), 1.05 + .02 * day * (1 - c) - .03 * nt, .32, .42);
   }
   /** which way the light will fall on the clouds a moment from now: a panorama is painted ahead of time */
-  ahead(s = 0) { const a = (this.tod + s / DAY - .25) * Math.PI * 2, L = this.lit.set(Math.cos(a) * .9, .72 * Math.sin(a) + .16, .42).normalize(); if (L.y < -.11) this.moonAt(a, L.y, L); return L; }
+  ahead(s = 0) { const a = (this.tod + s * rate(this.tod) - .25) * Math.PI * 2, L = this.lit.set(Math.cos(a) * .9, .72 * Math.sin(a) + .16, .42).normalize(); if (L.y < -.11) this.moonAt(a, L.y, L); return L; }
   moonAt(a, y, o) { return o.set(-Math.cos(a) * .7, .22 - y * .42, -.5).normalize(); } // it rises low over the sea as the sun goes, and stands higher towards midnight
   /** once per drawn frame */
   paint(cam) { this.pour.see(cam.getWorldPosition(this.eye ??= new THREE.Vector3())); const t = sky.uTime.value, dt = Math.min(.1, Math.max(0, t - this.pt)), W = wind.uWind.value; this.pt = t; this.clouds.tick(dt, this.ahead(4), this.cloud, W.x, W.z); }

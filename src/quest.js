@@ -2,6 +2,7 @@
 import { PAGES } from './lore.js';
 import { DEEDS } from './deeds.js';
 import { KIT } from './castaway.js';
+import { level } from './bond.js';
 import { FISH, FINDS } from './fishing.js';
 import { SIGHTS, CLOTHS } from './sights.js';
 const $ = id => document.getElementById(id), n = (s, k) => s.items[k] || 0, mine = s => s.c.herd().filter(h => h.tame), camp = s => s.builds.filter(b => ['fire', 'bed', 'tent', 'shelter'].includes(b.id)), lit = (s, r) => s.builds.some(b => b.id === 'fire' && b.fuel > 0 && Math.hypot(b.x - s.c.me().x, b.z - s.c.me().z) < r);
@@ -9,21 +10,25 @@ export const CHAPTERS = [
   { card: 'Washed ashore', note: 'The storm took the ship and left you the beach.', open: 'Alive. Soaked, sandy and alive. No sign of the others, and no sign of anyone else either. If I write it down it will feel manageable, so. Today:', doodle: 'palm', list: [
     { id: 'loot', text: 'Find what the sea left me', side: 'along the beach, both ways', count: s => [s.cast.count, KIT.length] },
     { id: 'hello', text: 'Say hello to that horse', side: 'walk up to it. do not run', ok: s => mine(s).length || s.flags.hand },
+    { id: 'climb', text: 'Climb on. Stay on', side: 'a banana first would be polite', ok: s => mine(s).length > 0 },
     { id: 'eat', text: 'Eat something. Anything', side: 'bananas? coconuts under the palms?', ok: s => s.flags.ate },
     { id: 'chop', text: 'Cut down a tree', side: 'any palm will do. Four good swings', ok: s => s.done.chop },
-    { id: 'fire', text: 'Make a fire', side: 'three logs should do', ok: s => s.done.fire },
+    { id: 'fur', text: 'Find fur for a bed', side: 'white tufts, where the goats graze. or it will be bare rock', ok: s => s.done.bed || n(s, 'fur') >= 4, count: s => [Math.min(4, n(s, 'fur')), 4] },
+    { id: 'cave', text: 'Find a dry place before dark', side: 'a gap in the red hill, west of the volcano?', ok: s => { const p = s.c.me(); return s.c.sights.cave.inside(p.x, p.z); } },
+    { id: 'fire', text: 'Make a fire in there', side: 'three logs. bag, make, campfire', ok: s => s.done.fire },
     { id: 'cook', text: 'Cook a proper supper', side: 'one of the crates has a pot in it', ok: s => s.flags.cooked },
-    { id: 'fur', text: 'Find fur for a bed', side: 'the goats leave white tufts where they graze', ok: s => s.done.bed || n(s, 'fur') >= 4, count: s => [Math.min(4, n(s, 'fur')), 4] },
-    { id: 'bed', text: 'Make a sleeping bag', ok: s => s.done.bed }, { id: 'sleep', text: 'Sleep, once it gets dark', sleep: 1 } ] },
-  { card: 'The wild herd', note: 'Hoofprints in the morning sand, and not from one horse.', open: 'There are hoofprints all around my camp this morning, far too many for one horse. A whole herd came to look at me in the night and left again, up the beach. Today I would like to be introduced:', doodle: 'shoe', list: [
+    { id: 'bed', text: 'Make a sleeping bag', side: 'four tufts of fur', ok: s => s.done.bed }, { id: 'sleep', text: 'Sleep, and let it rain', sleep: 1 } ] },
+  { card: 'The wild herd', note: 'Hoofprints in the morning sand, and not from one horse.', open: 'There are hoofprints all around the place where I slept, far too many for one horse. A whole herd came to look at me in the night and left again, up the beach. Today I would like to be introduced:', doodle: 'shoe', list: [
     { id: 'eat', text: 'Breakfast first', ok: s => s.flags.ate },
     { id: 'track', text: 'Follow the hoofprints', side: 'the others cannot be far', ok: s => s.c.herd().some(h => h.wild && Math.hypot(h.pos.x - s.c.me().x, h.pos.z - s.c.me().z) < 22) },
     { id: 'rope', text: 'Get the lasso on one of them', side: 'about ten strides, face it square', ok: s => s.flags.roped || mine(s).length > 1 },
     { id: 'calm', text: 'Let it settle', side: 'pull when it is calm, give when it bolts', ok: s => s.flags.roped && s.flags.calm2 || mine(s).length > 1 },
     { id: 'tame', text: 'Climb on. Stay on', side: 'a banana first would be polite', ok: s => mine(s).length > 0 },
+    { id: 'tide', text: 'Ride along the flags on the beach', side: 'there is a gate near the wreck. somebody left it standing', ok: s => !!s.rides.best.surf },
     { id: 'home', text: 'Ride home to the fire', side: 'after a good name', ok: s => s.c.mode() === 'ride' && s.c.horse().tame && camp(s).some(b => Math.hypot(b.x - s.c.me().x, b.z - s.c.me().z) < 13) }, { id: 'sleep', text: 'Sleep well, for once', sleep: 1 } ] },
   { card: 'Making a home', note: 'One horse, one fire, and nobody in a hurry.', open: 'Woke up and did not check the horizon for ships until after breakfast. That seems worth writing down. If I am staying a while, I am doing it properly:', doodle: 'tent', list: [
     { id: 'tent', text: 'Put up a real tent', side: 'sailcloth 2, logs 3, fur 2', ok: s => s.done.tent },
+    { id: 'move', text: 'Carry the camp somewhere with a view', side: 'the backpack button, beside a bed or a fire. caves are only on loan', ok: s => s.flags.moved },
     { id: 'dish', text: 'Cook something with three ingredients', side: 'flowers are edible. probably', ok: s => s.flags.dish3 },
     { id: 'garland', text: 'Weave a garland for a horse', side: 'six flowers', ok: s => s.flags.garland },
     { id: 'jump', text: 'Build a jump and clear it', side: 'three boards', ok: s => s.flags.cleared },
@@ -32,17 +37,20 @@ export const CHAPTERS = [
   { card: 'Good fences', note: 'Every morning there are more hoofprints around the camp.', open: 'NAME keeps looking up the hill, where the others are. I think she would like company. I think I would too. So, a proper paddock:', doodle: 'fence', list: [
     { id: 'pen', text: 'Fence in some good grass', side: 'bag, make, fences and pens. boards come from logs', ok: s => s.ranch.pens.length > 0 },
     { id: 'goats', text: 'Bring two goats in', side: 'rope them and lead them. or bribe them with a flower', count: s => [Math.min(2, s.ranch.goats().filter(g => g.pen).length), 2] },
+    { id: 'bond', text: 'Let a horse get to know me', side: 'stroke it, feed it, ride it. two hearts will do', ok: s => mine(s).some(h => level(h) >= 2) },
     { id: 'second', text: 'Win over a second horse', ok: s => mine(s).filter(h => h.age >= 3).length > 1 },
     { id: 'pair', text: 'Put a mare and a stallion in together', side: 'well fed, overnight, and then we will see', ok: s => mine(s).some(m => m.sex === 'f' && m.pen && m.age >= 3 && mine(s).some(f => f.sex === 'm' && f.age >= 3 && f.pen === m.pen)) }, { id: 'sleep', text: 'Go to bed early', sleep: 1 } ] },
   { card: 'The lay of the land', note: 'There is a whole island out there, and a horse who knows the way.', open: 'NAME keeps looking inland, and so do I. We have only seen a corner of this place. Today we are explorers, and explorers come home with a map:', doodle: 'hill', list: [
     { id: 'torch', text: 'Make a torch', side: 'one log, one palm leaf. for coming home late', ok: s => s.items.torch > 0 || s.builds.some(b => b.id === 'post') },
     { id: 'top', text: 'Ride to the top of the Lookout', side: 'the banded hill in the north-west', ok: s => s.story.nearTop() },
     { id: 'sights', text: 'Find three landmarks', side: 'red rock, old wood, white bones', count: s => [Math.min(3, Object.keys(s.seen).filter(k => k.startsWith('s_')).length), 3] },
+    { id: 'old', text: 'Make sense of one of them', side: 'the old places want something first', ok: s => s.boons.count > 0 },
     { id: 'fish', text: 'Catch my own supper', side: 'a rod is a log and some goat hair', ok: s => s.flags.fished }, { id: 'sleep', text: 'Sleep like a stone', sleep: 1 } ] },
   { card: 'Under the volcano', note: 'A plume of smoke over the mountain this morning, and ash on the blanket.', open: 'The mountain in the middle has been muttering for days. If we are going to live under a volcano, we ought to be introduced:', doodle: 'volcano', list: [
     { id: 'rim', text: 'Climb to the rim and look in', side: 'the switchbacks start near the oasis', ok: s => Math.hypot(s.c.me().x, s.c.me().z) < 15.5 },
     { id: 'offer', text: 'Bring it flowers', side: 'three, over the edge. it cannot hurt', ok: s => s.flags.offer },
     { id: 'ida', text: 'Find out who Ida was', side: 'she left pages wherever she liked to sit', count: s => [Math.min(4, s.lore.count), 4] },
+    { id: 'round', text: "Finish another of Ida's rides", side: 'three gates, three rides. she has a time on each', ok: s => Object.keys(s.rides.best).length > 1 },
     { id: 'lamps', text: 'Put up two standing torches at home', side: 'if the sky goes dark I want to find my way back', count: s => [Math.min(2, s.builds.filter(b => b.id === 'post').length), 2] }, { id: 'sleep', text: 'Sleep, with one ear open', sleep: 1 } ] },
   { card: 'A signal', note: 'Flowers will not hold it for ever. But a fire that big can be seen from the sea.', open: 'I lay awake doing sums. If it goes, the glow will be seen for fifty miles. And if there is a second fire, on the Lookout, right where no fire should be, then nobody could call it an accident. So:', doodle: 'fire', list: [
     { id: 'pyre', text: 'Stack a signal fire on top of the Lookout', side: 'eight logs. bag, make, signal fire', ok: s => !!s.story.pyre },
@@ -87,7 +95,7 @@ export class Diary {
   /** today's items: this chapter's list, plus anything copied over from the first day */
   items(P = this.page) { return [...(P.extra || []).map(k => { const [c, id] = k.split(':'); return { k, q: CHAPTERS[c]?.list.find(q => q.id === id) }; }).filter(e => e.q), ...(CHAPTERS[P.ch] || FREE).list.filter(q => !(q.id === 'eat' && P.extra?.includes('0:eat'))).map(q => ({ k: `${P.ch}:${q.id}`, q }))]; }
   log(k, v = 1) { const L = this.page.log; if (typeof v === 'string') (L[k] ??= []).push(v); else L[k] = (L[k] || 0) + v; if (this.page.text) this.page.more = 1; }
-  left() { return this.items().filter(e => !e.q.sleep && !this.did[e.k]); }
+  left() { const L = this.items().filter(e => !e.q.sleep && !this.did[e.k]), i = this.s.flags.gap && this.page.n === 1 ? L.findIndex(e => e.k === '0:cave') : -1; if (i > 0) L.unshift(...L.splice(i, 1)); return L; } // with a storm coming, the roof goes first
   update(dt) {
     if ((this.t -= dt) > 0 || !this.s.c.playing() || this.s.rest) return; this.t = .25; const s = this.s, w = s.c.weather; if (w.rain > .6) this.page.log.rain = 1; if (w.fog > .6) this.page.log.fog = 1; if (w.tod > .70 && w.tod < .8 && lit(s, 8)) this.page.log.sunset = 1;
     for (const { k, q } of this.items()) { if (q.sleep || this.did[k]) continue; if (q.ok ? q.ok(s) : (c => c[0] >= c[1])(q.count(s))) { this.did[k] = 1; this.page.done.push(k); this.news = true; s.c.sound.scratch(); $('bDiary').classList.remove('pop'); void $('bDiary').offsetWidth; $('bDiary').classList.add('pop'); if (!this.left().length && this.C.list.some(q => q.sleep)) setTimeout(() => s.c.think('That is my whole list, apart from sleep.', 3000), 1500); s.dirty = true; } } $('bDiary').classList.toggle('new', this.news);
