@@ -64,7 +64,7 @@ function onHoof(H, main) {
 function driveHorse(H, dt, want, dir, opt = {}) {
   const { water, h } = surfaceAt(H.pos.x, H.pos.z), depth = Math.max(0, water - h); H.depth = depth;
   const drag = 1 - .62 * ss(.25, 1.25, depth); H.swim = damp(H.swim || 0, depth > 1.42 && !H.air ? 1 : 0, 5, dt); if (H.swim > .5) want = Math.min(want, 2.3);
-  if (dir !== null) { const dA = angle(H.yaw, dir), agile = lerp(2.7, 1.05, ss(2, 11, H.speed)) * (H.air ? .15 : 1); const tr = clamp(dA * 3.2, -agile, agile); H.turn = damp(H.turn, tr, 7, dt); if (Math.abs(dA) > 1.7) want = Math.min(want, 2.2); } else H.turn = damp(H.turn, 0, 6, dt);
+  if (dir !== null) { const dA = angle(H.yaw, dir), agile = lerp(2.2, 1.05, ss(2, 11, H.speed)) * (H.air ? .15 : 1); const tr = clamp(dA * 3.2, -agile, agile); H.turn = damp(H.turn, tr, 7, dt); if (Math.abs(dA) > 1.7) want = Math.min(want, 2.2); } else H.turn = damp(H.turn, 0, 6, dt);
   H.yaw += H.turn * dt; want *= drag; const acc = want > H.speed ? lerp(3.4, 2.4, H.speed / 12) * (opt.boost || 1) : (want < .1 ? 5.2 : 3.6); if (!H.air) H.speed += clamp(want - H.speed, -acc * dt * (1 + depth * 1.5), acc * dt); H.speed = Math.max(0, H.speed);
   const ox = H.pos.x, oz = H.pos.z; H.pos.x += Math.sin(H.yaw) * H.speed * dt; H.pos.z += Math.cos(H.yaw) * H.speed * dt; if (hot(H.pos, ox, oz)) { if (H === horse && H.speed > .6) { sound.snort(); if (!(hot.t > t)) { hot.t = t + 4; toast('Too hot! The horse will not go near it.'); } } H.speed *= .2; H.goal = null; }
   // surf shoves toward the beach as a crest passes, currents keep you by the island

@@ -10,7 +10,7 @@ const TOE = [[-.183, .143], [-.196, .142]];
 // ---- the four gaits ----
 // when each hoof (left fore, right fore, left hind, right hind) lands, as a part of the stride. Canter and gallop come in two leads.
 const WALK = [.25, .75, 0, .5], TROT = [.5, 1, 0, .5], LAND = [[WALK, TROT, [.27, 1, 0, .70], [.27, 1.12, -.16, .70]], [WALK, TROT, [.5, .77, .20, .5], [.62, .77, .20, .34]]];
-const DUTY = [[.57, .61], [.42, .43], [.37, .39], [.27, .30]], REACH = [.92, 1.10], UP = [2.0, 4.75, 8.0, 99], DOWN = [0, 1.75, 4.35, 7.4], MID = [[.665, -.585], [.70, -.56], [.735, -.52], [.755, -.47]], DROP = [-.012, -.030, -.055, -.075];
+const DUTY = [[.57, .61], [.42, .43], [.37, .39], [.27, .30]], REACH = [.98, 1.24], UP = [2.0, 4.75, 8.0, 99], DOWN = [0, 1.75, 4.35, 7.4], MID = [[.665, -.585], [.70, -.56], [.735, -.52], [.755, -.47]], DROP = [-.012, -.030, -.055, -.075];
 const period = (g, v) => g === 0 ? 1.42 / (1 + .30 * v) : g === 1 ? .74 - .025 * (v - 2.2) : g === 2 ? .60 - .012 * (v - 5) : max(.42, .50 - .012 * (v - 8));
 /** the part of each clip's cycle where the hoof is on the ground: [lands, leaves] */
 const CLIP = { Walk: [[.285, .72], [.785, 1.225], [-.02, .645], [.48, 1.145]], Trot: [[.50, .80], [0, .30], [-.02, .46], [.48, .93]], Gallop: [[.635, .765], [.50, .655], [0, .30], [-.075, .14]] };
@@ -57,7 +57,7 @@ export class Motion {
     const was = this.go; this.go = swim > .3 || (u > (was ? .06 : .10) && !(H.rearT >= 0)); let g = this.g; while (g < 3 && u > UP[g]) g++; while (g > 0 && u < DOWN[g]) g--; if (swim > .3) g = 1; if (g >= 2 && this.g < 2 && !(this.leadT > 0 && abs(om) < .15)) this.leadW = om > .02 ? 0 : om < -.02 ? 1 : this.leadW ?? 0; this.g = g;
     if (abs(om) > .35 && g > 1 && (om > 0 ? 0 : 1) !== this.leadW) { if ((this.leadT += dt) > .55) { this.leadW = om > 0 ? 0 : 1; this.leadT = 0; } } else this.leadT = 0; this.lead = damp(this.lead, this.leadW || 0, 5, dt); if (g < 2) this.lead = damp(this.lead, this.leadW || 0, 20, dt);
     for (let k = 0; k < 4; k++) W[k] = damp(W[k], k === g ? 1 : 0, 6, dt); if (!this.go && this.m < .05) { W[0] = 1; W[1] = W[2] = W[3] = 0; this.g = 0; } this.m = damp(this.m, this.go ? 1 : 0, this.go ? 6 : 4.5, dt); const m = this.m, ld = this.lead;
-    let per = 0; for (let k = 0; k < 4; k++) per += W[k] * period(k, v > .3 ? v : u); per *= rs; if (swim > .3) per = 1.05 - .1 * min(1, v / 2);
+    const spin = abs(om) * ss(1.8, .6, v), pv = max(v, spin * 1.3); let per = 0; for (let k = 0; k < 4; k++) per += W[k] * period(k, pv); per *= rs; if (swim > .3) per = 1.05 - .1 * min(1, v / 2);
     if (this.go && !was && !this.fresh && !still) H.phase = fr((om > 0 ? .5 : 0) + .75); // set off with a hind leg
     if (this.landed && !H.air) { this.landed = 0; H.phase = fr(this.phi(H.speed > 6 ? 3 : g, ld > .5 ? 0 : 1) + .02); }
     if (this.go && !H.air) H.phase = fr(H.phase + dt / per); const F = H.phase;
@@ -84,12 +84,12 @@ export class Motion {
         for (let j = 0; j < 4; j++) l.ang[j] = damp(l.ang[j], tA[j], fk, dt); l.fk = true; l.st = 1; const [a, b, c, h] = l.ang, k = TOE[hind], y = Sy + ry(geo.u, a) + ry(geo.l, b) + ry(geo.c, c) + ry(k, h), z = Sz + rz(geo.u, a) + rz(geo.l, b) + rz(geo.c, c) + rz(k, h); this.world(M, Sx + geo.cx, y, z, l.cur); l.p = h; this.write(i, qp, 0, l.ang); continue;
       }
       // what the clips say for this moment of the leg's own cycle
-      const f = this.phi(-1, i), lam = fr(F - f), b0 = W[0] * DUTY[0][hind] + W[1] * DUTY[1][hind] + W[2] * DUTY[2][hind] + W[3] * DUTY[3][hind], beta = min(b0, REACH[hind] / vt), len = vt * beta, down = !this.go || lam < beta, sw = down ? 0 : (lam - beta) / (1 - beta), q = down ? .5 * lam / beta : .5 + .5 * sw;
+      const f = this.phi(-1, i), lam = fr(F - f), b0 = W[0] * DUTY[0][hind] + W[1] * DUTY[1][hind] + W[2] * DUTY[2][hind] + W[3] * DUTY[3][hind], beta = min(b0 * (1 - .07 * min(2, spin)), REACH[hind] / vt), len = vt * beta, down = !this.go || lam < beta, sw = down ? 0 : (lam - beta) / (1 - beta), q = down ? .5 * lam / beta : .5 + .5 * sw;
       G.fill(0); if (m > .01) for (let k = 0; k < 4; k++) if (W[k] > .01) { const x = q * K, n = min(K - 1, floor(x)), r = x - n, o = n * KL, tb = T.gaits[k][i]; for (let j = 0; j < KL; j++) G[j] += (tb[o + j] + (tb[o + KL + j] - tb[o + j]) * r) * W[k] * (j < 4 ? m : 1); }
       const mz = W[0] * MID[0][hind] + W[1] * MID[1][hind] + W[2] * MID[2][hind] + W[3] * MID[3][hind], zi = hind ? -.575 : .55, slow = min(1, v / .5), z0 = zi + (mz - zi) * m * slow - (hind ? clamp(this.acc * .022, -.12, .03) * m : 0), x0 = (hind ? .171 : .163) * (1 - .28 * run * m) * sd, dir = v > .02 ? v / u : 0;
       const vx = om * z0 * per * beta, vz = len * dir - om * x0 * per * beta, k = down ? .5 - lam / beta : back(sw, -min(1.5, .62 * (1 - beta) / beta)); l.str = down ? 1 : max(ss(.22, 0, sw), ss(.74, .97, sw));
       if (this.go) { // ---- travelling ----
-        const nx = x0 + clamp(vx, -.34, .34) * k, nz = z0 + vz * k + G[5] * slow; this.world(M, nx, 0, nz, P); const free = swim > .3; l.h = free ? 0 : height(P.x, P.z);
+        const nx = x0 + clamp(vx, -.5, .5) * k, nz = z0 + vz * k + G[5] * slow; this.world(M, nx, 0, nz, P); const free = swim > .3; l.h = free ? 0 : height(P.x, P.z);
         if (free) { this.world(M, nx, G[4] * 1.1 + .05, z0 + k * .75 + G[5] * .7, P); l.st = 1; if (moved) l.e.set(0, 0, 0); else if (!l.free) { l.e.subVectors(l.cur, P); } l.free = 1; l.e.multiplyScalar(Math.exp(-6 * dt)); l.cur.copy(P).add(l.e); l.p = damp(l.p, G[3], 14, dt); }
         else {
           if (l.free) { l.free = 0; l.e.subVectors(l.cur, P); }
@@ -101,7 +101,7 @@ export class Motion {
             if (l.st === 0 || l.fk) { P.y = l.h + G[4] * s; l.e.subVectors(l.cur, P); l.s0 = sw; l.pe = l.p - G[3]; } if (l.st === 2 && !l.fk) { P.y = l.h + G[4] * s; l.e.subVectors(l.cur, P); l.s0 = sw; l.pe = l.p - G[3]; }
             l.st = 1; l.late = 0; P.y = l.h + G[4] * s; const kk = 1 - ss(0, .82, (sw - l.s0) / max(.15, 1 - l.s0)); l.cur.copy(P).addScaledVector(l.e, kk); l.cur.y = max(l.cur.y, l.h); l.p = G[3] * ss(1, .86, sw) + l.pe * (1 - ss(0, .35, (sw - l.s0) / max(.2, 1 - l.s0)));
           }
-          if (l.st === 0) { l.cur.copy(l.a); const x = l.a.x - P.x, z = l.a.z - P.z, far = x * x + z * z, lim = .42 * s; if (far > lim * lim) { const q2 = 1 - lim / sqrt(far); l.a.x -= x * q2; l.a.z -= z * q2; l.a.y = height(l.a.x, l.a.z); l.cur.copy(l.a); } l.p = damp(l.p, down && m > .5 ? ss(.80, 1.02, lam / beta) * (hind ? .50 : .42) + this.lay(H) : this.lay(H), 26, dt); }
+          if (l.st === 0) { l.cur.copy(l.a); const x = l.a.x - P.x, z = l.a.z - P.z, far = x * x + z * z, lim = .52 * s; if (far > lim * lim) { const q2 = 1 - lim / sqrt(far); l.a.x -= x * q2; l.a.z -= z * q2; l.a.y = height(l.a.x, l.a.z); l.cur.copy(l.a); } l.p = damp(l.p, down && m > .5 ? ss(.80, 1.02, lam / beta) * (hind ? .50 : .42) + this.lay(H) : this.lay(H), 26, dt); }
         } l.fk = false;
       } else { // ---- standing: every hoof finds a comfortable spot and stays there ----
         const rest = L.rest === i ? L.r : 0; if (moved || was) { l.jx = (R() - .5) * .05; l.jz = (R() - .5) * (hind ? .13 : .07); } const N = this.want(M, i, x0, zi + l.jz + (gz > .5 && !hind ? (H.id + (i % 2) & 1 ? .17 : -.11) : 0), l.jx, rest, P); l.h = height(N.x, N.z); N.y = l.h;
@@ -169,7 +169,7 @@ export class Motion {
     l.pp = p; Fy = -h; if (D > full * .999) { const q = full * .999 / D; Fy *= q; Fz *= q; D = full * .999; }
     const aF = atan2(Fz, -Fy), gy = ry(g.u, a) + ry(g.l, b) + ry(g.c, c), gz = rz(g.u, a) + rz(g.l, b) + rz(g.c, c); let uA = g.uA - a + wrap(aF - atan2(gz, -gy)) * (hind ? .55 : .60); const Rm = (g.ll + g.cl) * (hind ? .985 : .9985), Rn = abs(g.ll - g.cl) + .16;
     for (let n = 0; n < 2; n++) { const ez = g.ul * sin(uA), ey = -g.ul * cos(uA), e = hypot(Fz - ez, Fy - ey), lim = e > Rm ? Rm : e < Rn ? Rn : 0; if (!lim) break; const cg = clamp((g.ul * g.ul + D * D - lim * lim) / (2 * g.ul * D), -1, 1); uA = aF + acos(cg) * (hind ? 1 : -1); }
-    if (!hind && l.str > 0) { const r = (g.ll + g.cl) * .9975, cg = (g.ul * g.ul + D * D - r * r) / (2 * g.ul * D); if (cg < 1 && cg > 0) uA += (aF - acos(cg) - uA) * l.str; } // a fore leg that carries weight is straight at the knee; the shoulder gives instead
+    if (!hind && l.str > 0) { const r = (g.ll + g.cl) * .9975, cg = (g.ul * g.ul + D * D - r * r) / (2 * g.ul * D); if (cg < 1 && cg > 0) uA += (aF - acos(cg) - uA) * l.str * ss(0, .4, cg); } // a fore leg that carries weight is straight at the knee; the shoulder gives instead
     const ez = g.ul * sin(uA), ey = -g.ul * cos(uA), wz = Fz - ez, wy = Fy - ey, e = min(hypot(wz, wy), g.ll + g.cl - 1e-4), an = acos(clamp((g.ll * g.ll + e * e - g.cl * g.cl) / (2 * g.ll * e), -1, 1)), lA = atan2(wz, -wy) + (hind ? -an : an), kz = ez + g.ll * sin(lA), ky = ey - g.ll * cos(lA), cA = atan2(Fz - kz, -(Fy - ky)); l.ang[0] = g.uA - uA; l.ang[1] = g.lA - lA; l.ang[2] = g.cA - cA; l.ang[3] = p; this.write(i, qp, tilt, l.ang);
   }
   write(i, qp, tilt, [a, b, c, h]) {
