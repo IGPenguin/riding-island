@@ -89,7 +89,7 @@ if(vr>205.){float a=atan(p.y,p.x);float lv=soaked(a,uTime),sh=runup(a,uTime);
 }
 wetK=max(wetK,vK.z*.8);
 // rain darkens the ground and leaves puddles that dry slowly
-float pud=smoothstep(.60,.70,vn(p*.42+3.)*.75+n1*.35)*(1.-vK.y);wetK=max(wetK,uWet*max(.38,pud));
+float pud=smoothstep(.60,.70,vn(p*.42+3.)*.75+n1*.35)*(1.-vK.y);wetK=max(wetK,uWet*max(.38,pud*.80));
 diffuseColor.rgb*=mix(1.,.50,wetK*(1.-gk*.6));`;
 /** turns a plain material into the island's ground; `pics` come from bake() */
 export function soil(mat, pics, tile, wind, GLSL_WIND) {

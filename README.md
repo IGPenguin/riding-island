@@ -62,6 +62,8 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Throwing:** coconuts bounce, roll, float and shake more coconuts out of palms. Flat stones skip over the water.
 
+**The garden** (`src/farm.js`). A spade stands in Ida's garden behind the homestead, among carrots and corn that went on growing without her. Dig a bed anywhere (two strokes), put in a carrot, corn, a coconut, a banana or flowers, and wait: nothing needs watering, rain makes everything grow more than twice as fast, and so does horse muck, which you shovel up and spread. In sand only a palm takes, unless there is muck on it. Coconuts become real palms, to shake and to chop. Horses would do anything for a carrot.
+
 **From the sea:** crates, barrels and, rarely, a chest wash up overnight, more often after a storm. Dolphins pass close to the beach, whales far out.
 
 **Wildlife:** goats, gulls, parrots, crabs, snakes (they only strike if you crowd them; food helps), flamingos, turtles, butterflies, vultures.

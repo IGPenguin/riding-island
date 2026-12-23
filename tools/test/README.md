@@ -29,6 +29,7 @@ On a machine without a graphics card set `SOFT=1`.
 | `opening.py [p]`, `opening_props.py` | the first beach: axe, rope, diary, hat, crates (`p`: phone held upright); everything there is to find, up close |
 | `first_horse.py [run]` | walking up to the first horse, or running and losing it |
 | `first_night.py [b]` | how long a day is, the storm, a night on bare rock (`b`: in a bed by a fire) |
+| `garden.py`, `garden_palm.py`, `garden_views.py`, `dig_frames.py` | a season in the garden; planting a palm and felling it; every plant at every age; the spade frame by frame |
 | `painted_wall.py` | the missing horse, the way to the two stones, digging |
 | `rides.py`, `bond.py`, `moments.py` | Ida's three rides with an automatic rider; getting to know a horse; wild herd and dolphins |
 | `auto_ride.py` | R, and what she does while waiting |
