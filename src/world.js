@@ -45,38 +45,6 @@ export function glow(mat, k = .55) {
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 function tex(c, o = {}) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return Object.assign(t, o); }
 
-// ---- sky -------------------------------------------------------------------
-export function makeSky() {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 20), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: sky,
-    vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,
-    fragmentShader: /* glsl */`varying vec3 vD;uniform float uTime,uBow,uBake;uniform vec4 uStar;uniform vec3 uStarE;uniform vec3 uGround;${GLSL_SKY}
-    void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);float m=max(dot(d,uSun),0.);
-      if(d.y>.012){vec2 p=d.xz/(d.y+.20);vec2 q=p*1.25+uTime*.004;
-        // heaped fair-weather clouds: broad masses with a billowing edge, lit from the sun's side and flat grey beneath
-        float bm=fbm2(q*.62+3.),bd=fbm2(q*2.6+bm*1.4),n=bm*.74+bd*.26,e0=.475-.27*uCloud,cl=smoothstep(e0,e0+.075+.10*uCloud,n)*smoothstep(.012,.09,d.y);
-        vec2 L=normalize(uSun.xz+1e-3)*.16;float nl=fbm2((q+L)*.62+3.)*.74+fbm2((q+L)*2.6+bm*1.4)*.26,thick=smoothstep(e0,e0+.24,n),sh=clamp(.42+(nl-n)*3.2+thick*.42-.25*uSun.y,0.,1.);
-        vec3 cc=mix(vec3(1.,.985,.955)*(.60+uSunC*.46)*uAmb*(1.-.38*uCloud),mix(uHor,uTop,.50)*(.80+.12*uAmb),sh*.80);cc+=uSunC*pow(m,8.)*.45*(1.-thick);
-        cc=mix(cc,c,smoothstep(.20,.03,d.y)*.55);c=mix(c,cc,cl*.94);
-        float ci=smoothstep(.45,.8,fbm2(vec2(p.x*.5+p.y*.2,p.y*2.6)+30.));c=mix(c,vec3(1.)*(.72+uSunC*.25)*uAmb,ci*.20*smoothstep(.05,.3,d.y));}
-      if(uNight>.01&&d.y>0.){ // stars, a faint milky way and the moon
-        vec3 q=d*190.;vec3 id=floor(q);float r=fract(sin(dot(id,vec3(12.9898,78.233,37.719)))*43758.5453);vec3 o=fract(q)-.5;float st=step(.988,r)*smoothstep(.42,.0,length(o))*(.6+.4*sin(uTime*(1.+r*5.)+r*90.));
-        if(uStar.w<1.){vec3 p0=normalize(uStar.xyz+uStarE*max(0.,uStar.w-.28)),ba=normalize(uStar.xyz+uStarE*uStar.w)-p0,pd=d-p0;float hh=clamp(dot(pd,ba)/max(dot(ba,ba),1e-6),0.,1.);c+=vec3(2.6,2.8,3.2)*smoothstep(.0032,.0,length(pd-ba*hh))*hh*hh*sin(uStar.w*3.1416)*uNight*(1.-uCloud);} // a falling star now and then
-        float mw=pow(max(0.,1.-abs(dot(d,normalize(vec3(.5,.35,-.75))))*2.6),2.)*fbm2(d.xz*5.+d.y*3.);
-        c+=(vec3(.85,.92,1.1)*st*1.1*(.5+fract(r*77.))+vec3(.10,.12,.20)*mw)*uNight*(1.-uCloud)*smoothstep(0.,.25,d.y);
-        float md=smoothstep(.99935,.99955,m);c=mix(c,vec3(1.5,1.55,1.6)*(.72+.35*vn(d.xy*90.+d.z*70.)),md*uNight*(1.-uCloud*.8));c+=uSunC*pow(m,300.)*.8*uNight;}
-      c+=uSunC*(smoothstep(.99965,.99985,m)*18.+pow(m,900.)*2.)*(1.-uNight);
-      if(uBow>.01){float b=acos(clamp(dot(d,-uSun),-1.,1.))*57.2958;float t=(b-40.)/2.6;vec3 rb=clamp(vec3(1.4-abs(t-1.)*2.2,1.3-abs(t-.55)*2.6,1.3-abs(t-.12)*2.6),0.,1.);c+=rb*uBow*.30*smoothstep(-.02,.1,d.y);}
-      c=mix(c,uFogC,smoothstep(.0016,.02,uFogD)*(1.-smoothstep(.05,.75,d.y)*.55));
-      if(uBake>.5)c=mix(c,uGround*(uAmb*.42+uSunC*.62*max(uSun.y,0.)*(1.-uNight)),smoothstep(.03,-.10,d.y));
-      gl_FragColor=vec4(c,1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }`,
-  }));
-  m.frustumCulled = false; m.renderOrder = -1; return m;
-}
-
 export function grassAt(x, z, known) {
   const a = Math.atan2(z, x), r = Math.hypot(x, z), e = 1.2, slope = known ?? Math.hypot(height(x + e, z) - height(x - e, z), height(x, z + e) - height(x, z - e)) / (2 * e);
   if (isBare(x, z)) return 0; const dr = drift(x, z); if (dr > .75) return 0; if (r < 96) { const k = 1 - smooth(84, 58, r + (noise(x * .11, z * .11) - .5) * 26); if (k <= 0) return 0; return k * smooth(-.5, 2.5, fresh(x, z)) * (1 - .92 * smooth(.35, .8, pathAt(x, z))); } return (1 - .92 * smooth(.35, .8, pathAt(x, z))) * smooth(27, 50, shoreR(a) - r + (fbm(x * .05 + 3, z * .05) - .5) * 46) * smooth(-.5, 2.5, fresh(x, z)) * (1 - .96 * share('dune', x, z)) * (1 - share('high', x, z) * smooth(24, 34, height(x, z) + noise(x * .09, z * .09) * 9) * .97) * (1 - smooth(.52, .8, slope + (noise(x * .3, z * .3) - .5) * .2));
@@ -339,5 +307,5 @@ export function makeShells(n = 18) {
 export function makeIslets() {
   const g = new THREE.Group(); for (const [a, d, w, h] of [[.9, 1150, 210, 62], [1.12, 1300, 120, 34], [3.4, 1000, 260, 84], [4.9, 1250, 170, 48]]) {
     const P = [], I = [], N = 60; for (let i = 0; i <= N; i++) { const t = i / N, x = (t - .5) * w * 2, y = h * Math.pow(Math.sin(t * Math.PI), 1.4) * (.55 + .6 * fbm(t * 6 + a * 9, a)) + (t > .04 && t < .96 ? 5 * noise(t * 90, a) + 4 : 0); P.push(x, -4, 0, x, y, 0); if (i < N) { const q = i * 2; I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
-    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setIndex(I); const m = new THREE.Mesh(b, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...sky, uH: { value: h } }, vertexShader: 'varying float vY;varying vec3 vW;void main(){vY=position.y;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: `varying float vY;varying vec3 vW;uniform float uH;${GLSL_SKY} void main(){vec3 c=mix(vec3(.07,.16,.15),vec3(.10,.22,.13),clamp(vY/uH,0.,1.));vec3 d=normalize(vW-cameraPosition);c=mix(c*(.4*uAmb+uSunC*.6),skyCol(vec3(d.x,.02,d.z)),.66-.10*clamp(vY/uH,0.,1.));c=fogMix(c,length(vW-cameraPosition)*.35);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); m.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); m.lookAt(0, 0, 0); g.add(m); } return g;
+    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setIndex(I); const m = new THREE.Mesh(b, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...sky, uH: { value: h } }, vertexShader: 'varying float vY;varying vec3 vW;void main(){vY=position.y;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: `varying float vY;varying vec3 vW;uniform float uH;${GLSL_SKY} void main(){vec3 c=mix(vec3(.07,.16,.15),vec3(.10,.22,.13),clamp(vY/uH,0.,1.));vec3 d=normalize(vW-cameraPosition);c=mix(c*(.4*uAmb+uSunC*.6),skyCol(vec3(d.x,.05,d.z))*vec3(.62,.74,.86),.74-.12*clamp(vY/uH,0.,1.));c=fogMix(c,length(vW-cameraPosition)*.35);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); m.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); m.lookAt(0, 0, 0); g.add(m); } return g;
 }

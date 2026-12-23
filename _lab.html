@@ -1,0 +1,13 @@
+<!doctype html><body style="margin:0;background:#000"><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type=module>
+import * as THREE from 'three'; import {sky,GLSL_SKY} from './src/island.js'; import {makeSky} from './src/sky.js'; import {Clouds} from './src/clouds.js'; import {Weather} from './src/weather.js'; import {Post} from './src/post.js';
+const c=document.getElementById('c'),r=new THREE.WebGLRenderer({canvas:c,preserveDrawingBuffer:true}); r.setSize(1100,500); r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=.7;
+const scene=new THREE.Scene(); scene.fog=new THREE.FogExp2('#fff',.0016); const sun=new THREE.DirectionalLight(),hemi=new THREE.HemisphereLight(); scene.add(sun,hemi); const m=makeSky(); scene.add(m); const cam=new THREE.PerspectiveCamera(50,1100/500,.1,5000); cam.position.y=3;
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:sky,vertexShader:'varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',fragmentShader:'varying vec3 p;uniform float uTime;'+GLSL_SKY+`void main(){vec3 V=normalize(cameraPosition-p);float D=length(cameraPosition-p);vec2 q=p.xz*.6;vec3 N=normalize(vec3((vn(q)-.5)*.25,1.,(vn(q+9.)-.5)*.25));vec3 R=reflect(-V,N);R.y=abs(R.y)+.02;float F=min(.75,.02+.98*pow(1.-max(dot(N,V),0.),5.));vec3 c=mix(vec3(.01,.1,.15)*uAmb,skyCol(R),F)+uSunC*pow(max(dot(N,normalize(V+uSun)),0.),180.)*2.;c=mix(c,skyCol(normalize(vec3(-V.x,.012,-V.z))),1.-exp(-pow(D/900.,1.6)));gl_FragColor=vec4(fogMix(c,D),1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`})); scene.add(sea);
+const w=new Weather(r,scene,sun,hemi,m),post=new Post(r); post.sky=w; post.size(); 
+window.lab={THREE,r,w,post,sky,cam,scene,m,set(o){Object.assign(w,o);w.apply();w.bake()},look(az,el=.07,fov=50){cam.fov=fov;cam.updateProjectionMatrix();cam.lookAt(cam.position.clone().add(new THREE.Vector3(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el))));},draw(){const t=performance.now();post.render(scene,cam);const g=r.getContext(),b=new Uint8Array(4);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b);return performance.now()-t}}; window.ready=1;
+</script>

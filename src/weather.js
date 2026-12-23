@@ -2,25 +2,32 @@
 import * as THREE from 'three';
 import { sky, smooth as ss } from './island.js';
 import { wind } from './world.js';
-const { lerp, damp } = THREE.MathUtils, C = c => new THREE.Color(c);
+import { Clouds } from './clouds.js';
+import { shadeBy } from './air.js';
+import { Rain } from './effects.js';
+import { grade } from './post.js';
+const C = c => new THREE.Color(c);
 export const DAY = 300;
-// colours by height of the sun (y of its direction)
-const KEY = [
-  { y: -.32, top: '#040916', hor: '#101f38', col: [.20, .27, .42], amb: .16, hemi: .62, exp: 1.22, k: 0 },
-  { y: -.09, top: '#17214a', hor: '#7d4a52', col: [.60, .24, .15], amb: .34, hemi: .55, exp: 1.05, k: 0 },
-  { y: .05, top: '#3a5788', hor: '#f0935a', col: [1.75, .72, .28], amb: .70, hemi: .38, exp: .90, k: 2.7, light: '#ff9350' },
-  { y: .24, top: '#2a6699', hor: '#e8c79a', col: [1.35, .86, .44], amb: .92, hemi: .32, exp: .76, k: 4.5, light: '#ffc585' },
-  { y: .62, top: '#1f68a6', hor: '#c9d4cd', col: [1.12, 1, .84], amb: 1, hemi: .34, exp: .70, k: 4.6, light: '#ffeccb' },
-].map(k => ({ ...k, top: C(k.top), hor: C(k.hor), light: C(k.light || '#ff9d62') }));
-const MOON = C('#9db9ff');
+// Colours by the height of the sun (y of its direction). top, hor: the sky overhead and at the edge. glo: glow around the place where the sun rises or sets.
+// anti: the rosy band opposite. cs, cc: sun and sky on the clouds. col: sunlight for the shaders. light, k: the lamp that casts shadows. sh, li: tint of shade and of light in the final picture, sat its colour
+const NIGHT = { y: -.36, top: '#0d1c3a', hor: '#22395c', glo: [0, 0, 0], anti: [0, 0, 0], cs: [.155, .205, .32], cc: [.026, .042, .080], col: [.13, .175, .28], amb: .16, hemi: .50, exp: 1.22, k: 0, sh: [.86, .98, 1.20], li: [.96, 1, 1.06], sat: 1 };
+const DAY_ = [
+  { y: .36, top: '#1b5da8', hor: '#aecbdc', glo: [.16, .10, .04], anti: [0, 0, .01], cs: [1.44, 1.22, .94], cc: [.27, .35, .47], col: [1.30, 1.06, .74], amb: .98, hemi: .34, exp: .765, k: 4.8, light: '#ffdca8', sh: [.94, .99, 1.07], li: [1.03, 1, .96], sat: 1.10 },
+  { y: .66, top: '#1657a6', hor: '#a4cbe4', glo: [0, 0, 0], anti: [0, 0, 0], cs: [1.34, 1.27, 1.16], cc: [.27, .35, .46], col: [1.12, 1.02, .88], amb: 1, hemi: .35, exp: .76, k: 4.9, light: '#fff0d6', sh: [.94, .99, 1.07], li: [1.02, 1, .97], sat: 1.10 }];
+const DUSK = [NIGHT,
+  { y: -.17, top: '#13254f', hor: '#34466e', glo: [.32, .10, .04], anti: [.02, .02, .05], cs: [.30, .13, .17], cc: [.050, .062, .115], col: [.45, .20, .16], amb: .24, hemi: .52, exp: 1.12, k: 0, sh: [.88, .97, 1.18], li: [1.02, .99, 1.02], sat: 1.06 },
+  { y: -.07, top: '#1c3a74', hor: '#5d5a80', glo: [.98, .26, .045], anti: [.17, .07, .12], cs: [1.15, .28, .16], cc: [.10, .115, .20], col: [.80, .30, .17], amb: .40, hemi: .50, exp: 1.0, k: 0, sh: [.92, .96, 1.12], li: [1.05, .98, .96], sat: 1.12 },
+  { y: .03, top: '#265398', hor: '#8088a8', glo: [1.30, .43, .055], anti: [.22, .09, .12], cs: [1.85, .60, .17], cc: [.18, .20, .31], col: [1.75, .68, .22], amb: .66, hemi: .40, exp: .86, k: 2.7, light: '#ff8038', sh: [.91, .96, 1.12], li: [1.05, .99, .94], sat: 1.14 },
+  { y: .15, top: '#235da4', hor: '#9fafbd', glo: [.86, .35, .05], anti: [.10, .05, .07], cs: [1.80, .98, .46], cc: [.25, .30, .42], col: [1.55, .88, .40], amb: .84, hemi: .33, exp: .81, k: 4.3, light: '#ffa75e', sh: [.92, .98, 1.10], li: [1.05, 1, .94], sat: 1.12 }, ...DAY_];
+// dawn is cooler and pinker than dusk
+const DAWN = [NIGHT, { ...DUSK[1], hor: '#3b4f7c', glo: [.26, .10, .08] }, { ...DUSK[2], hor: '#646690', glo: [.80, .27, .14], anti: [.18, .09, .18], cs: [1.10, .36, .30] }, { ...DUSK[3], hor: '#959bb4', glo: [1.05, .42, .16], cs: [1.70, .70, .38], light: '#ff9560' }, { ...DUSK[4], hor: '#a9b9c6', glo: [.62, .30, .11], cs: [1.75, 1.05, .62], light: '#ffb67e' }, ...DAY_];
+const HEX = ['top', 'hor', 'light'], RGB = ['glo', 'anti', 'cs', 'cc', 'col', 'sh', 'li'], ready = L => L.map(k => { const o = { ...k }; for (const n of HEX) o[n] = C(k[n] || '#ff7a3c'); for (const n of RGB) o[n] = new THREE.Color(...k[n]); return o; });
+const AM = ready(DAWN), PM = ready(DUSK), MOON = C('#a9c4ff'), WHITE = C('#ffffff'), SOIL = C('#94805a'), SOIL_N = C('#1c2a48');
 
 export class Weather {
   constructor(renderer, scene, sun, hemi, skyMesh) {
-    Object.assign(this, { renderer, scene, sun, hemi, skyMesh }); this.tod = .37; this.skip = 0; this.kind = 'sun'; this.auto = true; this.left = 70; this.rain = 0; this.fog = 0; this.mist = 0; this.cloud = .1; this.wet = 0; this.flash = 0; this.bolt = 12; this.envT = 0; this.pmrem = new THREE.PMREMGenerator(renderer); this.night = 0; this.dir = new THREE.Vector3();
-    // rain: streaks that wrap around the camera, so a small number fills the view
-    const N = 3200, p = new Float32Array(N * 6), e = new Float32Array(N * 2); for (let i = 0; i < N; i++) { const s = [Math.random(), Math.random(), Math.random()]; p.set([...s, ...s], i * 6); e[i * 2 + 1] = 1; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('end', new THREE.BufferAttribute(e, 1));
-    this.drops = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...sky, uWind: wind.uWind, uOff: this.off = { value: new THREE.Vector2() } }, vertexShader: `attribute float end;uniform float uTime;uniform vec3 uWind;uniform vec2 uOff;varying float vA;void main(){vec3 B=vec3(26.,15.,26.);vec3 v=vec3(uWind.x*3.2,-15.-4.*fract(position.x*37.),uWind.z*3.2);vec3 w=position*B+vec3(uOff.x,v.y*uTime,uOff.y);w=mod(w-cameraPosition+B*.5,B)-B*.5+cameraPosition;w-=v*end*.036;float dc=length(w-cameraPosition);vA=smoothstep(13.,5.,dc)*smoothstep(.7,3.2,dc)*(.55+.45*fract(position.z*53.));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`, fragmentShader: `uniform float uRain,uAmb;varying float vA;void main(){gl_FragColor=vec4(vec3(.78,.86,.95)*(.25+uAmb*.75),vA*uRain*.46);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); this.drops.frustumCulled = false; this.drops.renderOrder = 6; scene.add(this.drops);
+    Object.assign(this, { renderer, scene, sun, hemi, skyMesh }); this.tod = .37; this.skip = 0; this.kind = 'sun'; this.auto = true; this.left = 70; this.rain = 0; this.fog = 0; this.mist = 0; this.cloud = .1; this.wet = 0; this.flash = 0; this.bolt = 12; this.envT = 0; this.pmrem = new THREE.PMREMGenerator(renderer); this.night = 0; this.dir = new THREE.Vector3(); this.clouds = new Clouds(renderer); this.lit = new THREE.Vector3(); this.pt = 0; this.bow = 0; this.now = Object.fromEntries([...HEX, ...RGB].map(n => [n, new THREE.Color()])); this.tmp = new THREE.Color();
+    this.pour = new Rain(); this.drops = this.pour.drops; this.off = this.pour.off; scene.add(this.pour.group);
   }
   set(kind) { this.kind = kind; this.left = 55 + Math.random() * 50; }
   /** settings menu: hold one kind of weather, or let it drift again */
@@ -28,24 +35,40 @@ export class Weather {
   goto(t) { this.skip = (t - this.tod + 1) % 1; }
   update(dt, sound, playing) {
     { const q = sky.uStar.value; if (q.w < 1) q.w += dt * 1.15; else if (this.night > .8 && this.cloud < .5 && (this.wish = (this.wish ?? 6) - dt) < 0) { this.wish = 7 + Math.random() * 16; const a = Math.random() * 6.283, h = .32 + Math.random() * .5, b = a + (Math.random() < .5 ? 1 : -1) * (1.2 + Math.random()); q.set(Math.cos(a), h, Math.sin(a), 0); sky.uStarE.value.set(Math.cos(b) * .55, -.28, Math.sin(b) * .55); this.star = 1; this.starAt = q; } } // a falling star now and then
-    { const W = wind.uWind.value, o = this.off.value; o.x = (o.x + W.x * 3.2 * dt) % 26; o.y = (o.y + W.z * 3.2 * dt) % 26; } // drift is added up, so a change of wind never makes the rain jump
     const adv = this.skip > 0 ? Math.min(this.skip, dt * .16) : 0; this.skip -= adv; this.tod = (this.tod + adv + (playing ? dt / DAY * (this.pace ?? 1) : 0)) % 1;
     if (playing && this.auto && (this.left -= dt) < 0) { const r = Math.random(); this.set(this.kind !== 'sun' ? 'sun' : r < .5 ? 'rain' : r < .85 ? 'fog' : 'sun'); }
-    const q = (v, t, r) => v + (t - v) * (1 - Math.exp(-r * dt)); this.rain = q(this.rain, this.kind === 'rain' ? 1 : 0, .22); this.fog = q(this.fog, this.kind === 'fog' ? 1 : this.kind === 'rain' ? .22 : 0, .16); this.cloud = q(this.cloud, this.kind === 'rain' ? 1 : this.kind === 'fog' ? .6 : .08, .2); this.mist = .30 * ss(.215, .25, this.tod) * ss(.36, .285, this.tod); this.wet = q(this.wet, this.rain > .3 ? 1 : 0, this.rain > .3 ? .12 : .035);
-    if (this.rain > .7 && (this.bolt -= dt) < 0) { this.bolt = 14 + Math.random() * 22; this.flash = 1; const far = .8 + Math.random() * 2.2; setTimeout(() => sound.thunder(1.2 / far), far * 1000); } this.flash = Math.max(0, this.flash - dt * 2.6);
-    this.apply(); if ((this.envT -= dt) < 0 || adv && this.envT < 4.2) { this.envT = 5; this.bake(); }
+    const q = (v, t, r) => v + (t - v) * (1 - Math.exp(-r * dt)), T = sky.uTime.value; this.rain = q(this.rain, this.kind === 'rain' ? .86 + .14 * Math.sin(T * .31) * Math.sin(T * .13 + 2) : 0, .22); this.fog = q(this.fog, this.kind === 'fog' ? 1 : this.kind === 'rain' ? .22 : 0, .16); this.cloud = q(this.cloud, this.kind === 'rain' ? 1 : this.kind === 'fog' ? .35 : .07 + .07 * Math.sin(T * .011 + 1), .2); this.mist = ss(.205, .235, this.tod) * ss(.35, .275, this.tod); this.wet = q(this.wet, this.rain > .3 ? 1 : 0, this.rain > .3 ? .12 : .035);
+    this.bow = this.rain > .5 ? 1 : this.bow * Math.exp(-dt * .016); // the air is washed for a good minute after the rain
+    if (this.rain > .7 && (this.bolt -= dt) < 0) this.strike(sound); this.flash = Math.max(0, this.flash - dt * 1.7); this.pour.update(dt, this.rain);
+    this.apply(); if ((this.envT -= dt) < 0 || adv && this.envT < 4.2) { this.envT = Math.abs(this.dir.y) < .3 ? 2.5 : 5; this.bake(); }
   }
+  /** a flash inside the clouds, more often than not in front of the player; two in three send a bolt down to the sea */
+  strike(sound) { this.bolt = 9 + Math.random() * 18; this.flash = 1; const e = sky.uEye.value.elements, a = Math.random() < .7 ? Math.atan2(-e[8], -e[6]) + (Math.random() - .5) * 1.1 : Math.random() * 6.283, far = .8 + Math.random() * 2.2; sky.uFlash.value.set(Math.cos(a), Math.random() < .66 ? .05 + Math.random() * .9 : -1, Math.sin(a), 0); setTimeout(() => sound?.thunder(1.2 / far), far * 1000); }
   apply() {
-    const a = (this.tod - .25) * Math.PI * 2, S = this.dir.set(Math.cos(a) * .9, .72 * Math.sin(a) + .16, .42).normalize(), y = S.y; let i = 0; while (i < KEY.length - 2 && y > KEY[i + 1].y) i++; const A = KEY[i], B = KEY[i + 1], k = THREE.MathUtils.clamp((y - A.y) / (B.y - A.y), 0, 1), f = n => lerp(A[n], B[n], k);
-    const day = ss(-.11, .02, y), moon = ss(-.11, -.24, y), c = this.cloud, u = sky; this.night = ss(-.02, -.2, y); const fl = this.flash * this.flash * (this.flash > .55 && this.flash < .7 ? .3 : 1);
-    if (y > -.11) u.uSun.value.copy(S); else u.uSun.value.set(-Math.cos(a) * .7, .42 - y * .5, -.5).normalize(); const vis = Math.max(day, moon);
-    const grey = (col, m) => { const L = col.r * .25 + col.g * .6 + col.b * .15; return col.lerp(new THREE.Color(L * .86, L * .95, L * 1.05), m); }; grey(u.uTop.value.lerpColors(A.top, B.top, k), c * .85).multiplyScalar(1 - c * .1); grey(u.uHor.value.lerpColors(A.hor, B.hor, k), c * .8).multiplyScalar(1 - .22 * this.rain);
-    const g = vis * (1 - .9 * c); u.uSunC.value.setRGB(...[0, 1, 2].map(n => lerp(A.col[n], B.col[n], k) * g)); u.uAmb.value = f('amb') * (1 - .28 * this.rain) + fl * .8; u.uNight.value = this.night; u.uCloud.value = c; u.uRain.value = this.rain; u.uWet.value = this.wet; u.uBow.value = this.wet * (1 - this.rain) * (1 - c) * ss(.02, .2, y) * ss(.85, .5, y);
-    u.uFogD.value = lerp(.0019, .030, Math.pow(Math.max(this.fog, this.mist), 1.5)) + this.rain * .0022 + ss(.60, 1, u.uAnger.value) * .0016; { const A = ss(.60, 1, u.uAnger.value); if (A > 0) { const L = q => q.r * .25 + q.g * .6 + q.b * .15, dim = (q, r, g, b, m) => { const l = L(q); q.lerp(new THREE.Color(l * r, l * g, l * b), m * A); }; dim(u.uTop.value, .92, .70, .60, .80); dim(u.uHor.value, 1.18, .82, .60, .72); u.uTop.value.multiplyScalar(1 - .42 * A); u.uHor.value.multiplyScalar(1 - .22 * A); u.uSunC.value.multiplyScalar(1 - .35 * A); this.ashy = A; } else this.ashy = 0; } u.uFogC.value.copy(u.uHor.value).lerp(u.uTop.value, .12).addScaledVector?.(u.uSunC.value, .03); this.scene.fog.density = u.uFogD.value; this.scene.fog.color.copy(u.uFogC.value);
-    this.sun.color.lerpColors(A.light, B.light, k); let K = f('k') * ss(-.02, .06, y); if (y < -.11) { this.sun.color.copy(MOON); K = moon * 1.5; } this.sun.intensity = K * (1 - .34 * this.ashy) * Math.max(.05, 1 - .92 * c - .12 * this.rain) + fl * 2.5; this.hemi.intensity = f('hemi') * (1 + c * 1.1) + fl * 1.6; this.hemi.color.copy(u.uTop.value).lerp(u.uHor.value, .5).lerp(new THREE.Color('#ffffff'), .35 + .35 * day); this.hemi.groundColor.set('#a08a60').lerp(new THREE.Color('#1c2a48'), this.night); this.renderer.toneMappingExposure = f('exp') * (1 + c * .14);
-    this.drops.visible = this.rain > .02;
+    const a = (this.tod - .25) * Math.PI * 2, S = this.dir.set(Math.cos(a) * .9, .72 * Math.sin(a) + .16, .42).normalize(), y = S.y, L = this.tod < .5 ? AM : PM, u = sky, N = this.now, c = this.cloud, R = this.rain; let i = 0; while (i < L.length - 2 && y > L[i + 1].y) i++; const A = L[i], B = L[i + 1], k = THREE.MathUtils.clamp((y - A.y) / (B.y - A.y), 0, 1), f = n => A[n] + (B[n] - A[n]) * k; for (const n in N) N[n].lerpColors(A[n], B[n], k);
+    const day = ss(-.11, .02, y), moon = ss(-.11, -.24, y), vis = Math.max(day, moon), fl = this.flash * this.flash * (Math.sin(this.flash * 31) > -.35 ? 1 : .25); this.night = ss(-.02, -.2, y); const nt = this.night;
+    if (y > -.11) u.uSun.value.copy(S); else this.moonAt(a, y, u.uSun.value); { const d = u.uDusk.value.set(S.x, 0, S.z).normalize(); u.uAirS.value[0] = d.x; u.uAirS.value[2] = d.z; }
+    const grey = (q, m) => { const l = q.r * .25 + q.g * .6 + q.b * .15; return q.lerp(this.tmp.setRGB(l * .86, l * .95, l * 1.06), m); }, fresh = this.bow * (1 - R) * day;
+    grey(u.uTop.value.copy(N.top), c * (.85 - .45 * nt)).multiplyScalar(1 - .30 * R); grey(u.uHor.value.copy(N.hor), c * (.85 - .45 * nt)).multiplyScalar(1 - .34 * R);
+    const g = vis * (1 - .92 * c); u.uSunC.value.copy(N.col).multiplyScalar(g); u.uGlo.value.copy(N.glo).multiplyScalar((1 - .86 * c) * (1 + .15 * fresh)); u.uAnti.value.copy(N.anti).multiplyScalar(1 - .8 * c);
+    grey(u.uCloS.value.copy(N.cs), c * .5).multiplyScalar(Math.max(vis, ss(-.34, -.05, y)) * (1 - .62 * R)); grey(u.uCloC.value.copy(N.cc), c * (.75 - .45 * nt)).multiplyScalar((1 + .25 * c) * (1 - .50 * R)); u.uFlash.value.w = fl;
+    u.uAmb.value = f('amb') * (1 - .24 * R) + fl * .8; u.uNight.value = nt; u.uCloud.value = c; u.uRain.value = R; u.uWet.value = this.wet; u.uBow.value = Math.min(1, this.bow * 1.15) * (1 - R) * (1 - c) * ss(.02, .2, y) * ss(.88, .55, y);
+    const ash = this.ashy = ss(.60, 1, u.uAnger.value); u.uFogD.value = .00185 + this.fog * .0016 + R * .0021 + ash * .0016 - fresh * .0005;
+    if (ash > 0) { const dim = (q, r, g, b, m, z) => { const l = q.r * .25 + q.g * .6 + q.b * .15; q.lerp(this.tmp.setRGB(l * r, l * g, l * b), m * ash).multiplyScalar(1 - z * ash); }; dim(u.uTop.value, .92, .70, .60, .80, .42); dim(u.uHor.value, 1.18, .82, .60, .72, .22); dim(u.uCloS.value, 1.25, .80, .55, .7, .35); dim(u.uCloC.value, 1.15, .80, .66, .7, .35); u.uSunC.value.multiplyScalar(1 - .35 * ash); }
+    u.uFogC.value.copy(u.uHor.value).lerp(u.uTop.value, .20); this.scene.fog.density = u.uFogD.value; this.scene.fog.color.copy(u.uFogC.value);
+    { const G = u.uAirG.value, M = u.uAirM.value, sp = u.uAirS.value, h = u.uHor.value, m = this.mist * (1 - c) * .8, F = this.fog; const s = Math.max(0, S.y) * .10 * g; G[0] = u.uGlo.value.r + N.col.r * s; G[1] = u.uGlo.value.g + N.col.g * s; G[2] = u.uGlo.value.b + N.col.b * s; // mist: a thick bank in foggy weather, a thin sheet over low ground at dawn, damp air in the rain
+      G[3] = F * F * .034 + m * .011 + R * .0032 + nt * (1 - c) * .0012; sp[3] = 1 / (4.5 + 11 * F + 7 * R + 2 * nt); const l = h.r * .3 + h.g * .5 + h.b * .2, w = .10 * day * u.uAmb.value * (1 - .5 * R); M[0] = h.r * .45 + l * .56 + w + fl * .1; M[1] = h.g * .45 + l * .57 + w + fl * .1; M[2] = h.b * .45 + l * .60 + w + fl * .13; M[3] = 2; } // paler than the sky
+    shadeBy(.62 * (1 - ss(.25, .8, c)) * (1 - .45 * nt), u.uSun.value, this.clouds.drift);
+    this.sun.color.copy(N.light); let K = f('k') * ss(-.02, .06, y); if (y < -.11) { this.sun.color.copy(MOON); K = moon * 2.1; } this.sun.intensity = K * (1 - .34 * ash) * Math.max(.05, 1 - .92 * c - .12 * R) + fl * 2.5; this.hemi.intensity = f('hemi') * (1 + c * 1.0) + fl * 1.6; this.hemi.color.copy(u.uTop.value).lerp(u.uHor.value, .45).lerp(WHITE, .30 + .22 * day); this.hemi.groundColor.copy(SOIL).lerp(SOIL_N, nt); this.renderer.toneMappingExposure = f('exp') * (1 + c * (.12 + .50 * nt)); // eyes open wider under a black sky
+    grade.uSh.value.copy(N.sh); grade.uLi.value.copy(N.li); grade.uK.value.set((f('sat') + .05 * fresh) * (1 - .20 * c), 1.05 + .02 * day * (1 - c) - .03 * nt, .32, .42);
   }
-  bake() { // image-based light from the current sky
+  /** which way the light will fall on the clouds a moment from now: a panorama is painted ahead of time */
+  ahead(s = 0) { const a = (this.tod + s / DAY - .25) * Math.PI * 2, L = this.lit.set(Math.cos(a) * .9, .72 * Math.sin(a) + .16, .42).normalize(); if (L.y < -.11) this.moonAt(a, L.y, L); return L; }
+  moonAt(a, y, o) { return o.set(-Math.cos(a) * .7, .22 - y * .42, -.5).normalize(); } // it rises low over the sea as the sun goes, and stands higher towards midnight
+  /** once per drawn frame */
+  paint(cam) { this.pour.see(cam.getWorldPosition(this.eye ??= new THREE.Vector3())); const t = sky.uTime.value, dt = Math.min(.1, Math.max(0, t - this.pt)), W = wind.uWind.value; this.pt = t; this.clouds.tick(dt, this.ahead(4), this.cloud, W.x, W.z); }
+  bake() { if (!(this.skip > 0)) { const L = this.ahead(1); if (this.clouds.stale(L, this.cloud)) this.clouds.all(L, this.cloud); }
+    // image-based light from the current sky
     const s = this.bakeScene ??= new THREE.Scene(), par = this.skyMesh.parent; s.add(this.skyMesh); const tm = this.renderer.toneMapping; this.renderer.toneMapping = THREE.NoToneMapping; sky.uBake.value = 1; const rt = this.pmrem.fromScene(s, 0, 1, 4000); sky.uBake.value = 0; this.renderer.toneMapping = tm; par?.add(this.skyMesh); this.scene.environment = rt.texture; this.rt?.dispose(); this.rt = rt;
   }
 }

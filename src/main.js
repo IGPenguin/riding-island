@@ -3,9 +3,10 @@ import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';
 import { level } from './bond.js';
 import { height, offshore, shoreR, waterY, wavePhase, smooth as ss, sky, POND_Y, fresh, share } from './island.js';
 import { makeOcean, makePonds } from './ocean.js';
-import { thin, makeSky, makeGround, makePalms, makeScatter, makeShells, makeIslets, wind, windAt } from './world.js';
+import { thin, makeGround, makePalms, makeScatter, makeShells, makeIslets, wind, windAt } from './world.js';
 import { uMid, pathAt } from './shade.js';
 import { Weather } from './weather.js';
+import { makeSky } from './sky.js';
 import { Post } from './post.js';
 import { makeGrass } from './grass.js';
 import { Survival, cyl, box, woodMat, stoneMat } from './survival.js';
@@ -42,7 +43,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled =
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, .12, 3500);
 const sun = new THREE.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.setScalar(touch ? 1536 : 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .035;
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 160 }); const hemi = new THREE.HemisphereLight('#fff', '#a08a60', .5); scene.add(sun, sun.target, hemi); scene.fog = new THREE.FogExp2('#fff', .0016);
-const skyMesh = makeSky(); scene.add(skyMesh); const weather = new Weather(renderer, scene, sun, hemi, skyMesh), post = new Post(renderer);
+const skyMesh = makeSky(); scene.add(skyMesh); const weather = new Weather(renderer, scene, sun, hemi, skyMesh), post = new Post(renderer); post.sky = weather;
 
 // ---- state ---------------------------------------------------------------------
 const input = new Input($('view'), $('stick')), sound = new Sound(), rider = new Rider(), fx = new Particles(), prints = new Prints(), rings = new Rings(), solids = [];
@@ -241,6 +242,13 @@ function updateRider(dt) {
   rider.rain = weather.wet; rider.wind.set(wv.x / l * w * 2.4, 0, wv.z / l * w * 2.4); rider.air = new V(wv.x / l * w * 5, 0, wv.z / l * w * 5).addScaledVector(vel, -.55); rider.follow(dt); surv.hands.hang(dt);
 }
 
+// ---- shadows ----
+/** The lamp turns in small steps and its picture slides by whole pixels, so the edges of shadows stand still instead of crawling. */
+const sunWas = new V(), sideX = new V(), sideY = new V(), UP = new V(0, 1, 0);
+function aimSun() {
+  if (sunWas.dot(sky.uSun.value) < .99999) { sunWas.copy(sky.uSun.value); sunDir.copy(sunWas); sunDir.y = Math.max(sunDir.y, .12); sunDir.normalize(); sideX.crossVectors(UP, sunDir).normalize(); sideY.crossVectors(sunDir, sideX); }
+  const T = sun.target.position, px = 52 / sun.shadow.mapSize.x, a = T.dot(sideX), b = T.dot(sideY); T.addScaledVector(sideX, Math.round(a / px) * px - a).addScaledVector(sideY, Math.round(b / px) * px - b); sun.position.copy(T).addScaledVector(sunDir, 80);
+}
 // ---- frame -----------------------------------------------------------------------------
 function step(dt) {
   t += dt; sky.uTime.value = t; input.poll(dt);
@@ -278,12 +286,12 @@ function step(dt) {
   animals.update(dt, t, me, mode === 'ride' ? horse.speed : rider.speed, camera.position, inView, wv, sound); if (combo) ropeDraw?.(); surv.leads.draw();
   grass.userData.me.set(me.x, me.z, 0, 0); surv.builds.filter(b => b.id !== 'jump').slice(-8).forEach((b, i) => grass.userData.clear[i].set(b.x, b.z, { fire: 1.25, shelter: 2.2, tent: 2.0, bed: 1.05 }[b.id] || .01));
   if (weather.night > .6 && weather.rain < .3 && Math.random() < .22) { const a = Math.random() * 6.28, r = 3 + Math.random() * 15, x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r; if (offshore(x, z) < -34) fx.emit(x, height(x, z) + .4 + Math.random() * 1.6, z, (Math.random() - .5) * .5, .1, (Math.random() - .5) * .5, .05, 2.4, [2.2, 3.0, .7], .9, -.02); }
-  if (weather.rain > .3) for (let i = 0; i < 4; i++) { const a = Math.random() * 6.28, r = 2 + Math.random() * 9, x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r, q = surfaceAt(x, z); if (sights.cave.inside(x, z)) continue; fx.emit(x, Math.max(q.h, q.water) + .02, z, 0, .9, 0, .02, .18, [.85, .92, 1], .55, 6, .15); }
+  if (weather.rain > .15) for (let i = weather.rain * dt * 760 * Math.random() | 0; i > 0; i--) { const a = Math.random() * 6.28, r = 1 + Math.random() * 10, x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r, q = surfaceAt(x, z); if (sights.cave.inside(x, z)) continue; weather.pour.land(x, Math.max(q.h, q.water) + .01, z); }
   // drifting beach sand in strong gusts
   if (Math.random() < windAt(camera.position.x, camera.position.z, t) * .5) { const a = Math.random() * 6.28, r = 4 + Math.random() * 16, x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r, h = height(x, z); if (weather.wet < .3 && h > .7 && h < 2.2) fx.drift(x, h, z, wv); }
   updateCamera(dt); thin(camera.position); const a = Math.atan2(me.z, me.x), q = wavePhase(a, t) % 1, surge = Math.exp(-(((((q + 1) % 1) - .15) / .22) ** 2)); if (Math.random() < .25) sound.ambient(ss(75, 4, -offshore(me.x, me.z)), surge, windAt(me.x, me.z, t), mode === 'ride' ? horse.speed : 0, weather.rain, weather.night);
   if ((hudT -= dt) < 0) { hudT = .2; hud(); }
-  if (!playing && ui && !TEST_CAM) sun.target.position.copy(title.f); else sun.target.position.set(me.x, me.y, me.z).addScaledVector(new V(Math.sin(camYaw), 0, Math.cos(camYaw)), 9); sun.target.position.x = Math.round(sun.target.position.x * 20) / 20; sun.target.position.z = Math.round(sun.target.position.z * 20) / 20; sunDir.copy(sky.uSun.value); sunDir.y = Math.max(sunDir.y, .12); sun.position.copy(sun.target.position).addScaledVector(sunDir.normalize(), 80); skyMesh.position.set(0, 0, 0); uMid.value.set(sun.target.position.x, sun.target.position.z);
+  if (!playing && ui && !TEST_CAM) sun.target.position.copy(title.f); else sun.target.position.set(me.x, me.y, me.z).addScaledVector(new V(Math.sin(camYaw), 0, Math.cos(camYaw)), 9); aimSun(); skyMesh.position.set(0, 0, 0); uMid.value.set(sun.target.position.x, sun.target.position.z);
 }
 let cine = null, camPull = 1, camGal = 0, camSlope = 0, camLag = 0, camSide = 0, camLift = 0, camRoll = 0; const camOff = new V();
 const sunDir = new V(), tmp = new V(), frustum = new THREE.Frustum(), sph = new THREE.Sphere(new V(), 2.4); let still = 0, hudT = 0, aimK = 0, fishK = 0, cookK = 0, rimK = 0;
