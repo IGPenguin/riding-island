@@ -49,3 +49,4 @@ On a machine without a graphics card set `SOFT=1`.
 - `Survival` is one big class. Check that a method name is free before adding one.
 - `node --check` misses syntax errors in modules. Use `node --input-type=module --check < file`.
 - Look at a picture after every visual change.
+- Before publishing: `story_1_6.py`, `story_7_8.py`, `endings.py`, `monkey.py 91`, `broken.py` (damaged saves, parts that fail, a wedged player), `hunt.py`, then `python3 tools/stamp.py`.
