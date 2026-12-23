@@ -1,5 +1,6 @@
 // Line icons on a 24 x 24 grid, shared by the buttons, the bag and the crafting list.
 export const ICON = {
+  rod: '<path d="M4 21.500 17.500 3c1.500-1.200 3-.5 3 1.500V13"/><path d="M20.500 13a2.200 2.200 0 1 0 1.500 3.800"/><circle cx="7.500" cy="15.500" r="1.800"/>', torch: '<path d="M10.500 12.500h3l-.7 9h-1.600z"/><path d="M12 2c.8 2.600 3.800 3.900 3.300 7a3.300 3.300 0 0 1-6.600 0c0-1.600.8-2.200 1.500-3 .1 1 .6 1.500 1.200 1.500.7-1.700-.4-3.500.6-5.500z"/>', fish: '<path d="M3 12c4-6 11-6 15 0-4 6-11 6-15 0z"/><path d="M18 12l3.500-3.500v7zM7 11.500h.01M11 8.800c1.500 2 1.500 4.400 0 6.400"/>',
   lasso: '<ellipse cx="13" cy="7.500" rx="8" ry="4.500"/><path d="M6.200 10.500C4 13 8 14.500 7.500 17.500S4 20 3 22M7 11.500l2-1"/>',
   axe: '<path d="M5 21.500 15.500 3.500l2 1.200L7 22.500z"/><path d="M14.800 4.700 9.500 2.500C6.500 4.500 5.500 8 6.500 11.500l5.800-2.500M14 6l-1.700 3"/>',
   bow: '<path d="M6 3c9 1 13 6 12 15"/><path d="M6 3l12 15"/><path d="M4 20 19.500 4.500M19.500 4.500h-4M19.500 4.500v4M4 20v-3.500M4 20h3.500"/>',
@@ -19,5 +20,5 @@ export const ICON = {
   call: '<path d="M4 13.500a4.500 4.500 0 1 0 8.500-2H20V8H8.500A4.500 4.500 0 0 0 4 12.500zM15 8v3.500M16 2.500v2.500M20 3l-1.200 2M12 3l1.200 2"/><circle cx="8.500" cy="12.800" r="1.300"/>', jump: '<path d="M3 20h4M17 20h4M10 20v-6M14 20v-6M8.500 14.500h7M4 12C6.500 4 15 3 19 9.500M19.500 5v5h-5"/>',
   gallop: '<path d="m4 5 7 7-7 7M12 5l7 7-7 7"/>', run: '<circle cx="14.500" cy="4.500" r="1.800"/><path d="M6 10.500 9.500 7l4 1.500L11.500 14l3.500 2.500V21M11.500 14 9.500 17.500H5M13.500 9l2 2.500h3"/>',
 };
-const RULES = [[/^(Chop|Split|Cut)/, 'axe'], [/^Shake/, 'palm'], [/^Cook/, 'pot'], [/^(Add wood|Light)/, 'fire'], [/^(Sleep|Rest)/, 'moon'], [/gate$/, 'gate'], [/^Place/, 'hammer'], [/^(Feed|Offer grass|Gather grass)/, 'grass'], [/flower/, 'flower'], [/^(Stroke|Brush|Come)/, 'heart']];
+const RULES = [[/^(Lead|Untie|Tie|Let go)/, 'lasso'], [/^Strike/, 'axe'], [/^(Start|Finish|Build|Put a gate|Place)/, 'hammer'], [/^Catch/, 'hand'], [/^Give him/, 'flower'], [/^Take the blanket/, 'bag'], [/^(Read|Talk)/, 'book'], [/^Light/, 'torch'], [/^(Chop|Split|Cut)/, 'axe'], [/^Shake/, 'palm'], [/^Cook/, 'pot'], [/^(Add wood|Light)/, 'fire'], [/^(Sleep|Rest)/, 'moon'], [/gate$/, 'gate'], [/^Place/, 'hammer'], [/^(Feed|Offer grass|Gather grass)/, 'grass'], [/flower/, 'flower'], [/^(Stroke|Brush|Come)/, 'heart']];
 export const iconFor = label => (RULES.find(([k]) => k.test(label)) || [0, 'hand'])[1];

@@ -9,8 +9,12 @@ export class Sound {
     const mg = c.createGain(); mg.gain.value = .62; mg.connect(c.destination); this.band = new Band(c, mg); this.band.set(this.tunes);
     const n = this.noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * .97 + w * .03; d[i] = w * .5 + b * 3; }
     const bed = (type, f, q) => { const s = c.createBufferSource(); s.buffer = n; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(this.master); s.start(0, Math.random() * 2); return { fl, g }; };
-    this.sea = bed('lowpass', 500, .3); this.surf = bed('bandpass', 1500, .4); this.wind = bed('bandpass', 420, .8); this.hiss = bed('highpass', 3200, .2); this.rainBed = bed('highpass', 1900, .3);
+    this.sea = bed('lowpass', 500, .3); this.surf = bed('bandpass', 1500, .4); this.wind = bed('bandpass', 420, .8); this.hiss = bed('highpass', 3200, .2); this.rainBed = bed('highpass', 1900, .3); this.fallBed = bed('lowpass', 1500, .2); this.lavaBed = bed('lowpass', 95, .6);
   }
+  falls_(v) { if (this.ctx && Math.abs(v - (this.fv || 0)) > .01) { this.fv = v; this.fallBed.g.gain.setTargetAtTime(v * v * .30, this.ctx.currentTime, .3); } }
+  lava_(v) { if (this.ctx && Math.abs(v - (this.lv || 0)) > .01) { this.lv = v; this.lavaBed.g.gain.setTargetAtTime(v * .55, this.ctx.currentTime, .5); } }
+  rumble_(dur, v) { this.burst(70, dur, .9 * v, 'lowpass', .7, 38); this.burst(130, dur * .7, .35 * v, 'lowpass', .5, 50); }
+  boom_(v) { this.burst(95, 2.6, 1.0 * v, 'lowpass', .5, 32); this.burst(520, .8, .22 * v, 'lowpass', .5, 80); this.tone(58, 26, 1.2, .30 * v); }
   set(music, fx) { this.on = !!fx; this.tunes = !!music; if (!this.ctx) return; const t = this.ctx.currentTime; this.master.gain.setTargetAtTime(this.on ? .8 : 0, t, .05); this.band?.set(this.tunes); }
   ambient(shore, surge, wind, speed, rain = 0, night = 0) { // shore 0..1 closeness, surge 0..1 swash
     if (!this.ctx) return; const t = this.ctx.currentTime, s = (g, v) => g.gain.setTargetAtTime(v, t, .25);
@@ -31,6 +35,9 @@ export class Sound {
   chime(k = 0) { [523, 659, 784, 1047].forEach((f, i) => this.tone(f * (1 + k), f * (1 + k), .6, .06, 'triangle', i * .09)); }
   thud() { this.burst(140, .25, .5); }
   bleat(kid, v) { if (!this.ctx || v < .05) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), d = .45 + Math.random() * .35, p = (kid ? 520 : 310) * (.9 + Math.random() * .2); o.type = 'sawtooth'; o.frequency.setValueAtTime(p * .9, t); o.frequency.linearRampToValueAtTime(p * 1.08, t + d * .3); o.frequency.linearRampToValueAtTime(p * .85, t + d); l.frequency.value = 13; lg.gain.value = p * .07; l.connect(lg).connect(o.frequency); f.type = 'bandpass'; f.frequency.value = kid ? 1500 : 1050; f.Q.value = 1.3; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.11 * v, t + .05); g.gain.linearRampToValueAtTime(.07 * v, t + d * .8); g.gain.linearRampToValueAtTime(.0001, t + d); o.connect(f).connect(g).connect(this.master); o.start(t); l.start(t); o.stop(t + d); l.stop(t + d); }
+  /** a snake: a dry rattle, or just breath */
+  hiss_(rattle, v = 1) { this.burst(5200, .7, .10 * v, 'highpass', .6); if (rattle && this.ctx) for (let i = 0; i < 16; i++) this.tone(2900 + (i % 3) * 260, 2500, .022, .030 * v, 'square', i * .042); }
+  honk(v) { for (let i = 0; i < 2; i++) this.tone(420, 330, .16, .05 * v, 'sawtooth', i * .22); }
   gull() { for (let i = 0; i < 3; i++) this.tone(1350 - i * 60, 820 - i * 50, .26, .016, 'triangle', i * .30); }
   parrot(v) { for (let i = 0; i < 2; i++) this.tone(1900, 1150, .13, .022 * v, 'sawtooth', i * .19); }
   scratch(v = 1) { this.burst(4200, .10, .05 * v, 'bandpass', 2, 3000); }

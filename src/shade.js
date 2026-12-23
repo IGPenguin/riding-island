@@ -1,0 +1,41 @@
+// One small picture of the whole island from above. Red: how much is overhead (tree crowns, rocks). Green: worn paths.
+// The ground and the grass read it, so far trees stand in their own shade and trails show without extra geometry.
+import * as THREE from 'three';
+import { noise, PLACES } from './island.js';
+export const SPAN = 704, N = 1024;
+const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d', { willReadFrequently: true }), px = v => (v / SPAN + .5) * N, K = N / SPAN;
+export const shadeMap = new THREE.CanvasTexture(cv); shadeMap.flipY = false; shadeMap.anisotropy = 2;
+export const uShade = { value: shadeMap }, uMid = { value: new THREE.Vector2(9999, 0) };
+const P = Object.fromEntries(PLACES.map(p => [p.id, p]));
+/** where hooves have worn the grass away: rough lines between the places */
+export const TRAILS = [
+  [[262, 96], [236, 92], [200, 84], [168, 56], [144, 28]], [[112, 38], [104, 70], [86, 100], [72, 136], [62, 168]],
+  [[88, 34], [66, 72], [22, 98], [-30, 98], [-70, 78], [-94, 50], [-118, 72], [-150, 112]], [[-94, 50], [-94, 12], [-100, -40], [-88, -70], [-104, -90], [-118, -76], [-134, -84], [-138, -104]],
+  [[106, -31], [84, -66], [50, -104], [18, -140], [12, -168]], [[12, -168], [48, -186], [92, -166], [124, -140], [142, -122]],
+  [[214, -96], [232, -62], [226, -20], [240, 24], [236, 62], [252, 92]], [[62, 168], [104, 176], [146, 158], [190, 152], [234, 122]],
+  // switchbacks up the sunny side of the volcano, between two gullies
+  [[78, 56], [82, 26], [62, 6], [40, 44], [20, 62], [16, 44], [42, 18], [36, 2], [18, 26], [6, 26], [12, 10]],
+];
+const discs = []; let data = null;
+function trails() {
+  c.globalCompositeOperation = 'screen'; c.lineCap = c.lineJoin = 'round';
+  for (const T of TRAILS) { const L = new THREE.CatmullRomCurve3(T.map(q => new THREE.Vector3(q[0], 0, q[1]))), n = Math.ceil(L.getLength() / 2.5); for (const [w, a] of [[5.2, .20], [3.4, .34], [2.0, .55]]) { c.strokeStyle = `rgba(0,255,0,${a})`; c.lineWidth = w * K; c.beginPath(); for (let i = 0; i <= n; i++) { const q = L.getPointAt(i / n), x = q.x + (noise(q.x * .09, q.z * .09) - .5) * 7, z = q.z + (noise(q.x * .09 + 40, q.z * .09) - .5) * 7; c.lineTo(px(x), px(z)); } c.stroke(); } }
+}
+function disc(d) { const g = c.createRadialGradient(px(d.x), px(d.z), 0, px(d.x), px(d.z), d.r * K); g.addColorStop(0, `rgba(255,0,0,${d.k})`); g.addColorStop(.55, `rgba(255,0,0,${d.k * .72})`); g.addColorStop(1, 'rgba(255,0,0,0)'); c.fillStyle = g; const q = d.r * K; c.fillRect(px(d.x) - q, px(d.z) - q, q * 2, q * 2); }
+c.fillStyle = '#000'; c.fillRect(0, 0, N, N); trails(); data = c.getImageData(0, 0, N, N).data;
+/** 0..1: how trodden the ground is here */
+export const pathAt = (x, z) => { const X = Math.round(px(x)), Z = Math.round(px(z)); return X < 0 || Z < 0 || X >= N || Z >= N ? 0 : data[(Z * N + X) * 4 + 1] / 255; };
+/** places kept free of plants (landmarks), and floors where no grass grows */
+const kept = [], bare = []; export const reserve = (x, z, r) => { kept.push([x, z, r]); }, floor = (x, z, r) => { bare.push([x, z, r]); }, reserved = (x, z, r = 0) => kept.some(k => (k[0] - x) ** 2 + (k[1] - z) ** 2 < (k[2] + r) ** 2), isBare = (x, z) => bare.some(k => (k[0] - x) ** 2 + (k[1] - z) ** 2 < k[2] * k[2]);
+export const addShade = (x, z, r, k = .6, id) => { const d = { x, z, r, k, id }; discs.push(d); disc(d); shadeMap.needsUpdate = true; return d; };
+/** something came down: paint again without it */
+export function dropShade(d) { const i = discs.indexOf(d); if (i < 0) return; discs.splice(i, 1); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, N, N); trails(); discs.forEach(disc); shadeMap.needsUpdate = true; }
+export function putShade(d) { if (d && !discs.includes(d)) { discs.push(d); disc(d); shadeMap.needsUpdate = true; } }
+/** crisp grass thatch (red), sand grain (green) and fallen leaves (blue) for the ground underfoot; repeats every couple of metres */
+export function groundTile() {
+  const S = 512, L = f => { const q = document.createElement('canvas'); q.width = q.height = S; const x = q.getContext('2d', { willReadFrequently: true }); f(x); return x.getImageData(0, 0, S, S).data; }, R = Math.random, wrap = (x, y, r, f) => { for (const a of [-S, 0, S]) for (const b of [-S, 0, S]) if (x + a > -r && x + a < S + r && y + b > -r && y + b < S + r) f(x + a, y + b); };
+  const thatch = L(x => { x.fillStyle = '#5c5c5c'; x.fillRect(0, 0, S, S); x.lineCap = 'round'; for (let i = 0; i < 5200; i++) { const a = R() * 6.283, l = 7 + R() * 20, v = 50 + (i / 5200) * 120 + R() * 70 | 0, X = R() * S, Y = R() * S, b = (R() - .5) * 8; x.strokeStyle = `rgba(${v},${v},${v},.8)`; x.lineWidth = .8 + R() * 1.7; wrap(X, Y, 30, (p, q) => { x.beginPath(); x.moveTo(p, q); x.quadraticCurveTo(p + Math.cos(a) * l * .5 - Math.sin(a) * b, q + Math.sin(a) * l * .5 + Math.cos(a) * b, p + Math.cos(a) * l, q + Math.sin(a) * l); x.stroke(); }); } });
+  const sand = L(x => { x.fillStyle = '#808080'; x.fillRect(0, 0, S, S); for (let i = 0; i < 26000; i++) { const v = R() < .5 ? 30 : 225; x.fillStyle = `rgba(${v},${v},${v},${.08 + R() * .22})`; const r = .6 + R() * R() * 2.2; x.fillRect(R() * S, R() * S, r, r); } for (let i = 0; i < 70; i++) { const X = R() * S, Y = R() * S, r = 1 + R() * 2.4, v = R() < .6 ? 235 : 40; wrap(X, Y, 8, (p, q) => { x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(p + 1, q + 1.3, r * 1.2, r, 1, 0, 7); x.fill(); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.ellipse(p, q, r * 1.2, r, X, 0, 7); x.fill(); }); } });
+  const leaves = L(x => { x.fillStyle = '#000'; x.fillRect(0, 0, S, S); for (let i = 0; i < 120; i++) { const X = R() * S, Y = R() * S, a = R() * 6.283, l = 9 + R() * 15, v = 110 + R() * 145 | 0; wrap(X, Y, 28, (p, q) => { x.save(); x.translate(p, q); x.rotate(a); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.moveTo(-l, 0); x.quadraticCurveTo(0, -l * .42, l, 0); x.quadraticCurveTo(0, l * .42, -l, 0); x.fill(); x.restore(); }); } });
+  const o = new Uint8Array(S * S * 4); for (let i = 0; i < o.length; i += 4) { o[i] = thatch[i]; o[i + 1] = sand[i]; o[i + 2] = leaves[i]; o[i + 3] = 255; } const t = new THREE.DataTexture(o, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; return t;
+}
