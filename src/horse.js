@@ -7,6 +7,7 @@ import { CLOTHS } from './sights.js';
 import { Motion } from './gait.js';
 
 const V = THREE.Vector3, tmp = new V(), tmpM = new THREE.Matrix4();
+const REIN = 18; // pieces in a rein
 
 export class Horse {
   constructor(gltf, lod, { id = 0, g, sex = 'f', age = 3, name = '', tame = false, dam = 0, sire = 0 } = {}) {
@@ -112,8 +113,8 @@ export class Horse {
     // stirrups
     const st = new THREE.MeshStandardMaterial({ color: '#c9ccd0', metalness: .9, roughness: .25 }), lm = new THREE.MeshStandardMaterial({ color: '#4a2413', roughness: .5 });
     this.stirrups = [-1, 1].map(s => { const k = new THREE.Group(); const i = new THREE.Mesh(new THREE.TorusGeometry(.062, .008, 6, 18), st); i.scale.set(1, 1.15, 1); i.rotation.y = Math.PI / 2; const l = new THREE.Mesh(new THREE.BoxGeometry(.008, .46, .03).translate(0, .30, 0), lm); k.add(i, l); k.position.set(s * .355, 1.03, .10); l.rotation.z = s * .10; this.saddle.add(k); return k; });
-    this.reinGeo = new THREE.BufferGeometry(); this.reinGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(2 * 13 * 4 * 3), 3)); const I = [];
-    for (let r = 0; r < 2; r++) for (let k = 0; k < 12; k++) for (let c = 0; c < 4; c++) { const o = r * 52, a = o + k * 4 + c, b = o + k * 4 + (c + 1) % 4; I.push(a, b, a + 4, b, b + 4, a + 4); }
+    this.reinGeo = new THREE.BufferGeometry(); this.reinGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * (REIN + 1) * 4 * 3), 3)); const I = [];
+    for (let r = 0; r < 3; r++) for (let k = 0; k < REIN; k++) for (let c = 0; c < 4; c++) { const o = r * (REIN + 1) * 4, a = o + k * 4 + c, b = o + k * 4 + (c + 1) % 4; I.push(a, b, a + 4, b, b + 4, a + 4); }
     this.reinGeo.setIndex(I); this.reins = new THREE.Mesh(this.reinGeo, new THREE.MeshStandardMaterial({ color: '#4a2413', roughness: .55, side: THREE.DoubleSide })); this.reins.frustumCulled = false;
   }
   /** a ring of flowers measured from the neck's own skin, so it rests on the coat */
@@ -124,14 +125,26 @@ export class Horse {
   /** matrix that carries a bind-pose point on the back to where it is now (world) */
   backMatrix(out) { return out.multiplyMatrices(this.spine.matrixWorld, this.spineInv); }
   bit(side, out) { return out.set(side * .106, 1.575, 1.405).applyMatrix4(tmpM.multiplyMatrices(this.head.matrixWorld, this.headInv)); }
-  updateReins(L, R) { if (!this.reins) return; // world-space hand positions, or null: reins rest on the neck
-    const a = this.reinGeo.attributes.position, A = new V(), B = new V(), M = new V();
+  /** points of her own coat that the reins stay clear of: neck, throat and shoulder, a list for each side, with a point a little further out for the direction */
+  sides() {
+    if (!this.sp) { const G = this.lods ? this.lods[0][1] : this.coat.geometry, P = G.attributes.position, N = G.attributes.normal, C = [new Map(), new Map()]; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = N.getX(i); if (z < .22 || y < .98 || Math.abs(x) < .025 || n * Math.sign(x) < .42 || Math.hypot(y - 1.58, z - 1.41) < .17) continue; const M = C[x > 0 ? 0 : 1], k = Math.round(y / .065) + '|' + Math.round(z / .065), o = M.get(k); if (!o || Math.abs(P.getX(o.i)) < Math.abs(x)) M.set(k, { i, x: Math.abs(x), P, N, m: this.coat, p: new V(), n: new V() }); }
+      { const m = this.hair, Q = m.geometry.attributes.position; for (let i = 0; i < Q.count; i++) { const x = Q.getX(i), y = Q.getY(i), z = Q.getZ(i); if (z < .30 || z > 1.25 || y < 1.2 || Math.abs(x) < .04) continue; const M = C[x > 0 ? 0 : 1], o = M.get(Math.round(y / .065) + '|' + Math.round(z / .065)); if (o && o.x < Math.abs(x)) Object.assign(o, { i, x: Math.abs(x), P: Q, m, N: null, s: Math.sign(x) }); } } // the mane lies on one side: the rein goes over it
+      this.sp = C.map(M => [...M.values()]); }
+    for (const l of this.sp) for (const q of l) { const m = q.m, W = m.matrixWorld; q.p.fromBufferAttribute(q.P, q.i); q.n.copy(q.p); q.N ? q.n.addScaledVector(tmp.fromBufferAttribute(q.N, q.i), .06) : q.n.x += q.s * .06; m.applyBoneTransform(q.i, q.p).applyMatrix4(W); m.applyBoneTransform(q.i, q.n).applyMatrix4(W).sub(q.p).normalize(); } return this.sp;
+  }
+  /** push a point out of the coat: a soft average of the nearest skin decides how deep it is and which way is out */
+  clear(p, l, gap) { let w = 0, d = 0, best = 1e9, tan = 0; const n = this.cn ??= new V(); n.set(0, 0, 0); for (const q of l) { const x = p.x - q.p.x, y = p.y - q.p.y, z = p.z - q.p.z, e = x * x + y * y + z * z; if (e > .20) continue; const h = x * q.n.x + y * q.n.y + z * q.n.z, t = e - h * h, k = 1 / (t + e * .15 + .0012) ** 2; w += k; d += h * k; n.addScaledVector(q.n, k); if (t < best) { best = t; tan = t; } } if (!w || tan > .017) return 0; d /= w; const o = (gap - d) * ss(.017, .008, tan); if (o > 0) p.addScaledVector(n.normalize(), o); return o; }
+  /** L, R: her left and right hand in the world, or null where the reins rest on the neck. Each runs down its own side, outside the neck, and never crosses */
+  updateReins(L, R) { if (!this.reins) return;
+    const a = this.reinGeo.attributes.position, A = new V(), B = new V(), J = this.rp ??= [0, 1, 2].map(() => Array.from({ length: REIN + 1 }, () => new V())), S = this.full && this.sides(), sx = Math.cos(this.yaw), sz = -Math.sin(this.yaw), T = new V(), size = this.size || 1;
     for (let r = 0; r < 2; r++) {
-      const s = r ? -1 : 1; this.bit(s, A); const h = r ? R : L;
-      if (h) B.copy(h); else B.set(s * .03, 1.80, .45).applyMatrix4(this.backMatrix(tmpM));
-      for (let k = 0; k <= 12; k++) { const t = k / 12; M.lerpVectors(A, B, t); M.y -= Math.sin(t * Math.PI) * (h ? .05 : .03); const o = Math.sin(t * Math.PI) * (h ? .10 : .13) * s; M.x += Math.cos(this.yaw) * o; M.z -= Math.sin(this.yaw) * o;
-        for (let c = 0; c < 4; c++) a.setXYZ(r * 52 + k * 4 + c, M.x + (c & 1 ? .004 : -.004), M.y + (c & 2 ? .009 : -.009), M.z + ((c === 1 || c === 2) ? .004 : -.004)); }
+      const s = r ? -1 : 1, h = r ? R : L, l = J[r]; this.bit(s, A); if (h) B.copy(h); else B.set(s * .035, 1.80, .45).applyMatrix4(this.backMatrix(tmpM)); const low = ss(.25, 1.0, B.y - A.y - .1), sag = (h ? lerp(.055, .13, low) : .06) * size, out = (S ? .035 : .13) * size;
+      for (let k = 0; k <= REIN; k++) { const t = k / REIN, e = Math.sin(t * Math.PI); l[k].lerpVectors(A, B, t); l[k].y -= e * sag; l[k].x += sx * out * e * s; l[k].z += sz * out * e * s; }
+      if (S) for (let it = 0; it < 7; it++) { for (let k = 1; k < REIN; k++) this.clear(l[k], S[r], .036); if (it < 6) for (let k = 1; k < REIN; k++) { T.copy(l[k - 1]).add(l[k + 1]).multiplyScalar(.5); l[k].lerp(T, k > REIN - 3 ? .5 : .34); } }
     }
+    // the end of the reins: a short loop from one hand to the other
+    { const l = J[2], two = L && R && L.distanceTo(R) > .03; for (let k = 0; k <= REIN; k++) { const t = k / REIN; two ? l[k].lerpVectors(L, R, t) : l[k].copy(L || J[0][REIN]); if (two) { const e = Math.sin(t * Math.PI); l[k].y -= e * .085; l[k].x -= sz * -e * .03; l[k].z -= sx * e * .03; } } }
+    for (let r = 0; r < 3; r++) for (let k = 0; k <= REIN; k++) { const M = J[r][k], o = r === 2 && !(L && R) ? 0 : 1; for (let c = 0; c < 4; c++) { const x = (c & 1 ? .0035 : -.0035) * o, y = (c & 2 ? .0085 : -.0085) * o; a.setXYZ(r * (REIN + 1) * 4 + k * 4 + c, M.x + sx * (c === 1 || c === 2 ? .0035 : -.0035) * o, M.y + y, M.z + sz * (c === 1 || c === 2 ? .0035 : -.0035) * o); } }
     a.needsUpdate = true; this.reinGeo.computeVertexNormals();
   }
   rear() { if (this.rearT < 0 && !this.air && this.speed < 1) this.rearT = 0; }
