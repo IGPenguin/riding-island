@@ -52,7 +52,7 @@ h1{font:600 clamp(44px,10vw,84px)/.95 var(--serif);margin:0;letter-spacing:-.02e
 .pad button{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font:600 12px/1.05 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
 .pad svg{width:24px;height:24px}.pad .on{background:radial-gradient(circle at 34% 26%,#ffd98a,#efb544 60%,#dc9a2c)}.pad .dim{opacity:.55}
 #bAct{width:98px;height:98px;right:0;bottom:0;font:600 15px/1.05 var(--serif)}#bAct svg{width:40px;height:40px;stroke-width:1.5}#bAct.glow{background:radial-gradient(circle at 34% 24%,#f0896a,#d4553a 58%,#b9412a);color:#fff8ea;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 0 0 1px rgba(110,34,16,.5),0 4px 14px rgba(70,20,5,.45)}
-#bJump{width:58px;height:58px;right:110px;bottom:2px}#bGallop{width:62px;height:62px;right:88px;bottom:68px}#bMount,#bWhistle{width:62px;height:62px;right:18px;bottom:110px}#bMount.glow{background:radial-gradient(circle at 34% 26%,#ffd98a,#efb544 60%,#dc9a2c)}#bSwap{width:42px;height:42px;right:174px;bottom:6px}#bSwap svg{width:23px;height:23px}
+#bJump{width:58px;height:58px;right:110px;bottom:2px}#bGallop{width:62px;height:62px;right:88px;bottom:68px}#bMount,#bWhistle{width:62px;height:62px;right:18px;bottom:110px}#bMount{font-size:11px!important}#bMount.glow{background:radial-gradient(circle at 34% 26%,#ffd98a,#efb544 60%,#dc9a2c)}#bPet{width:56px;height:56px;right:156px;bottom:64px}#bSwap{width:42px;height:42px;right:174px;bottom:6px}#bSwap svg{width:23px;height:23px}
 #stick{position:fixed;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;background:radial-gradient(circle,rgba(248,238,215,.06) 40%,rgba(248,238,215,.30));box-shadow:0 0 0 1.500px rgba(248,238,215,.65) inset;opacity:0;transition:opacity .15s;pointer-events:none}
 #stick.on{opacity:1}#stick i{position:absolute;left:35px;top:35px;width:54px;height:54px;border-radius:50%;background:var(--disc);box-shadow:var(--lift)}
 #toast{position:absolute;left:50%;top:calc(14px + var(--t));transform:translate(-50%,-16px) rotate(-.6deg);display:flex;align-items:center;gap:11px;width:max-content;max-width:min(58vw,430px);padding:9px 20px 10px 11px;border-radius:5px 22px 22px 5px;background:var(--card);box-shadow:0 0 0 1px rgba(94,64,32,.22),0 6px 18px rgba(24,28,22,.36);font:500 17px/1.28 var(--serif);opacity:0;transition:opacity .22s,transform .34s cubic-bezier(.2,1.25,.4,1);text-wrap:pretty}
@@ -114,6 +114,7 @@ textarea{height:62px;padding:9px 13px;font:500 13px/1.35 ui-monospace,Menlo,mono
   <div class="pad">
     <button id="bWhistle" class="disc" data-icon="call"><svg viewBox="0 0 24 24"></svg><span>Whistle</span></button>
     <button id="bMount" class="disc" hidden><svg viewBox="0 0 24 24"></svg><span></span></button>
+    <button id="bPet" class="disc" data-icon="pet" hidden><svg viewBox="0 0 24 24"></svg><span>Pet</span></button>
     <button id="bGallop" class="disc"><svg viewBox="0 0 24 24"></svg><span></span></button>
     <button id="bJump" class="disc" data-icon="jump"><svg viewBox="0 0 24 24"></svg><span>Jump</span></button>
     <button id="bSwap" class="disc" hidden><svg viewBox="0 0 24 24"></svg></button>

@@ -11,7 +11,8 @@ You wake up beside a shipwreck, alone. On the second morning there are hoofprint
 | Move | left thumb | WASD / arrows | left stick |
 | Look | right thumb | drag | right stick |
 | Gallop / run | Gallop (toggle) | Shift | RT or LT |
-| Jump (rear when standing) | Jump | Space | A |
+| Jump; standing still on a horse, rear up | Jump / Rear up | Space | A |
+| Pet a horse or goat, on foot or from the saddle | Pet | H | D-pad up |
 | Action: whatever makes sense here (take, chop, cook, feed, sleep), otherwise the tool in hand (throw, shoot, swing) | big button | E, F or click | X or RB |
 | Bow: hold to aim, let go to shoot. Lasso: hold to pull | hold the big button, slide to aim | hold E | hold X |
 | Get on / down | Get on, Get down | G | B |
