@@ -86,7 +86,7 @@ export class Rider {
   foot(i, p, pole, pitch = 0, yaw = 0, toe = 0) { const l = this.leg[i]; l.p.copy(p); l.pole.copy(pole); l.q.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ')); l.toe = toe; }
   /** a value that follows its target exactly, except just after a change of movement: then the difference dies away, speed included */
   ch(k, t, dt, spin) {
-    const c = this.C[k] ??= { o: new V(), v: new V(), x: t.clone(), w: new V() }; if (this.cut) { spin ? toRV(c.x.clone().multiply(inv(t)), c.o) : c.o.copy(c.x).sub(t); c.v.copy(c.w).clampLength(0, spin ? 9 : 2.6); }
+    const c = this.C[k] ??= { o: new V(), v: new V(), x: t.clone(), w: new V() }; if (!isFinite(t.x + t.y + t.z)) t = c.x.clone(); if (this.cut) { spin ? toRV(c.x.clone().multiply(inv(t)), c.o) : c.o.copy(c.x).sub(t); c.v.copy(c.w).clampLength(0, spin ? 9 : 2.6); }
     if (dt) { const y = 6.2 / this.settle, e = Math.exp(-y * dt), j = c.o.clone().multiplyScalar(y).add(c.v); c.o.addScaledVector(j, dt).multiplyScalar(e); c.v.addScaledVector(j, -y * dt).multiplyScalar(e); }
     const r = spin ? fromRV(c.o).multiply(t) : t.clone().add(c.o); if (dt) { spin ? toRV(r.clone().multiply(inv(c.x)), c.w).divideScalar(dt) : c.w.copy(r).sub(c.x).divideScalar(dt); c.x.copy(r); } return r;
   }
