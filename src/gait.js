@@ -38,7 +38,7 @@ function tables(gltf) {
 const add = (tab, u, w, out) => { const x = fr(u) * K, k = floor(x), f = x - k, a = k * NC; for (let i = 0; i < NC; i++) { const p = tab[a + i]; out[i] += (p + (tab[a + NC + i] - p) * f) * w; } };
 
 /** poses in the air, as angles: upper, lower, cannon, hoof. Fore legs then hind legs */
-const FOLD = [[-.85, -1.30, .95, 1.75], [-.62, .42, -.30, .75]], PUSH = [[-.55, -.75, .55, 1.2], [.30, .42, .55, 1.15]], REACHOUT = [[-.42, -.52, -.42, -.10], [-.55, .20, -.42, .25]], KICK = [[-.10, -.12, .02, .1], [.75, 1.35, 1.75, 2.3]];
+const FOLD = [[-.98, -1.50, 1.10, 2.10], [-.78, .74, .42, 1.5]], PUSH = [[-.55, -.75, .55, 1.2], [.30, .42, .55, 1.15]], REACHOUT = [[-.42, -.52, -.42, -.10], [-.55, .20, -.42, .25]], KICK = [[-.10, -.12, .02, .1], [.75, 1.35, 1.75, 2.3]];
 const mixA = (o, a, b, k) => { for (let i = 0; i < 4; i++) o[i] = a[i] + (b[i] - a[i]) * k; return o; };
 const B = new Float32Array(NC), G = new Float32Array(KL), tA = [0, 0, 0, 0], qh = new Q(), qs = new Q(), qc = new Q(), qi = new Q(), ql = new Q(), ph = new V(), ps = new V(), pc = new V(), P = new V(), Fv = new V();
 
@@ -97,7 +97,7 @@ export class Motion {
           if (l.free) { l.free = 0; l.e.subVectors(l.cur, P); }
           if (moved) { l.st = down ? 0 : 1; P.y = l.h + (down ? 0 : G[4] * s); l.a.copy(P); l.cur.copy(P); l.e.set(0, 0, 0); l.s0 = 0; l.p = l.pe = 0; }
           else if (down && l.st) { // time to be on the ground: come straight down if it is not there yet
-            if (l.fk || l.st === 2 || l.late) { if (!l.late) { l.late = 1; l.e.subVectors(l.cur, P); } l.e.multiplyScalar(Math.exp(-9 * dt)); l.e.y = 0; const y = l.cur.y - (l.h); l.cur.set(P.x + l.e.x, 0, P.z + l.e.z); l.cur.y = height(l.cur.x, l.cur.z) + max(0, y - dt * 2.2 * s); l.p = damp(l.p, 0, 16, dt); if (y < .03) this.land(H, l, i, v); }
+            if (l.fk || l.st === 2 || l.late) { if (!l.late) { l.late = 1; l.e.subVectors(l.cur, P); } l.e.multiplyScalar(Math.exp(-9 * dt)); l.e.y = 0; const y = l.cur.y - (l.h); l.cur.set(P.x + l.e.x, 0, P.z + l.e.z); l.cur.y = height(l.cur.x, l.cur.z) + max(0, y - dt * max(2.2 * s, y * 11)); l.p = damp(l.p, 0, 16, dt); if (y < .03) this.land(H, l, i, v); }
             else { l.cur.set(P.x, l.h, P.z); this.land(H, l, i, v); }
           } else if (!down) {
             if (l.st === 0 || l.fk) { P.y = l.h + G[4] * s; l.e.subVectors(l.cur, P); l.s0 = sw; l.pe = l.p - G[3]; } if (l.st === 2 && !l.fk) { P.y = l.h + G[4] * s; l.e.subVectors(l.cur, P); l.s0 = sw; l.pe = l.p - G[3]; }
@@ -151,16 +151,16 @@ export class Motion {
   }
   /** jumping and bucking: the trunk */
   leap(H, dt, t) {
-    if (H.air) { if (!this.up) { this.up = 1; this.v0y = max(1, H.vy); this.air = 0; } this.air += dt; const u = this.u = clamp((this.v0y - H.vy) / (2 * this.v0y), 0, 1.1), arc = sin(min(1, u) * Math.PI); if (H.buck > .02) { const k = H.buck; B[N1] += .42 * k; B[N2] += .30 * k; B[N3] += .14 * k; B[HEAD] -= .30 * k; B[HIPS] += .16 * k; B[SPINE] += .10 * k; B[HIPS + 2] += .12 * k * (H.buckS || 1); } else { B[N1] += -.12 * ss(.35, 0, u) + .24 * arc; B[N2] += .10 * arc; B[HEAD] -= .24 * arc; B[HIPS] += -.10 * arc + .16 * ss(.55, .95, u); B[SPINE] += .10 * arc; B[N1] -= .20 * ss(.7, 1, u); } }
+    if (H.air) { if (!this.up) { this.up = 1; this.v0y = max(1, H.vy); this.air = 0; } this.air += dt; const u = this.u = clamp((this.v0y - H.vy) / (2 * this.v0y), 0, 1.1), arc = sin(min(1, u) * Math.PI); if (H.buck > .02) { const k = H.buck; B[ROOT + 1] += .42 * max(0, H.pitch); B[N1] += .42 * k; B[N2] += .30 * k; B[N3] += .14 * k; B[HEAD] -= .30 * k; B[HIPS] += .16 * k; B[SPINE] += .10 * k; B[HIPS + 2] += .12 * k * (H.buckS || 1); } else { B[N1] += -.12 * ss(.35, 0, u) + .24 * arc; B[N2] += .10 * arc; B[HEAD] -= .24 * arc; B[HIPS] += -.10 * arc + .16 * ss(.55, .95, u); B[SPINE] += .10 * arc; B[N1] -= .20 * ss(.7, 1, u); } }
     else if (this.up) { this.up = 0; this.landed = 1; this.dipV = -min(1.5, .30 + abs(this.v0y) * .16) * (H.swim > .3 ? .2 : 1); } // the legs take the weight
     this.dipV += (-this.dip * 95 - this.dipV * 13) * dt; this.dip += this.dipV * dt; B[ROOT + 1] += this.dip; B[HIPS] -= this.dip * .55; B[N1] -= this.dip * 1.6; B[HEAD] += this.dip * .6;
   }
   /** legs that are not on the ground at all; returns how fast to get into the pose, 0: no pose */
   pose(H, i, rw, o) {
     const hind = i >> 1; if (H.air) {
-      if (H.swim > .3) return 0; if (H.buck > .02 || this.v0y < 3.6) { if (!hind) return this.air < .05 ? 0 : (mixA(o, KICK[0], FOLD[0], .22 + (i % 2) * .1), 9); mixA(o, FOLD[1], KICK[1], ss(.15, .75, H.buck) * (i % 2 ? .9 : 1)); return 12; }
+      if (H.swim > .3) return 0; if (H.buck > .02 || this.v0y < 3.6) { if (!hind) return 0; mixA(o, FOLD[1], KICK[1], ss(.15, .75, H.buck) * (i % 2 ? .9 : 1)); return 12; }
       const u = this.u, lag = i === (this.lead > .5 ? 1 : 0) ? .06 : 0; if (hind) { if (this.air < .10) return 0; const a = ss(.05, .42, u - lag * .5), b = ss(.62, 1, u); mixA(o, PUSH[1], FOLD[1], a); mixA(o, o, REACHOUT[1], b); return 13; }
-      const a = ss(-.06, .2, u), b = ss(.5 - lag, .90 - lag, u); mixA(o, PUSH[0], FOLD[0], a); mixA(o, o, REACHOUT[0], b); if (lag) o[1] -= .10; return 15;
+      const a = ss(-.06, .2, u), b = ss(.56 - lag, .92 - lag, u); mixA(o, PUSH[0], FOLD[0], a); mixA(o, o, REACHOUT[0], b); if (lag) o[1] -= .10; return 17;
     }
     if (rw > .25 && !hind) { const x = clamp(H.rearT / this.T.rearD, 0, .999) * K, k = floor(x), f = x - k, tb = this.T.rear[i]; for (let j = 0; j < 4; j++) { const a = tb[k * 4 + j]; o[j] = a + (tb[k * 4 + 4 + j] - a) * f; } const paw = sin(H.rearT * 9 + (i % 2) * 2.4) * rw; o[1] += paw * .20; o[2] += paw * .34; o[3] += paw * .30; return rw > .9 || H.rearT < 1 ? 20 : ss(.25, .6, rw) * 20 + .01; } return 0;
   }
