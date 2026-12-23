@@ -5,7 +5,7 @@ import { frame, palm, keys } from './rider.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, v = (x, y, z) => new V(x, y, z), UP = v(0, 1, 0), X = v(1, 0, 0), Z = v(0, 0, 1), { clamp, lerp } = THREE.MathUtils, hyp = Math.hypot;
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), rot = (ax, a) => new Q().setFromAxisAngle(ax, a), ID = new Q();
 /** seconds of a swing, and when it lands */
-export const CHOP = .76, CHOP_HIT = .30, PUNCH = .50, PUNCH_HIT = .28;
+export const CHOP = .92, CHOP_HIT = .42, PUNCH = .50, PUNCH_HIT = .28;
 const HEAD = .30, EDGE = .112; // the axe: where its head sits above the chopping grip, and how far the edge stands out
 const SHOW = ['axe', 'rod', 'lasso', 'bow', 'coconut', 'stone'];
 
@@ -46,7 +46,7 @@ export class Hands {
     else if (this.eatT > 0 && !action && mode !== 'trans' && !this.reach) { const i = torch || bowL || lead && !ride ? 0 : 1, k = Math.sin(clamp((1.15 - this.eatT) * 9 - 2, 0, 99) % 6.283), g = i ? 1 : -1; this.busyHand(i); R.head.rotation.set(.06 + k * .02, 0, 0); const m = R.mouth(v(g * .012, -.004, .040 + (this.eatT > .25 ? 0 : .06))); R.hold(i, m.addScaledVector(v(g * .2, -1, .4), .012 + k * .010), palm(i, v(-g * .35, .2, -1).applyQuaternion(R.tq), v(-g * .75, .7, -.25).applyQuaternion(R.tq)), 'pinch', v(g * .8, -1, .1).applyQuaternion(R.tq), true); this.on.bite = i + 1; R.act += '|eat'; }
     if (this.reach && walk && !action) this.stoop(); if (s.panel === 'page' && walk && !action) this.read(torch || bowL);
     if (s.petting && !s.aiming) this.stroke(ride, torch);
-    if (s.swing > 0) s.how === 'axe' ? this.chop(torch) : this.punch(torch); else { if (this.slide > 0) R.settle = .42; this.slide = Math.max(0, this.slide - dt * 2.4); }
+    if (s.swing > 0) s.how === 'axe' ? this.chop(torch) : this.punch(torch); else { if (this.slide > 0) R.settle = .40; this.slide = Math.max(0, this.slide - dt * 2.4); }
     if (s.fish.on) { s.fish.pose(R, torch); this.on.rod = 1; } if (s.toss.on || s.toss.go || s.toss.arm > 0) s.toss.pose(torch); if (rope) this.roping(co, ride, torch); if (s.aiming || this.loose > 0) this.aim(walk, dt); else this.aimT = 0;
     this.bowK = clamp(this.bowK + (bowL || s.aiming || this.loose > 0 ? dt / .16 : -dt / .22), 0, 1);
   }
@@ -71,14 +71,24 @@ export class Hands {
   // ---- axe ----
   /** where she should stand so that the edge meets the wood: angle off her facing and distance */
   stance(q) { const e = this.impact(q), r = q.r || 0; const x = e.p.x + e.E.x * r, z = e.p.z + (q.low ? 0 : e.E.z * r + 0); return { off: Math.atan2(x, z), d: hyp(x, z) }; }
-  /** the moment of contact in her own space: handle direction D, edge direction E, the edge itself p, the grip g */
-  impact(q) { const y = clamp(q ? q.y - this.R.root.position.y : 1.0, .04, 1.45), low = !q || q.low, D = low ? v(-.04, -.34 - .10 * ss(.5, .1, y), .92).normalize() : v(.16, -.05, 1).normalize(), E = (low ? v(0, -1, -.4) : v(.86, -.48, 0)); E.addScaledVector(D, -E.dot(D)).normalize(); const p = low ? v(.0, y - .015, .80) : v(.10, y, .86); return { D, E, p, g: p.clone().addScaledVector(D, -HEAD).addScaledVector(E, -EDGE) }; }
+  /** the moment of contact in her own space: handle direction D, edge direction E, the edge itself p, the grip g; O is where the handle points when the axe is behind her shoulder */
+  impact(q) { const y = clamp(q ? q.y - this.R.root.position.y : 1.0, .04, 1.45), low = !q || q.low, O = (low ? v(-.10, .52, -.85) : v(-.70, .46, -.55)).normalize(), D = low ? v(-.04, -.34 - .10 * ss(.5, .1, y), .92).normalize() : v(.16, -.05, 1).normalize(), E = D.clone().multiplyScalar(D.dot(O)).sub(O).normalize(), p = low ? v(0, y - .015, .82) : v(.10, y, .86); return { D, E, O, p, g: p.clone().addScaledVector(D, -HEAD).addScaledVector(E, -EDGE) }; }
+  /** feet apart and planted, coil back over the right shoulder, one wide arc into the wood; the blade bites, she works it free */
   chop(torch) {
-    const s = this.s, R = this.R, q = s.target, low = !q || q.low, t = CHOP - s.swing, I = this.impact(q), hit = CHOP - CHOP_HIT, back = .31, y = q ? q.y - R.root.position.y : .9, deep = low ? ss(.75, .15, y) : 0;
-    const u = clamp((t - back) / (hit - back), 0, 1), a = t < back ? -2.05 : t < hit ? -2.05 * (1 - u ** 1.7) : -.34 * ss(hit + .10, CHOP, t), D = I.D.clone().multiplyScalar(Math.cos(a)).addScaledVector(I.E, Math.sin(a)), E = I.E.clone().multiplyScalar(Math.cos(a)).addScaledVector(I.D, -Math.sin(a)), W = low ? v(-.30, 1.55, .06) : v(-.30, 1.45, .02), k = t < back ? 0 : t < hit ? u ** 1.35 : 1, g = W.clone().lerp(I.g, k); g.addScaledVector(v(low ? 0 : -.10, .05, .16), Math.sin(k * Math.PI)); g.addScaledVector(I.D, -.05 * ss(hit + .10, CHOP, t)).add(v(0, .03 * ss(hit + .10, CHOP, t), 0));
-    const b = t < hit ? k : 1 - .45 * ss(hit + .08, CHOP, t); R.calm = 1; R.crouch(.02 + b * (low ? .10 + deep * .20 : .05), b * (low ? .22 + deep * .34 : .08), b * deep * .08); R.torso.rotation.set(low ? lerp(-.12, .40 + deep * .40, b) : lerp(-.03, .20, b), low ? lerp(-.16, .04, b) : lerp(-.62, .36, b), 0); R.hips.rotation.y += low ? 0 : lerp(-.22, .14, b); R.head.rotation.set(low ? lerp(.05, -.10, b) : .06, low ? 0 : lerp(.62, -.30, b), 0);
-    R.hold(0, g, frame(D, E), 'axe', v(lerp(-.9, -.8, k), lerp(-.55, -.7, k), lerp(-1, -.5, k)), true); if (!torch) R.join(1, v(0, -.215, 0), rot(UP, low ? -.15 : -.25), 'axe', v(.8, -.8, -.1)); this.on.axe = 1; this.stow = false; this.slide = Math.min(1, this.slide + .14); R.settle = .30; R.act += '|chop' + this.n;
+    const s = this.s, R = this.R, q = s.target, low = !q || q.low, t = CHOP - s.swing, I = this.impact(q), hit = CHOP - CHOP_HIT, back = hit - .17, y = q ? q.y - R.root.position.y : .9, deep = low ? ss(.75, .15, y) : 0, free = q ? ss(hit + .13, hit + .27, t) : 0, out = ss(hit + .20, CHOP, t);
+    if (t >= back && this.sws !== this.n) { this.sws = this.n; s.c.sound.swish(); }
+    const u = clamp((t - back) / (hit - back), 0, 1), k = t < back ? 0 : t < hit ? u ** 1.7 : q ? 1 : 1 + .16 * ss(hit, hit + .16, t), wind = ss(0, back * .85, t), shock = t > hit && q ? Math.exp(-(t - hit) * 16) * Math.sin((t - hit) * 70) * .014 : 0;
+    // the handle turns from O to D; the edge always leads
+    const F = Math.acos(clamp(I.O.dot(I.D), -1, 1)), a = F * (k - free * .10 - out * .16), D = I.O.clone().multiplyScalar(Math.sin(F - a)).addScaledVector(I.D, Math.sin(a)).normalize(), E = I.D.clone().addScaledVector(I.O, -I.O.dot(I.D)).normalize().multiplyScalar(Math.cos(a)).addScaledVector(I.O, -Math.sin(a)).normalize();
+    const W = low ? v(-.10, 1.60 - .10 * (1 - wind), -.02) : v(-.36, 1.36 + .10 * wind, -.20 - .06 * wind), g = W.lerp(I.g, k); g.addScaledVector(low ? v(0, .14, .30) : v(-.17, .06, .20), Math.sin(Math.min(1, k) * Math.PI) * .9); g.addScaledVector(D, -.07 * free).add(v(0, .05 * free + shock, -.04 * free));
+    // legs, hips and back do the work: weight from the rear foot to the front one
+    const b = t < hit ? u ** 1.25 : 1 - .25 * free - .45 * out, w = 1 - b; R.calm = 1; R.crouch(.035 + wind * .015 + b * (low ? .11 + deep * .20 : .055), b * (low ? .26 + deep * .34 : .10) - w * .03, low ? b * deep * .08 + w * .04 : lerp(.085, -.075, b)); R.hips.rotation.y += low ? w * -.10 : lerp(-.42, .20, b); R.torso.rotation.set(low ? lerp(-.24, .44 + deep * .40, b) : lerp(-.06, .20, b), low ? w * -.16 : lerp(-.80, .30, b), low ? 0 : lerp(.10, -.05, b)); R.head.rotation.set(low ? lerp(.22, -.10, b) : .08, low ? w * .2 : lerp(.95, -.34, b), 0);
+    this.stand([[low ? -.17 : -.15, low ? -.06 : -.20, low ? -.22 : -.70], [low ? .16 : .12, low ? .05 : .17, low ? .16 : .12]], t, b, low);
+    this.slide = clamp(lerp(this.slide, t < back ? .45 : 1, t < back ? .16 : .5), 0, 1); const h = lerp(.205, .32 - HEAD, ss(0, 1, this.slide));
+    R.hold(0, g, frame(D, E), 'axe', v(lerp(-.7, -.8, k), lerp(-.75, -.7, k), lerp(-.7, -.5, k)), true); if (!torch) R.join(1, v(0, -h - .185, 0), rot(UP, low ? -.15 : -.25), 'axe', v(.7, -.9, .1)); this.on.axe = 1; this.stow = false; R.settle = .30; R.act += '|chop' + this.n;
   }
+  /** boots set apart for the blow: [x, z, turn] for the right and the left one. Afterwards she steps out of it by herself */
+  stand(F, t, b, low) { const R = this.R, r = R.root.position, a = R.root.rotation.y, c = Math.cos(a), s = Math.sin(a); for (const i of [0, 1]) { const [x, z, w] = F[i], up = Math.sin(clamp((t - i * .05) / .20, 0, 1) * Math.PI) * .04 * (R.set === this.n - 1 ? 0 : 1), heel = i === 0 && !low ? ss(.35, 1, b) * .42 : 0; R.foot(i, v(x, .0997 + up + heel * .07 + R.lay(x, z), z), v(i ? .22 : -.35, .02, 1), heel, w + (i ? 0 : heel * .9), heel); if (R.plant) Object.assign(R.plant[i], { x: r.x + x * c + z * s, z: r.z - x * s + z * c, y: a + w, t: 1, h: 0 }); } if (t > .3) R.set = this.n; }
   /** a straight right, or both palms against a palm trunk */
   punch(torch) {
     const s = this.s, R = this.R, q = s.target, t = PUNCH - s.swing, hit = PUNCH - PUNCH_HIT, back = ss(0, .10, t) * (1 - ss(.11, hit, t)), out = t < hit ? ss(.10, hit, t) : 1 - ss(hit + .06, PUNCH, t); R.calm = 1; this.busyHand(0); R.settle = .2; R.act += '|punch' + this.n;
