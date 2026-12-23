@@ -43,7 +43,7 @@ let mesh = null;
 export const standOn = m => { mesh = m; };
 function onMesh(x, z, r, R, a) { const { P, A, n, k0, K } = mesh, u = (a + Math.PI) / 6.283185307 * A, i = Math.min(A - 1, Math.floor(u)), f = u - i, q = (1 - r / (R - 2)) * K, k = Math.min(K - 1, Math.floor(q)), g = q - k, at = (I, k) => P[(I * n + k0 + k) * 3 + 1], h00 = at(i, k), h01 = at(i, k + 1), h10 = at(i + 1, k), h11 = at(i + 1, k + 1); return f + g < 1 ? h00 + (h10 - h00) * f + (h01 - h00) * g : h11 + (h01 - h11) * (1 - f) + (h10 - h11) * (1 - g); }
 // ---- the volcano -------------------------------------------------------------
-/** The Old Man stands in the middle of the island. Three gullies carry his lava when he is angry; how far depends on his mood (0..1). */
+/** The volcano stands in the middle of the island. Three gullies carry its lava when it is angry; how far depends on its mood (0..1). */
 export const CONE = { H: 56, R: 92, rim: 12.5, floor: 11 }, GULLY = [2.35, 3.95, 5.45], REACH = [1, .78, .9];
 const gully = (i, r) => GULLY[i] + .10 * Math.sin(r * .075 + i * 2.1) + .05 * Math.sin(r * .19 + i), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** metres sideways from the nearest gully's middle, measured in gully widths: under 1 is inside */
@@ -119,6 +119,7 @@ float runup(float a,float t){float p=t/${T.toFixed(1)}+wob(a),n=floor(p),q=p-n;
 float soaked(float a,float t){float p=t/${T.toFixed(1)}+wob(a),n=floor(p),q=p-n;
   float cur=.36*setAmp(n,a)*lobes(n,a)*(q<.3?0.:1.-.5*(q-.3)),prev=.36*setAmp(n-1.,a)*lobes(n-1.,a)*(.65-.5*q);return max(cur,prev);}
 // returns y, x = position in wave cycle (-.5 front .. .5 back), z = wave strength
+float phaseOf(float s,float a,float t){return sig(max(s,0.))+t/${T.toFixed(1)}+wob(a);}
 vec3 wave(float s,float a,float t){
   float y=runup(a,t)*exp(-max(s,0.)/10.);
   float P=sig(max(s,0.))+t/${T.toFixed(1)}+wob(a),n=floor(P+.5),f=P-n,near=smoothstep(34.,10.,s);

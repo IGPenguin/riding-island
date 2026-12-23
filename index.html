@@ -135,6 +135,7 @@ body.building #bSwap,body.building #bLight,body.building #bMount,body.building #
 @media(max-height:350px){[data-input=touch] .pad{transform:scale(.9);transform-origin:100% 100%}[data-input=touch] #belt{bottom:calc(192px + var(--b))}}
 #bSwap::after{content:"";position:absolute;right:-3px;top:-3px;width:17px;height:17px;border-radius:50%;background:var(--sea) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff6e2' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9h13l-4-4M19 15H6l4 4'/%3E%3C/svg%3E") center/12px no-repeat;box-shadow:0 0 0 1.5px #fdf3de}
 @media (min-width:600px){[data-input=touch] body.side-open #toast,[data-input=touch].side-open #toast,body.side-open[data-input=touch] #toast{top:calc(106px + var(--t))}}
+#stick::before{content:"";position:absolute;left:50%;top:-58px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:rgba(253,243,222,.85) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233a2918' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 13l6-6 6 6M6 19l6-6 6 6'/%3E%3C/svg%3E") center/18px no-repeat;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;pointer-events:none}#stick.lock::before{opacity:1;transform:none;box-shadow:0 0 0 3px rgba(12,90,102,.75)}#stick.keep>*{opacity:.35}#stick.keep{opacity:.8}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>

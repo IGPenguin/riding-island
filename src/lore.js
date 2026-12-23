@@ -11,7 +11,7 @@ export const PAGES = [
   { id: 'bones', head: 'First winter', text: 'A whale came ashore and I could not push it back. I sat with it all night and sang, badly. Some things cannot be saved. It still matters that you came.' },
   { id: 'temple', head: 'The far end', text: 'Somebody built a house out here for a god, and he was the god of horses. I had that from a schoolbook and never thought I would need it. Sailors used to ask him for calm water. I only asked him to keep an eye on the mare.' },
   { id: 'top', head: 'Day 400 and something', text: 'I stacked wood up here to call a ship. Then a ship came, and I noticed I had my back to it. I was looking for the mare. I let the fire burn down. I have never been sorry, and on bad days I have tried.' },
-  { id: 'rim', head: 'To whoever is reading this with singed eyebrows', text: 'He is not wicked. He is old, and he holds everything in. Bring him flowers. It is not magic. It is only that somebody climbed all the way up here to ask how he was.' },
+  { id: 'rim', head: 'To whoever is reading this with singed eyebrows', text: 'The mountain is not wicked. It is old, and it holds everything in. Bring it flowers. There is no magic in it. It is only that somebody climbed all the way up here to ask how it was.' },
   { id: 'last', head: 'For the next one', text: 'The mare had a foal, and the foal had foals, and they are all hers and none of them are mine. If a white one comes to look at you in the night, leave the rope slack and the gate open. What stays, stays. That is how you know it is yours.' },
 ];
 export class Lore {

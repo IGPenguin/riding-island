@@ -24,6 +24,8 @@ On a machine without a graphics card set `SOFT=1`.
 | `trees.py`, `axe.py`, `hold_to_gather.py` | felling every kind of tree; the swing frame by frame; holding the button |
 | `back.py`, `graze_reins_whistle.py` | what she carries; horse neck, reins and hands |
 | `temple_views.py [letters]`, `temple_play.py` | the temple from all sides; relics and the altar |
+| `models.py`, `camp.py`, `effects.py` | landmarks, plants and shells up close; everything she builds; spray, dust and turf frame by frame |
+| `auto_ride.py` | the stick lock, R, and what she does while waiting |
 | `tour.py`, `places.py` | the island in all weathers |
 
 ## How a script works
@@ -38,4 +40,5 @@ On a machine without a graphics card set `SOFT=1`.
 - `SPAN` in `src/shade.js` is the size of every picture of the island. Anything outside it has no paths, shade or grass.
 - New save fields must be optional: old saves are opened by the newest code. `src/migrate.js` is only for moved terrain.
 - `Survival` is one big class. Check that a method name is free before adding one.
+- `node --check` misses syntax errors in modules. Use `node --input-type=module --check < file`.
 - Look at a picture after every visual change.

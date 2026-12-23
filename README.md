@@ -2,7 +2,7 @@
 
 A 3D horse riding game on a tropical oasis island, built with three.js. No build step: the repo is the site.
 
-You wake up beside a shipwreck, alone. On the second morning there are hoofprints. Tame and name wild horses, ride the surf, build a camp and a paddock, herd goats, and breed foals with real coat genetics. In the middle of the island stands a volcano, the Old Man, and he is a little angrier every day.
+You wake up beside a shipwreck, alone. On the second morning there are hoofprints. Tame and name wild horses, ride the surf, build a camp and a paddock, herd goats, and breed foals with real coat genetics. In the middle of the island stands a volcano, a little angrier every day.
 
 **The story** has eight chapters and an end: get dry, catch a horse, make a home, fence a paddock, see the island, climb the volcano, light a signal, and decide what to do when somebody sees it. Somebody lived here before you; her eight pages are hidden around the island. After the end you can keep playing, and the diary lists what is still out there.
 
@@ -25,13 +25,14 @@ You wake up beside a shipwreck, alone. On the second morning there are hoofprint
 | Diary and map | Diary | J | D-pad left |
 | Fences: place / fence, gate, take down / done | big button, bar | E / X / Esc | X / LB / B |
 | Settings: sound, camera, look speed, picture quality, save code, time and weather | gear | M or Esc | Back |
+| Keep going by yourself, steer by looking | slide the stick far up and let go | R | |
 | Photo mode | camera | camera button | |
 
 **Living here:** the shipwreck up the beach holds a lasso, an axe and a bow. Fell any tree (palms, broad trees, bamboo, mangroves), chop the trunk into logs and gather the pieces, then make boards, arrows, a campfire, a shelter or a horse jump. Pick bananas, coconuts, clams and flowers, and gather fur where the goats graze. Goats give meat, fur and hides. Put up to five ingredients in the pot: the mix decides the dish and its bonus. The diary holds each day's list, and writes a recap from what you did. Food and warmth fall slowly; running low only slows you down on foot. Progress saves in the browser; Settings has a link or code that carries the whole game to another phone.
 
 **The island** is about 600 m across, with a cape reaching another 150 m into the western sea: Wreck Beach, the Oasis, the Lookout (a rocky mountain), the Dunes, the Flower Meadow, the Deep Green (jungle), Heron Lagoon and the volcano. Seven landmarks are worth the ride, among them a waterfall, a stone arch, a cave you can ride into and camp in, and a ruined temple of Poseidon, god of the sea, of earthquakes and of horses, who is missing a few of his things. The map in the diary starts empty and is sketched in as you explore. Older saves are moved over, camp, fences and animals included (`src/migrate.js`).
 
-**The Old Man** starts out asleep. As the days pass he smokes, grumbles, glows at night and sends lava down his gullies. Climb the path to the rim and give him three flowers to calm him for a while. He also accepts coconuts.
+**The volcano** starts out asleep. As the days pass it smokes, grumbles, glows at night and sends lava down its gullies. Climb the path to the rim and give it three flowers to calm it for a while. It also accepts coconuts.
 
 **Fishing:** make a rod, face the sea, the oasis or the lagoon, and cast. Eleven kinds of fish, some only at dusk, at night or in the rain, and seven treasures.
 
@@ -72,10 +73,11 @@ GitHub Pages serves the `main` branch from the root folder (Settings â†’ Pages â
 - `src/cook.js`, `src/forage.js` dishes and gathering
 - `src/survival.js` shipwreck, bag, crafting, archery, camp, saving
 - `src/story.js`, `src/lore.js`, `src/deeds.js` the last chapters and the endings, Ida's pages, achievements
-- `src/volcano.js`, `src/crater.js` the Old Man's moods, smoke and eruption; the lava lake
+- `src/volcano.js`, `src/crater.js` the volcano's moods, smoke and eruption; the lava lake
 - `src/fishing.js`, `src/toss.js`, `src/tide.js` fishing, throwing, what washes ashore
 - `src/leads.js`, `src/lights.js`, `src/hud.js` leading animals on a rope, fire and torch light, compass and photo mode
 - `src/sights.js`, `src/cave.js`, `src/flora.js`, `src/leaf.js`, `src/shade.js` landmarks, the cave, trees and plants, leaf textures, tree shade and trails
+- `src/props.js`, `src/matter.js` shapes of bedding, thatch, chimney, bones and shells; the materials they are made of
 - `src/temple.js` the temple of Poseidon at the end of the cape
 - `src/gait.js`, `src/goat.js`, `src/hands.js` how horses and goats move; what her hands do with every tool
 - `src/animals.js`, `src/wildlife.js` goats, gulls and parrots; everything smaller, and the whales

@@ -1,5 +1,5 @@
 // Coconuts and stones fly. Hold to wind up, let go to throw: they bounce, roll downhill, bonk goats, shake coconuts out of palms,
-// and disappear into the Old Man with a gulp. Coconuts float. A flat stone, thrown low, skips over the water.
+// and disappear into the volcano with a gulp. Coconuts float. A flat stone, thrown low, skips over the water.
 import * as THREE from 'three';
 import { palm } from './rider.js';
 import { height, offshore, noise, share, fresh } from './island.js';
@@ -61,7 +61,7 @@ export class Toss {
     for (let i = 0; i < N; i++) {
       const S = c.surface(p.x, p.z), wet = S.water - S.h > .12; q.v.y -= G * h; p.x += v.x * h; p.y += v.y * h; p.z += v.z * h; const r = hyp(p.x, p.z);
       // down his throat
-      if (r < 13 && p.y < c.volcano.crater.y + .1 && c.volcano.crater.y > 40) { if (q.k === 'stone') { c.volcano.crater.gulp(p.x, p.z); c.sound.burst(700, .4, .25, 'lowpass', .7, 140); if (!this.plop) { this.plop = 1; c.toast('A stone. He did not even notice.', 2400); } } else this.gulp(p.x, p.z); return this.gone(q); }
+      if (r < 13 && p.y < c.volcano.crater.y + .1 && c.volcano.crater.y > 40) { if (q.k === 'stone') { c.volcano.crater.gulp(p.x, p.z); c.sound.burst(700, .4, .25, 'lowpass', .7, 140); if (!this.plop) { this.plop = 1; c.toast('A stone. It did not even notice.', 2400); } } else this.gulp(p.x, p.z); return this.gone(q); }
       if (r > 12 && r < 90 && p.y < S.h + .3 && c.volcano.tooHot(p.x, p.z)) { for (let k = 0; k < 14; k++) c.fx.emit(p.x, S.h + .2, p.z, rr(-1, 1), rr(1.5, 4), rr(-1, 1), .06, .9, [4, 1.4, .25], 1, 5); c.sound.burst(1800, .7, .22, 'bandpass', .6, 500); return this.gone(q); }
       if (wet && p.y < S.water && q.k === 'stone') { // a flat, fast stone skips; a slow or steep one is gone
         const f = hyp(v.x, v.z); q.t0 ??= q.t; if (f > 5.5 && -v.y < f * .55) { q.skip = (q.skip || 0) + 1; p.y = S.water + .02; v.y = Math.min(2.6, -v.y * .42 + .75); const a = rr(-.06, .06), x = v.x, k_ = rr(.70, .86); v.x = (v.x * Math.cos(a) - v.z * Math.sin(a)) * k_; v.z = (x * Math.sin(a) + v.z * Math.cos(a)) * k_; c.fx.splash(p.x, S.water, p.z, { x: v.x / f, z: v.z / f }, 2.4, .45); c.sound.burst(1500 + q.skip * 130, .09, .20, 'bandpass', 1.4, 900); if (q.skip === 5) s.deeds.hit('skip'); continue; }
@@ -86,10 +86,10 @@ export class Toss {
     for (const k of c.wild.snakes) if (!k.dead && !k.gone && hyp(k.p.x - p.x, k.p.z - p.z) < 1.3 && p.y - k.p.y < .8) { k.want = 0; k.coil = Math.min(k.coil, .3); k.hit = 9; k.dir = Math.atan2(k.p.x - c.me().x, k.p.z - c.me().z); k.t = 12; k.v = 1.6; q.bonk = 1; c.sound.hiss_(false, .8); c.toast('Off it goes', 1500); return; }
     for (const k of c.wild.crabs) if (!k.off && hyp(k.p.x - p.x, k.p.z - p.z) < 2 && p.y - k.p.y < 1) k.dig = Math.max(k.dig, .06);
   }
-  /** the Old Man eats, thinks about it, and burps */
+  /** the volcano eats, thinks about it, and burps */
   gulp(x, z) {
     const s = this.s, c = s.c, V_ = c.volcano, y = V_.crater.y; this.fed++; V_.crater.gulp(x, z); c.sound.burst(420, .7, .5, 'lowpass', .7, 90); c.sound.burst(2400, 1.4, .16, 'bandpass', .5, 700); for (let i = 0; i < 46; i++) { const a = rr(0, 6.283), r = rr(.4, 3.4); c.fx.emit(x, y + .2, z, Math.cos(a) * r, rr(4, 10), Math.sin(a) * r, rr(.05, .13), 1.7, [4.4, rr(1, 2.2), .22], 1, 9.5); }
-    c.lookAt?.(0, 0, 2.6); s.deeds.hit('coco'); s.log('fedhim'); if (this.fed % 5 !== 0) V_.soothe = Math.min(.8, V_.soothe + .03); setTimeout(() => { if (!c.playing()) return; V_.burp(c.fx, c.sound); c.toast(['He swallowed it whole. Then he burped.', 'He seems to like those', 'Another burp. Excuse you.', 'I think he is smiling', 'He would like something else now, please'][(this.fed - 1) % 5], 3600); }, 1250);
+    c.lookAt?.(0, 0, 2.6); s.deeds.hit('coco'); s.log('fedhim'); if (this.fed % 5 !== 0) V_.soothe = Math.min(.8, V_.soothe + .03); setTimeout(() => { if (!c.playing()) return; V_.burp(c.fx, c.sound); c.toast(['Swallowed whole. Then a burp.', 'It seems to like those', 'Another burp. Excuse you.', 'I think the volcano is smiling', 'It would like something else now, please'][(this.fed - 1) % 5], 3600); }, 1250);
   }
   /** wind up behind the ear, step into it, let go with the arm long and follow through; a stone for the water goes low, from the hip */
   pose(torch) {

@@ -1,5 +1,5 @@
-// The throat of the Old Man: a lake of lava deep in the crater. Dark plates drift apart over the melt, bubbles burst, and the
-// level climbs with his mood. The walls and the rim are part of the ground (world.js) and only borrow the light from here.
+// The throat of the volcano: a lake of lava deep in the crater. Dark plates drift apart over the melt, bubbles burst, and the
+// level climbs with its mood. The walls and the rim are part of the ground (world.js) and only borrow the light from here.
 import * as THREE from 'three';
 import { sky, lavaLevel } from './island.js';
 export class Crater {

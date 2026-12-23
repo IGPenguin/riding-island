@@ -8,7 +8,7 @@ import { PAGES } from './lore.js';
 const P = d => `<path d="${d}"/>`, nut = '<circle cx="12" cy="12" r="6.500"/><path d="M10 9.500h.01M13.500 9h.01M12 12h.01"/>', tame = s => s.c.herd().filter(h => h.tame), r = s => Math.hypot(s.c.me().x, s.c.me().z), pens = s => s.ranch.pens || [];
 /** id, title, what she writes once it is done, a hint until then, icon, test, progress */
 export const DEEDS = [
-  ['coco', 'Room service', 'Threw a coconut into the volcano. He burped.', 'He looks hungry up there', '<circle cx="12" cy="6" r="3.500"/><path d="M11 5h.01M13 5.500h.01M3 21l5-8h2l1.500 2h1L14 13h2l5 8M10 11.500 8.500 10M14 11.500l1.500-1.500"/>'],
+  ['coco', 'Room service', 'Threw a coconut into the volcano. It burped.', 'It looks hungry up there', '<circle cx="12" cy="6" r="3.500"/><path d="M11 5h.01M13 5.500h.01M3 21l5-8h2l1.500 2h1L14 13h2l5 8M10 11.500 8.500 10M14 11.500l1.500-1.500"/>'],
   ['rope', 'Yee, and also haw', 'Got a rope on a wild horse. Kept my hat.', 'There is a lasso in the wreck', ICON.lasso, s => s.diary.did['1:rope']],
   ['glue', 'Stuck like glue', 'Rode out the bucking on the very first try.', 'Break in a horse without a single fall', P('M5 17c1-6 3-9 7-9M12 8c4 0 6 3 7 9M8 21c0-3 8-3 8 0M12 8V4M9.500 5.500 12 3l2.500 2.500')],
   ['conga', 'Conga line', 'Led three animals home at once. I was not in charge.', 'There is room on the rope for three', P('M3 8h18M6 8v5a2 2 0 0 0 4 0M12 8v7a2 2 0 0 0 4 0M18 8v4'), s => s.leads.active.length > 2],
@@ -20,7 +20,7 @@ export const DEEDS = [
   ['far', 'The long way round', 'Ten kilometres in the saddle. I can feel all of them.', 'Ride ten kilometres', P('M4 20c0-6 6-4 6-9S6 5 6 5M14 20c4 0 6-2 6-5s-4-3-4-6 2-4 4-4'), s => s.km >= 10000, s => [Math.floor((s.km || 0) / 1000), 10]],
   ['night', 'Moonlighting', 'Half a kilometre by torchlight. Something walked beside us for a while.', 'Ride through the night with a torch', ICON.moon, s => s.deeds.n.night >= 500],
   ['storm', 'Weather with you', 'Galloped straight through a storm, shouting.', 'Gallop when it pours', P('M7 13a4 4 0 0 1 0-8c1-3 8-3 9 1 4 0 4 7 0 7M9 16l-1 4M13 16l-2 5M17 16l-1 4'), s => s.deeds.n.storm > 6],
-  ['bow', 'Worth getting wet for', 'A rainbow, end to end, right over the Old Man.', 'Look up after the rain', P('M3 19a9 9 0 0 1 18 0M6.500 19a5.500 5.500 0 0 1 11 0M10 19a2 2 0 0 1 4 0')],
+  ['bow', 'Worth getting wet for', 'A rainbow, end to end, right over the volcano.', 'Look up after the rain', P('M3 19a9 9 0 0 1 18 0M6.500 19a5.500 5.500 0 0 1 11 0M10 19a2 2 0 0 1 4 0')],
   ['wish', 'I wished for apples', 'A falling star. You are not supposed to tell. I told the horse.', 'Look up on a clear night', P('M15 4l1.300 2.700 3 .4-2.200 2.100.5 3-2.600-1.400-2.600 1.400.5-3L10.700 7.100l3-.4zM11 12l-7 8M8.500 10.500 4 15M14 14l-4 5')],
   ['swim', 'Horsepower', 'Took a horse swimming. We both pretended it was my idea.', 'Go for a swim, but not alone', P('M3 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 21c2-2 4-2 6 0s4 2 6 0 4-2 6 0M8 13c1-5 4-7 8-7l2-2v4'), s => s.deeds.n.swim > 12],
   ['peak', 'She carried me, I helped', 'All the way up to the rim, on horseback.', 'Ride to the edge of the crater', P('M2 20 9 8h6l7 12zM9 8l1.500 2h3L15 8M12 5V2M8.500 5.500 7 3.500M15.500 5.500 17 3.500'), s => s.c.mode() === 'ride' && r(s) < 17],

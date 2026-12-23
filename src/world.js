@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from '../lib/utils/BufferGeometryUtils.js';
 import { leafTex, soft, leafDepth } from './leaf.js';
 import { uShade, uMid, pathAt, addShade, groundTile, reserved, isBare, noiseTex, SPAN } from './shade.js';
+import { shells } from './props.js';
 import { standOn, TEMPLE, CAPE, height, offshore, shoreR, noise, fbm, smooth, pondEdge, OASIS, SUM, fresh, share, PLACES, sky, GLSL_SKY, GLSL_WAVES, POND_Y } from './island.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -225,10 +226,12 @@ const PALMS = [ // height, lean, fronds, shape, does it carry coconuts, trunk ti
 ], GROW = { beach: [0, 0, 1, 1, 5, 5, 4], oasis: [2, 2, 0, 4, 3, 1], jungle: [1, 3, 3, 6, 4, 0, 4], land: [0, 1, 2, 6, 4, 0] };
 export function makePalms(solids, crowns = []) {
   const group = new THREE.Group(), kinds = PALMS.map(([H, l, n, o]) => palmGeometry(H, l, n, 7, .70, o)), lite = PALMS.map(([H, l, n, o]) => ({ fronds: palmGeometry(H, l, Math.ceil(n * .55), 3, .92, { ...o, dead: Math.ceil((o.dead || 0) / 2) }).fronds, trunk: new THREE.TubeGeometry(trunkLine(H, l, o.bend), 4, .15 * (o.thick || 1), 4) })).map(q => { const n = q.trunk.attributes.position.count; q.trunk.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2).fill(-1), 2)); q.trunk.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [.40, .31, .22]).flat(), 3)); return mergeGeometries([q.fronds, q.trunk]); });
-  const drawBark = bump => canvas(128, 512, (c, W, H) => { const R = (a, b) => a + Math.abs(Math.sin(a * 91.7 + b * 37.3 + q++ * 12.9)) * (b - a); let q = 0; c.fillStyle = bump ? '#999' : '#9c8d78'; c.fillRect(0, 0, W, H);
-    for (let i = 0; i < 1500; i++) { c.fillStyle = R(0, 1) > .5 ? `rgba(44,34,24,${R(.05, .2)})` : `rgba(222,208,182,${R(.05, .2)})`; c.fillRect(R(0, W), R(0, H), R(.6, 1.8), R(4, 22)); }
-    for (let y = 0; y < H;) { const h = R(6, 15); c.beginPath(); for (let x = 0; x <= W; x += 4) c.lineTo(x, y + Math.sin(x * .049) * 1.2 + R(-1.1, 1.1)); c.lineWidth = R(1, 2.8); c.strokeStyle = `rgba(48,38,28,${R(.08, .30)})`; c.stroke(); c.translate(0, 2.2); c.lineWidth = 1.2; c.strokeStyle = 'rgba(216,200,172,.20)'; c.stroke(); c.translate(0, -2.2); y += h; }
-    for (let i = 0; i < 26; i++) { c.fillStyle = `rgba(${bump ? '128,128,128' : R(0, 1) > .5 ? '120,128,92' : '182,176,160'},${R(.06, .2)})`; c.beginPath(); c.ellipse(R(0, W), R(0, H), R(5, 18), R(8, 34), 0, 0, 7); c.fill(); } });
+  // palm bark: every leaf that fell left a ring, thicker on one side; between them the wood has dried into fine upright cracks
+  const drawBark = bump => canvas(256, 512, (c, W, H) => { let q = 1; const R = (a, b) => { q = (q * 16807) % 2147483647; return a + q / 2147483647 * (b - a); }, wrap = (x, f) => { f(x); f(x - W); f(x + W); }; c.fillStyle = bump ? '#8c8c8c' : '#8d8272'; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 70; i++) { const x = R(0, W), y = R(0, H), rx = R(14, 60), ry = R(20, 80), g = R(0, 1); if (bump) continue; c.fillStyle = g < .4 ? `rgba(104,92,76,${R(.10, .28)})` : g < .75 ? `rgba(178,166,144,${R(.10, .26)})` : `rgba(116,120,84,${R(.06, .20)})`; wrap(x, X => { c.beginPath(); c.ellipse(X, y, rx, ry, 0, 0, 7); c.fill(); }); }
+    for (let i = 0; i < 2600; i++) { const d = R(0, 1) > .45, x = R(0, W), y = R(0, H), h = R(5, 30); c.fillStyle = d ? `rgba(38,29,20,${R(.06, .26)})` : `rgba(226,214,190,${R(.05, .20)})`; c.fillRect(x, y, R(.5, 1.8), h); }
+    let y = 4; while (y < H - 3) { const th = R(2.4, 5.5), a1 = R(0, 6.28), am = R(1.2, 3.6), jag = Array.from({ length: 33 }, () => R(-1, 1)), Y = x => y + am * Math.sin(x / W * 6.2832 + a1) + jag[Math.round(x / W * 32) % 32] * .9, line = (o, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = -8; x <= W + 8; x += 8) x < 0 ? c.moveTo(x, Y((x + W) % W) + o) : c.lineTo(x, Y(x % W) + o); c.stroke(); }; line(th * .5, th, bump ? 'rgba(22,22,22,.72)' : 'rgba(40,30,21,.50)'); line(-th * .35, th * .7, bump ? 'rgba(250,250,250,.60)' : 'rgba(206,194,168,.50)'); line(th * 1.25, th * .8, bump ? 'rgba(170,170,170,.35)' : 'rgba(120,106,86,.30)'); y += R(13, 25); }
+    for (let i = 0; i < 26; i++) { const x = R(0, W), y = R(0, H), h = R(24, 90); c.strokeStyle = bump ? 'rgba(10,10,10,.55)' : `rgba(28,20,14,${R(.25, .55)})`; c.lineWidth = R(.7, 1.7); wrap(x, X => { c.beginPath(); c.moveTo(X, y); c.lineTo(X + R(-3, 3), y + h * .5); c.lineTo(X + R(-4, 4), y + h); c.stroke(); }); } });
   const bark = tex(drawBark(0)), barkB = new THREE.CanvasTexture(drawBark(1)); for (const b of [bark, barkB]) { b.wrapS = b.wrapT = THREE.RepeatWrapping; b.repeat.set(2, 2.6); b.rotation = Math.PI / 2; }
   const sway = 'float k=clamp(position.y/uBend.x,0.,1.25);transformed+=lw*g*k*k*.62;';
   const spots = []; const FALL = [];
@@ -286,7 +289,7 @@ export function makeScatter(solids, q = 1) {
     while (got < n && tries++ < n * 14) { const p = pick(); if (!p || (opt.cast ? reserved(p.x, p.z) : isBare(p.x, p.z))) continue; (quads[Math.floor((p.x + 400) / 70) + '|' + Math.floor((p.z + 400) / 70)] ??= []).push(p); got++; }
     for (const l of Object.values(quads)) {
       const im = new THREE.InstancedMesh(geo, mat, l.length);
-      l.forEach((p, i) => { o.position.set(p.x, height(p.x, p.z) + (p.dy || 0), p.z); o.rotation.set(p.rx || 0, rr(0, 6.28), p.rz || 0); o.scale.set(p.s * (p.sx || 1), p.s * (p.sy || 1), p.s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); if (opt.track) opt.track.push({ x: p.x, z: p.z, m: im, i, matrix: o.matrix.clone() }); if (p.c) im.setColorAt(i, col.set(p.c).offsetHSL(rr(-.02, .02), 0, rr(-.06, .06))); });
+      l.forEach((p, i) => { { const y = height(p.x, p.z); o.position.set(p.x, p.reed ? Math.max(y - .1, POND_Y - .05) : y + (p.dy || 0), p.z); } /* reeds: what stands under water cannot be seen anyway */ o.rotation.set(p.rx || 0, rr(0, 6.28), p.rz || 0); o.scale.set(p.s * (p.sx || 1), p.s * (p.sy || 1), p.s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); if (opt.track) opt.track.push({ x: p.x, z: p.z, m: im, i, matrix: o.matrix.clone() }); if (p.c) im.setColorAt(i, col.set(p.c).offsetHSL(rr(-.02, .02), 0, rr(-.06, .06))); });
       im.castShadow = !!opt.cast; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); LOD.push({ x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: 45, near: [im], d: opt.see || 66 });
     }
   };
@@ -301,7 +304,7 @@ export function makeScatter(solids, q = 1) {
   place(cross(1.15, .80, 3), plant(tuftTex, .80), 9800 * q | 0, () => { const p = inland(34, 999); return p && pathAt(p.x, p.z) < .15 && lush(p) * 46 + p.i > 66 && !bare(p) ? { ...p, s: rr(.6, 1.5), dy: -.04 } : null; }, { track: tufts });
   place(cross(1.25, .95, 3), plant(duneTex, .95), 620, () => { const p = rnd() < .45 ? at('dune') : inland(20, 36); return p && { ...p, s: rr(.7, 1.3), dy: -.05 }; });                          // dune grass
   place(cross(1.7, 1.15, 4), plant(fernTex, 1.15), 1500 * q | 0, () => { const p = rnd() < .2 ? at('jungle') : inland(48, 999); return p && !bare(p) && pathAt(p.x, p.z) < .1 && share('meadow', p.x, p.z) < .4 && (p.d < 14 || share('jungle', p.x, p.z) > .3 || lush(p) > .60) ? { ...p, s: rr(.7, 1.6), dy: -.05 } : null; }, { cast: true });
-  const reed = cross(.9, 1.9, 2); place(reed, plant(tuftTex, 1.9), 460, () => { const a = rr(0, 6.283), far = rnd() < .66, k = far || Math.sin(a * 3 + 1) > .1, r = (far ? 1.12 : 1) * pondEdge(a + (far ? 1.9 : 0)) + (far ? rr(-5.5, 3) : rr(-1.2, .8)); return k && { x: (far ? 178 : OASIS.x) + Math.cos(a) * r, z: (far ? -108 : OASIS.z) + Math.sin(a) * r, s: rr(.8, 1.25), dy: -.1 }; });
+  const reed = cross(.9, 1.9, 2); place(reed, plant(tuftTex, 1.9), 460, () => { const a = rr(0, 6.283), far = rnd() < .66, k = far || Math.sin(a * 3 + 1) > .1, r = (far ? 1.12 : 1) * pondEdge(a + (far ? 1.9 : 0)) + (far ? rr(-5.5, 3) : rr(-1.2, .8)); return k && { x: (far ? 178 : OASIS.x) + Math.cos(a) * r, z: (far ? -108 : OASIS.z) + Math.sin(a) * r, s: rr(.8, 1.25), reed: 1 }; });
   // hibiscus-like flowers
   // a flower: cupped petals that shade towards the heart, a yellow middle, a stem with two leaves. Colours above 2 are kept as they are, the rest take the colour of the plant
   const petals = (n, R, w, cup, tip) => { const P = [], C = [], I = []; for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + (i % 2) * .06, ca = Math.cos(a), sa = Math.sin(a), b = P.length / 3; for (const [r, s, k] of tip ? [[.08, 0, .50], [.44, -w * .86, .80], [.74, -w, .96], [.95, -w * .56, 1.03], [1, 0, .97], [.95, w * .56, 1.03], [.74, w, .96], [.44, w * .86, .80]] : [[.08, 0, .55], [.62, -w, .92], [1, 0, 1.02], [.62, w, .92]]) { const y = cup * r ** 1.6 * R - .10 * R * Math.max(0, r - .85) * 6 * cup + Math.abs(s) * .28 * R; P.push(ca * r * R - sa * s * R, y, sa * r * R + ca * s * R); C.push(k, k * (.90 + .10 * r), k * (.88 + .12 * r)); } for (let q = 1; q < (tip ? 7 : 3); q++) I.push(b, b + q + 1, b + q); } return [P, C, I]; }, heart = ([P, C, I], R, y = .012) => { const b = P.length / 3; P.push(0, y + R * .9, 0); C.push(2.88, 2.60, 2.12); for (let i = 0; i < 5; i++) { const a = i * 1.2566; P.push(Math.cos(a) * R, y * .4, Math.sin(a) * R); C.push(2.72, 2.42, 2.06); I.push(b, b + 1 + (i + 1) % 5, b + 1 + i); } return [P, C, I]; }, stalk = ([P, C, I], h, x = 0, z = 0) => { const b = P.length / 3; P.push(x - .008, 0, z, x + .008, 0, z, 0, h, 0); C.push(2.12, 2.17, 2.05, 2.12, 2.17, 2.05, 2.22, 2.28, 2.08); I.push(b, b + 1, b + 2); return [P, C, I]; }, geo = ([P, C, I]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
@@ -323,13 +326,12 @@ export function makeScatter(solids, q = 1) {
 
 /** seashells to find along the beach */
 export function makeShells(n = 18) {
-  const g = new THREE.SphereGeometry(.16, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i) + .16, a = Math.atan2(x, z); const k = 1 + .10 * Math.cos(a * 16); p.setXYZ(i, x * k * 1.15, p.getY(i) * .55 * k, p.getZ(i) * k); } g.computeVertexNormals();
+  const kinds = shells(), order = [0, 1, 0, 2, 3, 0, 1, 3, 2], tint = [['#ffb9a4', '#fff0e2', '#f7a6b6', '#ffd9a8'], ['#ffe9cf', '#f6cda4'], ['#fff4e2', '#e9c9a0'], ['#fbf3e4', '#efe2cc']], lift = [.035, .02, .012, .012];
   const list = [], group = new THREE.Group();
   for (let i = 0; i < n; i++) {
     const a = (i + .5) / n * 6.283 + rr(-.18, .18), r = shoreR(a) - rr(4, 9), x = Math.cos(a) * r, z = Math.sin(a) * r, s = new THREE.Group();
-    const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: ['#ffc3ad', '#ffe3cf', '#ffb0c0', '#fff1e0'][i % 4], roughness: .3, iridescence: .6, clearcoat: .5, side: THREE.DoubleSide })); m.castShadow = true;
-    s.add(m); s.position.set(x, height(x, z) + .06, z); s.rotation.y = rr(0, 6); s.userData = { shell: m, taken: false }; group.add(s); list.push(s);
+    const K = order[i % order.length], m = new THREE.Mesh(kinds[K], new THREE.MeshPhysicalMaterial({ color: tint[K][i % tint[K].length], vertexColors: true, roughness: K === 2 ? .16 : K === 3 ? .85 : .42, clearcoat: K === 3 ? 0 : .35, clearcoatRoughness: .3, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; m.scale.setScalar(K === 0 ? 1 : 1.15); if (K === 0) m.rotation.set(rr(-.12, .12), 0, rr(-.10, .10));
+    s.add(m); s.position.set(x, height(x, z) + lift[K] - .012, z); s.rotation.y = rr(0, 6); s.userData = { shell: m, taken: false }; group.add(s); list.push(s);
   }
   return { group, list };
 }

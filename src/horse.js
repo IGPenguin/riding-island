@@ -168,7 +168,8 @@ export class Horse {
   updateReins(L, R) { if (!this.reins) return;
     const a = this.reinGeo.attributes.position, A = new V(), B = new V(), J = this.rp ??= [0, 1, 2].map(() => Array.from({ length: REIN + 1 }, () => new V())), S = this.full && this.sides(), sx = Math.cos(this.yaw), sz = -Math.sin(this.yaw), T = new V(), size = this.size || 1;
     for (let r = 0; r < 2; r++) {
-      const s = r ? -1 : 1, h = r ? R : L, l = J[r]; this.bit(s, A); if (h) B.copy(h); else B.set(s * .035, 1.80, .45).applyMatrix4(this.backMatrix(tmpM)); const low = ss(.25, 1.0, B.y - A.y - .1), sag = (h ? lerp(.055, .13, low) : .06) * size, out = (S ? .035 : .13) * size;
+      const s = r ? -1 : 1, h = r ? R : L, l = J[r]; this.bit(s, A); if (h) B.copy(h); else if (this.neckInv) B.set(s * .030, 1.845, .43).applyMatrix4(this.nkM = (this.nkM ??= new THREE.Matrix4()).multiplyMatrices(this.neck[0].matrixWorld, this.neckInv)); else B.set(s * .035, 1.68, .45).applyMatrix4(this.backMatrix(tmpM)); // left alone they lie over the neck, whatever the neck does
+      const low = ss(.25, 1.0, B.y - A.y - .1), sag = (h ? lerp(.055, .13, low) : .06) * size, out = (S ? .035 : .13) * size;
       for (let k = 0; k <= REIN; k++) { const t = k / REIN, e = Math.sin(t * Math.PI); l[k].lerpVectors(A, B, t); l[k].y -= e * sag; l[k].x += sx * out * e * s; l[k].z += sz * out * e * s; }
       if (S) for (let it = 0; it < 7; it++) { for (let k = 1; k < REIN; k++) this.clear(l[k], S[r], .036); if (it < 6) for (let k = 1; k < REIN; k++) { T.copy(l[k - 1]).add(l[k + 1]).multiplyScalar(.5); l[k].lerp(T, k > REIN - 3 ? .5 : .34); } }
     }

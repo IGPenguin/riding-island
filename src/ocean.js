@@ -38,7 +38,7 @@ export function makeOcean(normals) {
         float lean=smoothstep(34.,18.,s)*smoothstep(3.,14.,s)*max(0.,w.y)*.9;
         p-=d*lean;
         vN=normalize(vec3(-(d.x*dr-d.y*dt)-g.x,1.,-(d.y*dr+d.x*dt)-g.y));
-        vS=s;vW=vec4(w.x,w.z,a,y);vP=vec3(p.x,y+.05*smoothstep(4.,0.,s),p.y);
+        vS=s;vW=vec4(phaseOf(s,a,uTime),w.z,a,y);vP=vec3(p.x,y+.05*smoothstep(4.,0.,s),p.y);
         gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
     fragmentShader: /* glsl */`
       varying vec3 vP,vN;varying vec4 vW;varying float vS;uniform vec3 uRocks[12];
@@ -49,7 +49,7 @@ export function makeOcean(normals) {
         vec3 V=cameraPosition-vP;float D=length(V);V/=D;
         vec3 rp=ripple(vP.xz,mix(.42,.10,smoothstep(20.,500.,D))*mix(.35,1.,smoothstep(0.,1.2,depth)));
         vec3 N=normalize(vN+vec3(rp.x,0.,rp.z));
-        float f=vW.x,g=vW.y;
+        float f=fract(vW.x+.5)-.5,g=vW.y;
         // colour of the water column: clear shallows, turquoise lagoon, deep blue
         vec3 deep=vec3(.006,.066,.115),mid=vec3(.022,.235,.265),shal=vec3(.125,.43,.385);
         float k=1.-exp(-depth*.42);
