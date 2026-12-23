@@ -76,7 +76,7 @@ export class Farm {
   near(x, z, d) { let b = null; for (const p of this.P) { const e = hyp(p.x - x, p.z - z); if (e < d) { d = e; b = p; } } return b; }
   /** the spade goes in in front of her */
   dig() {
-    const s = this.s, c = this.c, R = c.rider, x = R.pos.x + Math.sin(R.yaw) * .95, z = R.pos.z + Math.cos(R.yaw) * .95, old = this.near(x, z, 1.05); if (s.busy > .1 || c.mode() !== 'walk') return; if (old && old.h < 2) return this.stroke(old); if (old) return c.toast(old.k ? 'Something is growing there.' : 'That bed is ready. Now it needs something to grow.', 2600);
+    const s = this.s, c = this.c, R = c.rider, x = R.pos.x + Math.sin(R.yaw) * .95, z = R.pos.z + Math.cos(R.yaw) * .95, old = this.near(x, z, 1.05); if (s.busy > .1 || c.mode() !== 'walk') return; if (s.hunt.dig(x, z)) return; if (old && old.h < 2) return this.stroke(old); if (old) return c.toast(old.k ? 'Something is growing there.' : 'That bed is ready. Now it needs something to grow.', 2600);
     const w = this.why(x, z); if (w) return c.toast(w, 2400); const y = height(x, z), p = { x, y, z, k: null, g: 0, m: 0, h: 0, s: grassAt(x, z) < .25 ? 1 : 0 }; this.stroke(p, 1);
   }
   stroke(p, fresh_) { const s = this.s, c = this.c; s.spade(p.x, p.z, () => { if (fresh_) { this.P.push(p); this.clear(p); } p.h++; this.dirt(p); this.draw(); s.dirty = true; if (p.h > 1) { s.log('bed'); if (!s.flags.bed1) { s.flag('bed1'); c.toast(p.s ? 'Sand. Only a palm would put up with that, unless I bring it some proper muck.' : 'Good dark earth. Now, what have I got that would grow?', 4600); } } }); }
@@ -102,7 +102,7 @@ export class Farm {
   }
   // ---- time ----
   /** how much of a day's growing is in a second right now */
-  speed(p) { const w = this.c.weather; return (p.m ? 2 : 1) * (w.rain > .4 ? 2.3 : 1) * (w.night > .6 ? .35 : 1) / SOW[p.k].days / DAY; }
+  speed(p) { const w = this.c.weather; return (p.m ? 2 : 1) * (this.s.hunt.has('bones') ? 1.5 : 1) * (w.rain > .4 ? 2.3 : 1) * (w.night > .6 ? .35 : 1) / SOW[p.k].days / DAY; }
   update(dt) {
     const s = this.s, c = this.c; if (!c.playing() || s.rest) return; let ch = 0; const me = c.me(); for (const p of this.P) { if (!p.k) continue; if (p.g < 1) { const o = p.g; p.g = Math.min(1, p.g + dt * this.speed(p)); if (Math.floor(o * 60) !== Math.floor(p.g * 60)) ch = 1; if (o < .035 && p.g >= .035 && !s.flags.sprout && hyp(p.x - me.x, p.z - me.z) < 40) { s.flag('sprout'); c.toast('Something is coming up! It is the size of nothing, and I am so proud.', 4400); } if (p.g >= 1) { ch = 1; if (p.k === 'coconut') { this.palms++; s.log('grown'); } } } if (p.k === 'coconut' && p.g >= 1) this.tree(p); }
     for (const [p, S] of this.trees) if (S.tree.cut) { this.trees.delete(p); this.P.splice(this.P.indexOf(p), 1); ch = 1; }
@@ -116,7 +116,13 @@ export class Farm {
   }
   drop(x, z) { if (this.D.some(d => hyp(d.x - x, d.z - z) < .5)) return false; this.D.push({ x, y: height(x, z) - .012, z, s: rr(.85, 1.15) }); if (this.D.length > 26) this.D.shift(); return true; }
   /** a night goes by: roots work while everybody sleeps, and the paddock fills up */
-  night(rain) { for (const p of this.P) if (p.k && p.g < 1) { p.g = Math.min(1, p.g + .40 / SOW[p.k].days * (p.m ? 2 : 1) * (rain ? 1.6 : 1)); if (p.g >= 1 && p.k === 'coconut') { this.palms++; this.s.log('grown'); } } for (const H of this.c.herd()) if (H.tame && H.age >= 1) for (let i = 0; i < (H.pen ? 2 : 1); i++) { const a = rr(0, 6.28), r = rr(1, 3), x = H.pos.x + Math.cos(a) * r, z = H.pos.z + Math.sin(a) * r; if (offshore(x, z) < -4 && !this.c.sights.cave.inside(x, z) && (!H.pen || this.s.ranch.pen({ x, z }) === H.pen)) this.drop(x, z); } this.draw(); }
+  /** something with a beard was here: ripe or not, it eats what no fence keeps it from */
+  nibble() {
+    const s = this.s, G = s.ranch.goats().filter(g => !g.pen && !g.lead), eat = this.P.filter(p => p.k && ['carrot', 'corn', 'flower', 'banana'].includes(p.k) && p.g > .25 && !s.ranch.pen({ x: p.x, z: p.z }) && !s.builds.some(b => ['tent', 'shelter', 'fire', 'post'].includes(b.id) && hyp(b.x - p.x, b.z - p.z) < 9) && G.some(g => hyp(g.pos.x - p.x, g.pos.z - p.z) < 85)); let n = 0; if (Math.random() < .55) for (const p of eat.sort(() => Math.random() - .5)) if (n < 2 && Math.random() < (n ? .15 : .4)) { n++; p.g = Math.min(p.g, .22); p.bit = 1; } this.ate = n;
+  }
+  /** and in the morning she sees it */
+  nibbled() { const n = this.ate; this.ate = 0; if (!n) return; const s = this.s; s.log('nibble', n); setTimeout(() => this.c.toast(s.flags.nibbled ? `The goats had ${n > 1 ? 'two plants' : 'a plant'} last night.` : 'Something with a beard has been at my garden. A fence round it, or a fire close by, and that stops.', 5200), 3400); setTimeout(() => s.flag('nibbled'), 9000); }
+  night(rain) { this.nibble(); for (const p of this.P) if (p.k && p.g < 1) { p.g = Math.min(1, p.g + .40 / SOW[p.k].days * (p.m ? 2 : 1) * (rain ? 1.6 : 1)); if (p.g >= 1 && p.k === 'coconut') { this.palms++; this.s.log('grown'); } } for (const H of this.c.herd()) if (H.tame && H.age >= 1) for (let i = 0; i < (H.pen ? 2 : 1); i++) { const a = rr(0, 6.28), r = rr(1, 3), x = H.pos.x + Math.cos(a) * r, z = H.pos.z + Math.sin(a) * r; if (offshore(x, z) < -4 && !this.c.sights.cave.inside(x, z) && (!H.pen || this.s.ranch.pen({ x, z }) === H.pen)) this.drop(x, z); } this.draw(); }
   // ---- Ida's garden, behind her house ----
   build() {
     const G = this.c.sights.homeG, at = (x, z) => { const w = G.localToWorld(new V(x, 0, z)); return [w.x, w.z]; }, S = this.s, m = this.stood = S.spadeMesh(), [sx, sz] = at(-.75, 9.25), y = height(sx, sz); this.spadeAt = { x: sx, y, z: sz }; m.position.set(sx, y + .30, sz); m.rotation.set(Math.PI - .10, .8, .13); m.traverse(o => { o.castShadow = true; }); S.group.add(m); this.home = at;
