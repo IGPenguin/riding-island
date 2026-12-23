@@ -183,12 +183,13 @@ function petable() {
   for (const H of herd) { if (H.wild && !(H.calmed > 0)) continue; const d = Math.hypot(H.pos.x - p.x, H.pos.z - p.z); if (d < bd) { bd = d; b = H; } } bd = Math.min(bd, 2.0); for (const g of animals.goats) { if (g.dead || !(g.friend || g.pen)) continue; const d = Math.hypot(g.pos.x - p.x, g.pos.z - p.z); if (d < bd) { bd = d; b = g; } } return b;
 }
 function useTool() { const k = surv.tool; if (k === 'rod') return mode === 'walk' ? surv.fish.start() : toast('Get down to fish'); if (k === 'lasso') return throwLasso(); if (k === 'bow' || surv.toss.kind) return; if (mode === 'ride') { const P = petable(); if (P) surv.pet(P); return; } surv.strike(k === 'axe' ? 'axe' : 'punch'); }
-let later = null, held = 0, spent = false;
+let later = null, held = 0, spent = false, verb = null; const MORE = /^(Pick|Gather|Dig|Chop|Cut|Take the (?:log|wood|palm|bamboo|coconut|planks))/;
 function actButton(tap, dt) { // tap to act; with the bow, hold to aim and let go to shoot
   const down = input.pull; if (surv.fish.on) { surv.fish.press(tap, down, dt); spent = true; later = null; input.pull = false; return; } held = down ? held + dt : 0;
   // chopping goes on for as long as the button is held, and a tap during a blow is never lost
   if (surv.how === 'axe' && surv.target && surv.swing > 0 && (tap || held > .3)) surv.again = true; if (surv.again && !(surv.busy > 0)) { surv.again = false; const A = doing(); if (A && !(surv.swing > .2) && /^(Chop|Cut)/.test(A.label)) { surv.swing = 0; surv.action()?.run(); spent = true; input.pull = false; return; } }
-  if (tap && !combo && !surv.aiming && !(surv.busy > 0)) { const A = doing(); const aimed = surv.tool === 'bow' || !!surv.toss.kind; if (A && aimed && (A.weak || /^(Pick|Gather|Dig|Cut|Shake|Chop the palm|Take the coconut|Offer|Come|Lead)/.test(A.label))) later = A; /* tap to pick up, hold to aim */ else if (A) { A.run(); spent = true; } else { later = null; spent = !aimed; useTool(); } }
+  if (tap && !combo && !surv.aiming && !(surv.busy > 0)) { const A = doing(); const aimed = surv.tool === 'bow' || !!surv.toss.kind; if (A && aimed && (A.weak || /^(Pick|Gather|Dig|Cut|Shake|Chop the palm|Take the coconut|Offer|Come|Lead)/.test(A.label))) later = A; /* tap to pick up, hold to aim */ else if (A) { A.run(); spent = true; verb = MORE.exec(A.label)?.[1]; } else { later = null; spent = !aimed; useTool(); } }
+  if (!down) verb = null; else if (verb && !tap && held > .45 && !combo && !surv.aiming && !(surv.busy > 0)) { const A = doing(); if (A && MORE.test(A.label)) A.run(); } // hold to go on gathering what lies around her
   if (later) { if (held > .24) later = null; else if (!down) { later.run(); later = null; spent = true; } } if (!down && !tap) spent = false; if (!combo && (spent || later)) input.pull = false;
 }
 function setHorse(H) { if (horse) horse.onHoof = onHoof(horse, false); horse = H; H.onHoof = onHoof(H, true); }
