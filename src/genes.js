@@ -1,0 +1,24 @@
+// Coat colour inheritance. Each animal carries two copies of every gene; a foal gets one from each parent at random.
+// Horses use the real loci: Extension, Agouti, Cream, Dun, Grey and Tobiano.
+const ORDER = 'EADGCTWBSPena'.split(''), sortPair = (a, b) => ORDER.indexOf(a) <= ORDER.indexOf(b) && !(a >= 'a' && b < 'a') ? a + b : b + a;
+export const cross = (m, f, r = Math.random) => Object.fromEntries(Object.keys(m).map(k => [k, sortPair(m[k][r() < .5 ? 0 : 1], f[k][r() < .5 ? 0 : 1])]));
+const cnt = (g, k, a) => (g[k]?.[0] === a) + (g[k]?.[1] === a), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), hex = h => [1, 3, 5].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
+/** horse genes + age (0 newborn .. 3 adult) -> name and linear colours */
+export function horseCoat(g, age = 3) {
+  const red = !cnt(g, 'E', 'E'), ag = cnt(g, 'A', 'A') > 0, cr = cnt(g, 'C', 'C'), dun = cnt(g, 'D', 'D') > 0, grey = cnt(g, 'G', 'G') > 0, tob = cnt(g, 'T', 'T') > 0, base = red ? 'chestnut' : ag ? 'bay' : 'black';
+  const T = { chestnut: [['Chestnut', '#a2521f', '#9a4c1e', '#b05e2a'], ['Palomino', '#d29a48', '#cf9748', '#fff1d2'], ['Cremello', '#f1dfc0', '#f1dfc0', '#fff6e4']], bay: [['Bay', '#8d4620', '#1c1411', '#171110'], ['Buckskin', '#c89a58', '#211814', '#1b1412'], ['Perlino', '#ecd8b4', '#e0bd8e', '#e6cba0']], black: [['Black', '#27221f', '#1d1918', '#171413'], ['Smoky black', '#352a22', '#241c18', '#1e1815'], ['Smoky cream', '#e2cfb0', '#d9c09a', '#dcc6a2']] }[base][cr];
+  let [name, body, pts, hair] = T; body = hex(body); pts = hex(pts); hair = hex(hair);
+  if (dun) { body = mix(body, hex(base === 'black' ? '#a09a92' : '#cdb287'), cr > 1 ? .15 : .52); name = { Chestnut: 'Red dun', Bay: 'Bay dun', Black: 'Grullo', Palomino: 'Dunalino', Buckskin: 'Dunskin' }[name] || name + ' dun'; if (red && !cr) pts = hex('#7e3d1c'); }
+  const born = name, k = grey ? Math.min(1, age / 3) : 0; if (tob) name = name + ' pinto'; if (grey) name = k >= 1 ? `White (born ${born.toLowerCase()}${tob ? ' pinto' : ''})` : k > 0 ? `${name}, turning grey` : name;
+  return { name, body, pts, hair: mix(hair, [.86, .83, .76], k), grey: k, dun: dun && cr < 2 ? 1 : 0, tob: tob ? 1 : 0, points: red ? .25 : 1 };
+}
+/** what a breeder would like to know: recessive or hidden genes */
+export function carries(g) { const o = [], red = !cnt(g, 'E', 'E'); if (cnt(g, 'E', 'E') === 1) o.push('red'); if (cnt(g, 'A', 'A') === 1 && !red) o.push('black'); if (red && cnt(g, 'A', 'A')) o.push('hidden bay'); if (!red && !cnt(g, 'A', 'A') && cnt(g, 'C', 'C') === 1) o.push('cream'); if (cnt(g, 'G', 'G') && cnt(g, 'C', 'C')) o.push('cream'); if (cnt(g, 'G', 'G') && cnt(g, 'D', 'D')) o.push('dun'); return o; }
+/** goats: White is dominant, then Black over brown; Spotted and Polled (no horns) are dominant too */
+export function goatCoat(g) { const w = cnt(g, 'W', 'W') > 0, b = cnt(g, 'B', 'B') > 0, s = cnt(g, 'S', 'S') > 0; return { name: `${s ? 'Spotted ' : ''}${w ? 'white' : b ? 'black' : 'brown'}`.replace(/^./, c => c.toUpperCase()), coat: w ? '#efe6d6' : b ? '#2d2623' : '#8f6038', patch: s ? (w ? '#7a5233' : '#ebe1cf') : null, horns: !cnt(g, 'P', 'P') }; }
+export const HORSES = [
+  { id: 1, sex: 'f', g: { E: 'Ee', A: 'Aa', C: 'nn', D: 'nn', G: 'Gn', T: 'nn' }, a: .72, inl: 13 }, { id: 2, sex: 'f', g: { E: 'ee', A: 'Aa', C: 'Cn', D: 'nn', G: 'nn', T: 'nn' }, a: 1.55, inl: 24 }, { id: 3, sex: 'm', g: { E: 'Ee', A: 'aa', C: 'nn', D: 'nn', G: 'nn', T: 'nn' }, a: 2.3, inl: 30 },
+  { id: 4, sex: 'f', g: { E: 'ee', A: 'AA', C: 'nn', D: 'nn', G: 'nn', T: 'nn' }, a: 3.7, inl: 16 }, { id: 5, sex: 'm', g: { E: 'Ee', A: 'AA', C: 'nn', D: 'Dn', G: 'nn', T: 'nn' }, a: 5.1, inl: 40 }, { id: 6, sex: 'm', g: { E: 'Ee', A: 'Aa', C: 'Cn', D: 'nn', G: 'nn', T: 'Tn' }, a: 5.95, inl: 26 },
+];
+const NAMES = { f: ['Luna', 'Amber', 'Isla', 'Willow', 'Pearl', 'Ember', 'Clover', 'Maya', 'Stella', 'Daisy', 'Nora', 'Saffron'], m: ['Shadow', 'Dune', 'Orion', 'Rusty', 'Storm', 'Finn', 'Cosmo', 'Jasper', 'Basil', 'Otis', 'Koa', 'Bruno'] };
+export const suggest = (sex, used) => { const l = NAMES[sex].filter(n => !used.includes(n)); return l.length ? l[(Math.random() * l.length) | 0] : 'Friend'; };

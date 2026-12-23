@@ -113,7 +113,7 @@ export function makeGround() {
       float gk=smoothstep(.35,.62,vK.x+(n2-.5)*.45+(n3-.5)*.2);
       diffuseColor.rgb=mix(mix(sand,gr,gk),rk,vK.y);
       float dst=length(cameraPosition-vW);
-      float near=1.-smoothstep(8.,30.,dst);vec2 gc=floor(p*58.);float g1=fract(sin(dot(gc,vec2(12.9898,78.233)))*43758.5453);float grit=step(.984,g1)*near;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.95,.90,.80),vec3(.30,.22,.16),step(.993,g1)),grit*(1.-gk)*(1.-vK.y)*.75);
+      float near=1.-smoothstep(8.,30.,dst);vec2 gc=floor(p*58.);float g1=fract(sin(dot(gc,vec2(12.9898,78.233)))*43758.5453);float grit=step(.984,g1)*near;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.95,.90,.80),vec3(.30,.22,.16),step(.993,g1)),grit*(1.-gk)*(1.-vK.y)*.38);
       diffuseColor.rgb*=1.-.16*near*(vn(p*26.)-.5)*2.;
       float litter=smoothstep(.62,.75,vn(p*3.1+4.))*gk*smoothstep(.45,.7,n1);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.24,.12)*(.7+.6*n3),litter*.6);
       float cs=smoothstep(.42,.66,vn(p*.014+uTime*.012)*.65+vn(p*.037+uTime*.02)*.35);diffuseColor.rgb*=1.-.24*cs;
@@ -264,12 +264,11 @@ export function makeScatter(solids, q = 1) {
 export function makeShells(n = 12) {
   const g = new THREE.SphereGeometry(.16, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i) + .16, a = Math.atan2(x, z); const k = 1 + .10 * Math.cos(a * 16); p.setXYZ(i, x * k * 1.15, p.getY(i) * .55 * k, p.getZ(i) * k); } g.computeVertexNormals();
-  const ring = new THREE.RingGeometry(.42, .5, 40).rotateX(-Math.PI / 2), list = [], group = new THREE.Group();
+  const list = [], group = new THREE.Group();
   for (let i = 0; i < n; i++) {
     const a = (i + .5) / n * 6.283 + rr(-.18, .18), r = shoreR(a) - rr(4, 9), x = Math.cos(a) * r, z = Math.sin(a) * r, s = new THREE.Group();
     const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: ['#ffc3ad', '#ffe3cf', '#ffb0c0', '#fff1e0'][i % 4], roughness: .3, iridescence: .6, clearcoat: .5, side: THREE.DoubleSide })); m.castShadow = true;
-    const h = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: '#fff6d8', transparent: true, opacity: .7, depthWrite: false })); h.position.y = .05;
-    s.add(m, h); s.position.set(x, height(x, z) + .06, z); s.rotation.y = rr(0, 6); s.userData = { shell: m, halo: h, taken: false }; group.add(s); list.push(s);
+    s.add(m); s.position.set(x, height(x, z) + .06, z); s.rotation.y = rr(0, 6); s.userData = { shell: m, taken: false }; group.add(s); list.push(s);
   }
   return { group, list };
 }

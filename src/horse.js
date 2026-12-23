@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { clone as cloneSkinned } from '../lib/utils/SkeletonUtils.js';
 import { smooth as ss } from './island.js';
+import { horseCoat } from './genes.js';
 
 const V = THREE.Vector3, tmp = new V(), tmpM = new THREE.Matrix4();
 // ground speed (m/s) at which each clip's hooves don't slide, measured from the clips
@@ -9,8 +11,10 @@ const HOOVES = ['Front_Hoof_L', 'Front_Hoof_R', 'Hind_Hoof_L', 'Hind_Hoof_R'];
 const HOOF_DOWN = [.215, .215, .235, .235];
 
 export class Horse {
-  constructor(gltf, lod, { coat = '#ffffff', hair = '#ffffff', tacked = false, name = '' } = {}) {
-    this.root = new THREE.Group(); this.model = cloneSkinned(gltf.scene); this.name = name; this.tame = tacked; this.wild = !tacked; this.buck = 0; this.root.add(this.model); this.root.rotation.order = 'YXZ';
+  constructor(gltf, lod, { id = 0, g, sex = 'f', age = 3, name = '', tame = false, dam = 0, sire = 0 } = {}) {
+    Object.assign(this, { id, g, sex, age, dam, sire, fed: .8, wait: 0, turf: true, pen: 0 }); const tacked = tame && age >= 3;
+    this.uC = { body: { value: new THREE.Color() }, pts: { value: new THREE.Color() }, k: { value: new THREE.Vector4() }, seed: { value: id * 7.31 % 50 } };
+    this.root = new THREE.Group(); this.model = cloneSkinned(gltf.scene); this.name = name; this.tame = tame; this.wild = !tame; this.buck = 0; this.root.add(this.model); this.root.rotation.order = 'YXZ';
     this.pos = new V(); this.yaw = 0; this.speed = 0; this.vy = 0; this.lift = 0; this.air = false; this.phase = 0; this.pitch = 0; this.roll = 0; this.turn = 0;
     this.mixer = new THREE.AnimationMixer(this.model); this.act = {};
     for (const c of gltf.animations) { const a = this.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); this.act[c.name] = a; }
@@ -21,17 +25,39 @@ export class Horse {
     this.model.traverse(m => {
       if (!m.isMesh) return; m.material = m.material.clone(); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
       const n = m.material.name;
-      if (n === 'Lash' || n === 'Shoe') m.castShadow = false;
-      if (n === 'Coat') { this.coat = m; m.material.color.set(coat); m.material.envMapIntensity = .7; }
-      if (n === 'Hair') { this.hair = m; m.material.color.set(hair); m.material.envMapIntensity = .9; this.hairWind(m.material); }
+      if (n === 'Lash' || n === 'Shoe' || n === 'Sole') { m.castShadow = false; (this.small ??= []).push(m); }
+      if (n === 'Coat') { this.coat = m; m.material.envMapIntensity = .7; this.coatShader(m.material); }
+      if (n === 'Hair') { this.hair = m; m.material.envMapIntensity = .9; this.hairWind(m.material); }
     });
     this.root.updateMatrixWorld(true);
     this.spineInv = this.spine.matrixWorld.clone().invert(); this.headInv = this.head.matrixWorld.clone().invert(); this.neckInv = this.neck[0].matrixWorld.clone().invert();
     this.lods = [this.coat, this.hair].map((m, i) => { const g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(new THREE.BufferAttribute(lod[i], 1)); return [m, m.geometry, g]; });
-    if (tacked) this.tack();
+    this.grow(age); if (tacked) this.tack();
+  }
+  /** foals are smaller, longer in the leg and rounder in the head; greys are born dark and turn white */
+  grow(age) {
+    this.age = Math.min(3, Math.max(0, age)); this.size = [.52, .70, .86, 1][Math.floor(this.age)]; this.root.scale.setScalar(this.size); const c = this.look = horseCoat(this.g, this.age); this.uC.body.value.setRGB(...c.body); this.uC.pts.value.setRGB(...c.pts); this.uC.k.value.set(c.points, c.dun, c.tob, c.grey); this.hair.material.color.setRGB(...c.hair); this.headK = 1 + (3 - this.age) * .055;
+  }
+  /** the coat is painted from the genes: points, dorsal stripe, tobiano patches, dapples */
+  coatShader(mat) {
+    mat.onBeforeCompile = s => {
+      Object.assign(s.uniforms, { uBody: this.uC.body, uPts: this.uC.pts, uK: this.uC.k, uSeed: this.uC.seed }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind=position;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vBind;uniform vec3 uBody,uPts;uniform vec4 uK;uniform float uSeed;
+        float hh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+        float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        { vec3 b=vBind;float w=n3(b*9.);vec3 c=uBody*(.90+.20*n3(b*5.));
+          float leg=smoothstep(.92,.50,b.y+(w-.5)*.16),muz=smoothstep(1.40,1.55,b.z)*smoothstep(1.98,1.80,b.y),ear=smoothstep(2.17,2.27,b.y);
+          c=mix(c,uPts,max(max(leg,muz*.55),ear*.8)*uK.x);
+          float st=smoothstep(.055,.018,abs(b.x))*smoothstep(1.35,1.5,b.y)*step(b.z,.45),bar=smoothstep(.62,.80,sin(b.y*46.+w*3.))*smoothstep(1.05,.9,b.y)*smoothstep(.62,.75,b.y);c=mix(c,uPts*.9+.01,(st*.85+bar*.45)*uK.y);
+          float pn=n3(b*vec3(2.3,1.7,2.3)+uSeed)*.68+n3(b*4.6+uSeed*2.)*.32,pt=smoothstep(.485,.515,pn+smoothstep(.62,.35,b.y)*.5-smoothstep(1.02,1.22,b.z)*.4+smoothstep(1.45,1.6,b.y)*step(b.z,.7)*.10);c=mix(c,vec3(.95,.93,.89),pt*uK.z);
+          float dn=n3(b*15.+uSeed),mid=uK.w*(1.-uK.w)*4.;float g=clamp(uK.w+(smoothstep(.42,.62,dn)-.45)*mid*.55,0.,1.);c=mix(c,vec3(1.),g);
+          diffuseColor.rgb*=c; }`);
+    }; mat.customProgramCacheKey = () => 'genome';
   }
   /** nearby horses use the full mesh, the rest a lighter index list over the same vertices */
-  detail(full) { if (full !== this.full) { this.full = full; for (const [m, a, b] of this.lods) m.geometry = full ? a : b; } }
+  detail(full) { if (full !== this.full) { this.full = full; for (const [m, a, b] of this.lods) m.geometry = full ? a : b; for (const m of this.small) m.visible = full; if (full && !this.shade) { const mt = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.shade = this.lods.map(([m, , b]) => { const q = new THREE.SkinnedMesh(b, mt); q.bind(m.skeleton, m.bindMatrix); q.castShadow = true; q.frustumCulled = false; m.parent.add(q); return q; }); } this.shade?.forEach(q => { q.visible = full; }); this.coat.castShadow = this.hair.castShadow = !full; } }
   hairWind(mat) {
     mat.onBeforeCompile = s => {
       s.uniforms.uWindL = this.uWindL; s.uniforms.uT = this.uT;
@@ -93,7 +119,7 @@ export class Horse {
   /** a ring of flowers measured from the neck's own skin, so it rests on the coat */
   wearGarland(geo) {
     if (this.garland) return; const P = this.lods[0][1].attributes.position, c = new V(0, 1.47, .60), n = new V(0, .62, .78).normalize(), m = new V().crossVectors(n, new V(1, 0, 0)).normalize(), B = 22, R = new Array(B).fill(0), q = new V(); for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).sub(c); if (Math.abs(q.dot(n)) > .035 || q.length() > .55) continue; const a = Math.atan2(q.dot(m), q.x), b = Math.round((a / 6.283 + 1) * B) % B; R[b] = Math.max(R[b], Math.hypot(q.x, q.dot(m))); }
-    const g = this.garland = new THREE.Group(), col = ['#ff5d73', '#fff3d0', '#ff9a3d', '#ffd7e2', '#f6d04d']; for (let i = 0; i < B * 2; i++) { const b = i / 2, r = (R[Math.floor(b) % B] + R[Math.ceil(b) % B]) / 2 || .3, a = b / B * 6.283, w = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col[i % 5], side: THREE.DoubleSide, roughness: .7 })); const d = new V(Math.cos(a), 0, 0).addScaledVector(m, Math.sin(a)); w.position.copy(c).addScaledVector(d, r + .012).addScaledVector(n, (i % 2 ? .02 : -.02)); w.quaternion.setFromUnitVectors(new V(0, 1, 0), d); w.rotateY(i); w.scale.setScalar(.85); w.castShadow = true; g.add(w); } g.matrixAutoUpdate = false; this.model.add(g);
+    const col = ['#ff5d73', '#fff3d0', '#ff9a3d', '#ffd7e2', '#f6d04d'].map(k => new THREE.Color(k)), parts = [], w = new THREE.Object3D(); for (let i = 0; i < B * 2; i++) { const b = i / 2, r = (R[Math.floor(b) % B] + R[Math.ceil(b) % B]) / 2 || .3, a = b / B * 6.283, d = new V(Math.cos(a), 0, 0).addScaledVector(m, Math.sin(a)); w.position.copy(c).addScaledVector(d, r + .012).addScaledVector(n, (i % 2 ? .02 : -.02)); w.quaternion.setFromUnitVectors(new V(0, 1, 0), d); w.rotateY(i); w.scale.setScalar(.85); w.updateMatrix(); const f = geo.clone().applyMatrix4(w.matrix), k = col[i % 5]; f.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: f.attributes.position.count }, () => [k.r, k.g, k.b]).flat(), 3)); parts.push(f); } const g = this.garland = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .7 })); g.castShadow = true; g.matrixAutoUpdate = false; this.model.add(g);
   }
   /** matrix that carries a bind-pose point on the back to where it is now (world) */
   backMatrix(out) { return out.multiplyMatrices(this.spine.matrixWorld, this.spineInv); }
@@ -116,7 +142,7 @@ export class Horse {
     const D = n => A[n].getClip().duration;
     const vv = Math.max(v, Math.abs(this.turn) * .8);
     let rate = 0; const sum = walk + trot + gal + 1e-6;
-    rate = (walk * vv / (GAIT.Walk * D('Walk')) + trot * vv / (GAIT.Trot * D('Trot')) + gal * Math.max(6.5, vv) / (GAIT.Gallop * D('Gallop'))) / sum;
+    rate = (1 / this.size) * (walk * vv / (GAIT.Walk * D('Walk')) + trot * vv / (GAIT.Trot * D('Trot')) + gal * Math.max(6.5, vv) / (GAIT.Gallop * D('Gallop'))) / sum;
     if (sw > .3) { rate = .9 + v * .12; const k = sw; trot = Math.max(trot, k); walk *= 1 - k; still *= 1 - k; }
     if (this.air) { rate *= .28; }
     this.phase = (this.phase + rate * dt) % 1;
@@ -126,7 +152,8 @@ export class Horse {
     this.idleT += dt;
     set('Walk', walk, this.phase * D('Walk')); set('Trot', trot, this.phase * D('Trot')); set('Gallop', gal, this.phase * D('Gallop'));
     set('Idle', still * (1 - this.graze), this.idleT % D('Idle')); set('Graze', gz, this.idleT % D('Graze')); set('Rear', rw, Math.max(0, Math.min(this.rearT, D('Rear') - .01)));
-    this.mixer.update(0);
+    // undo last frame's look-into-the-turn first: the mixer skips bones whose clip value did not change, so the turns would add up and twist the neck
+    if (this.neckQ) this.neck.forEach((n, i) => n.quaternion.copy(this.neckQ[i])); this.mixer.update(0); this.neckQ = this.neck.map((n, i) => (this.neckQ?.[i] || new THREE.Quaternion()).copy(n.quaternion)); this.head.scale.setScalar(this.headK);
     // look into the turn; ease the head up when swimming
     for (const n of this.neck) { n.rotateOnWorldAxis(tmp.set(0, 1, 0), THREE.MathUtils.clamp(this.turn * .11, -.16, .16)); }
     this.uT.value = t; this.uWindL.value.copy(windL);

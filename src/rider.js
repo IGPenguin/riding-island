@@ -54,6 +54,8 @@ export class Rider {
     this.arms = [-1, 1].map(s => limb(this.torso, s * .143, .368, -.004,
       g => M(loft([[.035, .02, .03], [.02, .048, .052], [-.03, .055, .056], [-.13, .046, .048], [-.24, .042, .043], [-.30, .038, .039]], 16), shirt, g),
       g => { M(loft([[.03, .03, .03], [.0, .041, .042], [-.05, .043, .044], [-.09, .041, .041]], 16), shirt, g); M(loft([[-.06, .032, .033], [-.14, .029, .030], [-.24, .020, .024]], 14), skin, g); M(loft([[-.225, .018, .022], [-.26, .022, .036, .004], [-.30, .020, .034, .010], [-.325, .010, .02, .012]], 14), skin, g); }, UA));
+    this.root.traverse(o => { if (!o.isGroup) return; const by = new Map(); for (const m of o.children) if (m.isMesh) (by.get(m.material) || by.set(m.material, []).get(m.material)).push(m); for (const l of by.values()) if (l.length > 1) { const g = l.map(m => { const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); for (const k in q.attributes) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); return q; }); (o.merged ??= []).push([l, new THREE.Mesh(mergeGeometries(g), l[0].material)]); } });
+    this.root.traverse(o => { if (o.merged) for (const [l, m] of o.merged) { l.forEach(q => o.remove(q)); m.castShadow = m.receiveShadow = true; o.add(m); } delete o.merged; });
     // braid: verlet chain so it swings with the ride and the wind
     this.braid = []; const n = 9; for (let i = 0; i < n; i++) { const r = .034 * (1 - i / n * .5); const m = M(new THREE.SphereGeometry(r, 12, 9).scale(1.05, 1.15, .85), i === n - 1 ? band : hair, this.root); m.matrixAutoUpdate = true; this.braid.push({ m, p: new V(), o: new V(), init: false }); }
     this.detached = new THREE.Group(); this.braid.forEach(b => this.detached.add(b.m)); // simulated in world space
