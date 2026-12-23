@@ -1,7 +1,9 @@
 // Ida's pages. She lived here sixty years ago, with a white mare, and left a page wherever she liked to sit.
 // Read together they say what the whole game is about: when it pulls, give. What stays with the gate open is yours.
 import * as THREE from 'three';
-import { height } from './island.js';
+import { height, noise } from './island.js';
+import { mergeVertices } from '../lib/utils/BufferGeometryUtils.js';
+const smooth = g => { g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g, 1e-4); g.computeVertexNormals(); return g; };
 const $ = id => document.getElementById(id);
 export const PAGES = [
   { id: 'home', head: 'Day 1, I think', text: 'The boat is gone and the pump works. I have a roof with most of its holes in the right places, one white mare who will not come near me, and more rope than sense. Tomorrow I catch her.' },
@@ -18,8 +20,8 @@ export class Lore {
   constructor(s) { this.s = s; this.read = {}; this.spots = []; $('pageX').onclick = $('pageOk').onclick = () => this.shut(); }
   /** a folded page under a stone; called once the landmarks and the Lookout's top are known */
   lay(top) {
-    const P = this.s.c.sights.spots, at = { home: [P.home.gift.x - .55, P.home.gift.z + .15, .02], top: [top.x + 2.4, top.z + 1.6], rim: [Math.cos(.83) * 14.6, Math.sin(.83) * 14.6] }; for (const id of ['arch', 'falls', 'stones', 'bones', 'temple']) { const g = P[id].gift, a = { arch: 2.2, falls: .4, stones: 1.2, bones: 3.4, temple: 1.1 }[id]; at[id] = [g.x + Math.cos(a) * 1.25, g.z + Math.sin(a) * 1.25]; }
-    const paper = new THREE.PlaneGeometry(.30, .40, 6, 6).rotateX(-Math.PI / 2), p = paper.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, .02 + .035 * Math.max(0, Math.abs(p.getX(i)) - .06) * 6 + .012 * Math.sin(p.getZ(i) * 18)); paper.computeVertexNormals(); const pm = new THREE.MeshStandardMaterial({ color: '#cdb98c', roughness: .95, side: THREE.DoubleSide, emissive: '#6b5a34', emissiveIntensity: .10 }), sg = new THREE.IcosahedronGeometry(.085, 2).scale(1.2, .7, 1).translate(.02, .06, -.02), sm = new THREE.MeshStandardMaterial({ color: '#7d7265', roughness: 1 });
+    const P = this.s.c.sights.spots, at = { home: [P.home.gift.x - .55, P.home.gift.z + .15, .02], top: [top.x + 2.4, top.z + 1.6], rim: [Math.cos(.83) * 14.6, Math.sin(.83) * 14.6] }; for (const id of ['arch', 'falls', 'stones', 'bones', 'temple']) { const g = P[id === 'falls' ? 'cave' : id].gift, a = { arch: 2.2, falls: 2.6, stones: 1.2, bones: 3.4, temple: 1.1 }[id]; at[id] = [g.x + Math.cos(a) * 1.25, g.z + Math.sin(a) * 1.25]; }
+    const paper = new THREE.PlaneGeometry(.30, .40, 6, 6).rotateX(-Math.PI / 2), p = paper.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, .02 + .035 * Math.max(0, Math.abs(p.getX(i)) - .06) * 6 + .012 * Math.sin(p.getZ(i) * 18)); paper.computeVertexNormals(); const pm = new THREE.MeshStandardMaterial({ color: '#cdb98c', roughness: .95, side: THREE.DoubleSide, emissive: '#6b5a34', emissiveIntensity: .10 }), sg = (() => { const g = new THREE.IcosahedronGeometry(.085, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = .82 + .42 * noise(p.getX(i) * 16 + 3, p.getY(i) * 16 + p.getZ(i) * 21 + 7); p.setXYZ(i, p.getX(i) * k * 1.3, p.getY(i) * k * .62, p.getZ(i) * k); } return smooth(g).translate(.02, .055, -.02); })(), sm = new THREE.MeshStandardMaterial({ color: '#7d7265', roughness: 1 });
     for (const id in at) { const [x, z] = at[id], G = new THREE.Group(), a = new THREE.Mesh(paper, pm), b = new THREE.Mesh(sg, sm); a.castShadow = b.castShadow = a.receiveShadow = true; G.add(a, b); const F = this.s.c.sights.floor, y = id === 'home' ? P.home.gift.G.getWorldPosition(new THREE.Vector3()).y - .0 : height(x, z) + .03; G.position.set(x, y, z); if (id === 'home') G.rotation.y = x * 7 % 6; else { const e = .22, n = new THREE.Vector3(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize(); G.position.y = height(x, z) + .012; G.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), x * 7 % 6)); } if (id !== 'home') G.scale.setScalar(1.5); this.s.group.add(G); this.spots.push({ id, x, z, G }); } this.hide();
   }
   hide() { for (const q of this.spots) q.G.visible = !this.read[q.id]; }

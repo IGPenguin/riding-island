@@ -26,11 +26,25 @@ You wake up beside a shipwreck, alone. On the second morning there are hoofprint
 | Fences: place / fence, gate, take down / done | big button, bar | E / X / Esc | X / LB / B |
 | Settings: sound, camera, look speed, picture quality, save code, time and weather | gear | M or Esc | Back |
 | Keep going by yourself, steer by looking | slide the stick far up and let go | R | |
+| Pack up one thing (tap) or the whole camp (hold) | Pack, beside what you built | P | bag, under Make |
 | Photo mode | camera | camera button | |
 
 **Living here:** the shipwreck up the beach holds a lasso, an axe and a bow. Fell any tree (palms, broad trees, bamboo, mangroves), chop the trunk into logs and gather the pieces, then make boards, arrows, a campfire, a shelter or a horse jump. Pick bananas, coconuts, clams and flowers, and gather fur where the goats graze. Goats give meat, fur and hides. Put up to five ingredients in the pot: the mix decides the dish and its bonus. The diary holds each day's list, and writes a recap from what you did. Food and warmth fall slowly; running low only slows you down on foot. Progress saves in the browser; Settings has a link or code that carries the whole game to another phone.
 
-**The island** is about 600 m across, with a cape reaching another 150 m into the western sea: Wreck Beach, the Oasis, the Lookout (a rocky mountain), the Dunes, the Flower Meadow, the Deep Green (jungle), Heron Lagoon and the volcano. Seven landmarks are worth the ride, among them a waterfall, a stone arch, a cave you can ride into and camp in, and a ruined temple of Poseidon, god of the sea, of earthquakes and of horses, who is missing a few of his things. The map in the diary starts empty and is sketched in as you explore. Older saves are moved over, camp, fences and animals included (`src/migrate.js`).
+**The island** is about 600 m across, with a cape reaching another 150 m into the western sea: Wreck Beach, the Oasis, the Lookout (a rocky mountain), the Dunes, the Flower Meadow, the Deep Green (jungle), Heron Lagoon and the volcano. Six landmarks are worth the ride, among them a stone arch, a cave you can ride into and camp in, and a ruined temple of Poseidon, god of the sea, of earthquakes and of horses, who is missing a few of his things. The map in the diary starts empty and is sketched in as you explore. Older saves are moved over, camp, fences and animals included (`src/migrate.js`).
+
+**What the landmarks are for.** Each has something to do there and a reward that stays; the diary's Finds page keeps the list (`src/boons.js`).
+
+| Landmark | What to do | What you keep | What it goes on doing |
+| --- | --- | --- | --- |
+| The Homestead | mend the wind pump: 4 boards, 1 log | hunger falls a quarter slower | horses drink there and stay happy; water cures a snake bite |
+| Red Arch | gallop through it | horses gallop 7% faster | a burst of speed every time |
+| The Old Stones | lie down on the flat stone | wild horses and goats calm 40% quicker on the rope | lets the day or the night go by |
+| The Bones | carve a hook, with the axe | fish tire sooner, treasure bites more often | four pieces of driftwood a day |
+| Painted Cave | put a hand on the wall | cold bothers you half as much | a dry camp |
+| Temple of Poseidon | bring back his five things | fish bite sooner, horses swim faster | |
+
+**Moving camp.** Next to anything you built there is a Pack button (P on a keyboard): tap it for that one thing, hold it for the whole camp. It rides behind the saddle and goes up again for free from the bag, under Make, one by one or all together the way it stood (`src/camp.js`).
 
 **The volcano** starts out asleep. As the days pass it smokes, grumbles, glows at night and sends lava down its gullies. Climb the path to the rim and give it three flowers to calm it for a while. It also accepts coconuts.
 

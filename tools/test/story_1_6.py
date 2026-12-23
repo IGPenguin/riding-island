@@ -76,7 +76,7 @@ def s(g):
     if ev("!document.getElementById('naming').hidden"): print('  foal!',g.inner_text('#nmTitle')); g.click('#nmOk'); sim(g,.3)
     # ---- chapter 5: explore
     print(' goals on compass',ev("JSON.stringify(__game.surv.diary.goals().map(q=>q.name))")); craft('Torch'); tp=ev("[__game.surv.story.top.x,__game.surv.story.top.z]"); go(*tp,3,2); sim(g,1)
-    for k in ('home','arch','falls'): q=ev("k=>[__game.sights.spots[k].x,__game.sights.spots[k].z]",k); go(*q,4,4); sim(g,1.6)
+    for k in ('home','arch','bones'): q=ev("k=>[__game.sights.spots[k].x,__game.sights.spots[k].z]",k); go(*q,4,4); sim(g,1.6)
     ev("()=>{__game.surv.flag('fished')}"); sim(g,.6); print(' did',did().split(' ')[-5:]); go(*bd,.9,.3); sleep(); 
     if ev("!document.getElementById('naming').hidden"): g.click('#nmOk'); sim(g,.3)
     # ---- chapter 6: the Old Man

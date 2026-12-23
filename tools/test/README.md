@@ -25,6 +25,7 @@ On a machine without a graphics card set `SOFT=1`.
 | `back.py`, `graze_reins_whistle.py` | what she carries; horse neck, reins and hands |
 | `temple_views.py [letters]`, `temple_play.py` | the temple from all sides; relics and the altar |
 | `models.py`, `camp.py`, `effects.py` | landmarks, plants and shells up close; everything she builds; spray, dust and turf frame by frame |
+| `pack_camp.py`, `landmarks.py` | packing one thing or the whole camp and setting it up elsewhere; every landmark's use and reward, and a save from before the waterfall was cut |
 | `auto_ride.py` | the stick lock, R, and what she does while waiting |
 | `tour.py`, `places.py` | the island in all weathers |
 

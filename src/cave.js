@@ -12,7 +12,7 @@ let sd = 77; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, rr
 // The cave's own axes: x to the hill side, y up from the floor, z out through the mouth.
 const toX = (x, z) => (x - CAVE.x) * SA - (z - CAVE.z) * CA, toZ = (x, z) => (x - CAVE.x) * CA + (z - CAVE.z) * SA, outX = (x, z) => CAVE.x + x * SA + z * CA, outZ = (x, z) => CAVE.z - x * CA + z * SA;
 /** the hole in the roof, the old fire ring, and where the painted wall is: a point on the floor and the way to look */
-const HOLE = [-1.2, -1.5], RING = [-2.25, -3.1], WALL = [.2, -1.6, -.80, -.60];
+const HOLE = [-1.2, -1.5], RING = [-2.25, -3.1], WALL = [.2, -1.6, -.80, -.60], HAND = 2.55;
 
 // ---- light in the cave ---------------------------------------------------------------
 // Every lit surface in the game learns where the cave is: under its roof the sky's light fades, the sun stays out where no
@@ -258,6 +258,13 @@ export class Cave {
     reserve(CAVE.x, CAVE.z, 12.5); reserve(outX(0, 11), outZ(0, 11), 6); for (const [x, z, r] of [[0, -1.4, 6.9], [0, 4.5, 4.2], [0, 8, 3.0]]) floor(outX(x, z), outZ(x, z), r); addShade(CAVE.x, CAVE.z, 15, .55); this.line(S.solids); S.spot('cave', outX(0, 5.5), outZ(0, 5.5), 13);
     G.updateMatrixWorld(true); this.inv = G.matrixWorld.clone().invert();
   }
+  at(x, z) { return [outX(x, z), outZ(x, z)]; }
+  /** the edge of the painted wall, at the height of a hand: the spot, the way it faces, and the stone round it */
+  wallHit() {
+    const d = v(WALL[2], 0, WALL[3]).normalize(), o = v(WALL[0] - d.z * HAND, 1.34, WALL[1] + d.x * HAND), M = this.group.matrixWorld, R = new THREE.Raycaster(o.clone().applyMatrix4(M), d.clone().transformDirection(M), .1, 12), was = this.rock.visible; this.rock.visible = true; const h = R.intersectObject(this.rock, false)[0]; this.rock.visible = was; if (!h) return null;
+    const n = h.face.normal.clone().transformDirection(this.rock.matrixWorld).setY(0).normalize(); return { p: h.point, n, mesh: this.rock };
+  }
+  get wallSpot() { if (this.ws === undefined) { const h = this.wallHit(); this.ws = h ? [h.p.x + h.n.x * .75, h.p.z + h.n.z * .75, h] : null; } return this.ws; }
   /** circles along every wall, inside and out: small ones, so the mouth stays open and the corners stay round */
   line(solids) {
     const edge = [], put = []; wide(); for (let k = 0; k < PN; k++) for (let i = 0; i < PN; i++) { const g = plan[k * PN + i]; if (g < 0 && g > -PD * .8) edge.push([P0 + i * PD, P0 + k * PD, 0]); }

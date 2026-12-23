@@ -34,7 +34,9 @@ export const DEEDS = [
   ['king', 'The Old King', 'He came up in the rain, longer than I am. I said thank you and let nobody hear.', 'Something huge lives in the lagoon. It likes rain', P('M2 12c4-6 11-7 16-1l4-3v8l-4-3c-5 6-12 5-16-1zM7 11h.01M6 4l1.500 2L9 3l1.500 3L12 4'), s => s.fish.log.tarpon],
   ['fish', 'Eleven kinds of wet', 'Met every fish there is to meet.', 'Every kind of fish', ICON.rod, s => FISH.every(f => s.fish.log[f.id]), s => [Object.keys(s.fish.log).length, FISH.length]],
   ['find', 'Finders keepers', 'Everything the sea had to give back.', 'The sea keeps treasure', P('M4 11h16v9H4zM4 11c0-7 16-7 16 0M10 11v4h4v-4'), s => FINDS.every(f => s.fish.finds[f.id]), s => [Object.keys(s.fish.finds).length, FINDS.length]],
-  ['land', 'Everywhere there is', 'Seen every corner. Would see again.', 'Seven places worth the ride', P('M9 4 3 6.500v14L9 18l6 2.500 6-2.500V4l-6 2.500zM9 4v14M15 6.500v14'), s => SIGHTS.every(q => s.seen['s_' + q.id]), s => [SIGHTS.filter(q => s.seen['s_' + q.id]).length, SIGHTS.length]],
+  ['land', 'Everywhere there is', 'Seen every corner. Would see again.', 'Six places worth the ride', P('M9 4 3 6.500v14L9 18l6 2.500 6-2.500V4l-6 2.500zM9 4v14M15 6.500v14'), s => SIGHTS.every(q => s.seen['s_' + q.id]), s => [SIGHTS.filter(q => s.seen['s_' + q.id]).length, SIGHTS.length]],
+  ['use', 'On good terms', 'Every landmark has given me something, and I gave each of them an afternoon.', 'There is something to do at every landmark', P('M12 21s-8-5-8-11a4.500 4.500 0 0 1 8-3 4.500 4.500 0 0 1 8 3c0 6-8 11-8 11zM12 7v5l3 2'), s => s.boons.count >= SIGHTS.length, s => [s.boons.count, SIGHTS.length]],
+  ['move', 'Moved house', 'Packed the whole camp on one horse. She has opinions about it.', 'A camp can travel', ICON.pack],
   ['god', 'Given back', 'Five old things, back where they belong. The sea said thank you.', 'An old god is missing a few of his things', P('M12 21V6M7 3v4c0 3 10 3 10 0V3M12 6V2.500M6 4l1-1.500L8 4M11 3.500l1-1.500 1 1.500M16 4l1-1.500L18 4M8 21h8'), s => s.flags.favour, s => [RELICS.filter(q => s.done['rel_' + q.id]).length, RELICS.length]],
   ['ida', 'Pen friends', 'All of Ida’s pages. I read the last one twice.', 'Somebody was here before you', P('M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4'), s => s.lore.count >= PAGES.length, s => [s.lore.count, PAGES.length]],
   ['cook', 'Chef of the whole island', 'Eight different dishes. Not one complaint.', 'Cook eight different dishes', P('M4 11h16l-1.500 9h-13zM2 11h20M9 7c-1-2 1-3 0-5M14 7c-1-2 1-3 0-5'), s => s.deeds.dish.length > 7, s => [s.deeds.dish.length, 8]],
@@ -45,7 +47,7 @@ export const DEEDS = [
   ['whale', 'Company', 'A whale, far out. It breathed, I waved. Good talk.', 'Watch the horizon', P('M2 13c2 6 14 6 17-1 2 0 3-2 3-4-2 0-3 1-4 1.500C17 7 15 7 14 7M2 13c0-3 3-6 8-6M6 13h.01M8 4c0-1.500-2-2-3-1M8 4c0-1.500 2-2 3-1M8 4v2')],
   ['end', 'What stays, stays', 'The ship came. I know where home is.', 'See the story through', P('M4 20V6M20 20V6M4 9h16M4 15h16M4 6l3-2M20 6l-3-2'), s => s.end],
 ].map(([id, name, text, hint, icon, ok, of]) => ({ id, name, text, hint, icon, ok, of }));
-const HARD = { king: 1, fish: 1, find: 1, wear: 1, far: 1, ida: 1, end: 1 };
+const HARD = { use: 1, king: 1, fish: 1, find: 1, wear: 1, far: 1, ida: 1, end: 1 };
 export const stamp = (d, on = true) => `<svg viewBox="0 0 48 48" class="stamp${on ? '' : ' un'}${HARD[d.id] ? ' gold' : ''}" aria-hidden="true"><circle class="a" cx="24" cy="24" r="22"/><circle class="b" cx="24" cy="24" r="18.500"/><g transform="translate(12 12)">${d.icon}</g></svg>`;
 export class Deeds {
   constructor(s) { this.s = s; this.got = {}; this.n = {}; this.dish = []; this.q = []; this.t = 2; this.wait = 0; }
