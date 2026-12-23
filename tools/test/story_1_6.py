@@ -77,7 +77,7 @@ def s(g):
         if l and 'Cook' in l: break
         K.press('KeyE'); sim(g,.5)
     E('Cook',.3); ev("()=>{const L=()=>[...document.querySelectorAll('#cookList .it')];L()[0].click();L()[1].click();L()[2].click();document.getElementById('cookGo').click()}"); sim(g,5); print('  dish',g.inner_text('#dishName')); ev("()=>document.getElementById('dishKeep').click()"); sim(g,.3)
-    ev("()=>{const h=__game.friend();h.pos.set(__game.rider.pos.x+1.5,0,__game.rider.pos.z)}"); sim(g,.2); craft('Flower garland'); ev("()=>{__game.surv.flags.cleared=1;__game.surv.c.shells().slice(0,6).forEach((q,i)=>__game.surv.c.takeShell(i));__game.weather.tod=.72}"); sim(g,1); go(*f,1.4,.3); sim(g,1); t=ev("(()=>{const b=__game.surv.builds.find(b=>b.id=='tent');return b?[b.x,b.z,b.yaw]:null})()"); print(' tent',t,did()); go(t[0],t[1],2.2,.4); sleep()
+    ev("()=>{const h=__game.friend();h.pos.set(__game.rider.pos.x+1.5,0,__game.rider.pos.z)}"); sim(g,.2); craft('Flower garland'); ev("()=>{__game.surv.flags.cleared=1;__game.surv.c.shells().slice(0,6).forEach((q,i)=>__game.surv.c.takeShell(i));__game.weather.tod=.72;for(const b of __game.surv.builds)if(b.id==='fire')b.fuel=Math.max(b.fuel,200)}"); sim(g,1); go(*f,1.4,.3); sim(g,1); t=ev("(()=>{const b=__game.surv.builds.find(b=>b.id=='tent');return b?[b.x,b.z,b.yaw]:null})()"); print(' tent',t,did()); go(t[0],t[1],2.2,.4); sleep()
     # ---- chapter 4: a pen in one tap, goats on the rope
     ev("()=>{const s=__game.surv,F=s.farm;s.items.wood=40;s.items.shovel=1;s.items.carrot=4;for(let i=0;i<3;i++)F.P.push({x:215+i*2,z:52,y:s.c.surface(215+i*2,52).h,k:'carrot',g:.1,m:0,h:2,s:0});F.draw();const r=__game.rider;r.pos.set(232,0,40)}"); ev("()=>__game.surv.ranch.start('pen')"); 
     for a in range(12):
