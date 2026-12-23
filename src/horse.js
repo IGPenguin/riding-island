@@ -9,11 +9,21 @@ import { Motion } from './gait.js';
 const V = THREE.Vector3, tmp = new V(), tmpM = new THREE.Matrix4();
 const REIN = 18, lerp = THREE.MathUtils.lerp; // pieces in a rein
 
+/** the clip artist let the neck pull at the skull; with the head right down the eyes left their sockets. Bone does not bend: everything ahead of the poll belongs to the head alone */
+function stiffSkull(gltf) {
+  if (stiffSkull.done) return; stiffSkull.done = 1; gltf.scene.traverse(m => {
+    if (!m.isSkinnedMesh || !['Coat', 'Hair'].includes(m.material.name)) return; const g = m.geometry, P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight, id = n => m.skeleton.bones.findIndex(b => b.name === n), hd = id('Head'), nk = [1, 2, 3].map(i => id('Neck' + i)), get = ['getX', 'getY', 'getZ', 'getW'], set = ['setX', 'setY', 'setZ', 'setW'];
+    for (let i = 0; i < P.count; i++) { const z = P.getZ(i); if (z < 1.09 || P.getY(i) < 1.4) continue; const r = ss(1.09, 1.20, z); let f = 0, at = -1; for (let k = 0; k < 4; k++) { const j = J[get[k]](i), w = W[get[k]](i); if (w > 0 && nk.includes(j)) { f += w * r; W[set[k]](i, w * (1 - r)); } else if (j === hd && w > 0) at = k; } if (!f) continue; if (at < 0) { at = 0; for (let k = 1; k < 4; k++) if (W[get[k]](i) < W[get[at]](i)) at = k; if (W[get[at]](i) > .02) continue; J[set[at]](i, hd); W[set[at]](i, 0); } W[set[at]](i, W[get[at]](i) + f); }
+  });
+}
+/** a foal is not a small horse: long legs, a narrow tucked-up body, a short nose. f: 1 newborn .. 0 grown. The same bend is done to the skin (in the shaders) and to the bones */
+const FOAL = 'uniform float uFoal;uniform float uBreath;uniform vec3 uTw;vec3 foal(vec3 p){float f=uFoal;if(f<=0.)return p;vec3 q=p;q.y+=f*(.17*min(p.y,.95)+.05*smoothstep(1.40,1.05,p.y)*smoothstep(.80,.98,p.y));q.x*=1.-f*.15*smoothstep(.70,1.,p.y)*smoothstep(1.25,.95,p.z);q.z-=f*.10*clamp(p.z,-.62,.55);if(p.z>1.18){float e=max(0.,(p.z-1.141)*.62-(p.y-2.048)*.78-.22)*.16*f;q.y+=e*.78;q.z-=e*.62;}return q;}';
+const foal = (x, y, z, f, o) => { const Y = y + f * (.17 * Math.min(y, .95) + .05 * ss(1.40, 1.05, y) * ss(.80, .98, y)), Z = z - f * .10 * Math.min(.55, Math.max(-.62, z)), e = z > 1.18 ? Math.max(0, (z - 1.141) * .62 - (y - 2.048) * .78 - .22) * .16 * f : 0; return o.set(x * (1 - f * .15 * ss(.70, 1, y) * ss(1.25, .95, z)), Y + e * .78, Z - e * .62); };
 export class Horse {
   constructor(gltf, lod, { id = 0, g, sex = 'f', age = 3, name = '', tame = false, dam = 0, sire = 0 } = {}) {
     Object.assign(this, { id, g, sex, age, dam, sire, fed: .8, wait: 0, turf: true, pen: 0 }); const tacked = tame && age >= 3;
-    this.uC = { body: { value: new THREE.Color() }, pts: { value: new THREE.Color() }, k: { value: new THREE.Vector4() }, seed: { value: id * 7.31 % 50 } };
-    this.root = new THREE.Group(); this.model = cloneSkinned(gltf.scene); this.name = name; this.tame = tame; this.wild = !tame; this.buck = 0; this.root.add(this.model); this.root.rotation.order = 'YXZ';
+    this.uC = { body: { value: new THREE.Color() }, pts: { value: new THREE.Color() }, k: { value: new THREE.Vector4() }, seed: { value: id * 7.31 % 50 }, lid: { value: new THREE.Color() } };
+    stiffSkull(gltf); this.root = new THREE.Group(); this.model = cloneSkinned(gltf.scene); this.name = name; this.tame = tame; this.wild = !tame; this.buck = 0; this.root.add(this.model); this.root.rotation.order = 'YXZ';
     this.pos = new V(); this.yaw = 0; this.speed = 0; this.vy = 0; this.lift = 0; this.air = false; this.phase = 0; this.pitch = 0; this.roll = 0; this.turn = 0;
     this.graze = 0; this.rearT = -1; this.idleT = 0; this.onHoof = null;
     this.bone = n => this.model.getObjectByName(n);
@@ -23,18 +33,20 @@ export class Horse {
       if (!m.isMesh) return; m.material = m.material.clone(); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
       const n = m.material.name;
       if (n === 'Lash' || n === 'Shoe' || n === 'Sole') { m.castShadow = false; (this.small ??= []).push(m); }
-      if (n === 'Eye_Brown') { m.castShadow = false; m.receiveShadow = false; m.material.clearcoat = 0; m.material.envMapIntensity = .35; m.material.roughness = .32; m.material.color.setScalar(.62); m.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{vec3 e=normalize(vNormal);float up=dot(e,normalize(vec3(.12,.62,.78)));outgoingLight*=.75+.5*smoothstep(-.4,.9,e.z);outgoingLight+=vec3(.95,.98,1.)*smoothstep(.962,.985,up)*.85+vec3(.30,.36,.42)*smoothstep(.55,.95,up)*.16;}\n#include <opaque_fragment>'); }; m.material.customProgramCacheKey = () => 'eye'; }
-      if (n === 'Coat') { this.coat = m; m.material.envMapIntensity = .7; this.coatShader(m.material); }
+      if (n === 'Eye_Brown') { m.castShadow = false; this.eyes(m.material); }
+      if (n === 'Coat') { this.coat = m; m.material.envMapIntensity = .75; m.material.roughness = .54; m.material.normalScale.setScalar(.62); this.coatShader(m.material); }
       if (n === 'Hair') { this.hair = m; m.material.envMapIntensity = 1.25; this.hairWind(m.material); }
     });
-    this.root.updateMatrixWorld(true);
-    this.spineInv = this.spine.matrixWorld.clone().invert(); this.headInv = this.head.matrixWorld.clone().invert(); this.neckInv = this.neck[0].matrixWorld.clone().invert();
+    // one skeleton for all eight parts, and the foal's shape in every shader
+    this.uFoal = { value: 0 }; this.uBreath = { value: 0 }; this.uTw = { value: new V() }; let sk = null; this.root.updateMatrixWorld(true); this.model.traverse(m => { if (!m.isSkinnedMesh) return; if (sk) m.bind(sk, m.bindMatrix); else { sk = this.sk = m.skeleton; sk.boneInverses = sk.boneInverses.map(b => b.clone()); } const M = m.material, old = M.onBeforeCompile, key = M.customProgramCacheKey?.() || '', co = m === this.coat; M.onBeforeCompile = (s, r) => { old?.call(M, s, r); s.uniforms.uFoal = this.uFoal; s.uniforms.uBreath = this.uBreath; s.uniforms.uTw = this.uTw; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + FOAL).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed=foal(transformed);' + (co ? 'transformed+=normal*uBreath*smoothstep(-.62,-.30,position.z)*smoothstep(.35,.05,position.z)*smoothstep(.85,1.05,position.y)*smoothstep(1.50,1.30,position.y);if(uTw.x>0.){vec2 tw=vec2(position.z-uTw.y,position.y-1.28);transformed+=normal*uTw.x*sin(tw.x*70.+tw.y*30.+uTw.x*900.)*exp(-dot(tw,tw)*45.)*step(0.,position.x*uTw.z);}' : '')); }; const k2 = 'f' + (['Coat', 'Hair', 'Eye_Brown'].includes(M.name) ? key : 'plain' + (co ? 1 : 0)); M.customProgramCacheKey = () => k2; });
+    this.bind = this.sk.bones.map(b => b.getWorldPosition(new V())); this.spineInv = new THREE.Matrix4(); this.headInv = new THREE.Matrix4(); this.neckInv = new THREE.Matrix4();
     this.lods = [this.coat, this.hair].map((m, i) => { const g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(new THREE.BufferAttribute(lod[i], 1)); return [m, m.geometry, g]; });
     this.motion = new Motion(this.bone, gltf); this.grow(age); if (tacked) this.tack();
   }
   /** foals are smaller, longer in the leg and rounder in the head; greys are born dark and turn white */
   grow(age) {
-    this.age = Math.min(3, Math.max(0, age)); this.size = [.52, .70, .86, 1][Math.floor(this.age)]; this.root.scale.setScalar(this.size); const c = this.look = horseCoat(this.g, this.age); this.uC.body.value.setRGB(...c.body); this.uC.pts.value.setRGB(...c.pts); this.uC.k.value.set(c.points, c.dun, c.tob, c.grey); this.hair.material.color.setRGB(...c.hair); this.headK = 1 + (3 - this.age) * .055;
+    this.age = Math.min(3, Math.max(0, age)); this.size = [.52, .70, .86, 1][Math.floor(this.age)]; this.root.scale.setScalar(this.size); const c = this.look = horseCoat(this.g, this.age); this.uC.body.value.setRGB(...c.body); this.uC.pts.value.setRGB(...c.pts); this.uC.lid.value.copy(this.uC.body.value).lerp(new THREE.Color(1, 1, 1), c.grey * .55).multiplyScalar(.42); this.uC.k.value.set(c.points, c.dun, c.tob, c.grey); this.hair.material.color.setRGB(...c.hair); this.headK = 1 + (3 - this.age) * .055;
+    const f = this.uFoal.value = [1, .6, .25, 0][Math.floor(this.age)], B = this.sk.bones, W = this.bind.map(p => foal(p.x, p.y, p.z, f, new V())); B.forEach((b, i) => { const u = B.indexOf(b.parent); b.position.copy(W[i]); if (u >= 0) b.position.sub(W[u]); this.sk.boneInverses[i].makeTranslation(-W[i].x, -W[i].y, -W[i].z); }); for (const [m, b] of [[this.spineInv, this.spine], [this.headInv, this.head], [this.neckInv, this.neck[0]]]) { const p = W[B.indexOf(b)]; m.makeTranslation(-p.x, -p.y, -p.z); } this.bone('Tail1').scale.setScalar(1 - .42 * f); this.motion.measure(f);
   }
   /** the coat is painted from the genes: points, dorsal stripe, tobiano patches, dapples */
   coatShader(mat) {
@@ -51,11 +63,29 @@ export class Horse {
           float st=smoothstep(.055,.018,abs(b.x))*smoothstep(1.35,1.5,b.y)*step(b.z,.45),bar=smoothstep(.62,.80,sin(b.y*46.+w*3.))*smoothstep(1.05,.9,b.y)*smoothstep(.62,.75,b.y);c=mix(c,uPts*.9+.01,(st*.85+bar*.45)*uK.y);
           float pn=n3(b*vec3(2.3,1.7,2.3)+uSeed)*.68+n3(b*4.6+uSeed*2.)*.32,pt=smoothstep(.485,.515,pn+smoothstep(.62,.35,b.y)*.5-smoothstep(1.02,1.22,b.z)*.4+smoothstep(1.45,1.6,b.y)*step(b.z,.7)*.10);c=mix(c,vec3(.95,.93,.89),pt*uK.z);
           float dn=n3(b*15.+uSeed),mid=uK.w*(1.-uK.w)*4.;float g=clamp(uK.w+(smoothstep(.42,.62,dn)-.45)*mid*.55,0.,1.);c=mix(c,vec3(1.),g);
-          diffuseColor.rgb*=c; }`);
-    }; mat.customProgramCacheKey = () => 'genome';
+          float lo=smoothstep(.95,.35,b.y),dust=smoothstep(.62,.04,b.y+(w-.5)*.30)*(.35+.45*n3(b*21.));c*=1.-.13*lo*uK.w-.10*smoothstep(1.42,1.56,b.z)*uK.w;
+          // the big muscles: shoulder line, elbow, flank, the groove of the thigh and of the neck
+          float ax=abs(b.x),mus=.16*exp(-pow((b.z-.30-(b.y-1.2)*.34)*13.,2.))*smoothstep(.95,1.1,b.y)*smoothstep(1.62,1.45,b.y)*step(.08,ax)+.17*exp(-pow((b.z+.36+(b.y-1.15)*.55)*11.,2.))*smoothstep(.80,.95,b.y)*smoothstep(1.45,1.25,b.y)*step(.08,ax)+.13*exp(-pow((b.z+.74-(b.y-1.1)*.12)*17.,2.))*smoothstep(.85,1.,b.y)*smoothstep(1.42,1.25,b.y)+.14*exp(-pow((b.y-1.50-(b.z-.62)*.95)*15.,2.))*smoothstep(.55,.70,b.z)*smoothstep(1.06,.95,b.z);
+          c*=1.-mus;c=mix(c,vec3(.55,.43,.29)*(.55+.45*max(c.r,.4)),dust*.42);
+          diffuseColor.rgb*=c; }`)
+        .replace('#include <opaque_fragment>', '{float nv=1.-saturate(dot(normalize(vNormal),normalize(vViewPosition)));outgoingLight+=reflectedLight.indirectDiffuse*nv*nv*nv*.55+reflectedLight.directDiffuse*nv*nv*.22;}\n#include <opaque_fragment>');
+    }; mat.customProgramCacheKey = () => 'genome2';
   }
   /** nearby horses use the full mesh, the rest a lighter index list over the same vertices */
   detail(full) { if (full !== this.full) { this.full = full; for (const [m, a, b] of this.lods) m.geometry = full ? a : b; for (const m of this.small) m.visible = full; if (full && !this.shade) { const mt = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.shade = this.lods.map(([m, , b]) => { const q = new THREE.SkinnedMesh(b, mt); q.bind(m.skeleton, m.bindMatrix); q.castShadow = true; q.frustumCulled = false; m.parent.add(q); return q; }); } this.shade?.forEach(q => { q.visible = full; }); this.coat.castShadow = this.hair.castShadow = !full; } }
+  /** a horse's eye: deep brown, a long level pupil, the wet dark rim of the lids, one small light. It blinks with the skin of the lid */
+  eyes(mat) {
+    mat.map = null; mat.clearcoat = 0; mat.envMapIntensity = .22; mat.roughness = .24; mat.color.set('#fff'); this.uBlink = { value: 0 };
+    mat.onBeforeCompile = s => { s.uniforms.uBlink = this.uBlink; s.uniforms.uSkin = this.uC.lid; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=vec2(1.268-position.z,position.y-1.954)*26.;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;uniform float uBlink;uniform vec3 uSkin;float lidK;').replace('#include <color_fragment>', `{vec2 p=vec2(vE.x*.97+vE.y*.24,vE.y*.97-vE.x*.24),w=vec2(vE.x+vE.y,vE.y-vE.x)*.7071;float r=length(p),a=atan(p.y,p.x);float fib=.5+.5*sin(a*46.+sin(a*17.)*2.);
+        vec3 c=mix(vec3(.105,.044,.016),vec3(.030,.013,.006),smoothstep(.15,.80,r))*(.84+.32*fib*smoothstep(.2,.45,r));
+        vec2 q=vec2(p.x/.44,p.y/.185);q.y+=q.x*q.x*.18;float pu=smoothstep(1.12,.86,length(q));c=mix(c,vec3(.0035,.004,.006),pu);
+        c=mix(c,vec3(.004,.003,.003),smoothstep(.80,.96,r));
+        c*=mix(.30,1.,smoothstep(.75,.05,w.y));
+        float lid=1.02-uBlink*1.9;lidK=smoothstep(lid-.03,lid+.03,w.y+w.x*w.x*.18);float low=smoothstep(-.96+uBlink*.22,-1.02+uBlink*.22,w.y-w.x*w.x*.1);lidK=max(lidK,low);c=mix(c,uSkin*(.86+.07*sin(w.y*26.+w.x*w.x*3.)),lidK);diffuseColor.rgb=c;}`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.8,lidK);')
+      .replace('#include <opaque_fragment>', '{vec3 e=normalize(vNormal);float up=dot(e,normalize(vec3(.20,.66,.72)));outgoingLight+=(vec3(.95,.98,1.)*smoothstep(.978,.992,up)*.75+vec3(.20,.25,.30)*smoothstep(.60,.97,up)*.10)*(1.-lidK);}\n#include <opaque_fragment>'); };
+    mat.customProgramCacheKey = () => 'eye3';
+  }
   hairWind(mat) {
     mat.onBeforeCompile = s => {
       s.uniforms.uWindL = this.uWindL; s.uniforms.uT = this.uT;
@@ -151,7 +181,7 @@ export class Horse {
   animate(dt, t, windL) {
     this.head.scale.setScalar(this.headK); this.uT.value = t; this.uWindL.value.copy(windL);
     this.root.position.copy(this.pos); this.root.rotation.set(this.pitch, this.yaw, this.roll); this.root.updateMatrix();
-    if (this.rearT >= 0) { this.rearT += dt; if (this.rearT > 2.6) this.rearT = -1; } this.motion.update(this, dt, t); this.root.updateMatrixWorld(true);
+    if (this.rearT >= 0) { this.rearT += dt; if (this.rearT > 2.6) this.rearT = -1; } this.motion.update(this, dt, t); { const L = this.motion.life; this.uTw.value.set(L.tw < .4 ? Math.sin(L.tw / .4 * Math.PI) * .007 : 0, L.twZ || 0, L.twS || 1); } this.uBreath.value = (Math.sin(this.motion.life.breath) * .5 + .5) * (.006 + this.motion.life.ex * .010); this.uBlink.value = Math.sin(Math.min(1, this.motion.life.blink / .24) * Math.PI); this.root.updateMatrixWorld(true);
     if (this.saddle) { this.saddle.matrix.copy(this.backMatrix(tmpM)).premultiply(this.model.matrixWorld.clone().invert()); this.saddle.updateMatrixWorld(true); this.bits.matrix.multiplyMatrices(this.head.matrixWorld, this.headInv).premultiply(this.model.matrixWorld.clone().invert()); this.bits.updateMatrixWorld(true); }
     if (this.garland) { this.garland.matrix.multiplyMatrices(this.neck[0].matrixWorld, this.neckInv).premultiply(this.model.matrixWorld.clone().invert()); this.garland.updateMatrixWorld(true); }
   }
