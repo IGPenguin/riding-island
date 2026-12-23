@@ -4,7 +4,7 @@
 // the colours of the hour are put in when the sky is drawn, and lightning can light the clouds from inside.
 import * as THREE from 'three';
 import { sky, GLSL_DOME } from './island.js';
-export const SPREAD = 26000; const W = 2048, H = 256; // metres until the cloud map repeats; size of the panorama
+export const SPREAD = 26000, W = 2560, H = 320; // metres until the cloud map repeats; size of the panorama
 let seed = 4711; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** one tileable picture with four kinds of noise. R: heaps of cloud, each cell a tower of its own size, in flocks. G, B, A: soft fields from broad to fine */

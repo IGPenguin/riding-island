@@ -1,14 +1,17 @@
 // The sky itself: gradient and glow, the painted clouds in the light of the hour, sun, moon, stars, rainbow, lightning and far-off rain.
 import * as THREE from 'three';
 import { sky, GLSL_SKY, GLSL_DOME } from './island.js';
+import { W as CW, H as CH } from './clouds.js';
 export function makeSky() {
   const m = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: sky,
     vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,
     fragmentShader: /* glsl */`varying vec3 vD;uniform float uTime,uBow,uBake,uCloK;uniform vec4 uStar,uCloO,uFlash;uniform vec3 uStarE,uGround,uCloS,uCloC;uniform sampler2D uAirN,uCloA,uCloB;${GLSL_SKY}${GLSL_DOME}
+    // a rounder look at the panorama than the graphics card gives by itself: no more square holes where a cloud frays
+    vec4 soft(sampler2D t,vec2 u){const vec2 z=vec2(${CW}.,${CH}.);vec2 p=u*z-.5,i=floor(p),f=p-i,g=1.-f,w0=g*g*g/6.,w1=2./3.-.5*f*f*(2.-f),w3=f*f*f/6.,g0=w0+w1,g1=1.-g0,a=(i-.5+w1/g0)/z,b=(i+1.5+w3/g1)/z;return (texture2D(t,a)*g0.x+texture2D(t,vec2(b.x,a.y))*g1.x)*g0.y+(texture2D(t,vec2(a.x,b.y))*g0.x+texture2D(t,b)*g1.x)*g1.y;}
     // the clouds in this direction, brought up to now: each panorama is looked up where its cloud was when it was painted. The jitter gives soft edges a fine grain
     vec4 clouds(vec3 d){float a=1./1.24e6,L=(-d.y+sqrt(d.y*d.y+4.*a*1400.))/(2.*a);vec2 u=domeUv(d),j=(texture2D(uAirN,u*vec2(11.,2.),0.).ba-.5)*vec2(.0009,.0036);
-      vec4 k=mix(texture2D(uCloA,domeUv(normalize(d*L+vec3(uCloO.x,0.,uCloO.y)))+j),texture2D(uCloB,domeUv(normalize(d*L+vec3(uCloO.z,0.,uCloO.w)))+j),uCloK);
+      vec4 k=mix(soft(uCloA,domeUv(normalize(d*L+vec3(uCloO.x,0.,uCloO.y)))+j),soft(uCloB,domeUv(normalize(d*L+vec3(uCloO.z,0.,uCloO.w)))+j),uCloK);
       float s=smoothstep(.05,.84,k.a);s*=smoothstep(-.001,.012,d.y);k.rg*=s/max(k.a,.02);k.a=s;return k;}
     vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
     // one star at most per cell of a grid laid through the sphere of the sky; its cell decides size, place, colour and how it twinkles
