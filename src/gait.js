@@ -6,7 +6,7 @@ const V = THREE.Vector3, Q = THREE.Quaternion, TAU = Math.PI * 2, { sin, cos, sq
 const LEGS = [0, 1, 2, 3].map(i => ['Upper', 'Lower', 'Cannon', 'Hoof'].map(p => `${i < 2 ? 'Front' : 'Hind'}_${p}_${i % 2 ? 'R' : 'L'}`));
 const BODY = ['Hips', 'Spine', 'Chest', 'Neck1', 'Neck2', 'Neck3', 'Head', 'Jaw', 'Ear_L', 'Ear_R', 'Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5'], NC = BODY.length * 3 + 3, HIPS = 0, SPINE = 3, CHEST = 6, N1 = 9, N2 = 12, N3 = 15, HEAD = 18, JAW = 21, EL = 24, ER = 27, ROOT = 45, K = 32, KL = 6;
 /** where the hoof meets the ground, seen from the fetlock joint: the tip of the toe */
-const TOE = [[-.183, .143], [-.196, .142]];
+const LIP = [-.553, .389], TOE = [[-.183, .143], [-.196, .142]];
 // ---- the four gaits ----
 // when each hoof (left fore, right fore, left hind, right hind) lands, as a part of the stride. Canter and gallop come in two leads.
 const WALK = [.25, .75, 0, .5], TROT = [.5, 1, 0, .5], LAND = [[WALK, TROT, [.27, 1, 0, .70], [.27, 1.12, -.16, .70]], [WALK, TROT, [.5, .77, .20, .5], [.62, .77, .20, .34]]];
@@ -49,7 +49,7 @@ export class Motion {
     this.tail = Array.from({ length: 5 }, () => [0, 0, 0, 0]); this.life = { look: 0, lookP: 0, lt: 0, wantY: 0, wantP: 0, ear: [0, 0], earW: [0, 0], earT: [0, 0], sw: 9, swT: 3 + R() * 5, swD: 1, rest: 0, restT: 4 + R() * 9, r: 0, snort: 9, snT: 12 + R() * 30, up: 0, upT: 8 + R() * 12, blink: 0, blT: 2 + R() * 4, tw: 9, twT: 5 + R() * 9, breath: R() * 6, ex: 0, chew: R() * 6 }; this.measure();
   }
   /** lengths of the bones, again whenever a foal has grown */
-  measure() { this.geo = this.L.map(b => { const [u, l, c, h] = b.map(x => x.position), o = { S: u, u: [l.y, l.z], l: [c.y, c.z], c: [h.y, h.z], cx: l.x + c.x + h.x }; o.ul = hypot(...o.u); o.ll = hypot(...o.l); o.cl = hypot(...o.c); o.uA = atan2(o.u[1], -o.u[0]); o.lA = atan2(o.l[1], -o.l[0]); o.cA = atan2(o.c[1], -o.c[0]); return o; }); this.hip = this.b[0].position; this.sp = this.b[1].position; this.ch = this.b[2].position; this.long = (this.geo[2].ul + this.geo[2].ll + this.geo[2].cl) / 1.359; }
+  measure() { this.geo = this.L.map(b => { const [u, l, c, h] = b.map(x => x.position), o = { S: u, u: [l.y, l.z], l: [c.y, c.z], c: [h.y, h.z], cx: l.x + c.x + h.x }; o.ul = hypot(...o.u); o.ll = hypot(...o.l); o.cl = hypot(...o.c); o.uA = atan2(o.u[1], -o.u[0]); o.lA = atan2(o.l[1], -o.l[0]); o.cA = atan2(o.c[1], -o.c[0]); return o; }); this.neckGeo = [3, 4, 5, 6].map(i => this.b[i].position); this.hip = this.b[0].position; this.sp = this.b[1].position; this.ch = this.b[2].position; this.long = (this.geo[2].ul + this.geo[2].ll + this.geo[2].cl) / 1.359; }
 
   /** H: the horse. Its root must already stand where it stands this frame */
   update(H, dt, t) {
@@ -65,10 +65,11 @@ export class Motion {
     if (this.go && !H.air) H.phase = fr(H.phase + dt / per); const F = H.phase;
 
     // ---- the trunk: hips, back, neck ----
-    B.fill(0); H.idleT += dt; const rw = H.rearT < 0 ? 0 : ss(0, .25, H.rearT) * ss(T.rearD, T.rearD - .35, H.rearT), run = W[2] + W[3], gz = H.graze * ss(1.4, .7, v) * (1 - rw);
+    B.fill(0); H.idleT += dt; const rw = H.rearT < 0 ? 0 : ss(0, .25, H.rearT) * ss(T.rearD, T.rearD - .35, H.rearT), run = W[2] + W[3], gz = ss(.02, .97, L.g = damp(L.g || 0, H.graze * ss(1.4, .7, v), 3.2, dt)) * (1 - rw);
     if (m < .999) add(T.body.Idle, H.idleT / 4, 1 - m, B); if (m > .001) { if (W[0] > .01) add(T.body.Walk, F, m * W[0], B); if (W[1] > .01) add(T.body.Trot, F, m * W[1] * (1 - .6 * swim), B); if (run > .01) { if (ld < .99) this.bound(F - .70, m * (1 - ld), W); if (ld > .01) this.bound(F - .20, m * ld, W); } }
-    if (gz > .01) this.grazing(gz, t, H); if (rw > .001) { for (let i = 0; i < NC; i++) B[i] *= 1 - rw; add(T.body.Rear, clamp(H.rearT / T.rearD, 0, .999), rw, B); B[ROOT + 2] -= .16 * rw * ss(.3, .8, -B[HIPS] / .7); }
+    if (gz > .004) this.grazing(gz, H, M, s); if (rw > .001) { for (let i = 0; i < NC; i++) B[i] *= 1 - rw; add(T.body.Rear, clamp(H.rearT / T.rearD, 0, .999), rw, B); B[ROOT + 2] -= .16 * rw * ss(.3, .8, -B[HIPS] / .7); }
     B[ROOT + 1] += m * (W[0] * DROP[0] + W[1] * DROP[1] + W[2] * DROP[2] + W[3] * DROP[3]) + (this.long - 1) * .9;
+    { const k = (1 - m + m * (W[0] + W[1] * .5)) * (1 - rw) * (1 - swim); B[ROOT + 1] += .028 * k; B[HIPS] += .025 * k; } // the croup stands high, so the hocks open
     this.alive(H, dt, t, m, gz, rw, v); this.leap(H, dt, t);
     // braking sits it down on its haunches, setting off leans into it
     const br = clamp(this.acc * -.014, -.05, .085) * m * (H.air ? 0 : 1); B[HIPS] -= br; B[ROOT + 1] -= max(0, br) * .7; B[N1] -= br * .8; B[HEAD] += br * .9;
@@ -88,7 +89,7 @@ export class Motion {
       // what the clips say for this moment of the leg's own cycle
       const f = this.phi(-1, i), lam = fr(F - f), b0 = W[0] * DUTY[0][hind] + W[1] * DUTY[1][hind] + W[2] * DUTY[2][hind] + W[3] * DUTY[3][hind], beta = min(b0 * (1 - .07 * min(2, spin)), REACH[hind] / vt), len = vt * beta, down = !this.go || lam < beta, sw = down ? 0 : (lam - beta) / (1 - beta), q = down ? .5 * lam / beta : .5 + .5 * sw;
       G.fill(0); if (m > .01) for (let k = 0; k < 4; k++) if (W[k] > .01) { const x = q * K, n = min(K - 1, floor(x)), r = x - n, o = n * KL, tb = T.gaits[k][i]; for (let j = 0; j < KL; j++) G[j] += (tb[o + j] + (tb[o + KL + j] - tb[o + j]) * r) * W[k] * (j < 4 ? m : 1); }
-      const mz = W[0] * MID[0][hind] + W[1] * MID[1][hind] + W[2] * MID[2][hind] + W[3] * MID[3][hind], zi = hind ? -.575 : .55, slow = min(1, v / .5), z0 = zi + (mz - zi) * m * slow - (hind ? clamp(this.acc * .022, -.12, .03) * m : 0), x0 = (hind ? .171 : .163) * (1 - .28 * run * m) * sd, dir = v > .02 ? v / u : 0;
+      const mz = W[0] * MID[0][hind] + W[1] * MID[1][hind] + W[2] * MID[2][hind] + W[3] * MID[3][hind], zi = hind ? -.635 : .55, slow = min(1, v / .5), z0 = zi + (mz - zi) * m * slow - (hind ? clamp(this.acc * .022, -.12, .03) * m : 0), x0 = (hind ? .171 : .163) * (1 - .28 * run * m) * sd, dir = v > .02 ? v / u : 0;
       const vx = om * z0 * per * beta, vz = len * dir - om * x0 * per * beta, k = down ? .5 - lam / beta : back(sw, -min(1.5, .62 * (1 - beta) / beta)); l.str = down ? 1 : max(ss(.22, 0, sw), ss(.74, .97, sw));
       if (this.go) { // ---- travelling ----
         const nx = x0 + clamp(vx, -.5, .5) * k, nz = z0 + vz * k + G[5] * slow; this.world(M, nx, 0, nz, P); const free = swim > .3; l.h = free ? 0 : height(P.x, P.z);
@@ -127,10 +128,14 @@ export class Motion {
     const c = W[2] * w, g = W[3] * w, r = x => cos((a - x) * TAU), rock = c * .066 + g * .050; const p = -r(.10) * rock, f = r(.30) * (c * .062 + g * .105), up = r(.93) * (c * .046 + g * .040), nod = r(.70) * (c * .085 + g * .100);
     B[HIPS] += p + f; B[ROOT + 1] += up + p * .52; B[SPINE] -= f * .75; B[CHEST] -= f * .35; const S = c + g; B[N1] += c * .05 + g * .185 + nod - p * .5; B[N2] += c * .04 + g * .115 + nod * .45; B[N3] += c * .03 + g * .07; B[HEAD] += -c * .10 - g * .34 - nod * .8 + p * .4; B[EL] -= g * .22 + c * .04; B[ER] -= g * .22 + c * .04; B[HIPS + 2] += S * .012 * r(.2) * (this.lead > .5 ? -1 : 1);
   }
-  /** head down, one fore leg ahead of the other; bites, chews, looks up now and then */
-  grazing(w, t, H) {
-    const L = this.life, tab = this.T.body.Graze, u = fr(H.idleT / 4) * K, k = floor(u), f = u - k, up = 1 - L.up * .86; for (const i of [CHEST, N1, N2, N3, HEAD]) for (let c = 0; c < 3; c++) { const a = tab[k * NC + i + c], b = tab[(k + 1) * NC + i + c]; B[i + c] += ((a + (b - a) * f) * up - B[i + c]) * w; }
-    const bite = max(0, sin(L.chew * .8)) ** 6 * w * up, sl = clamp((H.ground || 0) - H.pitch, -.2, .2); B[N1] += sl * w * up; B[HEAD] += bite * .16; B[HEAD + 2] += bite * .10 * sin(L.chew * 1.9); B[N2] -= bite * .05; B[JAW] += w * (.05 + .05 * sin(L.chew * 2.6)) * (up < .5 ? .8 : 1); B[JAW + 1] += w * .05 * sin(L.chew * 1.3 + 1);
+  /** head down: the whole neck reaches forward and down in one line from the withers and the lips find the real ground, uphill or down.
+   * It bites, chews, and looks up now and then */
+  grazing(w, H, M, s) {
+    const L = this.life, up = 1 - L.up * .86, k = w * up, cp = .13, tp = B[HIPS] + B[SPINE] + (B[CHEST] + cp), [n1, n2, n3, hd] = this.neckGeo, bite = max(0, sin(L.chew * .8)) ** 6;
+    const d = L.reach ??= 0, a = 1.45 + d, b = 1.66 + d * .9, c = 1.55 + d * .8, h = .20 + d * .25 + bite * .10, q0 = B[HIPS], q1 = q0 + B[SPINE]; let y = this.hip.y + .01 + B[ROOT + 1] - .035 + ry2(this.sp, q0) + ry2(this.ch, q1) + ry2(n1, tp), z = this.hip.z + B[ROOT + 2] + rz2(this.sp, q0) + rz2(this.ch, q1) + rz2(n1, tp); const y0 = y; z += rz2(n2, a) + rz2(n3, b) + rz2(hd, c); y += ry2(n2, a) + ry2(n3, b) + ry2(hd, c) + ry(LIP, h) * H.headK; const zl = z + rz(LIP, h) * H.headK;
+    this.world(M, 0, y, zl, P); const gy = (height(P.x, P.z) + .012 - M[13] - M[9] * zl) / M[5]; L.reach = clamp(d + clamp((y - gy) / max(.45, z - .5), -.12, .12) * .5, -.7, .55);
+    const T = [CHEST, B[CHEST] + cp, N1, a - tp, N2, b - a, N3, c - b, HEAD, h - c]; for (let i = 0; i < 10; i += 2) B[T[i]] += (T[i + 1] - B[T[i]]) * k; B[ROOT + 1] -= .035 * k;
+    B[N1 + 1] += sin(H.idleT * .5 + H.id) * .07 * k; B[HEAD + 2] += bite * .10 * sin(L.chew * 1.9) * k; B[JAW] += w * (.05 + .05 * sin(L.chew * 2.6)) * (up < .5 ? .8 : 1); B[JAW + 1] += w * .05 * sin(L.chew * 1.3 + 1);
   }
   /** the small things a horse does all day */
   alive(H, dt, t, m, gz, rw, v) {
@@ -186,4 +191,5 @@ export class Motion {
 }
 /** the hoof swings forward past the spot and comes back to meet the ground */
 const back = (s, m) => { const a = s * s, b = a * s; return (2 * b - 3 * a + .5) * -1 + m * (2 * b - 3 * a + s); };
+const ry2 = (v, a) => v.y * cos(a) - v.z * sin(a), rz2 = (v, a) => v.y * sin(a) + v.z * cos(a);
 const ry = (v, a) => v[0] * cos(a) - v[1] * sin(a), rz = (v, a) => v[0] * sin(a) + v[1] * cos(a);
