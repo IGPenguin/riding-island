@@ -5,7 +5,7 @@ import { frame, palm, keys } from './rider.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, v = (x, y, z) => new V(x, y, z), UP = v(0, 1, 0), X = v(1, 0, 0), Z = v(0, 0, 1), { clamp, lerp } = THREE.MathUtils, hyp = Math.hypot;
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), rot = (ax, a) => new Q().setFromAxisAngle(ax, a), ID = new Q();
 /** seconds of a swing, and when it lands */
-export const CHOP = .68, CHOP_HIT = .28, PUNCH = .50, PUNCH_HIT = .28;
+export const CHOP = .76, CHOP_HIT = .30, PUNCH = .50, PUNCH_HIT = .28;
 const HEAD = .30, EDGE = .112; // the axe: where its head sits above the chopping grip, and how far the edge stands out
 const SHOW = ['axe', 'rod', 'lasso', 'bow', 'coconut', 'stone'];
 
@@ -46,7 +46,7 @@ export class Hands {
     else if (this.eatT > 0 && !action && mode !== 'trans' && !this.reach) { const i = torch || bowL || lead && !ride ? 0 : 1, k = Math.sin(clamp((1.15 - this.eatT) * 9 - 2, 0, 99) % 6.283), g = i ? 1 : -1; this.busyHand(i); R.head.rotation.set(.06 + k * .02, 0, 0); const m = R.mouth(v(g * .012, -.004, .040 + (this.eatT > .25 ? 0 : .06))); R.hold(i, m.addScaledVector(v(g * .2, -1, .4), .012 + k * .010), palm(i, v(-g * .35, .2, -1).applyQuaternion(R.tq), v(-g * .75, .7, -.25).applyQuaternion(R.tq)), 'pinch', v(g * .8, -1, .1).applyQuaternion(R.tq), true); this.on.bite = i + 1; R.act += '|eat'; }
     if (this.reach && walk && !action) this.stoop(); if (s.panel === 'page' && walk && !action) this.read(torch || bowL);
     if (s.petting && !s.aiming) this.stroke(ride, torch);
-    if (s.swing > 0) s.how === 'axe' ? this.chop(torch) : this.punch(torch); else this.slide = Math.max(0, this.slide - dt * 4);
+    if (s.swing > 0) s.how === 'axe' ? this.chop(torch) : this.punch(torch); else { if (this.slide > 0) R.settle = .42; this.slide = Math.max(0, this.slide - dt * 2.4); }
     if (s.fish.on) { s.fish.pose(R, torch); this.on.rod = 1; } if (s.toss.on || s.toss.go || s.toss.arm > 0) s.toss.pose(torch); if (rope) this.roping(co, ride, torch); if (s.aiming || this.loose > 0) this.aim(walk, dt); else this.aimT = 0;
     this.bowK = clamp(this.bowK + (bowL || s.aiming || this.loose > 0 ? dt / .16 : -dt / .22), 0, 1);
   }
@@ -72,10 +72,10 @@ export class Hands {
   /** the moment of contact in her own space: handle direction D, edge direction E, the edge itself p, the grip g */
   impact(q) { const y = clamp(q ? q.y - this.R.root.position.y : 1.0, .04, 1.45), low = !q || q.low, D = low ? v(-.04, -.34 - .10 * ss(.5, .1, y), .92).normalize() : v(.16, -.05, 1).normalize(), E = (low ? v(0, -1, -.4) : v(.86, -.48, 0)); E.addScaledVector(D, -E.dot(D)).normalize(); const p = low ? v(.0, y - .015, .80) : v(.10, y, .86); return { D, E, p, g: p.clone().addScaledVector(D, -HEAD).addScaledVector(E, -EDGE) }; }
   chop(torch) {
-    const s = this.s, R = this.R, q = s.target, low = !q || q.low, t = CHOP - s.swing, I = this.impact(q), hit = CHOP - CHOP_HIT, back = .26, y = q ? q.y - R.root.position.y : .9, deep = low ? ss(.75, .15, y) : 0;
-    const u = clamp((t - back) / (hit - back), 0, 1), a = t < back ? -2.3 : t < hit ? -2.3 * (1 - u ** 1.7) : -.34 * ss(hit + .10, CHOP, t), D = I.D.clone().multiplyScalar(Math.cos(a)).addScaledVector(I.E, Math.sin(a)), E = I.E.clone().multiplyScalar(Math.cos(a)).addScaledVector(I.D, -Math.sin(a)), W = low ? v(-.13, 1.40, .20) : v(-.27, 1.30, .02), k = t < back ? 0 : t < hit ? u ** 1.35 : 1, g = W.clone().lerp(I.g, k); g.addScaledVector(v(low ? 0 : -.10, .05, .16), Math.sin(k * Math.PI)); g.addScaledVector(I.D, -.05 * ss(hit + .10, CHOP, t)).add(v(0, .03 * ss(hit + .10, CHOP, t), 0));
+    const s = this.s, R = this.R, q = s.target, low = !q || q.low, t = CHOP - s.swing, I = this.impact(q), hit = CHOP - CHOP_HIT, back = .31, y = q ? q.y - R.root.position.y : .9, deep = low ? ss(.75, .15, y) : 0;
+    const u = clamp((t - back) / (hit - back), 0, 1), a = t < back ? -2.05 : t < hit ? -2.05 * (1 - u ** 1.7) : -.34 * ss(hit + .10, CHOP, t), D = I.D.clone().multiplyScalar(Math.cos(a)).addScaledVector(I.E, Math.sin(a)), E = I.E.clone().multiplyScalar(Math.cos(a)).addScaledVector(I.D, -Math.sin(a)), W = low ? v(-.30, 1.55, .06) : v(-.30, 1.45, .02), k = t < back ? 0 : t < hit ? u ** 1.35 : 1, g = W.clone().lerp(I.g, k); g.addScaledVector(v(low ? 0 : -.10, .05, .16), Math.sin(k * Math.PI)); g.addScaledVector(I.D, -.05 * ss(hit + .10, CHOP, t)).add(v(0, .03 * ss(hit + .10, CHOP, t), 0));
     const b = t < hit ? k : 1 - .45 * ss(hit + .08, CHOP, t); R.calm = 1; R.crouch(.02 + b * (low ? .10 + deep * .20 : .05), b * (low ? .22 + deep * .34 : .08), b * deep * .08); R.torso.rotation.set(low ? lerp(-.12, .40 + deep * .40, b) : lerp(-.03, .20, b), low ? lerp(-.16, .04, b) : lerp(-.62, .36, b), 0); R.hips.rotation.y += low ? 0 : lerp(-.22, .14, b); R.head.rotation.set(low ? lerp(.05, -.10, b) : .06, low ? 0 : lerp(.62, -.30, b), 0);
-    R.hold(0, g, frame(D, E), 'axe', v(-.8, lerp(-.1, -.7, k), -.5), true); if (!torch) R.join(1, v(0, -.215, 0), rot(UP, low ? -.15 : -.25), 'axe', v(.8, -.8, -.1)); this.on.axe = 1; this.stow = false; this.slide = Math.min(1, this.slide + .14); R.settle = .24; R.act += '|chop' + this.n;
+    R.hold(0, g, frame(D, E), 'axe', v(lerp(-.9, -.8, k), lerp(-.55, -.7, k), lerp(-1, -.5, k)), true); if (!torch) R.join(1, v(0, -.215, 0), rot(UP, low ? -.15 : -.25), 'axe', v(.8, -.8, -.1)); this.on.axe = 1; this.stow = false; this.slide = Math.min(1, this.slide + .14); R.settle = .30; R.act += '|chop' + this.n;
   }
   /** a straight right, or both palms against a palm trunk */
   punch(torch) {
