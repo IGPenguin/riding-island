@@ -252,7 +252,7 @@ function step(dt) {
   } else if (herd.includes(horse)) { driveHorse(horse, dt, 0, null); }
   weather.pace = surv.story.clock(); weather.update(dt, sound, playing); sound.band?.update({ tod: weather.tod, rain: weather.rain, speed: mode === 'ride' ? horse.speed : 0, playing }, dt); updateCombo(dt);
   surv.leads.update(dt, t); const me = mePos(), loud = mode === 'ride' ? ss(1.8, 6, horse.speed) : ss(1.6, 3.4, rider.speed);
-  Horse.me = me; for (const H of herd) {
+  Horse.me = me; Horse.rain = weather.wet; for (const H of herd) {
     H.ridden = H === horse && mode !== 'walk'; if (H.happy > 0) H.happy -= dt; if (H.calmed > 0 && !H.lead) { H.calmed -= dt; if (H.calmed <= 0 && H.wild) H.scare = 4; }
     if (H === horse && mode !== 'walk') { /* driven above */ if (mode === 'trans') driveHorse(H, dt, trans?.thrown ? 3 : 0, null); }
     else if (combo?.type === 'rope' && combo.target === H || H.lead) { /* on the rope */ }
@@ -320,7 +320,7 @@ async function boot() {
   const prog = v => $('load').firstElementChild.style.width = v * 100 + '%'; prog(.05);
   const get = async (u, f, a, b) => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); if (!f || !r.body) return r.arrayBuffer(); const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; f(Math.min(1, n / a)); } const o = new Uint8Array(n); let k = 0; for (const c of parts) { o.set(c, k); k += c.length; } return o.buffer; };
   const nm = new THREE.TextureLoader().loadAsync('assets/waternormals.jpg').then(x => { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; return x; });
-  const [buf, lodBuf, normals, girl] = await Promise.all([get('assets/horse.glb', v => prog(.05 + v * .5), 5671192), get('assets/horse-lod.bin'), nm, get('assets/rider.glb')]); const gltf = await new GLTFLoader().parseAsync(buf, ''); rider.dress(await new GLTFLoader().parseAsync(girl, '')); prog(.65); await new Promise(r => setTimeout(r));
+  const [buf, lodBuf, normals, girl] = await Promise.all([get('assets/horse.glb', v => prog(.05 + v * .5), 2820132), get('assets/horse-lod.bin'), nm, get('assets/rider.glb')]); const gltf = await new GLTFLoader().parseAsync(buf, ''); rider.dress(await new GLTFLoader().parseAsync(girl, '')); prog(.65); await new Promise(r => setTimeout(r));
   const [nc, nh] = new Uint32Array(lodBuf, 0, 2), lod = [new Uint32Array(lodBuf, 8, nc), new Uint32Array(lodBuf, 8 + nc * 4, nh)];
   let saved = null; try { saved = JSON.parse(store.get('save', 'null')); if (saved && !(saved.w >= WORLD)) { store.set('save.small', store.get('save', 'null')); store.set('save', JSON.stringify(migrate(saved))); } } catch (e) { console.warn('save not moved', e); } 
   makeRoom(store); // anything built where the cave now stands moves out in front of it

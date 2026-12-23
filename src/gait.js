@@ -46,7 +46,7 @@ export class Motion {
   constructor(bone, gltf) {
     this.T = tables(gltf); this.b = BODY.map(bone); this.root = bone('Root'); this.L = LEGS.map(n => n.map(bone)); this.w = [1, 0, 0, 0]; this.g = 0; this.lead = 0; this.leadT = 0; this.m = 0; this.go = false; this.B = new Float32Array(NC); this.last = -1; this.dip = this.dipV = 0; this.acc = 0; this.v0 = 0; this.air = 0; this.hit = 0;
     this.leg = LEGS.map(() => ({ st: 0, a: new V(), e: new V(), cur: new V(), from: new V(), s0: 0, s: 0, str: 1, pe: 0, p: 0, ang: [0, 0, 0, 0], jx: 0, jz: 0, dur: .4, fk: false, h: 0 }));
-    this.tail = Array.from({ length: 5 }, () => [0, 0, 0, 0]); this.life = { look: 0, lookP: 0, lt: 0, wantY: 0, wantP: 0, ear: [0, 0], earW: [0, 0], earT: [0, 0], sw: 9, swT: 3 + R() * 5, swD: 1, rest: 0, restT: 4 + R() * 9, r: 0, snort: 9, snT: 12 + R() * 30, up: 0, upT: 8 + R() * 12, blink: 0, blT: 2 + R() * 4, tw: 9, twT: 5 + R() * 9, breath: R() * 6, ex: 0, chew: R() * 6 }; this.measure();
+    this.flex = [0, 0, 0, 0]; this.shock = [9, 9, 9, 9]; this.tail = Array.from({ length: 5 }, () => [0, 0, 0, 0]); this.life = { look: 0, lookP: 0, lt: 0, wantY: 0, wantP: 0, ear: [0, 0], earW: [0, 0], earT: [0, 0], sw: 9, swT: 3 + R() * 5, swD: 1, rest: 0, restT: 4 + R() * 9, r: 0, snort: 9, snT: 12 + R() * 30, up: 0, upT: 8 + R() * 12, blink: 0, blT: 2 + R() * 4, tw: 9, twT: 5 + R() * 9, breath: R() * 6, ex: 0, chew: R() * 6 }; this.measure();
   }
   /** lengths of the bones, again whenever a foal has grown */
   measure(f = 0) { const q = 1 - .10 * f, y = 1 + .17 * f; this.toe = TOE.map(([a, b]) => [a * y, b * q]); this.lip = [LIP[0] * (1 - .13 * f), LIP[1] * (1 - .13 * f)]; this.zk = q; this.geo = this.L.map(b => { const [u, l, c, h] = b.map(x => x.position), o = { S: u, u: [l.y, l.z], l: [c.y, c.z], c: [h.y, h.z], cx: l.x + c.x + h.x }; o.ul = hypot(...o.u); o.ll = hypot(...o.l); o.cl = hypot(...o.c); o.uA = atan2(o.u[1], -o.u[0]); o.lA = atan2(o.l[1], -o.l[0]); o.cA = atan2(o.c[1], -o.c[0]); return o; }); this.neckGeo = [3, 4, 5, 6].map(i => this.b[i].position); this.hip = this.b[0].position; this.sp = this.b[1].position; this.ch = this.b[2].position; this.long = (this.geo[2].ul + this.geo[2].ll + this.geo[2].cl) / 1.359; }
@@ -115,12 +115,14 @@ export class Motion {
       }
       // ---- reach for it ----
       const dx = l.cur.x - M[12], dy = l.cur.y - M[13], dz = l.cur.z - M[14], i2 = 1 / (s * s), tx = (dx * M[0] + dy * M[1] + dz * M[2]) * i2, ty = (dx * M[4] + dy * M[5] + dz * M[6]) * i2, tz = (dx * M[8] + dy * M[9] + dz * M[10]) * i2; this.reach(i, hind, geo, Sx, Sy, Sz, tx, ty, tz, l, qp);
+      // the muscle pulls hardest just before the hoof leaves, and shivers when it lands
+      const pw = this.go ? min(1.15, .22 + v * .085 + max(0, this.acc) * .10) : .18, x = lam / beta; this.shock[i] += dt; this.flex[i] = damp(this.flex[i], (this.go ? down ? ss(0, .2, x) * (.35 + .75 * ss(.15, .75, x)) : .12 + .35 * ss(.05, .3, sw) * ss(.75, .4, sw) : l.st === 0 && L.rest !== i ? 1 : 0) * pw, 16, dt) + (this.shock[i] < .4 ? sin(this.shock[i] * 52) * Math.exp(-this.shock[i] * 11) * min(.05, v * .006) : 0);
     }
   }
   /** when hoof i lands in the stride; g = -1: in the mix of gaits going on now */
   phi(g, i) { const a = LAND[0], b = LAND[1], l = this.lead; if (g >= 0) return a[g][i] + (b[g][i] - a[g][i]) * l; let s = 0; for (let k = 0; k < 4; k++) if (this.w[k] > .001) s += this.w[k] * (a[k][i] + (b[k][i] - a[k][i]) * l); return s; }
   lay(H) { return (H.ground || 0) - H.pitch; }
-  land(H, l, i, v) { l.late = 0; l.fk = false; l.st = 0; l.a.copy(l.cur); if (v > .25) H.onHoof?.(l.cur.clone().add(Fv.set(-sin(H.yaw) * .07 * H.size, 0, -cos(H.yaw) * .07 * H.size)), i, H.speed); }
+  land(H, l, i, v) { l.late = 0; this.shock[i] = 0; l.fk = false; l.st = 0; l.a.copy(l.cur); if (v > .25) H.onHoof?.(l.cur.clone().add(Fv.set(-sin(H.yaw) * .07 * H.size, 0, -cos(H.yaw) * .07 * H.size)), i, H.speed); }
   world(M, x, y, z, o) { return o.set(M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]); }
   want(M, i, x, z, jx, rest, o) { return this.world(M, x + jx * (i % 2 ? -1 : 1) - rest * .03 * (i % 2 ? -1 : 1), 0, z + rest * .10, o); }
   /** canter and gallop: the back rocks once a stride, a: phase since the trailing hind landed */
