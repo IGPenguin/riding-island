@@ -11,6 +11,7 @@ export class Post {
     this.rays = M({ t: { value: null }, s: { value: new THREE.Vector2() }, k: { value: 0 } }, 'uniform sampler2D t;uniform vec2 s;uniform float k;void main(){vec2 d=(s-v)*.80/20.;vec2 p=v+d*fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5);vec3 c=vec3(0.);float w=1.;for(int i=0;i<20;i++){c+=min(texture2D(t,p).rgb,vec3(2.5))*w;w*=.94;p+=d;}gl_FragColor=vec4(c/20.*k,1.);}');
     this.final = M({ t: { value: null }, b: { value: null }, r: { value: null }, uNight: sky.uNight, uTime: sky.uTime }, `uniform sampler2D t,b,r;uniform float uNight,uTime;void main(){vec3 c=texture2D(t,v).rgb+texture2D(b,v).rgb*.42+texture2D(r,v).rgb;
       float l=dot(c,vec3(.25,.6,.15));float gb=max(0.,min(c.g,c.b)-c.r)/(l+.05),gg=max(0.,c.g-max(c.r,c.b))/(l+.05);c=max(vec3(0.),mix(vec3(l),c,mix(1.12-.16*min(gb,1.)-.12*min(gg*2.,1.),.90,uNight)));c*=mix(vec3(.97,.985,1.03),vec3(1.045,1.,.93),smoothstep(0.,.85,l)*(1.-.7*uNight));
+      float pk=uNight*(1.-smoothstep(.015,.26,l));c=mix(c,l*vec3(.70,.88,1.26),pk*.34);
       vec2 ed=v-.5;c*=1.-dot(ed,ed)*.34;
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
