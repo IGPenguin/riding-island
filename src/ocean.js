@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { GLSL_WAVES, GLSL_SKY, sky, shoreR, POND_Y, pondEdge, LAGOON } from './island.js';
+import { GLSL_WAVES, GLSL_SKY, sky, shoreR, POND_Y, pondEdge, LAGOON, OASIS } from './island.js';
 
 const FRAG_COMMON = GLSL_SKY + /* glsl */`
-uniform sampler2D uN;uniform float uTime;
+uniform sampler2D uN;uniform float uTime;uniform vec4 uLamp;
 vec3 ripple(vec2 p,float k){vec2 t=uTime*vec2(.018,.013);
   vec3 a=texture2D(uN,p*.045+t).xyz+texture2D(uN,p*.13-t*1.7).xyz+texture2D(uN,vec2(-p.y,p.x)*.31+t*2.5).xyz-1.5;
   if(uRain>.02){vec2 q=p*7.;a.xy+=(vec2(vn(q+uTime*11.),vn(q.yx-uTime*12.))-.5)*uRain*1.5;}return normalize(vec3(a.x*k,1.,a.y*k));}
@@ -10,7 +10,7 @@ vec3 shade(vec3 N,vec3 V,vec3 body,float rough){
   float F=.02+.98*pow(clamp(1.-dot(N,V),0.,1.),5.);F=min(F,.75);
   vec3 R=reflect(-V,N);R.y=abs(R.y)+.02;
   vec3 H=normalize(V+uSun);float sp=pow(max(dot(N,H),1e-4),rough)*rough*.012;
-  return mix(body,skyCol(R),F)+uSunC*sp;}`;
+  vec3 L=uLamp.xyz-vP;float ld=dot(L,L),lk=uLamp.w/(1.+ld*.05);L/=sqrt(ld)+1e-3;return mix(body,skyCol(R),F)+uSunC*sp+vec3(1.,.42,.12)*lk*(.05+pow(max(dot(N,normalize(L+V)),1e-4),60.)*2.2);}`;
 
 export function makeOcean(normals) {
   // A polar grid whose rings follow the shoreline: dense where waves break, coarse at the horizon.
@@ -49,7 +49,7 @@ export function makeOcean(normals) {
         vec3 N=normalize(vN+vec3(rp.x,0.,rp.z));
         float f=vW.x,g=vW.y;
         // colour of the water column: clear shallows, turquoise lagoon, deep blue
-        vec3 deep=vec3(.004,.075,.14),mid=vec3(.015,.30,.34),shal=vec3(.10,.50,.47);
+        vec3 deep=vec3(.006,.066,.115),mid=vec3(.022,.235,.265),shal=vec3(.125,.43,.385);
         float k=1.-exp(-depth*.42);
         vec3 body=mix(shal,mid,smoothstep(0.,.45,k));body=mix(body,deep,smoothstep(.45,.98,k));
         float patchy=fbm2(vP.xz*.03);body*=.78+.45*patchy;
@@ -84,7 +84,7 @@ export function makeOcean(normals) {
         float alpha=1.-exp(-depth*2.1);alpha=max(alpha,.16*smoothstep(0.,.03,depth));
         alpha=max(alpha,fo);alpha=max(alpha,smoothstep(.55,.95,1.-max(dot(N,V),0.))*.7*smoothstep(0.,.08,depth));
         vec3 vd=-V;vd.y=max(vd.y,0.);
-        col=mix(col,skyCol(normalize(vec3(vd.x,.012,vd.z))),1.-exp(-pow(D/900.,1.6)));col=fogMix(col,D);alpha=max(alpha,smoothstep(.5,1.,uFogD*D));
+        col=mix(col,skyCol(normalize(vec3(vd.x,.012,vd.z))),1.-exp(-pow(D/900.,1.6)));col=fogMix(col,D);alpha=max(alpha,smoothstep(.5,1.,uFogD*D));alpha*=mix(1.,smoothstep(.0,.022,depth),smoothstep(60.,20.,D)*step(vS,8.));
         gl_FragColor=vec4(col,alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -104,7 +104,7 @@ export function makeOcean(normals) {
   return group;
 }
 
-export function makePonds(normals) { const G = new THREE.Group(); G.add(makePond(normals, { x: 0, z: 0, k: 1, turn: 0 }), makePond(normals, LAGOON)); return G; }
+export function makePonds(normals) { const G = new THREE.Group(); G.add(makePond(normals, OASIS), makePond(normals, LAGOON)); return G; }
 function makePond(normals, { x, z, k, turn }) {
   const pts = [], idx = [], N = 72; pts.push(0, 0, 0);
   for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, r = k * pondEdge(a + turn) + 2.5; pts.push(Math.cos(a) * r, 0, Math.sin(a) * r); idx.push(0, 1 + (i + 1) % N, 1 + i); }

@@ -25,7 +25,7 @@ export class Rider {
     const brim = loft([[.004, .088, .103], [.0, .12, .135], [-.010, .17, .185], [-.022, .205, .22], [-.028, .212, .227], [-.020, .204, .219], [.006, .12, .135], [.012, .088, .103]], 40, 3), bp = brim.attributes.position;
     for (let i = 0; i < bp.count; i++) { const x = bp.getX(i), z = bp.getZ(i), r = Math.hypot(x, z); bp.setY(i, bp.getY(i) + Math.max(0, r - .1) * (.55 * (x / r) ** 2 - .28 * (z / r) ** 2) + Math.sin(r * 420) * .0006); } brim.computeVertexNormals(); M(brim, straw, this.hat);
     M(loft([[.0, .090, .105], [.04, .088, .102], [.085, .078, .092], [.108, .055, .068], [.102, .02, .03], [.100, .001, .001]], 30), straw, this.hat);
-    M(loft([[.006, .0925, .1075], [.034, .0915, .1055]], 30, 2), band, this.hat);
+    this.bandG = loft([[.006, .0925, .1075], [.034, .0915, .1055]], 30, 2); this.bandM = band; M(this.bandG, band, this.hat);
     this.grip = 0; this.want = 0; this.blink = 3; this.tail = [0, 1].map(() => ({ p: new V(), o: new V(), on: false }));
   }
   /** put the skinned woman on the rig */
@@ -101,6 +101,8 @@ export class Rider {
     this.hips.position.set(0, mix(.12, .14, .968, S(b, .22)), mix(0, -.05, .45, S(b, 0, .62))); this.hips.rotation.set(mix(-1.50, -.22, 0) + rise * .55, 0, 0); this.torso.rotation.set(mix(0, .30, 0) + rise * .35 + Math.sin(t * 1.4) * .012, 0, 0); this.head.rotation.set(mix(.08, -.05, 0) - rise * .4, mix(.45, k < 1 ? 0 : Math.sin(t * 1.1) * .3 * (1 - S(b)), 0), 0);
     [-1, 1].forEach((s, i) => { this.toHips(this.legs[i], new V(s * mix(.13, .15, .09), mix(.09, .10, .10), mix(.86 - i * .10, .46, .46)), new V(s * .12, mix(1, 1, 0), mix(.2, .35, 1)), TH, SH, mix(-1.15, 0, 0)); this.hips.updateMatrix(); this.torso.updateMatrix(); const h = new V(s * mix(.40, .34, .21), mix(.07, .07 + rise * .35, .80), mix(-.22, -.24, .49)).applyMatrix4(this.hips.matrix.clone().multiply(this.torso.matrix).invert()); this.ik(this.arms[i], h, new V(s * .8, -.25, -.7), UA, FA); });
   }
+  /** a band of real snakeskin */
+  wearBand() { const m = this.bandM; m.color.set('#fff'); const c = document.createElement('canvas'); c.width = 256; c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#c9a877'; x.fillRect(0, 0, 256, 32); for (let i = 0; i < 9; i++) { const X = i * 28.4 + 14; x.fillStyle = '#3a2617'; x.beginPath(); x.moveTo(X - 13, 16); x.lineTo(X, 3); x.lineTo(X + 13, 16); x.lineTo(X, 29); x.fill(); x.fillStyle = '#8a5c36'; x.beginPath(); x.moveTo(X - 6, 16); x.lineTo(X, 9); x.lineTo(X + 6, 16); x.lineTo(X, 23); x.fill(); } const g = this.bandG, P = g.attributes.position, u = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { u[i * 2] = Math.atan2(P.getZ(i), P.getX(i)) / 6.2832 + .5; u[i * 2 + 1] = (P.getY(i) - .006) / .028; } g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); m.map = new THREE.CanvasTexture(c); m.map.colorSpace = THREE.SRGBColorSpace; m.map.wrapS = THREE.RepeatWrapping; m.needsUpdate = true; }
   /** flowers around the hatband */
   wearCrown(geo) { if (this.crown) return; this.crown = new THREE.Group(); const c = ['#ff5d73', '#ffd7e2', '#ff9a3d', '#fff3d0']; for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c[i % 4], side: THREE.DoubleSide, roughness: .7 })); m.position.set(Math.cos(a) * .098, .026, Math.sin(a) * .113); m.lookAt(m.position.x * 3, .12, m.position.z * 3); m.rotateX(Math.PI / 2); m.scale.setScalar(.36); this.crown.add(m); } this.hat.add(this.crown); }
   /** where a rope or a rein sits in her hand */

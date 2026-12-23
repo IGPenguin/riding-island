@@ -3,7 +3,7 @@ import { sky } from './island.js';
 const V = THREE.Vector3;
 
 export class Particles {
-  constructor(n = 700) {
+  constructor(n = 1300) {
     this.n = n; this.i = 0; this.p = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.c = new Float32Array(n * 4); this.s = new Float32Array(n); this.life = new Float32Array(n); this.max = new Float32Array(n).fill(1); this.g = new Float32Array(n); this.grow = new Float32Array(n); this.a = new Float32Array(n);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('col', new THREE.BufferAttribute(this.c, 4)); g.setAttribute('size', new THREE.BufferAttribute(this.s, 1)); this.geo = g;
     this.points = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uAmb: sky.uAmb }, vertexShader: 'attribute vec4 col;attribute float size;varying vec4 vC;void main(){vC=col;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;gl_PointSize=size*projectionMatrix[1][1]*600./max(.5,-m.z);}', fragmentShader: 'uniform float uAmb;varying vec4 vC;void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.25,d)*vC.a;if(a<.01)discard;gl_FragColor=vec4(vC.r>1.5?vC.rgb:vC.rgb*uAmb,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); this.points.frustumCulled = false; this.points.renderOrder = 5;
@@ -11,6 +11,8 @@ export class Particles {
   emit(x, y, z, vx, vy, vz, size, life, col, alpha, grav, grow = 0) { const i = this.i = (this.i + 1) % this.n; this.p.set([x, y, z], i * 3); this.v.set([vx, vy, vz], i * 3); this.c.set([...col, alpha], i * 4); this.s[i] = size; this.life[i] = this.max[i] = life; this.g[i] = grav; this.grow[i] = grow; this.a[i] = alpha; }
   splash(x, y, z, d, v, k) { const n = Math.min(12, 3 + v * 1.1 * k + 2) | 0, r = () => Math.random() - .5; for (let i = 0; i < n; i++) this.emit(x + r() * .25, y + .02, z + r() * .25, d.x * v * .35 + r() * (1 + v * .3), (.8 + Math.random() * (1 + v * .26)) * (.5 + k * .6), d.z * v * .35 + r() * (1 + v * .3), .018 + Math.random() * .035, .45 + Math.random() * .4, [.95, .98, 1], .85, 9); this.emit(x, y + .05, z, 0, .35, 0, .12 + v * .012, .4, [.92, .97, 1], .28, 0, .5); }
   sand(x, y, z, d, v) { const r = () => Math.random() - .5; for (let i = 0; i < 4 + v * .4; i++) this.emit(x + r() * .15, y + .03, z + r() * .15, -d.x * v * .12 + r() * 1.1, .7 + Math.random() * v * .16, -d.z * v * .12 + r() * 1.1, .012 + Math.random() * .02, .5, [.70, .56, .37], .9, 9); this.emit(x, y + .08, z, r() * .3, .25, r() * .3, .10, .8, [.80, .68, .48], .16 + Math.min(.12, v * .012), -.1, .45); }
+  /** dry ground: a puff that hangs in the air behind the horse */
+  dust(x, y, z, d, v) { const r = () => Math.random() - .5; for (let i = 0; i < (v > 6 ? 2 : 1); i++) this.emit(x + r() * .3, y + .10, z + r() * .3, -d.x * v * .05 + r() * .5, .28 + Math.random() * .35, -d.z * v * .05 + r() * .5, .16, 1.5 + Math.random() * .9, [.78, .64, .46], Math.min(.20, .05 + v * .014), -.02, .62 + v * .05); }
   drift(x, y, z, w) { this.emit(x, y + .04, z, w.x * 3.4, .04, w.z * 3.4, .16, 1.3, [.88, .77, .58], .13, 0, .35); }
   burst(x, y, z, n, gold) { const r = () => Math.random() - .5; for (let i = 0; i < n; i++) gold ? this.emit(x, y + .2, z, r() * 2.4, 1 + Math.random() * 2, r() * 2.4, .03, 1, [1, .85, .5], 1, 3) : this.emit(x + r(), y, z + r(), r() * 4.5, 1.5 + Math.random() * 3.2, r() * 4.5, .03 + Math.random() * .05, .8, [.95, .98, 1], .8, 9); }
   update(dt, w) { for (let i = 0; i < this.n; i++) { if (this.life[i] <= 0) { this.s[i] = 0; continue; } this.life[i] -= dt; const k = i * 3, light = this.g[i] < 1 ? 1.4 : .25; this.v[k + 1] -= this.g[i] * dt; this.v[k] += w.x * light * dt; this.v[k + 2] += w.z * light * dt; this.p[k] += this.v[k] * dt; this.p[k + 1] += this.v[k + 1] * dt; this.p[k + 2] += this.v[k + 2] * dt; this.s[i] += this.grow[i] * dt; this.c[i * 4 + 3] = this.a[i] * Math.max(0, Math.min(1, this.life[i] / this.max[i] * 1.6)); } for (const a of ['position', 'col', 'size']) this.geo.attributes[a].needsUpdate = true; }
@@ -60,5 +62,16 @@ export class Rope {
   line(A, B, sag) { this.set(this.a, (t, o) => { o.lerpVectors(A, B, t); o.y -= Math.sin(t * Math.PI) * sag; }); }
   swing(c, hand, t) { const w = t * 14, R = .42 + Math.min(.38, t * .45); this.set(this.b, (k, o) => o.set(c.x + Math.cos(w + k * 6.283) * R + Math.cos(w) * .2, c.y + Math.sin(k * 6.283 + w) * .10, c.z + Math.sin(w + k * 6.283) * R + Math.sin(w) * .2)); this.line(hand, new V(c.x + Math.cos(w) * (.2 - R), c.y, c.z + Math.sin(w) * (.2 - R)), -.04); }
   loop(hand, p, R, t) { this.set(this.b, (k, o) => o.set(p.x + Math.cos(k * 6.283 + t * 9) * R, p.y + Math.sin(k * 6.283 + t * 5) * .12, p.z + Math.sin(k * 6.283 + t * 9) * R)); this.line(hand, p, .25); }
-  taut(hand, n, sag, yaw) { const f = new V(Math.sin(yaw), 0, Math.cos(yaw)), s = new V(f.z, 0, -f.x); this.set(this.b, (k, o) => { const a = k * 6.283; o.copy(n).addScaledVector(s, Math.cos(a) * .20); o.y += Math.sin(a) * .29; o.addScaledVector(f, Math.sin(a) * -.20); }); this.line(hand, new V(n.x, n.y - .27, n.z).addScaledVector(f, .16), sag); }
+  taut(hand, n, sag, yaw, k0 = 1) { const f = new V(Math.sin(yaw), 0, Math.cos(yaw)), s = new V(f.z, 0, -f.x); this.set(this.b, (k, o) => { const a = k * 6.283; o.copy(n).addScaledVector(s, Math.cos(a) * .20 * k0); o.y += Math.sin(a) * .29 * k0; o.addScaledVector(f, Math.sin(a) * -.20 * k0); }); this.line(hand, new V(n.x, n.y - .27 * k0, n.z).addScaledVector(f, .16 * k0), sag); }
+}
+
+/** a soft dark patch where something touches the ground, so nothing looks pasted on under cloud or in the shade */
+export class Contact {
+  constructor(n = 64) {
+    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.n = n; this.i = 0; this.o = new THREE.Object3D(); this.up = new V(0, 1, 0); this.q = new THREE.Quaternion();
+    this.mesh = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, vertexShader: 'varying vec2 v;void main(){v=uv-.5;gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;void main(){float d=length(v)*2.;gl_FragColor=vec4(.02,.015,.01,.50*pow(max(0.,1.-d),1.6));}' }), n); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0;
+  }
+  begin() { this.i = 0; }
+  put(x, z, h, yaw, w, l) { if (this.i >= this.n) return; const e = .6, o = this.o, N = new V(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize(); o.position.set(x, h(x, z) + .02, z); o.quaternion.setFromUnitVectors(this.up, N).multiply(this.q.setFromAxisAngle(this.up, yaw)); o.scale.set(w, 1, l); o.updateMatrix(); this.mesh.setMatrixAt(this.i++, o.matrix); }
+  end() { this.mesh.count = this.i; this.mesh.instanceMatrix.needsUpdate = true; }
 }

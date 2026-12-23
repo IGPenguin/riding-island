@@ -3,12 +3,12 @@ export class Input {
   constructor(el, stickEl) {
     this.x = this.y = 0; this.lx = this.ly = 0; this.gallop = false; this.pull = false; this.tap = {}; this.zoom = 0; this.mode = matchMedia('(pointer:coarse)').matches ? 'touch' : 'keys';
     this.keys = new Set(); this.toggleGallop = false; this.lasso = false; this.stick = null; this.lookId = null; this.pad = {}; this.onMode = null;
-    const K = { Space: 'jump', KeyE: 'act', KeyG: 'mount', KeyH: 'pet', KeyQ: 'whistle', KeyF: 'act', KeyC: 'camera', KeyM: 'menu', KeyX: 'swap', Digit1: 'swap', KeyI: 'bag', KeyJ: 'diary', Tab: 'bag', Escape: 'close' };
+    const K = { Space: 'jump', KeyE: 'act', KeyG: 'mount', KeyH: 'pet', KeyT: 'light', Digit2: 'swap', KeyQ: 'whistle', KeyF: 'act', KeyC: 'camera', KeyM: 'menu', KeyX: 'swap', Digit1: 'swap', KeyI: 'bag', KeyJ: 'diary', Tab: 'bag', Escape: 'close' };
     addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; this.set('keys'); if (!e.repeat && K[e.code]) this.tap[K[e.code]] = 1; this.keys.add(e.code); if (/^(Arrow|Space|Tab)/.test(e.code) && !(this.frozen && e.code !== 'Tab')) e.preventDefault(); });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.lasso = false; this.stick = this.lookId = null; stickEl.classList.remove('on'); });
     el.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch') this.set('touch'); el.setPointerCapture?.(e.pointerId);
-      if (e.pointerType === 'touch' && e.clientX < innerWidth * .46 && !this.stick) { this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; stickEl.classList.add('on'); this.drawStick(stickEl); }
+      if (e.pointerType === 'touch' && e.clientX < innerWidth * .46 && !this.stick && !this.photo) { this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; stickEl.classList.add('on'); this.drawStick(stickEl); }
       else if (this.lookId === null) { this.lookId = e.pointerId; this.px = e.clientX; this.py = e.clientY; }
     });
     el.addEventListener('pointermove', e => {
@@ -39,11 +39,12 @@ export class Input {
       if (!g || !g.connected) continue; const dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84, b = i => g.buttons[i]?.pressed || g.buttons[i]?.value > .4;
       const gx = dz(g.axes[0] || 0), gy = dz(g.axes[1] || 0), rx = dz(g.axes[2] || 0), ry = dz(g.axes[3] || 0);
       if (gx || gy) { x = gx; y = -gy; this.set('pad'); } if (rx || ry) { this.lx += rx * Math.abs(rx) * 2.9 * dt; this.ly += ry * Math.abs(ry) * 2 * dt; this.set('pad'); }
-      const M = { 0: 'jump', 2: 'act', 3: 'whistle', 1: 'mount', 5: 'act', 11: 'camera', 9: 'start', 8: 'menu', 12: 'pet', 13: 'bag', 14: 'diary', 4: 'swap' };
+      const M = { 0: 'jump', 2: 'act', 3: 'whistle', 1: 'mount', 5: 'act', 11: 'camera', 9: 'start', 8: 'menu', 12: 'pet', 13: 'bag', 14: 'diary', 4: 'swap', 10: 'light' };
       if (this.frozen) { for (const [i, d] of [[12, -1], [13, 1], [14, -1], [15, 1], [0, 0]]) { const p = b(i); if (p && !this.pad[i]) this.onNav?.(d); this.pad[i] = p; } for (const i of [1, 9, 8]) { const p = b(i); if (p && !this.pad[i]) this.tap.close = 1; this.pad[i] = p; } break; }
       for (const i in M) { const p = b(i); if (p && !this.pad[i]) { this.tap[M[i]] = 1; this.set('pad'); } this.pad[i] = p; }
       if (b(7) || b(6)) { gal = true; this.set('pad'); } if (b(2) || b(5)) pull = true; this.gp = g; break;
     }
+    if (this.photo) { x = y = 0; gal = pull = false; const c = this.tap.close; this.tap = {}; if (c) document.getElementById('pX').click(); }
     if (this.frozen) { x = y = 0; gal = pull = false; this.lx = this.ly = 0; for (const n of ['jump', 'mount', 'whistle', 'act', 'swap', 'pet']) this.tap[n] = 0; } this.x = x; this.y = y; this.gallop = gal; this.pull = pull;
   }
   rumble(s, ms) { if (this.mode === 'pad') try { this.gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: s, weakMagnitude: s * .6 })?.catch?.(() => { }); } catch { } else if (this.mode === 'touch') try { navigator.vibrate?.(ms / 3); } catch { } }

@@ -3,6 +3,7 @@ import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { clone as cloneSkinned } from '../lib/utils/SkeletonUtils.js';
 import { smooth as ss } from './island.js';
 import { horseCoat } from './genes.js';
+import { CLOTHS } from './sights.js';
 
 const V = THREE.Vector3, tmp = new V(), tmpM = new THREE.Matrix4();
 // ground speed (m/s) at which each clip's hooves don't slide, measured from the clips
@@ -21,14 +22,14 @@ export class Horse {
     this.graze = 0; this.rearT = -1; this.idleT = 0; this.onHoof = null; this.down = [1, 1, 1, 1];
     this.bone = n => this.model.getObjectByName(n);
     this.hoof = HOOVES.map(this.bone); this.spine = this.bone('Spine'); this.chest = this.bone('Chest'); this.head = this.bone('Head'); this.neck = [1, 2, 3].map(i => this.bone('Neck' + i));
-    this.uWindL = { value: new V() }; this.uT = { value: 0 };
+    this.uCa = { value: new THREE.Color(CLOTHS[0][1]) }; this.uCb = { value: new THREE.Color(CLOTHS[0][2]) }; this.cloth = 0; this.uWindL = { value: new V() }; this.uT = { value: 0 };
     this.model.traverse(m => {
       if (!m.isMesh) return; m.material = m.material.clone(); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
       const n = m.material.name;
       if (n === 'Lash' || n === 'Shoe' || n === 'Sole') { m.castShadow = false; (this.small ??= []).push(m); }
       if (n === 'Eye_Brown') { m.castShadow = false; m.receiveShadow = false; m.material.clearcoat = 0; m.material.envMapIntensity = .35; m.material.roughness = .32; m.material.color.setScalar(.62); m.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{vec3 e=normalize(vNormal);float up=dot(e,normalize(vec3(.12,.62,.78)));outgoingLight*=.75+.5*smoothstep(-.4,.9,e.z);outgoingLight+=vec3(.95,.98,1.)*smoothstep(.962,.985,up)*.85+vec3(.30,.36,.42)*smoothstep(.55,.95,up)*.16;}\n#include <opaque_fragment>'); }; m.material.customProgramCacheKey = () => 'eye'; }
       if (n === 'Coat') { this.coat = m; m.material.envMapIntensity = .7; this.coatShader(m.material); }
-      if (n === 'Hair') { this.hair = m; m.material.envMapIntensity = .9; this.hairWind(m.material); }
+      if (n === 'Hair') { this.hair = m; m.material.envMapIntensity = 1.25; this.hairWind(m.material); }
     });
     this.root.updateMatrixWorld(true);
     this.spineInv = this.spine.matrixWorld.clone().invert(); this.headInv = this.head.matrixWorld.clone().invert(); this.neckInv = this.neck[0].matrixWorld.clone().invert();
@@ -68,8 +69,10 @@ export class Horse {
           float ph=position.y*5.+position.z*7.+position.x*9.;float f=length(uWindL);
           vec3 flap=vec3(sin(uT*7.+ph),cos(uT*6.1+ph*1.3)*.4,sin(uT*5.3+ph*.7)*.5)*.14*min(f,1.6);
           transformed+=(uWindL*mix(.10,.30,tail)+flap*mix(.45,1.,tail))*k; transformed.y+=min(f,2.)*k*mix(.02,.12,tail);}`);
+      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n{vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);normal=normalize(normal*sign(dot(normal,up)+.35)+up*.75);}');
     };
   }
+  setCloth(i) { this.cloth = i; const c = CLOTHS[i] || CLOTHS[0]; this.uCa.value.set(c[1]); this.uCb.value.set(c[2]); }
   /** blanket, saddle flaps, girth and bridle are offset shells of the horse's own skin, so they move with it */
   tack() {
     this.tame = true; const src = this.coat, G = this.lods ? this.lods[0][1] : src.geometry, P = G.attributes.position, N = G.attributes.normal, ix = G.index.array;
@@ -81,15 +84,15 @@ export class Horse {
       g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx);
       const m = new THREE.MeshStandardMaterial({ roughness: rough, side: THREE.DoubleSide });
       m.onBeforeCompile = s => {
-        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bp;varying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;').replace('#include <color_fragment>', `{vec3 b=vB;vec3 c=vec3(0.);bool on=false;${paint} if(!on)discard;diffuseColor.rgb=c;}`);
+        s.uniforms.uCa = this.uCa; s.uniforms.uCb = this.uCb; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bp;varying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;uniform vec3 uCa,uCb;').replace('#include <color_fragment>', `{vec3 b=vB;vec3 c=vec3(0.);bool on=false;${paint} if(!on)discard;diffuseColor.rgb=c;}`);
       }; m.customProgramCacheKey = () => paint;
       const sk = new THREE.SkinnedMesh(g, m); sk.bind(src.skeleton, src.bindMatrix); sk.frustumCulled = false; sk.castShadow = false; sk.receiveShadow = true; src.parent.add(sk); return sk;
     };
     const LE = 'vec3(.115,.042,.018)';
     shell(.012, (x, y, z) => y > .75 && z > -.5 && z < .5, `
       vec2 q=vec2(b.z+.02,b.y-1.62);float r=max(abs(q.x)-.27,-q.y-.36);vec2 e=vec2(abs(q.x)-.27,-q.y-.36);float sd=length(max(e+.10,0.))+min(max(e.x+.10,e.y+.10),0.)-.10;
-      if(sd<0.){on=true;c=sd>-.022?vec3(.86,.78,.62):vec3(.03,.20,.24)*(.9+.1*sin((b.z+b.y)*160.)*sin((b.z-b.y)*160.));}
+      if(sd<0.){on=true;c=sd>-.022?vec3(.86,.78,.62):mix(uCa,uCb,max(step(abs(abs(q.x)-.185),.022),step(abs(q.y+.27),.02)))*(.9+.1*sin((b.z+b.y)*160.)*sin((b.z-b.y)*160.));}
       else if(abs(b.z-.13)<.035&&b.y<1.3){on=true;c=${LE}*1.1;}`, .92);
     shell(.030, (x, y, z) => y > 1.0 && z > -.4 && z < .5, `
       float h=1.62-b.y;float mid=.10+h*.10;float w=.17-.10*smoothstep(.22,.42,h);float sd=max(abs(b.z-mid)-w,h-.42);

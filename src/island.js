@@ -19,32 +19,60 @@ export function noise(x, y) {
 export const fbm = (x, y) => noise(x, y) * .55 + noise(x * 2.1 + 9, y * 2.1) * .28 + noise(x * 4.3, y * 4.3 + 5) * .17;
 export const smooth = ss;
 export const pondEdge = a => 25 + 4 * Math.sin(2 * a + 1) + 2.2 * Math.sin(3 * a + 4) + Math.sin(7 * a);
-/** two fresh waters: the oasis in the middle and a lagoon in the marsh. Distance to the nearest bank, negative = in the water */
-export const LAGOON = { x: 178, z: -108, k: 1.12, turn: 1.9 };
-export const fresh = (x, z) => { const X = x - LAGOON.x, Z = z - LAGOON.z; return Math.min(Math.hypot(x, z) - pondEdge(Math.atan2(z, x)), Math.hypot(X, Z) - LAGOON.k * pondEdge(Math.atan2(Z, X) + LAGOON.turn)); };
+/** two fresh waters: the oasis at the foot of the volcano and a lagoon in the marsh. Distance to the nearest bank, negative = in the water */
+export const LAGOON = { x: 178, z: -108, k: 1.12, turn: 1.9 }, OASIS = { x: 108, z: 4, k: 1, turn: 0 };
+export const fresh = (x, z) => { const X = x - LAGOON.x, Z = z - LAGOON.z; const x0 = x - OASIS.x, z0 = z - OASIS.z; return Math.min(Math.hypot(x0, z0) - pondEdge(Math.atan2(z0, x0)), Math.hypot(X, Z) - LAGOON.k * pondEdge(Math.atan2(Z, X) + LAGOON.turn)); };
 
 // ---- the lie of the land -----------------------------------------------------
 /** places with a character of their own: centre and reach in metres */
 export const PLACES = [
   { id: 'high', name: 'The Lookout', x: -138, z: -108, r: 112 }, { id: 'dune', name: 'The Dunes', x: -160, z: 118, r: 92 }, { id: 'meadow', name: 'Flower Meadow', x: 62, z: 168, r: 98 },
-  { id: 'jungle', name: 'The Deep Green', x: 12, z: -176, r: 98 }, { id: 'marsh', name: 'Heron Lagoon', x: 178, z: -108, r: 66 }, { id: 'oasis', name: 'The Oasis', x: 0, z: 0, r: 52 }, { id: 'camp', name: 'Wreck Beach', x: 262, z: 111, r: 58 },
+  { id: 'jungle', name: 'The Deep Green', x: 12, z: -176, r: 98 }, { id: 'marsh', name: 'Heron Lagoon', x: 178, z: -108, r: 66 }, { id: 'oasis', name: 'The Oasis', x: 108, z: 4, r: 52 }, { id: 'volcano', name: 'The Old Man', x: 0, z: 0, r: 84 }, { id: 'camp', name: 'Wreck Beach', x: 262, z: 111, r: 58 },
 ];
 const P = Object.fromEntries(PLACES.map(p => [p.id, p]));
 /** how much (0..1) a spot belongs to a place; edges wander so nothing looks drawn with a compass */
 export const share = (id, x, z) => { const p = P[id], d = Math.hypot(x - p.x, z - p.z) / p.r; return d > 1.35 ? 0 : ss(1.06, .74, d + (noise(x * .025 + 40, z * .025 + 9) - .5) * .42); };
 export const placeAt = (x, z) => { let b = null, m = .55; for (const p of PLACES) { const s = share(p.id, x, z); if (s > m) { m = s; b = p; } } return b; };
 
+/** where the cave stands: centre of the hollow, height of its floor, and which way the mouth looks (radians from +x towards +z). The land is level within r0 and back to itself at r1 */
+export const CAVE = { x: -153, z: -10, y: 10.6, a: .10, r0: 14, r1: 27 };
+let mesh = null;
+/** once the ground mesh exists, everything stands on that exact surface: feet never hover over or sink into a rib of rock */
+export const standOn = m => { mesh = m; };
+function onMesh(x, z, r, R, a) { const { P, A, n, k0, K } = mesh, u = (a + Math.PI) / 6.283185307 * A, i = Math.min(A - 1, Math.floor(u)), f = u - i, q = (1 - r / (R - 2)) * K, k = Math.min(K - 1, Math.floor(q)), g = q - k, at = (I, k) => P[(I * n + k0 + k) * 3 + 1], h00 = at(i, k), h01 = at(i, k + 1), h10 = at(i + 1, k), h11 = at(i + 1, k + 1); return f + g < 1 ? h00 + (h10 - h00) * f + (h01 - h00) * g : h11 + (h01 - h11) * (1 - f) + (h10 - h11) * (1 - g); }
+// ---- the volcano -------------------------------------------------------------
+/** The Old Man stands in the middle of the island. Three gullies carry his lava when he is angry; how far depends on his mood (0..1). */
+export const CONE = { H: 56, R: 92, rim: 12.5, floor: 11 }, GULLY = [2.35, 3.95, 5.45], REACH = [1, .78, .9];
+const gully = (i, r) => GULLY[i] + .10 * Math.sin(r * .075 + i * 2.1) + .05 * Math.sin(r * .19 + i), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+/** metres sideways from the nearest gully's middle, measured in gully widths: under 1 is inside */
+export function inGully(x, z, r = Math.hypot(x, z), a = Math.atan2(z, x)) { let b = 9, k = 0; for (let i = 0; i < 3; i++) { const d = r * Math.abs(wrap(a - gully(i, r))) / (1.5 + .022 * r); if (d < b) { b = d; k = i; } } return [b, k]; }
+export function lavaAt(x, z, mood, pad = 0) { const r = Math.hypot(x, z); if (r > 90) return false; if (r < 15) { const a = Math.atan2(z, x); if (r < crest(a) - .05 + pad) return true; } const [d, i] = inGully(x, z, r); return d < 1 + pad * .5 && r < 13 + 70 * REACH[i] * ss(.55, 1, mood) - 2 + pad; }
+/** where the path reaches the rim: a flat shoulder to stand on. The lava stands higher the angrier he is. */
+export const LOOK = .70, SUM = 27, lavaLevel = m => 44.6 + 7.4 * Math.min(1, m) ** 2; const crest = a => CONE.rim + .75 * Math.sin(a * 2 + 1.3) * (1 - shoulder(a)) + .4 * Math.sin(a * 5 + .4) * (1 - shoulder(a)), shoulder = a => Math.exp(-((wrap(a - LOOK) / .32) ** 2));
+/** the top of the volcano in detail: jagged rim, sheer throat with a ledge half way down */
+export function summit(x, z) {
+  const r = Math.hypot(x, z), a = Math.atan2(z, x), c = crest(a), n = shoulder(a), u = Math.max(r, c) / (r || 1), X = r ? x * u : c, Z = z * u; let y = cone(X, Z, 3.4); const cr = ss(7, 0, Math.abs(r - c)), ca = Math.cos(a), sa = Math.sin(a);
+  y += cr * (1 - n) * ((noise(ca * 5 + 8, sa * 5 + 8) - .42) * 5.2 + (noise(ca * 17 + 3, sa * 17 + 3) - .5) * 1.7) + (noise(x * .7, z * .7) - .5) * .5 * ss(4, 9, r) * (1 - n * cr); y += (56.7 + (noise(x * .9, z * .9) - .5) * .12 - y) * n * ss(19, 16.4, r);
+  const t = c - r; if (t > 0) { const w = (noise(ca * 9 + 60, sa * 9 + 60) - .5) * .7, k = .60 * ss(-.05, 1.05, t) + .40 * ss(1.75 + w, 2.9 + w, t); y += (42 - y) * k; if (k < .985) y += (noise(ca * 26 + y * .35, sa * 26) - .5) * 1.3 * ss(0, .4, t); } return y;
+}
+function cone(x, z, h) {
+  const r0 = Math.hypot(x, z); if (r0 > 100) return h; const a = Math.atan2(z, x), r = r0 * (1 + .10 * (noise(Math.cos(a) * 2.2 + 4, Math.sin(a) * 2.2 + 4) - .5) * ss(8, 40, r0)), { H, R, rim, floor } = CONE;
+  const up = Math.max(0, (R - r) / (R - rim)), rib = noise(Math.cos(a) * 7 + 30, Math.sin(a) * 7 + 30) - .5, base = 3.4 + (h - 3.4) * ss(40, 92, r0); let y = base + H * Math.pow(Math.min(1, up), 1.45) + rib * 4.2 * ss(92, 60, r) * ss(10, 26, r) + (noise(x * .12, z * .12) - .5) * 1.8 * ss(94, 70, r);
+  const [d] = inGully(x, z, r0, a); if (r0 > 7) y -= ss(1.5, .35, d) * (1.3 + 1.9 * ss(20, 11, r0)) * ss(90, 70, r0) * ss(6, 11, r0); return y;
+}
 export function height(x, z) {
+  if (mesh) { const r = Math.hypot(x, z), a = Math.atan2(z, x), R = shoreR(a); if (r < SUM) { const s = summit(x, z); return r < SUM - 4 ? s : s + (onMesh(x, z, r, R, a) - s) * ss(SUM - 4, SUM, r); } if (r < R - 2.01) return onMesh(x, z, r, R, a); }
   const s = offshore(x, z), inl = -s;
   if (s > 0) return Math.max(-7, -.055 * s);
   let h = inl < 26 ? .055 * inl : 1.43 + .02 * Math.min(inl - 26, 90);
   const k = ss(24, 60, inl), far = ss(40, 95, inl), marsh = share('marsh', x, z);
   h += k * (1 - marsh * .8) * (fbm(x * .035 + 7, z * .035) * 3.4 - .6) + ss(18, 34, inl) * ss(60, 36, inl) * (.35 + .9 * noise(x * .06, z * .06));
   h += far * (1 - marsh) * (noise(x * .013 + 5, z * .013 + 2) * .65 + noise(x * .027, z * .027 + 8) * .35 - .30) * 15; // long rolling hills
-  const dx = x - P.high.x, dz = z - P.high.z;
+  h = cone(x, z, h); const dx = x - P.high.x, dz = z - P.high.z;
   if (Math.abs(dx) < 170 && Math.abs(dz) < 150) { // the highland: a broad mountain with a shoulder and rocky ribs
     const m = Math.exp(-((dx / 60) ** 2 + (dz / 47) ** 2)), q = Math.exp(-(((dx - 62) / 34) ** 2 + ((dz + 34) / 30) ** 2)), rib = 1 - Math.abs(noise(x * .045 + 3, z * .045) * 2 - 1);
     h += ss(8, 60, inl) * (m * 38 + q * 13 + ss(.12, .5, m) * (rib * rib * 7 - 2.5)); }
+  { const q = Math.hypot(x - CAVE.x, z - CAVE.z); if (q < CAVE.r1) h += (CAVE.y - h) * ss(CAVE.r1, CAVE.r0, q); } // level ground for the cave
   const dn = share('dune', x, z); if (dn > 0) { const u = (x * .55 + z * .84) * .185 + noise(x * .03, z * .03) * 5; h += dn * ss(16, 50, inl) * (1.4 + 2.5 * (.5 + .5 * Math.sin(u + .55 * Math.sin(u))) * (.5 + noise(x * .02 + 9, z * .02))); }
   // fresh water lies flat, with a gentle bank
   const d = fresh(x, z); if (d < 26) { const w = ss(2, 26, d), bank = POND_Y + .1 + Math.max(0, d) * .06; h = h * w + bank * (1 - w); if (d < 1.5) h = Math.min(h, POND_Y + .19 - ss(1.5, -9, d) * 1.35); }
@@ -101,7 +129,7 @@ vec3 wave(float s,float a,float t){
 export const sky = {
   uSun: { value: new THREE.Vector3(.55, .42, .3).normalize() },
   uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() },
-  uTime: { value: 0 }, uAmb: { value: 1 }, uNight: { value: 0 }, uCloud: { value: 0 }, uRain: { value: 0 }, uWet: { value: 0 }, uBow: { value: 0 }, uFogD: { value: .0014 }, uFogC: { value: new THREE.Color() },
+  uTime: { value: 0 }, uAmb: { value: 1 }, uNight: { value: 0 }, uCloud: { value: 0 }, uRain: { value: 0 }, uWet: { value: 0 }, uBow: { value: 0 }, uStar: { value: new THREE.Vector4(0, 1, 0, 9) }, uStarE: { value: new THREE.Vector3(1, 0, 0) }, uFogD: { value: .0014 }, uBake: { value: 0 }, uAnger: { value: 0 }, uLamp: { value: new THREE.Vector4(0, -99, 0, 0) }, uGround: { value: new THREE.Color(.5, .42, .28) }, uFogC: { value: new THREE.Color() },
 };
 export const GLSL_SKY = /* glsl */`
 uniform vec3 uSun,uTop,uHor,uSunC,uFogC;uniform float uAmb,uNight,uCloud,uRain,uFogD;
