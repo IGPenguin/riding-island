@@ -26,7 +26,7 @@ export class Horse {
       if (n === 'Hair') { this.hair = m; m.material.color.set(hair); m.material.envMapIntensity = .9; this.hairWind(m.material); }
     });
     this.root.updateMatrixWorld(true);
-    this.spineInv = this.spine.matrixWorld.clone().invert(); this.headInv = this.head.matrixWorld.clone().invert();
+    this.spineInv = this.spine.matrixWorld.clone().invert(); this.headInv = this.head.matrixWorld.clone().invert(); this.neckInv = this.neck[0].matrixWorld.clone().invert();
     this.lods = [this.coat, this.hair].map((m, i) => { const g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(new THREE.BufferAttribute(lod[i], 1)); return [m, m.geometry, g]; });
     if (tacked) this.tack();
   }
@@ -90,6 +90,11 @@ export class Horse {
     for (let r = 0; r < 2; r++) for (let k = 0; k < 12; k++) for (let c = 0; c < 4; c++) { const o = r * 52, a = o + k * 4 + c, b = o + k * 4 + (c + 1) % 4; I.push(a, b, a + 4, b, b + 4, a + 4); }
     this.reinGeo.setIndex(I); this.reins = new THREE.Mesh(this.reinGeo, new THREE.MeshStandardMaterial({ color: '#4a2413', roughness: .55, side: THREE.DoubleSide })); this.reins.frustumCulled = false;
   }
+  /** a ring of flowers measured from the neck's own skin, so it rests on the coat */
+  wearGarland(geo) {
+    if (this.garland) return; const P = this.lods[0][1].attributes.position, c = new V(0, 1.47, .60), n = new V(0, .62, .78).normalize(), m = new V().crossVectors(n, new V(1, 0, 0)).normalize(), B = 22, R = new Array(B).fill(0), q = new V(); for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).sub(c); if (Math.abs(q.dot(n)) > .035 || q.length() > .55) continue; const a = Math.atan2(q.dot(m), q.x), b = Math.round((a / 6.283 + 1) * B) % B; R[b] = Math.max(R[b], Math.hypot(q.x, q.dot(m))); }
+    const g = this.garland = new THREE.Group(), col = ['#ff5d73', '#fff3d0', '#ff9a3d', '#ffd7e2', '#f6d04d']; for (let i = 0; i < B * 2; i++) { const b = i / 2, r = (R[Math.floor(b) % B] + R[Math.ceil(b) % B]) / 2 || .3, a = b / B * 6.283, w = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col[i % 5], side: THREE.DoubleSide, roughness: .7 })); const d = new V(Math.cos(a), 0, 0).addScaledVector(m, Math.sin(a)); w.position.copy(c).addScaledVector(d, r + .012).addScaledVector(n, (i % 2 ? .02 : -.02)); w.quaternion.setFromUnitVectors(new V(0, 1, 0), d); w.rotateY(i); w.scale.setScalar(.85); w.castShadow = true; g.add(w); } g.matrixAutoUpdate = false; this.model.add(g);
+  }
   /** matrix that carries a bind-pose point on the back to where it is now (world) */
   backMatrix(out) { return out.multiplyMatrices(this.spine.matrixWorld, this.spineInv); }
   bit(side, out) { return out.set(side * .062, 1.755, 1.44).applyMatrix4(tmpM.multiplyMatrices(this.head.matrixWorld, this.headInv)); }
@@ -127,6 +132,7 @@ export class Horse {
     this.uT.value = t; this.uWindL.value.copy(windL);
     this.root.position.copy(this.pos); this.root.rotation.set(this.pitch, this.yaw, this.roll); this.root.updateMatrixWorld(true);
     if (this.saddle) { this.saddle.matrix.copy(this.backMatrix(tmpM)).premultiply(this.model.matrixWorld.clone().invert()); this.saddle.updateMatrixWorld(true); };
+    if (this.garland) { this.garland.matrix.multiplyMatrices(this.neck[0].matrixWorld, this.neckInv).premultiply(this.model.matrixWorld.clone().invert()); this.garland.updateMatrixWorld(true); }
     // footfalls: from the hooves themselves, so sound, prints and splashes all agree
     const inv = this.root.matrixWorld.clone().invert();
     this.hoof.forEach((h, i) => {

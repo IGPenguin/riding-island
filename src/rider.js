@@ -88,6 +88,14 @@ export class Rider {
       const sw = -c * (.17 + run * .12) * m, wh = i === 1 ? whistle : 0; const h = new V(s * (.205 - run * .03), .02 + run * .13 + Math.abs(sw) * .12, .03 + sw + run * .12).lerp(new V(.03, .55, .125), wh); this.ik(this.arms[i], h, new V(s * .4, -.25 - wh, -1), UA, FA);
     });
   }
+  /** k: 0 lying on her back, 1 sitting, 2 standing (then 0.45 m ahead of where she lay) */
+  wake(k, t) {
+    const S = (x, a = 0, b = 1) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, a = S(k), b = k - 1, mix = (l, s, u, f = S(b)) => k < 1 ? l + (s - l) * a : s + (u - s) * f, rise = b > 0 ? Math.sin(Math.min(1, b) * Math.PI) : 0;
+    this.hips.position.set(0, mix(.13, .15, .925, S(b, .22)), mix(0, -.05, .45, S(b, 0, .62))); this.hips.rotation.set(mix(-1.50, -.22, 0) + rise * .55, 0, 0); this.torso.rotation.set(mix(0, .30, 0) + rise * .35 + Math.sin(t * 1.4) * .012, 0, 0); this.head.rotation.set(mix(.08, -.05, 0) - rise * .4, mix(.45, k < 1 ? 0 : Math.sin(t * 1.1) * .3 * (1 - S(b)), 0), 0);
+    [-1, 1].forEach((s, i) => { this.toHips(this.legs[i], new V(s * mix(.13, .15, .09), mix(.09, .10, .10), mix(.86 - i * .10, .46, .46)), new V(s * .12, mix(1, 1, 0), mix(.2, .35, 1)), TH, SH - .02, mix(-1.15, 0, 0)); this.hips.updateMatrix(); this.torso.updateMatrix(); const h = new V(s * mix(.40, .34, .21), mix(.07, .07 + rise * .35, .80), mix(-.22, -.24, .49)).applyMatrix4(this.hips.matrix.clone().multiply(this.torso.matrix).invert()); this.ik(this.arms[i], h, new V(s * .8, -.25, -.7), UA, FA); });
+  }
+  /** flowers around the hatband */
+  wearCrown(geo) { if (this.crown) return; this.crown = new THREE.Group(); const c = ['#ff5d73', '#ffd7e2', '#ff9a3d', '#fff3d0']; for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c[i % 4], side: THREE.DoubleSide, roughness: .7 })); m.position.set(Math.cos(a) * .098, .026, Math.sin(a) * .113); m.lookAt(m.position.x * 3, .12, m.position.z * 3); m.rotateX(Math.PI / 2); m.scale.setScalar(.36); this.crown.add(m); } this.hat.add(this.crown); }
   simulateBraid(dt, windV, vel) {
     const a = new V(0, .035, -.105).applyMatrix4(this.head.matrixWorld), seg = .042, h = Math.min(dt, .033);
     this.braid.forEach((b, i) => { if (!b.init || b.p.distanceTo(a) > 1.2) { b.p.copy(a).y -= i * seg; b.o.copy(b.p); b.init = true; } if (!i) { b.p.copy(a); return; } const v = b.p.clone().sub(b.o).multiplyScalar(.93); b.o.copy(b.p); b.p.add(v).add(new V(windV.x * .9 - vel.x * .25, -9.8, windV.z * .9 - vel.z * .25).multiplyScalar(h * h)); });

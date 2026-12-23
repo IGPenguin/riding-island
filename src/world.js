@@ -210,7 +210,7 @@ export function makePalms(solids, crowns = []) {
   // young palms and banana plants fill the understorey
   const leaf = tex(canvas(128, 256, (c, w, h) => { for (const s of [-1, 1]) { const g = c.createLinearGradient(w / 2, 0, w / 2 + s * w / 2, 0); g.addColorStop(0, '#8fb04a'); g.addColorStop(.12, '#4f8a35'); g.addColorStop(1, '#2f6a2a'); c.fillStyle = g; c.beginPath(); c.moveTo(w / 2, h); c.bezierCurveTo(w / 2 + s * w * .55, h * .85, w / 2 + s * w * .52, h * .25, w / 2, 2); c.fill(); } c.strokeStyle = 'rgba(20,50,18,.35)'; c.lineWidth = 1.5; for (let y = 8; y < h; y += 7) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(w / 2, y + 16); c.lineTo(w / 2 + s * w / 2, y - 6); c.stroke(); } c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 9; i++) { const y = rr(40, 220), s = rnd() < .5 ? -1 : 1; c.beginPath(); c.moveTo(w / 2 + s * 12, y + 10); c.lineTo(w / 2 + s * w / 2, y - 14); c.lineTo(w / 2 + s * w / 2, y - 8); c.fill(); } }));
   const bg = palmGeometry(1.15, .1, 9), bm = glow(windy(new THREE.MeshStandardMaterial({ map: leaf, alphaTest: .4, side: THREE.DoubleSide, roughness: .5 }), 'float k=clamp(position.y/2.,0.,1.2);transformed+=lw*g*k*.16;transformed.y+=sin(uTime*2.+position.x*3.+wp.z)*.03*k;'), .7), bt = new THREE.MeshStandardMaterial({ color: '#7d8a4a', roughness: .9 }), bl = [];
-  for (let i = 0, t = 0; bl.length < 130 && t < 3000; t++) { const a = rr(0, 6.283), r = rr(28, 128), x = Math.cos(a) * r, z = Math.sin(a) * r; if (r < pondEdge(a) + 1.5 || (fbm(x * .06 + 50, z * .06) < .55 && r > pondEdge(a) + 9)) continue; bl.push([x, z, rr(.5, .95)]); }
+  for (let i = 0, t = 0; bl.length < 130 && t < 3000; t++) { const a = rr(0, 6.283), r = rr(28, 128), x = Math.cos(a) * r, z = Math.sin(a) * r; if (r < pondEdge(a) + 1.5 || (fbm(x * .06 + 50, z * .06) < .55 && r > pondEdge(a) + 9)) continue; bl.push([x, z, bl.length % 3 ? rr(.42, .72) : rr(.88, 1.02)]); }
   for (const half of [0, 1]) { const l = bl.filter(b => (b[0] > 0) == half), A = new THREE.InstancedMesh(bg.fronds, bm, l.length), B = new THREE.InstancedMesh(bg.trunk, bt, l.length); l.forEach(([x, z, s], i) => { o.position.set(x, height(x, z) - .1, z); o.rotation.set(0, rr(0, 6.28), 0); o.scale.setScalar(s); o.updateMatrix(); A.setMatrixAt(i, o.matrix); B.setMatrixAt(i, o.matrix); }); for (const m of [A, B]) { m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); } A.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leaf, alphaTest: .4 }); }
   // storm-felled palms to jump
   const pts = [[-3.4, .05, 0], [-1.2, .02, .10], [1.2, .04, .12], [3.3, .10, 0]].map(q => new THREE.Vector3(...q)), cv = new THREE.CatmullRomCurve3(pts), T = new THREE.TubeGeometry(cv, 16, 1, 10), tp = T.attributes.position; for (let i = 0; i < tp.count; i++) { const t = T.attributes.uv.getX(i), c = cv.getPoint(t), r = .235 - .07 * t + .16 * Math.max(0, .12 - t) / .12; tp.setXYZ(i, tp.getX(i), c.y + (tp.getY(i) - c.y) * r, c.z + (tp.getZ(i) - c.z) * r); } T.computeVertexNormals();
@@ -219,7 +219,7 @@ export function makePalms(solids, crowns = []) {
   for (let i = 0, tr = 0; FALL.length < 14 && tr < 900; tr++) { const beach = FALL.length < 7, a = beach ? FALL.length / 7 * 6.283 + rr(-.3, .3) : rr(0, 6.283), r = beach ? shoreR(a) - rr(9, 20) : rr(46, 118), x = Math.cos(a) * r, z = Math.sin(a) * r, yaw = beach ? -a + rr(-.35, .35) : rr(0, 6.28), dx = Math.cos(yaw), dz = -Math.sin(yaw), y0 = height(x - dx * 3, z - dz * 3), y1 = height(x + dx * 3, z + dz * 3);
     if (Math.abs(y1 - y0) > 1.6 || Math.abs(height(x, z) - (y0 + y1) / 2) > .28 || FALL.some(f => Math.hypot(f.position.x - x, f.position.z - z) < 16) || spots.some(q => { const ux = q[0] - x, uz = q[1] - z; return Math.abs(ux * dx + uz * dz) < 5 && Math.abs(-ux * dz + uz * dx) < 4.5; }) || r < pondEdge(a) + 7 || bl.some(b => Math.hypot(b[0] - x, b[1] - z) < 5)) continue;
     const m = new THREE.Group(); [[T, tb], [root, rb], [cr, dry]].forEach(([g, q]) => { const e = new THREE.Mesh(g, q); e.castShadow = e.receiveShadow = true; m.add(e); }); m.position.set(x, (y0 + y1) / 2 + .20, z); m.rotation.order = 'YXZ'; m.rotation.set(0, yaw, Math.atan2(y1 - y0, 6)); m.userData.half = 3.5; m.updateMatrixWorld(true); group.add(m); FALL.push(m); }
-  group.userData.fallen = FALL; return group;
+  group.userData.fallen = FALL; group.userData.bananas = bl.filter(b => b[2] > .8); return group;
 }
 
 // ---- grass, shrubs, flowers, rocks, driftwood -------------------------------
@@ -231,7 +231,7 @@ export function makeScatter(solids, q = 1) {
     while (got < n && tries++ < n * 14) { const p = pick(); if (!p) continue; (quads[(p.x > 0) + '' + (p.z > 0) + (Math.hypot(p.x, p.z) > 75)] ??= []).push(p); got++; }
     for (const l of Object.values(quads)) {
       const im = new THREE.InstancedMesh(geo, mat, l.length);
-      l.forEach((p, i) => { o.position.set(p.x, height(p.x, p.z) + (p.dy || 0), p.z); o.rotation.set(p.rx || 0, rr(0, 6.28), p.rz || 0); o.scale.set(p.s * (p.sx || 1), p.s * (p.sy || 1), p.s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); if (p.c) im.setColorAt(i, col.set(p.c).offsetHSL(rr(-.02, .02), 0, rr(-.06, .06))); });
+      l.forEach((p, i) => { o.position.set(p.x, height(p.x, p.z) + (p.dy || 0), p.z); o.rotation.set(p.rx || 0, rr(0, 6.28), p.rz || 0); o.scale.set(p.s * (p.sx || 1), p.s * (p.sy || 1), p.s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); if (opt.track) opt.track.push({ x: p.x, z: p.z, m: im, i, matrix: o.matrix.clone() }); if (p.c) im.setColorAt(i, col.set(p.c).offsetHSL(rr(-.02, .02), 0, rr(-.06, .06))); });
       im.castShadow = !!opt.cast; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im);
     }
   };
@@ -247,7 +247,7 @@ export function makeScatter(solids, q = 1) {
   const reed = cross(.9, 1.9, 2); place(reed, plant(tuftTex, 1.9), 170, () => { const a = rr(0, 6.283), k = Math.sin(a * 3 + 1) > .1, r = pondEdge(a) + rr(-1.2, .8); return k && { x: Math.cos(a) * r, z: Math.sin(a) * r, s: rr(.8, 1.25), dy: -.1 }; });
   // hibiscus-like flowers
   const petal = []; for (let i = 0; i < 5; i++) petal.push(new THREE.CircleGeometry(.075, 6).scale(.8, 1.25, 1).translate(0, .075, 0).rotateX(-1.0).rotateY(i * 1.2566));
-  place(mergeGeometries(petal).translate(0, .17, 0), windy(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .7 }), 'transformed+=lw*g*.05;'), 1500 * q | 0, () => { const p = inland(46, 999); return p && fbm(p.x * .11 + 40, p.z * .11) > .56 ? { ...p, s: rr(.5, .95), c: ['#ff5d73', '#ffd7e2', '#ff9a3d', '#fff3d0'][(rnd() * 4) | 0] } : null; });
+  const flowers = [], bloom = mergeGeometries(petal); place(bloom.clone().translate(0, .17, 0), windy(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .7 }), 'transformed+=lw*g*.05;'), 1500 * q | 0, () => { const p = inland(46, 999); return p && fbm(p.x * .11 + 40, p.z * .11) > .56 ? { ...p, s: rr(.5, .95), c: ['#ff5d73', '#ffd7e2', '#ff9a3d', '#fff3d0'][(rnd() * 4) | 0] } : null; }, { track: flowers });
   // rocks
   const rock = v => { const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .68 + .5 * fbm(x * 1.4 + v * 9 + z * .8, y * 1.4 + z * 1.1 + v) + .10 * noise(x * 6 + v, y * 6 + z * 5); p.setXYZ(i, x * k, y * k * .75, z * k); } g.computeVertexNormals(); return g; };
   const rm = new THREE.MeshStandardMaterial({ roughness: .92, color: '#8f8474' });
@@ -257,7 +257,7 @@ export function makeScatter(solids, q = 1) {
   for (let i = 0; i < lp.count; i++) { const x = lp.getX(i); lp.setY(i, lp.getY(i) + .14 * Math.sin(x * 1.3) + .03 * noise(x * 5, lp.getZ(i) * 20)); lp.setZ(i, lp.getZ(i) + .2 * Math.cos(x * 1.1)); } log.computeVertexNormals();
   const logs = []; const lm = new THREE.MeshStandardMaterial({ color: '#b3a48f', roughness: .9 });
   for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + rr(-.2, .2), r = shoreR(a) - rr(10, 17), m = new THREE.Mesh(log, lm); m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); m.position.y = height(m.position.x, m.position.z) + .2; m.rotation.y = -a + rr(-.25, .25); m.castShadow = m.receiveShadow = true; m.userData.half = 2.1; group.add(m); logs.push(m); }
-  return { group, logs };
+  return { group, logs, flowers, bloom };
 }
 
 /** seashells to find along the beach */

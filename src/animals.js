@@ -58,7 +58,7 @@ class Flock {
 export class Animals {
   constructor(crowns) {
     this.group = new THREE.Group(); this.goats = [];
-    const coats = [['#efe6d6', '#6d4a30'], ['#8a5f3c', '#e9dcc6'], ['#2f2824', '#e8e0d2'], ['#c9b291', '#5b3f2a']]; const herds = [[2.95, 58], [5.75, 52], [1.2, 60]];
+    const coats = [['#efe6d6', '#6d4a30'], ['#8a5f3c', '#e9dcc6'], ['#2f2824', '#e8e0d2'], ['#c9b291', '#5b3f2a']]; const herds = this.herds = [[2.95, 58], [5.75, 52], [.92, 52]];
     herds.forEach(([a, inl], h) => { let lead = null; for (let i = 0; i < 4; i++) { const g = new Goat(...coats[(h + i) % 4], i > 2 || (h === 0 && i === 2)), r = shoreR(a) - inl; g.home = new V(Math.cos(a) * r, 0, Math.sin(a) * r); g.pos.set(g.home.x + (rnd() - .5) * 9, 0, g.home.z + (rnd() - .5) * 9); g.lead = lead; lead ??= g; this.goats.push(g); this.group.add(g.root); } });
     // gulls: some circle over the surf, some stand on the wet sand until you ride up
     this.gulls = []; this.gf = new Flock(birdGeo(1.15, ['#f7f6f2', '#b9c1c8', '#2b2d31', '#e8a02c'], .05), 26, 1.15); this.group.add(this.gf.mesh);

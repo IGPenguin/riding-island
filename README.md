@@ -17,11 +17,12 @@ Ride through the surf, get on and off, whistle for your horse, collect shells, j
 | Use tool: lasso (hold to pull), bow (hold to aim, let go to shoot) | tool button, slide to aim | F | B or RB |
 | Switch lasso / bow | small button | X | LB |
 | Bag and crafting | bag button | I or Tab | D-pad down |
+| Diary | book button | J | D-pad left |
 | Camera distance | top right | C | R3 |
 | Skip to next time of day | top right | T | Back |
 | Weather: changing, sunny, rain, fog | top right | R | D-pad up |
 
-**Living here:** the shipwreck up the beach holds a lasso, an axe and a bow. Chop palms for wood, leaves and coconuts, then make boards, arrows, a campfire, a shelter or a horse jump. Goats give meat and hides. Food and warmth fall slowly; running low only slows you down on foot. Progress saves in the browser.
+**Living here:** the shipwreck up the beach holds a lasso, an axe and a bow. Chop palms for wood, leaves and coconuts, then make boards, arrows, a campfire, a shelter or a horse jump. Pick bananas, coconuts, clams and flowers, and gather fur where the goats graze. Goats give meat, fur and hides. Put up to five ingredients in the pot: the mix decides the dish and its bonus. The diary holds each day's list, and writes a recap from what you did. Food and warmth fall slowly; running low only slows you down on foot. Progress saves in the browser.
 
 **Taming:** get within about 15 m of a wild horse, face it and throw. Hold to pull while it is calm, let go when it bolts. Then climb on and keep your balance until it settles.
 
@@ -41,6 +42,8 @@ Every push to `main` deploys through `.github/workflows/deploy.yml`. In the repo
 - `src/ocean.js`, `src/world.js` sea, ground, sky, palms, plants, wind
 - `src/horse.js`, `src/rider.js` gaits, tack, rider
 - `src/weather.js`, `src/post.js`, `src/grass.js` day cycle and weather, bloom and sun shafts, grass field
+- `src/quest.js` the diary: checklists and recaps
+- `src/cook.js`, `src/forage.js` dishes and gathering
 - `src/survival.js` shipwreck, bag, crafting, archery, camp, saving
 - `src/animals.js` goats, gulls, parrots
 - `src/main.js` game rules, herd, lasso, camera
