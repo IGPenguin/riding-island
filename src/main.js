@@ -183,7 +183,7 @@ function setHorse(H) { if (horse) horse.onHoof = onHoof(horse, false); horse = H
 function mount(H) { if (H.lead) surv.leads.free(H.lead, true); if (combo && combo.type !== 'rope') return; if (combo) return; setHorse(H); H.comeT = 0; H.graze = 0; H.speed = 0; const l = new V(Math.cos(H.yaw), 0, -Math.sin(H.yaw)), side = (rider.pos.x - H.pos.x) * l.x + (rider.pos.z - H.pos.z) * l.z > 0 ? 1 : -1; mode = 'trans'; trans = { kind: 'up', t: 0, side, from: rider.pos.clone(), yaw: rider.yaw }; sound.burst(500, .25, .10); input.toggleGallop = false; hud(); }
 function dismount(thrown) { if (mode !== 'ride' || (combo && !thrown)) return; const side = thrown ? (Math.random() < .5 ? 1 : -1) : 1; mode = 'trans'; const l = new V(Math.cos(horse.yaw), 0, -Math.sin(horse.yaw)), to = horse.pos.clone().addScaledVector(l, side * (thrown ? 1.9 : .52 * (horse.size || 1) + .26)); trans = { kind: 'down', t: 0, side, to, thrown }; input.toggleGallop = false; hud(); }
 /** the horse you rode last comes to the whistle */
-function whistle() { setTimeout(() => sound.whistle(), 170); surv.hands.whistle(); // the fingers are at her lips before the sound
+function whistle() { setTimeout(() => sound.whistle(), 220); surv.hands.whistle(); // the fingers are at her lips before the sound
   if (!friend) return toast(herd.length ? 'Something pricks up its ears, far away' : 'Only the gulls answer'); if (friend.lead) surv.leads.free(friend.lead, true); if (mode === 'ride' && horse === friend) return hearts_(); friend.comeT = 60; friend.arrived = 0; friend.to = null; if (mode !== 'ride') toast(`${friend.name} heard you`); }
 const hearts_ = () => { sound.snort(); };
 const seat = new THREE.Matrix4(), sm = new THREE.Matrix4(), sq = new THREE.Quaternion(), sp = new V(), ss_ = new V();

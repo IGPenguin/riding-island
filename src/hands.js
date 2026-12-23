@@ -17,7 +17,7 @@ export class Hands {
     this.coil = s.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 260, .0085, 5), new THREE.MeshStandardMaterial({ color: '#d2b27c', roughness: .9 })); this.paper = s.mesh(new THREE.PlaneGeometry(.21, .28, 4, 4), new THREE.MeshStandardMaterial({ color: '#d8c79c', roughness: .95, side: THREE.DoubleSide })); { const p = this.paper.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, .10 * p.getX(i) ** 2 * 4 - .012 * Math.sin(p.getY(i) * 14)); this.paper.geometry.computeVertexNormals(); }
     this.bite = s.mesh(new THREE.SphereGeometry(.034, 12, 9).scale(1, .8, 1.25), new THREE.MeshStandardMaterial({ color: '#f2d06a', roughness: .7 })); this.coil.visible = this.paper.visible = this.bite.visible = false;
   }
-  whistle() { this.wh = .92; }
+  whistle() { this.wh = 1.0; }
   /** a short bend or stretch to the thing being taken; act() runs when the hand is there */
   take(x, y, z, act, how = 'take') { this.reach = { x, y, z, act, how, t: 0, id: ++this.n }; }
   eat(col) { this.eatT = 1.15; this.bite.material.color.set(col); }
@@ -25,7 +25,7 @@ export class Hands {
   update(dt) { this.t += dt; const r = this.reach; if (r) { r.t += dt; this.R.yaw += turn(this.R.yaw, this.face ?? this.R.yaw) * Math.min(1, dt * 11); if (r.act && r.t >= .19) { const a = r.act; r.act = null; a(); this.s.busy = Math.min(this.s.busy, r.how === 'open' ? .4 : .20); } if (r.t > .42) this.reach = null; } this.wh = Math.max(0, this.wh - dt); this.eatT = Math.max(0, this.eatT - dt); this.loose = Math.max(0, this.loose - dt); }
   // ---- the body ----
   pose(dt) {
-    const s = this.s, c = s.c, R = this.R, mode = c.mode(), walk = mode === 'walk', ride = mode === 'ride', co = c.combo(), rope = co && co.type !== 'break' ? co.type : null, breaking = co?.type === 'break'; this.on = {}; R.load[0] = R.load[1] = 0; R.smile = 1; if (mode !== 'trans') R.settle = .28; if (s.rest) { this.tool = null; return; }
+    const s = this.s, c = s.c, R = this.R, mode = c.mode(), walk = mode === 'walk', ride = mode === 'ride', co = c.combo(), rope = co && co.type !== 'break' ? co.type : null, breaking = co?.type === 'break'; this.on = {}; R.load[0] = R.load[1] = 0; R.smile = 1; if (mode !== 'trans') R.settle = .36; if (s.rest) { this.tool = null; return; }
     // which tool is really in her hand: it changes half way through reaching behind her for the next one
     const own = SHOW.includes(s.tool) && s.items[s.tool] > 0 ? s.tool : null, want = walk ? own : ride && (own === 'coconut' || own === 'stone') ? own : null; if (want !== this.tool && !(this.sw > 0)) this.sw = walk ? .30 : .01; if (this.sw > 0) { this.sw -= dt; if (this.sw < .16) this.tool = want; }
     const action = s.swing > 0 || s.aiming || this.loose > 0 || s.toss.on || s.toss.go || s.toss.arm > 0 || s.fish.on || rope || s.petting; if (action && this.tool !== want) { this.tool = want; this.sw = 0; }
@@ -53,7 +53,7 @@ export class Hands {
   /** the tool in this hand goes to her belt for a moment */
   busyHand(i) { const o = this.on; if (i === 0) { if (o.axe || o.coil || o.rod || o.nut) { o.axe = o.coil = o.rod = o.nut = 0; this.stow = true; } } else o.free = 1; }
   /** two fingers at the lips, palm to her face, elbow low */
-  lips(i) { const R = this.R, g = i ? 1 : -1, q = R.tq; this.busyHand(i); R.smile = -.25; R.head.rotation.set(-.05, g * -.06, 0); R.hold(i, R.mouth(v(g * .006, -.004, .006)), palm(i, v(-g * .30, .25, -1).applyQuaternion(q), v(-g * .74, .62, -.20).applyQuaternion(q)), 'lips', v(g * .75, -1, .22).applyQuaternion(q), true); R.settle = .20; R.act += '|whistle' + i; }
+  lips(i) { const R = this.R, g = i ? 1 : -1, q = R.tq; this.busyHand(i); R.smile = -.25; R.head.rotation.set(-.05, g * -.06, 0); R.hold(i, R.mouth(v(g * .006, -.004, .006)), palm(i, v(-g * .30, .25, -1).applyQuaternion(q), v(-g * .74, .62, -.20).applyQuaternion(q)), 'lips', v(g * .75, -1, .22).applyQuaternion(q), true); R.settle = .30; R.act += '|whistle' + i; }
   read(held) { const R = this.R; R.head.rotation.set(.34, .04, 0); if (held) { this.busyHand(0); R.hold(0, v(-.06, .215, .29), palm(0, v(.55, .55, -.35), v(.30, .85, .45)), 'pinch', v(-.7, -.9, -.2)); this.on.paper = 1; R.act += '|read1'; return; } R.hold(1, v(.095, .215, .285), palm(1, v(-.55, .55, -.35), v(-.30, .85, .45)), 'pinch', v(.7, -.9, -.2)); if (!this.on.axe && !this.on.rod && !this.on.coil && !this.on.nut) R.hold(0, v(-.095, .200, .285), palm(0, v(.55, .55, -.35), v(.30, .85, .45)), 'pinch', v(-.7, -.9, -.2)); this.on.paper = 2; R.act += '|read'; }
   /** bend or stretch to what she takes: knees and back share it, the boots stay */
   stoop() {
@@ -91,7 +91,7 @@ export class Hands {
     const s = this.s, c = s.c, R = this.R; this.aimT += dt; const base = R.root.rotation.y, T = clamp(turn(base, c.camYaw()), -1.9, 1.9), el = clamp(Math.asin(clamp(c.camera.getWorldDirection(new V()).y, -1, 1)) + .05, -.75, .85), dr = this.dr = s.aiming ? Math.min(s.draw, 1) * ss(.10, .30, this.aimT) : 0, rel = s.aiming ? 0 : 1; R.calm = 1;
     if (walk) R.hips.rotation.y += -.30; const hy = walk ? -.30 : 0; R.torso.rotation.set(-.02 - el * .12, T - hy - 1.08, el * -.10); R.head.rotation.set(-el * .55 + .04, .98, .10); R.root.updateMatrixWorld(true);
     const a = v(Math.sin(T) * Math.cos(el), Math.sin(el), Math.cos(T) * Math.cos(el)), r = v(-Math.cos(T), 0, Math.sin(T)), up = v().crossVectors(a, r).normalize().multiplyScalar(-1); if (up.y < 0) up.negate(); const S = R.tor(v(0, .36, -.03)), A = S.clone().addScaledVector(v(0, 1, 0), .078).addScaledVector(r, .082).addScaledVector(a, .012), B = A.clone().addScaledVector(a, .625), bu = up.clone().addScaledVector(r, .14).normalize(), N = rel ? A.clone().addScaledVector(a, -.10).addScaledVector(r, .07) : B.clone().addScaledVector(a, -lerp(.21, .625, dr));
-    R.hold(1, B.clone().addScaledVector(bu, -.058), frame(bu, a), 'bow', v(.35, -.8, 0).addScaledVector(r, -.6), true); R.hold(0, N, frame(bu.clone().addScaledVector(r, -.55), a.clone().addScaledVector(r, -.12).addScaledVector(up, .06)), rel ? 'relax' : 'string', r.clone().multiplyScalar(.45).add(v(0, -.60, 0)).addScaledVector(a, -1), true); this.on.free = this.on.aim = 1; this.on.axe = this.on.rod = this.on.coil = this.on.nut = 0; R.settle = rel ? .16 : .24; R.act += rel ? '|loose' : '|aim';
+    R.hold(1, B.clone().addScaledVector(bu, -.058), frame(bu, a), 'bow', v(.35, -.8, 0).addScaledVector(r, -.6), true); R.hold(0, N, frame(bu.clone().addScaledVector(r, -.55), a.clone().addScaledVector(r, -.12).addScaledVector(up, .06)), rel ? 'relax' : 'string', r.clone().multiplyScalar(.45).add(v(0, -.60, 0)).addScaledVector(a, -1), true); this.on.free = this.on.aim = 1; this.on.axe = this.on.rod = this.on.coil = this.on.nut = 0; R.settle = rel ? .20 : .30; R.act += rel ? '|loose' : '|aim';
   }
   // ---- rope ----
   /** right hand swings and throws, left keeps the coil; then both hands on the rope, one behind the other along its pull */
