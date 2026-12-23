@@ -1,7 +1,7 @@
 // One small picture of the whole island from above. Red: how much is overhead (tree crowns, rocks). Green: worn paths.
 // The ground and the grass read it, so far trees stand in their own shade and trails show without extra geometry.
 import * as THREE from 'three';
-import { noise, PLACES } from './island.js';
+import { noise, PLACES, share } from './island.js';
 /** metres from edge to edge of every picture of the island: the cape has to fit */
 export const SPAN = 936, N = 1280;
 const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d', { willReadFrequently: true }), px = v => (v / SPAN + .5) * N, K = N / SPAN;
@@ -44,3 +44,10 @@ export function groundTile() {
 }
 /** random numbers in a picture: smooth noise costs one look instead of four hashes, and the ground asks for it dozens of times per pixel */
 let noT; export const noiseTex = () => { if (noT) return noT; const n = 256, d = new Uint8Array(n * n); let s = 1234567; for (let i = 0; i < d.length; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = (s >> 15) & 255; } noT = new THREE.DataTexture(d, n, n, THREE.RedFormat); noT.wrapS = noT.wrapT = THREE.RepeatWrapping; noT.minFilter = noT.magFilter = THREE.LinearFilter; noT.needsUpdate = true; return noT; };
+/** which country a spot belongs to (jungle, meadow, highland, marsh), as a small picture for plants that grow on the graphics card */
+let bioT; export const uBio = { get value() { if (bioT) return bioT; const n = 176, d = new Uint8Array(n * n * 4), id = ['jungle', 'meadow', 'high', 'marsh']; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) d[(j * n + i) * 4 + k] = 255 * share(id[k], ((i + .5) / n - .5) * SPAN, ((j + .5) / n - .5) * SPAN); bioT = new THREE.DataTexture(d, n, n); bioT.minFilter = bioT.magFilter = THREE.LinearFilter; bioT.needsUpdate = true; return bioT; } };
+/** smooth noise from that picture, and the colour of the turf: the soil, the blades and the herbs all ask here, so near grass runs into far ground without a line. w: how dry */
+export const GLSL_TURF = /* glsl */`uniform sampler2D uNo;
+float vn(vec2 p){vec2 i=floor(p),f=p-i;return textureLod(uNo,(i+f*f*(3.-2.*f)+.5)/256.,0.).r;}
+vec4 turf(vec2 p,vec4 B,float n1,float n2){float k=n2*.6+n1*.4;vec3 c=mix(vec3(.128,.158,.046),vec3(.300,.300,.104),k);c=mix(c,mix(vec3(.060,.112,.028),vec3(.150,.205,.052),n2),B.x*.85);c=mix(c,mix(vec3(.135,.180,.048),vec3(.320,.335,.112),k),B.y*.75);c=mix(c,mix(vec3(.27,.225,.105),vec3(.48,.385,.20),n2),B.z*.85);c=mix(c,mix(vec3(.105,.148,.045),vec3(.235,.240,.086),n2),B.w*.8);
+  float dry=smoothstep(.50,.84,vn(p*.045+17.)*.60+vn(p*.23+5.)*.40)*(1.-.75*B.x)*(1.-.30*B.y);return vec4(mix(c,c*vec3(1.34,1.08,.72)+vec3(.044,.034,.012),dry*.70),dry);}`;
