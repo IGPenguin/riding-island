@@ -185,7 +185,10 @@ function petable() {
 function useTool() { const k = surv.tool; if (k === 'rod') return mode === 'walk' ? surv.fish.start() : toast('Get down to fish'); if (k === 'lasso') return throwLasso(); if (k === 'bow' || surv.toss.kind) return; if (mode === 'ride') { const P = petable(); if (P) surv.pet(P); return; } surv.strike(k === 'axe' ? 'axe' : 'punch'); }
 let later = null, held = 0, spent = false;
 function actButton(tap, dt) { // tap to act; with the bow, hold to aim and let go to shoot
-  const down = input.pull; if (surv.fish.on) { surv.fish.press(tap, down, dt); spent = true; later = null; input.pull = false; return; } held = down ? held + dt : 0; if (tap && !combo && !surv.aiming && !(surv.busy > 0)) { const A = doing(); const aimed = surv.tool === 'bow' || !!surv.toss.kind; if (A && aimed && (A.weak || /^(Pick|Gather|Dig|Cut|Shake|Chop the palm|Take the coconut|Offer|Come|Lead)/.test(A.label))) later = A; /* tap to pick up, hold to aim */ else if (A) { A.run(); spent = true; } else { later = null; spent = !aimed; useTool(); } }
+  const down = input.pull; if (surv.fish.on) { surv.fish.press(tap, down, dt); spent = true; later = null; input.pull = false; return; } held = down ? held + dt : 0;
+  // chopping goes on for as long as the button is held, and a tap during a blow is never lost
+  if (surv.how === 'axe' && surv.target && surv.swing > 0 && (tap || held > .3)) surv.again = true; if (surv.again && !(surv.busy > 0)) { surv.again = false; const A = doing(); if (A && !(surv.swing > .2) && /^(Chop|Cut)/.test(A.label)) { surv.swing = 0; surv.action()?.run(); spent = true; input.pull = false; return; } }
+  if (tap && !combo && !surv.aiming && !(surv.busy > 0)) { const A = doing(); const aimed = surv.tool === 'bow' || !!surv.toss.kind; if (A && aimed && (A.weak || /^(Pick|Gather|Dig|Cut|Shake|Chop the palm|Take the coconut|Offer|Come|Lead)/.test(A.label))) later = A; /* tap to pick up, hold to aim */ else if (A) { A.run(); spent = true; } else { later = null; spent = !aimed; useTool(); } }
   if (later) { if (held > .24) later = null; else if (!down) { later.run(); later = null; spent = true; } } if (!down && !tap) spent = false; if (!combo && (spent || later)) input.pull = false;
 }
 function setHorse(H) { if (horse) horse.onHoof = onHoof(horse, false); horse = H; H.onHoof = onHoof(H, true); }
