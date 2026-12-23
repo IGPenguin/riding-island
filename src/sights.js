@@ -20,7 +20,7 @@ export const SIGHTS = [
   { id: 'cave', name: 'Painted Cave', note: 'Dry, and out of the wind. Somebody painted horses in here, long before me. The legs are wrong. The feeling is right.' },
 ];
 /** saddle blankets: name, cloth, stripe */
-export const CLOTHS = [['Sea teal', '#0c5a66', '#0c5a66'], ['Homestead red', '#8e2c20', '#e6cfa0'], ['Desert mustard', '#c08a26', '#5a2a18'], ['Evening blue', '#28507e', '#d9dfe0'], ['Moss green', '#4a5a2a', '#c9b77e'], ['Bone and black', '#e2d8c2', '#231c18'], ['Royal plum', '#4d1f45', '#d9a940'], ['Deep water', '#14405e', '#d9c58c']];
+export const CLOTHS = [['Sea teal', '#0c5a66', '#0c5a66'], ['Homestead red', '#8e2c20', '#e6cfa0'], ['Desert mustard', '#c08a26', '#5a2a18'], ['Evening blue', '#28507e', '#d9dfe0'], ['Moss green', '#4a5a2a', '#c9b77e'], ['Bone and black', '#e2d8c2', '#231c18'], ['Royal plum', '#4d1f45', '#d9a940'], ['Deep water', '#14405e', '#d9c58c'], ['Winner’s blue', '#1c4c8c', '#f2c14a']];
 
 /** banded sandstone, coloured by where it stands so neighbouring rocks share their layers */
 export function strata() {
@@ -36,7 +36,7 @@ float a=RH(vec3(0.)),x=RH(vec3(e,0.,0.)),y=RH(vec3(0.,e,0.)),z=RH(vec3(0.,0.,e))
 function butte(H, R0, seed) { const A = 56, K = 22, P = [], I = []; for (let k = 0; k <= K; k++) { const t = k / K, talus = ss(.30, 0, t), y = -1.5 + t * (H + 1.5), ledge = .10 * (noise(t * 9, seed) - .5) + .07 * (Math.floor(t * 5 + noise(1, seed)) % 2); for (let i = 0; i <= A; i++) { const a = i / A * 6.28318, ca = Math.cos(a), sa = Math.sin(a), n = fbm(ca * 1.5 + seed * 7, sa * 1.5 + t * .4), flute = noise(ca * 6 + seed, sa * 6 + t * .7), r = R0 * (.62 + .75 * n + ledge + talus * .62 - t * .10 - (1 - talus) * .13 * flute); P.push(ca * r, y + (k === K ? (fbm(ca * 3 + seed, sa * 3) - .5) * H * .10 : 0), sa * r); } } const top = P.length / 3; P.push(0, H * 1.02, 0); for (let k = 0; k < K; k++) for (let i = 0; i < A; i++) { const o = k * (A + 1) + i; I.push(o, o + A + 1, o + 1, o + 1, o + A + 1, o + A + 2); } for (let i = 0; i < A; i++) I.push(K * (A + 1) + i, top, K * (A + 1) + i + 1); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }
 
 /** which blanket lies where */
-export const GIFT = { home: 1, arch: 2, cave: 3, stones: 4, bones: 5, temple: CLOTHS.length - 1 };
+export const GIFT = { home: 1, arch: 2, cave: 3, stones: 4, bones: 5, temple: 7 };
 export class Sights {
   constructor(solids, tools) { // tools: { cyl, box, wood, mat }
     this.group = new THREE.Group(); this.spots = {}; this.solids = solids; this.t = 0; const S = this.rock = strata(), add = (g, m, p = this.group, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; p.add(o); return o; }; this.add = add; this.T = tools;
