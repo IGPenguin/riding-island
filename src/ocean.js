@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { GLSL_WAVES, GLSL_SKY, sky, shoreR, POND_Y, pondEdge, LAGOON, OASIS } from './island.js';
+import { bake } from './bake.js';
+import { uShade, SPAN } from './shade.js';
+import { thin } from './world.js';
 
 const FRAG_COMMON = GLSL_SKY + /* glsl */`
 uniform sampler2D uN;uniform float uTime;uniform vec4 uLamp;
@@ -108,24 +111,52 @@ export function makeOcean(normals) {
   return group;
 }
 
-export function makePonds(normals) { const G = new THREE.Group(); G.add(makePond(normals, OASIS), makePond(normals, LAGOON)); return G; }
-function makePond(normals, { x, z, k, turn }) {
+/** what stands around a pond, seen from the middle of the water: painted face by face while you ride up to it, in plain light, and lit in the water by whatever the sky does now */
+class Bank {
+  constructor(x, z) { this.rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cube = new THREE.CubeCamera(7, 420, this.rt); this.cube.position.set(x, POND_Y + .35, z); this.at = 0; this.uOn = { value: 0 }; this.busy = false; }
+  /** called while the water is drawn */
+  step(r, scene, cam) {
+    if (this.busy || this.at > 4 || cam.position.distanceTo(this.cube.position) > 170) return; this.busy = true; const C = this.cube; if (!this.at) { C.coordinateSystem = r.coordinateSystem; C.updateCoordinateSystem(); C.updateMatrixWorld(true); }
+    const face = [0, 1, 2, 4, 5][this.at++], had = r.getRenderTarget(), f0 = r.getActiveCubeFace(), m0 = r.getActiveMipmapLevel(), auto = r.shadowMap.autoUpdate, clear = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), hid = [], sun = scene.children.find(o => o.isDirectionalLight), hemi = scene.children.find(o => o.isHemisphereLight), keep = [sun.intensity, hemi.intensity, hemi.color.clone(), hemi.groundColor.clone(), scene.fog.density, sky.uSunC.value.clone(), sky.uNight.value];
+    for (const o of scene.children) if (o.visible && !o.isLight && !o.userData.still) { hid.push(o); o.visible = false; } sun.intensity = 0; hemi.intensity = Math.PI; hemi.color.set('#fff'); hemi.groundColor.set('#777'); scene.fog.density = 0; sky.uSunC.value.setRGB(.5, .5, .5); sky.uNight.value = 0;
+    thin(C.position); r.shadowMap.autoUpdate = false; r.setClearColor(0, 0); r.setRenderTarget(this.rt, face); r.state.buffers.depth.setMask(true); this.rt.texture.generateMipmaps = this.at > 4; r.clear(); r.render(scene, C.children[face]);
+    thin(cam.position); for (const o of hid) o.visible = true; [sun.intensity, hemi.intensity] = keep; hemi.color.copy(keep[2]); hemi.groundColor.copy(keep[3]); scene.fog.density = keep[4]; sky.uSunC.value.copy(keep[5]); sky.uNight.value = keep[6]; r.setClearColor(clear, ca); r.shadowMap.autoUpdate = auto; r.setRenderTarget(had, f0, m0); if (cam.viewport) r.state.viewport(cam.viewport); if (this.at > 4) this.uOn.value = 1; this.busy = false;
+  }
+}
+export function makePonds(normals) { const G = new THREE.Group(); G.add(makePond(normals, OASIS, 0), makePond(normals, LAGOON, 1)); return G; }
+function makePond(normals, { x, z, k, turn }, marsh) {
   const pts = [], idx = [], N = 72; pts.push(0, 0, 0);
   for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, r = k * pondEdge(a + turn) + 2.5; pts.push(Math.cos(a) * r, 0, Math.sin(a) * r); idx.push(0, 1 + (i + 1) % N, 1 + i); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx);
+  const g = new THREE.BufferGeometry(), bank = new Bank(x, z); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    transparent: true, uniforms: { ...sky, uN: { value: normals }, uAt: { value: new THREE.Vector4(x, z, k, turn) } },
+    transparent: true, uniforms: { ...sky, uN: { value: normals }, uAt: { value: new THREE.Vector4(x, z, k, turn) }, uBank: { value: bank.rt.texture }, uOn: bank.uOn, uMat: { value: bake().tiles }, uShade },
     vertexShader: `varying vec3 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: /* glsl */`varying vec3 vP;uniform vec4 uAt;${FRAG_COMMON}
+    fragmentShader: /* glsl */`varying vec3 vP;uniform vec4 uAt;uniform samplerCube uBank;uniform float uOn;uniform sampler2DArray uMat;uniform sampler2D uShade;${FRAG_COMMON}
       float edge(float a){return 25.+4.*sin(2.*a+1.)+2.2*sin(3.*a+4.)+sin(7.*a);}
-      void main(){vec2 q=vP.xz-uAt.xy;float d=uAt.z*edge(atan(q.y,q.x)+uAt.w)-length(q);float t=smoothstep(-1.5,9.,d);
-        vec3 V=normalize(cameraPosition-vP);vec3 N=ripple(vP.xz*1.6,.10);
-        vec3 body=mix(vec3(.10,.42,.36),vec3(.01,.17,.17),t)*uAmb;
-        vec3 c=shade(N,V,body,260.);
-        c=fogMix(c,length(cameraPosition-vP));gl_FragColor=vec4(c,mix(.35,.93,t));
+      // rings that open where a fish rose or a drop fell: one per cell at its own time
+      vec2 ringsAt(vec2 p,float cell,float rate,float share,float R){vec2 q=p/cell,i=floor(q);float t=uTime*rate+h21(i)*7.,n=floor(t),f=t-n;vec2 r=vec2(h21(i+n*.37),h21(i.yx+n*.61+3.));if(h21(i+n*1.3+9.)>share)return vec2(0.);vec2 d=(q-i-.22-r*.56)*cell;float l=length(d),w=(l-f*R)/(R*.16);return d/max(l,.01)*sin(w*3.2)*exp(-w*w)*(1.-f)*(1.-f);}
+      void main(){vec2 q=vP.xz-uAt.xy;float d=uAt.z*edge(atan(q.y,q.x)+uAt.w)-length(q),depth=smoothstep(-1.5,9.,d)*1.35-.19;if(depth<-.03)discard;
+        vec3 V=cameraPosition-vP;float D=length(V);V/=D;
+        // still water with cat's paws where the wind touches it
+        float paw=smoothstep(.42,.70,fbm2(vP.xz*.045+vec2(uTime*.03,-uTime*.017)))*smoothstep(0.,6.,d);vec3 N=ripple(vP.xz*mix(.9,2.1,paw),mix(.030,.125,paw)*mix(1.,.45,smoothstep(20.,70.,D)));
+        vec2 rg=ringsAt(vP.xz,3.7,.21,.16,1.25)*.16;if(uRain>.02)rg+=(ringsAt(vP.xz,.55,1.7,.8,.30)+ringsAt(vP.xz+7.3,.83,1.3,.8,.42))*.35*uRain*smoothstep(30.,8.,D);N=normalize(N+vec3(rg.x,0.,rg.y));
+        // light is lost on the way to the bottom and back: brown-green in the marsh, clearer in the oasis
+        float cosv=max(dot(V,vec3(0.,1.,0.)),.12),path=max(depth,0.)*(1.+.75/sqrt(1.-(1.-cosv*cosv)*.56)),al=1.-exp(-path*${marsh ? '1.45' : '.80'});
+        vec3 body=${marsh ? 'mix(vec3(.075,.092,.040),vec3(.016,.034,.021),al)' : 'mix(vec3(.070,.150,.110),vec3(.010,.062,.058),al)'}*(uAmb*.55+uSunC*max(uSun.y,0.)*.75);
+        float under=texture2D(uShade,vP.xz/${SPAN}.+.5).r;body*=1.-.45*under;
+        float F=.02+.98*pow(clamp(1.-dot(N,V),0.,1.),5.);F=min(F,.86);vec3 R=reflect(-V,N);R.y=abs(R.y)+.012;
+        vec3 mir=skyCol(R);if(uOn>.5){float rr=length(R.xz),Rc=uAt.z*25.+9.;vec2 dr=R.xz/rr;float b=dot(q,dr),t=-b+sqrt(max(b*b+Rc*Rc-dot(q,q),0.));vec3 h=vec3(q+dr*t,t*R.y/rr-.35).xzy;h.y=max(h.y,.2);vec4 k=textureLod(uBank,h,1.+paw*1.6);vec3 lit=k.rgb*(vec3(uAmb)*.40+uSunC*(.16+.42*max(uSun.y,0.))*(1.-uNight)+uSunC*uNight*.25);mir=mix(mir,lit,clamp(k.a,0.,1.));}
+        vec3 c;float A;A=al*(1.-F)+F;c=(body*al*(1.-F)+mir*F)/max(A,.02);
+        vec3 H=normalize(V+uSun);float sp=pow(max(dot(N,H),1e-4),420.);c+=uSunC*sp*5.*(1.-under);{vec3 L=uLamp.xyz-vP;float ld=dot(L,L);c+=vec3(1.,.42,.12)*uLamp.w/(1.+ld*.05)*(.02+pow(max(dot(N,normalize(L/sqrt(ld)+V)),1e-4),60.)*2.2);}
+        // what floats: a pale skin of pollen drawn into streaks, duckweed in the lee of the bank, a leaf here and there
+        vec3 light=vec3(uAmb)*.42+uSunC*(.12+.62*max(uSun.y,0.));vec2 fl=vP.xz+vec2(uTime*.012,uTime*.007);vec4 fm=texture(uMat,vec3(fl*.09,7.));float lee=smoothstep(9.,1.5,d);float skin=smoothstep(.52,.74,fm.a*.62+fbm2(fl*.16)*.5)*(.10+.32*lee)*(1.-paw*.8);
+        c=mix(c,vec3(.36,.36,.20)*light,skin*.55);A=max(A,skin*.6);
+        float wd=smoothstep(.50,.60,fbm2(fl*.21+${marsh ? '4.' : '31.'})*.8+lee*.20)*smoothstep(-.2,1.2,d)*smoothstep(${marsh ? '10.,4.' : '6.,2.'},d);if(wd>.01){vec4 dw=texture(uMat,vec3(fl*1.9,4.));float on=smoothstep(.10,.24,dw.a)*smoothstep(1.02-wd,1.14-wd,fm.r*.5+dw.a*.5);vec3 n2=normalize(vec3(dw.r-.5,1.1,dw.g-.5));c=mix(c,mix(vec3(.075,.120,.022),vec3(.225,.275,.060),dw.a)*light*(.55+.6*dw.b)*(.8+.4*max(dot(n2,uSun),0.)),on);A=max(A,on);}
+        {vec4 lf=texture(uMat,vec3(fl*.33,5.));float on=smoothstep(.72,.78,lf.a)*smoothstep(.1,.2,lf.b)*smoothstep(12.,3.,d)*step(.45,fm.b);c=mix(c,mix(vec3(.28,.17,.06),vec3(.40,.34,.11),fract(lf.a*9.))*light,on);A=max(A,on);}
+        A*=smoothstep(-.02,.035,depth);c=fogMix(c,D);gl_FragColor=vec4(c,A);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   }));
-  m.position.set(x, POND_Y, z); m.renderOrder = 1; return m;
+  m.onBeforeRender = (r, s, c) => bank.step(r, s, c); m.position.set(x, POND_Y, z); m.renderOrder = 1; return m;
 }
