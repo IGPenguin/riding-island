@@ -2,7 +2,7 @@
 
 A 3D horse riding game on a tropical oasis island, built with three.js. No build step: the repo is the site.
 
-You wake up beside a shipwreck, alone. On the second morning there are hoofprints. Tame and name wild horses, ride the surf, build a camp and a paddock, herd goats, and breed foals with real coat genetics. In the middle of the island stands a volcano, a little angrier every day.
+You wake up beside a shipwreck with nothing, and a horse is standing over you. Find your things along the beach, walk up to the horse (do not run), and reach the cave before the storm does. On the second morning there are hoofprints. Tame and name wild horses, ride the surf, build a camp and a paddock, herd goats, and breed foals with real coat genetics. In the middle of the island stands a volcano, a little angrier every day.
 
 **The story** has eight chapters and an end: get dry, catch a horse, make a home, fence a paddock, see the island, climb the volcano, light a signal, and decide what to do when somebody sees it. Somebody lived here before you; her eight pages are hidden around the island. After the end you can keep playing, and the diary lists what is still out there.
 
@@ -25,11 +25,15 @@ You wake up beside a shipwreck, alone. On the second morning there are hoofprint
 | Diary and map | Diary | J | D-pad left |
 | Fences: place / fence, gate, take down / done | big button, bar | E / X / Esc | X / LB / B |
 | Settings: sound, camera, look speed, picture quality, save code, time and weather | gear | M or Esc | Back |
-| Keep going by yourself, steer by looking | slide the stick far up and let go | R | |
+| Keep going by yourself, steer by looking | | R | |
 | Pack up one thing (tap) or the whole camp (hold) | Pack, beside what you built | P | bag, under Make |
 | Photo mode | camera | camera button | |
 
-**Living here:** the shipwreck up the beach holds a lasso, an axe and a bow. Fell any tree (palms, broad trees, bamboo, mangroves), chop the trunk into logs and gather the pieces, then make boards, arrows, a campfire, a shelter or a horse jump. Pick bananas, coconuts, clams and flowers, and gather fur where the goats graze. Goats give meat, fur and hides. Put up to five ingredients in the pot: the mix decides the dish and its bonus. The diary holds each day's list, and writes a recap from what you did. Food and warmth fall slowly; running low only slows you down on foot. Progress saves in the browser; Settings has a link or code that carries the whole game to another phone.
+**The first day** (`src/castaway.js`, `src/boxes.js`). Nine things lie along the beach: the axe is stuck in a timber by the wreck, a rope hangs in a palm and has to be cut down, the diary, the hat and the compass have to be found, and crates are broken open with a few blows of the axe. The diary, the goals and the map appear once the book is found, the compass once it is out of its crate. With the hat on, horses are less shy. Wild horses judge how you come: walk and they let you, run and they are gone for a hundred metres. Hints are her own thoughts in a small cloud (`src/think.js`); the paper note is only for the machine's own messages. In the evening a storm comes in, and the painted cave is the place to be: with four tufts of goat fur she sleeps warm, without them on bare rock.
+
+**A day** lasts ten minutes from dawn to dusk, and the night another five for those who stay up (`rate` in `src/weather.js`).
+
+**Living here:** fell any tree (palms, broad trees, bamboo, mangroves), chop the trunk into logs and gather the pieces, then make boards, arrows, a campfire, a shelter or a horse jump. Pick bananas, coconuts, clams and flowers, and gather fur where the goats graze. Goats give meat, fur and hides. Put up to five ingredients in the pot: the mix decides the dish and its bonus. The diary holds each day's list, and writes a recap from what you did. Food and warmth fall slowly; running low only slows you down on foot. Progress saves in the browser; Settings has a link or code that carries the whole game to another phone.
 
 **The island** is about 600 m across, with a cape reaching another 150 m into the western sea: Wreck Beach, the Oasis, the Lookout (a rocky mountain), the Dunes, the Flower Meadow, the Deep Green (jungle), Heron Lagoon and the volcano. Six landmarks are worth the ride, among them a stone arch, a cave you can ride into and camp in, and a ruined temple of Poseidon, god of the sea, of earthquakes and of horses, who is missing a few of his things. The map in the diary starts empty and is sketched in as you explore. Older saves are moved over, camp, fences and animals included (`src/migrate.js`).
 
@@ -41,10 +45,16 @@ You wake up beside a shipwreck, alone. On the second morning there are hoofprint
 | Red Arch | stand where the arch, the crag and the stack in the surf line up into one painted horse (`src/rockhorse.js`) | horses gallop 7% faster | a burst of speed for every gallop through it |
 | The Old Stones | walk one line, twice round and into the middle, without crossing it | wild horses and goats calm 40% quicker on the rope | the flat stone lets the day or the night go by |
 | The Bones | knock on a rib, listen, knock the same tune back | fish tire sooner, treasure bites more often | four pieces of driftwood a day |
-| Painted Cave | bring a light; touch the five old hands in order of their fingers; leave your own | cold bothers you half as much | a dry camp |
+| Painted Cave | a horse is missing from the herd on the wall: draw it in with charcoal from a fire. The picture turns out to be directions, to two pale stones on the shore beyond Red Arch. Dig under the red hand | cold bothers you half as much | a dry camp |
 | Temple of Poseidon | find five things in the sand; match each to its line on the altar | fish bite sooner, horses swim faster | |
 
 **Moving camp.** Next to anything you built there is a Pack button (P on a keyboard): tap it for that one thing, hold it for the whole camp. It rides behind the saddle and goes up again for free from the bag, under Make, one by one or all together the way it stood (`src/camp.js`).
+
+**Riding** (`src/rides.js`, `src/bond.js`, `src/moments.js`). Three gates with flags start Ida's rides; her white mare runs beside you as a light, and later your own best run does. At a gallop the big button spurs the horse on for a few seconds, until its wind is gone. Every horse gets to know you in four steps (stroke, feed, water, ride): it comes sooner, jumps by itself, follows on foot, and does not shy. Gallop past a wild herd and it may run with you; ride the surf and dolphins may keep pace.
+
+**Sound** is made on the spot, without recordings: hooves change with the ground, every place has its own voices, the cave has its echo (`src/ambience.js`, `src/audio.js`).
+
+**Looks.** Ground, rock and sand are painted once by the graphics card when the game loads (`src/bake.js`, `src/soil.js`); clouds are marched as a volume into a panorama, a few rows per frame (`src/clouds.js`); distance and mist follow one model everywhere (`src/air.js`); mane and tail are strands (`src/hair.js`).
 
 **The volcano** starts out asleep. As the days pass it smokes, grumbles, glows at night and sends lava down its gullies. Climb the path to the rim and give it three flowers to calm it for a while. It also accepts coconuts.
 

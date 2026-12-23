@@ -1,6 +1,6 @@
 from play import *
 def s(g):
-    ev=g.evaluate; K=g.keyboard; T=lambda: g.inner_text('#toast'); goal=lambda: ev("document.getElementById('goal').innerText.replace(/\\n/g,' | ')+' [hidden:'+(document.getElementById('goal').hidden||getComputedStyle(document.getElementById('goal')).opacity)+']'")
+    ev=g.evaluate; K=g.keyboard; T=lambda: ev("()=>document.getElementById('think').textContent+' / '+document.getElementById('toast').textContent"); goal=lambda: ev("document.getElementById('goal').innerText.replace(/\\n/g,' | ')+' [hidden:'+(document.getElementById('goal').hidden||getComputedStyle(document.getElementById('goal')).opacity)+']'")
     for k in (WHICH,):
         tour(g,.42); ride(g); ev("()=>{__game.herd[0]&&0}")
         ev("""()=>{const G=__game,s=G.surv,D=s.diary;D.ch=8;D.page.ch=8;D.page.n=11;s.flags.signal=1;s.flags.saw=1;Object.assign(s.items,{lasso:1,axe:1,wood:10,torch:1});s.dirty=true;for(const k of ['home','arch','falls'])s.lore.read[k]=1}""")

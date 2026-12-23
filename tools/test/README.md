@@ -25,8 +25,13 @@ On a machine without a graphics card set `SOFT=1`.
 | `back.py`, `graze_reins_whistle.py` | what she carries; horse neck, reins and hands |
 | `temple_views.py [letters]`, `temple_play.py` | the temple from all sides; relics and the altar |
 | `models.py`, `camp.py`, `effects.py` | landmarks, plants and shells up close; everything she builds; spray, dust and turf frame by frame |
-| `pack_camp.py`, `landmarks.py` | packing one thing or the whole camp and setting it up elsewhere; all six riddles, right and wrong answers (letters h a b c r t pick one) |
-| `auto_ride.py` | the stick lock, R, and what she does while waiting |
+| `pack_camp.py`, `landmarks.py` | packing one thing or the whole camp and setting it up elsewhere; the riddles, right and wrong answers (letters h a b r t pick one; the cave has its own script) |
+| `opening.py [p]`, `opening_props.py` | the first beach: axe, rope, diary, hat, crates (`p`: phone held upright); everything there is to find, up close |
+| `first_horse.py [run]` | walking up to the first horse, or running and losing it |
+| `first_night.py [b]` | how long a day is, the storm, a night on bare rock (`b`: in a bed by a fire) |
+| `painted_wall.py` | the missing horse, the way to the two stones, digging |
+| `rides.py`, `bond.py`, `moments.py` | Ida's three rides with an automatic rider; getting to know a horse; wild herd and dolphins |
+| `auto_ride.py` | R, and what she does while waiting |
 | `tour.py`, `places.py` | the island in all weathers |
 
 ## How a script works

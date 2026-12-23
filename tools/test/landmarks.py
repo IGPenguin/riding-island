@@ -27,7 +27,7 @@ def s(g):
             at((tune[0]+1)%5); doit(g,'Knock on the rib'); sim(g,.5); print('  wrong ->',ev("()=>Z.st")); sim(g,5.2)
             for i in tune: at(i); doit(g,'Knock on the rib'); sim(g,.5)
             print('  ',ev("()=>Z.st")); sim(g,4.6); shot(g,'z7',True); sim(g,4.5); print('bones',ev("()=>B.has('bones')")); at(1); doit(g,'Knock on the rib')
-    if 'c' in W:
+    if False: # the cave: see painted_wall.py
         ev("()=>{__game.weather.tod=.45;const w=__game.sights.cave.wallSpot;go(w[0]+w[2].n.x*2,w[1]+w[2].n.z*2,Math.atan2(-w[2].n.x,-w[2].n.z))}"); sim(g,1); print('hands',ev("()=>Z.hd.map(q=>[q.n,q.P.length/9,+q.x.toFixed(1),+q.z.toFixed(1)])"),toast()); ev("()=>document.body.classList.add('photo')"); shot(g,'z8',False)
         ev("()=>{S.items.torch=1;S.torchOn=true}"); sim(g,2.2); ev("()=>{const w=__game.sights.cave.wallSpot,h=w[2];CAM(h.p.x+h.n.x*4.2-h.n.z*-1.6,h.p.y+.5,h.p.z+h.n.z*4.2-h.n.x*1.6,h.p.x+h.n.z*2.0,h.p.y+.3,h.p.z-h.n.x*2.0)}"); shot(g,'z9',False)
         def hand(n): ev("n=>{const q=Z.hd.find(q=>q.n===n);go(q.x,q.z,Math.atan2(-q.h.n.x,-q.h.n.z))}",n); sim(g,.3)

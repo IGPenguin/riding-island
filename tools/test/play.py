@@ -26,9 +26,9 @@ def run(fn,w=844,h=390,touch=True,url='http://localhost:8124/index.html?test',sc
             for e in dict.fromkeys(errs): print('ERR',e)
         b.close()
 def tour(g,tod=.42,kind='sun'):
-    g.evaluate("([tod,kind])=>{const G=__game;G.surv.intro=()=>{};G.surv.rest=null;G.surv.busy=0;G.rider.hat.visible=true;G.weather.auto=false;G.weather.set(kind);G.weather.tod=tod;G.weather.bake();G.begin()}",[tod,kind]); g.wait_for_timeout(150)
+    g.evaluate("([tod,kind])=>{const G=__game;G.surv.cast.old();G.surv.cast.begin=()=>{};for(const h of G.herd)h.greet=0;G.surv.cast.look();G.surv.intro=()=>{};G.surv.rest=null;G.surv.busy=0;G.rider.hat.visible=true;G.weather.auto=false;G.weather.set(kind);G.weather.tod=tod;G.weather.bake();G.begin()}",[tod,kind]); g.wait_for_timeout(150)
 def ride(g):
-    g.evaluate("""()=>{const G=__game;if(!G.herd.length){for(const h of G.pool.splice(0)){G.herd.push(h);G.scene.add(h.root)}}
+    g.evaluate("""()=>{const G=__game;for(const h of G.pool.splice(0)){G.herd.push(h);G.scene.add(h.root)}
     const h=G.herd.find(x=>x.id===1);if(h.wild!==false){h.wild=false;h.tame=true;h.name='Luna';h.fed=.9;h.tack();G.scene.add(h.reins);h.wild=false}window.LU=h}""")
 def put(g,x,z,yaw,onhorse=True):
     g.evaluate("""([x,z,yaw,on])=>{const G=__game;G.rider.pos.set(x,0,z);G.rider.yaw=yaw;if(on){LU.pos.set(x+.9,0,z);LU.yaw=yaw;LU.graze=0}}""",[x,z,yaw,onhorse])
