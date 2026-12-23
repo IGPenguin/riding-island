@@ -1,7 +1,9 @@
 // Six small riddles, one at every landmark. None of them asks for anything but looking, listening, walking or remembering,
 // and none can be failed for good. What they give is in boons.js; the clues are on the discovery cards, in the diary and in Ida's pages.
 import * as THREE from 'three';
-import { height, noise } from './island.js';
+import { height, noise, shoreR } from './island.js';
+import { matter } from './matter.js';
+import { boulder } from './rock.js';
 import { wind } from './world.js';
 import { RELICS } from './temple.js';
 import { rib as ribBone, paint } from './props.js';
@@ -14,8 +16,8 @@ export class Puzzles {
   get c() { return this.s.c; } get P() { return this.c.sights.spots; }
   far(id, r) { const m = this.c.me(), p = this.P[id]; return hyp(m.x - p.x, m.z - p.z) > r; }
   say(k, t, ms = 3600) { if (this['said_' + k]) return; this['said_' + k] = 1; this.c.toast(t, ms); }
-  build() { this.pump(); this.trail(); this.ribs(); }
-  actions(near, R) { const h = id => this.b.has(id); if (!this.far('home', 32) && !h('home')) this.pumpDo(near); if (!this.far('bones', 24)) this.ribsDo(near); if (!this.far('cave', 20) && !h('cave')) this.wallDo(near); }
+  build() { this.pump(); this.trail(); this.ribs(); this.stones2(); }
+  actions(near, R) { const h = id => this.b.has(id); if (!this.far('home', 32) && !h('home')) this.pumpDo(near); if (!this.far('bones', 24)) this.ribsDo(near); if (!this.far('cave', 20) && !h('cave')) this.wallDo(near); this.digDo(near); }
   update(dt, t) { this.pumpGo(dt, t); this.archGo(dt); this.trailGo(dt, t); this.ribsGo(dt, t); this.wallGo(dt, t); }
 
   // ---- the wind pump: a blade is missing, and it looks the wrong way ----
@@ -83,22 +85,32 @@ export class Puzzles {
     if (this.st === 'won') { const a = this.wonT; this.wonT += dt; for (let k = 0; k < 5; k++) if (a < .9 + k * .13 && this.wonT >= .9 + k * .13) this.ring(4 - k, .8); if (a < 2.0 && this.wonT >= 2.0) { const P = this.P.bones, A = Math.atan2(P.z, P.x), W = this.c.wild.wh, r = hyp(P.x, P.z) + 66; Object.assign(W, { k: 35.6, dir: 1, a: A - .235, o: 58, n: 1, breach: true, blew: {}, hit: {} }); this.c.lookAt(Math.cos(A + .03) * r, Math.sin(A + .03) * r, 6.5); this.c.sound.tone(190, 92, 3.4, .10); this.c.sound.tone(285, 140, 2.8, .04, 'sine', .4); } if (a < 7.4 && this.wonT >= 7.4) { this.st = 'free'; this.b.give('bones', 200); } }
   }
 
-  // ---- the painted wall: old hands that have lost fingers, and none the same number ----
-  /** five hands on the stone, laid over it bump for bump, and an empty place for hers */
-  wall() {
-    const C = this.c.sights.cave, L = [[-2.55, 1.30, 3], [-1.62, 1.12, 5], [-.62, 1.06, 1], [1.42, 1.30, 4], [2.18, 1.14, 2], [2.92, 1.36, 0]]; this.hd = L.map(([o, y, n]) => ({ n, h: C.wallHit(o, y), g: 0 })).filter(q => q.h); stamps(this.hd, this.s.group); for (const q of this.hd) { q.x = q.h.p.x + q.h.n.x * .75; q.z = q.h.p.z + q.h.n.z * .75; } this.pos5 = 0; this.vis = 0; if (this.b.has('cave')) for (const q of this.hd) q.g0 = 0;
-  }
-  lit() { const s = this.s, p = this.P.cave; return !!(s.torchOn && s.items.torch) || s.builds.some(b => b.id === 'fire' && b.fuel > 0 && hyp(b.x - p.x, b.z - p.z) < 13); }
+  // ---- the painted wall: a herd on its way somewhere, and one horse missing. Put it in, and the picture turns out to be directions ----
+  lit() { const s = this.s, p = this.P.cave; return !!(s.torchOn && s.items.torch) || s.builds.some(b => b.id === 'fire' && b.fuel > 0 && hyp(b.x - p.x, b.z - p.z) < 13) || this.c.weather.night < .3 && this.c.weather.rain < .5; }
+  /** a fire in here leaves charcoal */
+  coal() { const p = this.P.cave; return this.s.builds.some(b => b.id === 'fire' && hyp(b.x - p.x, b.z - p.z) < 13); }
+  wall() { const C = this.c.sights.cave, G = C.gap; this.gapAt = C.onWall(G[0], G[1]); this.dr = this.s.done.pz_wall ? 1 : 0; C.art.show(this.dr, 0); if (this.gapAt) { const h = this.gapAt; this.stand = [h.p.x + h.n.x * .85, h.p.z + h.n.z * .85]; } this.walled = 1; }
   wallDo(near) {
-    if (!this.hd || !this.lit()) return; if (this.pos5 === 5) { const q = this.hd.find(q => !q.n); return near(q.x, q.z, 1.7, 'Leave your own hand', () => this.b.touch(q.h)); }
-    for (const q of this.hd) if (q.n > this.pos5) near(q.x, q.z, 1.15, 'Lay your hand on it', () => this.lay5(q));
+    if (!this.walled || !this.stand || this.s.done.pz_wall || this.dr) return; if (!this.lit()) return; const [x, z] = this.stand;
+    if (!this.coal()) return near(x, z, 2.0, 'Look at the painting', () => this.c.toast('One of them is missing. I could draw it in with a bit of charcoal. A fire in here would leave me some.', 5200)); near(x, z, 2.0, 'Draw the missing horse', () => this.draw());
   }
-  lay5(q) {
-    const s = this.s, S = this.c.sound; s.busy = .7; s.hands.take(q.h.p.x, q.h.p.y, q.h.p.z, () => {}, 'open'); s.hands.face = Math.atan2(-q.h.n.x, -q.h.n.z); setTimeout(() => { if (q.n === this.pos5 + 1) { this.pos5++; q.on = 1; const f = 98 * [1, 1.125, 1.25, 1.5, 2][q.n - 1]; S.tone(f, f * .8, .5, .28, 'sine'); S.tone(f * 2, f * 2, 1.0, .05, 'triangle'); S.burst(160, .12, .3); this.c.input.rumble(.4, 90); if (this.pos5 === 5) { S.chime(-.4); setTimeout(() => this.c.toast('All five are awake. There is room for one more.', 4600), 700); } } else { for (const o of this.hd) o.on = 0; this.pos5 = 0; S.tone(90, 46, .8, .22, 'triangle'); this.c.input.rumble(.6, 220); this.miss5 = (this.miss5 || 0) + 1; for (let i = 0; i < 20; i++) this.c.fx.emit(q.h.p.x + (Math.random() - .5) * 2, q.h.p.y + 1.4, q.h.p.z + (Math.random() - .5) * 2, 0, -.6, 0, .05, 1.4, [.6, .46, .34], .4, .9, .4); this.c.toast(this.miss5 < 3 ? 'The wall went quiet.' : 'Fingers. Maybe I should count them, and begin with the fewest.', 3400); } }, 260);
+  draw() {
+    const s = this.s, C = this.c.sights.cave, [gx, gy, gs] = C.gap, P = [[-1, -.1], [-.3, -.25], [.5, -.35], [1.2, -.9], [.7, .1], [-.6, .3]].map(q => C.onWall(gx + q[0] * gs, gy + q[1] * gs)).filter(Boolean); this.dr = .001; s.busy = 3.4; let i = 0; const next = () => { const h = P[i++]; if (!h) return; s.hands.take(h.p.x, h.p.y, h.p.z, () => {}, 'open'); s.hands.face = Math.atan2(-h.n.x, -h.n.z); this.c.sound.scratch(1.6); this.c.input.rumble(.12, 60); setTimeout(next, 520); }; next();
   }
   wallGo(dt, t) {
-    if (this.far('cave', 45)) { if (this.hd) for (const q of this.hd) if (q.m) q.m.visible = q.a.visible = false; return; } if (!this.hd) this.wall(); const won = this.b.has('cave'), L = this.lit(), C = this.c.sights.cave, me = this.c.me(), inn = C.inside(me.x, me.z); this.vis = damp(this.vis, L || won ? 1 : .10, 2.2, dt); if (inn && !won && !L) this.say('dark', 'There is something on the wall, but it is too dark to see.', 4200);
-    for (const q of this.hd) { if (!q.m) continue; q.g = damp(q.g, q.on ? 1 : !won && this.pos5 === 5 && !q.n ? .5 + .5 * Math.sin(t * 3) : 0, 4, dt); q.m.visible = q.n > 0 || won; q.m.material.uniforms.k.value = q.n ? this.vis : 1; q.a.visible = q.g > .02; q.a.material.uniforms.k.value = q.g * (.75 + .15 * Math.sin(t * 9 + q.n) + .10 * Math.sin(t * 23)); }
+    if (!this.walled && !this.far('cave', 60)) this.wall(); if (!this.walled) return; const C = this.c.sights.cave, me = this.c.me(), s = this.s; if (!this.far('cave', 14) && C.inside(me.x, me.z) && !s.done.pz_wall && !this.dr) this.say('gap', this.lit() ? 'A whole herd on the wall, all going the same way. And a gap, exactly one horse wide.' : 'There is something on the wall, but it is too dark to see.', 4600);
+    if (this.dr > 0 && this.dr < 1) { this.dr = Math.min(1, this.dr + dt / 3.2); this.k0 = (this.k0 || 0) - dt; if (this.k0 < 0 || this.dr === 1) { this.k0 = .10; C.art.show(this.dr, 0); if (this.gapAt) for (let i = 0; i < 2; i++) { const h = C.onWall(C.gap[0] + (this.dr * 3.4 - 1.75) * C.gap[2], C.gap[1] + (Math.random() - .5) * 60); if (h) this.c.fx.emit(h.p.x, h.p.y, h.p.z, h.n.x * .1, -.3, h.n.z * .1, .014, .9, [.08, .07, .06], .8, 1.5); } } if (this.dr === 1) this.wy = .001; }
+    if (this.wy > 0) { const o = this.wy; this.wy += dt / 3.0; const k = Math.min(1, this.wy); if (this.wy < 1.05) { const n = Math.floor(k * 9); if (n !== Math.floor(o * 9)) this.c.sound.chime(-.5 + n * .06); if ((this.k0 = (this.k0 || 0) - dt) < 0) { this.k0 = .08; C.art.show(1, k); const u = k * (C.way.length - 1), j = Math.min(C.way.length - 2, Math.floor(u)), f = u - j, h = C.onWall(C.way[j][0] + (C.way[j + 1][0] - C.way[j][0]) * f, C.way[j][1] + (C.way[j + 1][1] - C.way[j][1]) * f); if (h) for (let i = 0; i < 2; i++) this.c.fx.emit(h.p.x + h.n.x * .05, h.p.y, h.p.z + h.n.z * .05, h.n.x * .2 + (Math.random() - .5) * .3, .2 + Math.random() * .3, h.n.z * .2 + (Math.random() - .5) * .3, .011, .55, [2.2, 1.5, .6], .9, .2); } } else if (this.wy > 1.6) { this.wy = 0; s.done.pz_wall = 1; s.dirty = true; C.art.show(1, 0); this.c.sound.tada(false); this.c.toast('That is not a herd. That is a way to go! From the volcano, under the arch, to two pale stones by the sea. And a hand, pressed down.', 7600); s.diary.news = true; s.save(); } }
+  }
+  // two pale stones on the shore beyond Red Arch, one of them with a red hand on it
+  stones2() {
+    const A = this.P.arch, a0 = Math.atan2(A.z, A.x); let at = null; for (let i = 0; i < 60 && !at; i++) { const a = a0 - .46 - i * .01, r = shoreR(a) - 17, x = Math.cos(a) * r, z = Math.sin(a) * r; if (this.c.solids.some(o => hyp(o.x - x, o.z - z) < o.r + 2.6) || Math.abs(height(x + 1.5, z) - height(x - 1.5, z)) > .7 || height(x, z) < .7) continue; at = [x, z, a]; }
+    if (!at) return; const [x, z, a] = at, m = matter('pale', { color: '#d8ceb8', roughness: .95 }, 'q*=.62+.34*b+.20*c+.14*d;', .9, 5), ax = -Math.sin(a), az = Math.cos(a), M = []; for (const [k, h, w, l] of [[-1, 1.75, .40, .07], [1, 1.42, .36, -.10]]) { const g = boulder(k + 3, { detail: 4, n: 14, flat: 1, rough: .045 }), o = new THREE.Mesh(paint(g, (X, Y) => .74 + .34 * Math.min(1, Math.max(0, (Y + 1) / 1.6))), m), X = x + ax * .72 * k, Z = z + az * .72 * k; o.scale.set(w, h * .62, w * .72); o.position.set(X, height(X, Z) + h * .40, Z); o.rotation.set(l * .6, -a + Math.PI / 2, l); o.castShadow = o.receiveShadow = true; this.s.group.add(o); o.updateMatrixWorld(); this.c.solids.push({ x: X, z: Z, r: w * .8 }); M.push(o); }
+    this.digAt = [x + Math.cos(a) * -.75, z + Math.sin(a) * -.75]; const R = new THREE.Raycaster(new V(M[0].position.x - Math.cos(a) * 2, M[0].position.y + .28, M[0].position.z - Math.sin(a) * 2), new V(Math.cos(a), 0, Math.sin(a))), h = R.intersectObject(M[0], false)[0]; if (h) { const n = h.face.normal.clone().transformDirection(M[0].matrixWorld); n.y = 0; n.normalize(); this.hs = [{ n: 5, h: { p: h.point, n, mesh: M[0] } }]; stamps(this.hs, this.s.group); this.hs[0].a.visible = false; }
+    { const g = new THREE.CircleGeometry(.62, 40).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, .10 * (1 - Math.min(1, hyp(p.getX(i), p.getZ(i)) / .62))); g.computeVertexNormals(); this.mound = new THREE.Mesh(paint(g, (X, Y) => Y > .001 ? .62 + 3 * Y : .9), matter('mound', { color: '#b18a5c', roughness: 1 }, 'q*=.7+.3*b+.2*d;', .8, 14)); this.mound.position.set(this.digAt[0], height(...this.digAt) - .015, this.digAt[1]); this.mound.receiveShadow = true; this.s.group.add(this.mound); this.mound.visible = false; }
+  }
+  digDo(near) {
+    if (!this.digAt || this.b.has('cave')) return; const s = this.s, [x, z] = this.digAt; if (!s.done.pz_wall) return near(x, z, 2.2, 'Look at the stone', () => this.c.toast('A red hand, pressed on the stone a very long time ago. It means something. I do not know what.', 4600)); if (this.dg) return; near(x, z, 2.2, 'Dig under the hand', () => { this.dg = 1; s.busy = 3.0; const y = height(x, z); let i = 0; const go = () => { if (i++ > 4) { this.b.give('cave', 300); return; } s.hands.take(x + (i % 2 ? .12 : -.12), y + .05, z, () => { this.mound.visible = true; this.mound.scale.setScalar(.4 + i * .13); this.c.sound.burst(900, .16, .20, 'bandpass', .8, 300); this.c.input.rumble(.25, 70); for (let k = 0; k < 12; k++) this.c.fx.emit(x, y + .08, z, (Math.random() - .5) * 2, 1 + Math.random() * 1.6, (Math.random() - .5) * 2, .03, .7, [.70, .54, .35], .9, 8); }); setTimeout(go, 560); }; go(); });
   }
 
   // ---- the altar: five lines in the marble, five things out of the sand ----
