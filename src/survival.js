@@ -216,7 +216,7 @@ export class Survival {
   shoot() {
     const a = this.arrow = new THREE.Mesh(this.arrowGeo(), this.arrowM); a.castShadow = true; const from = this.bow.position.clone(), cam = this.c.camera, dir = new V(0, 0, -1).applyQuaternion(cam.quaternion), sp = 20 + 24 * this.draw, far = 46; let aim = cam.position.clone().addScaledVector(dir, far);
     let best = this.has_('steady') ? .10 : .055; for (const g of this.c.animals().goats) { if (g.dead || g.kid || g.friend) continue; const q = g.pos.clone(); q.y += .55; const u = q.clone().sub(cam.position), l = u.length(); if (l > 48) continue; const an = u.normalize().angleTo(dir); if (an < best + .25 / l) { best = an; aim = q.addScaledVector(v(Math.sin(g.yaw), 0, Math.cos(g.yaw)), g.v * from.distanceTo(q) / sp); } } // gentle aim assist
-    const d = aim.clone().sub(from), t = d.length() / sp, vel = d.divideScalar(t); vel.y += .5 * 7 * t; a.position.copy(from); this.group.add(a); this.arrows.push({ m: a, v: vel, stuck: 0, t: 0 }); this.items.arrows--; this.dirty = true; this.c.sound.twang(); this.recoil = 1; this.c.input.rumble(.3, 60);
+    const d = aim.clone().sub(from), t = d.length() / sp, vel = d.divideScalar(t); vel.y += .5 * 7 * t; a.position.copy(from); this.group.add(a); this.arrows.push({ m: a, v: vel, stuck: 0, t: 0 }); this.items.arrows--; this.dirty = true; this.c.sound.twang(); this.hands.loose = .32; this.hands.twang = 0; this.recoil = 1; this.c.input.rumble(.3, 60);
   }
   flyArrows(dt) {
     const R = this.c.me(); for (let i = this.arrows.length - 1; i >= 0; i--) { const a = this.arrows[i], p = a.m.position; a.t += dt;
