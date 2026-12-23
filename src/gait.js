@@ -49,7 +49,7 @@ export class Motion {
     this.tail = Array.from({ length: 5 }, () => [0, 0, 0, 0]); this.life = { look: 0, lookP: 0, lt: 0, wantY: 0, wantP: 0, ear: [0, 0], earW: [0, 0], earT: [0, 0], sw: 9, swT: 3 + R() * 5, swD: 1, rest: 0, restT: 4 + R() * 9, r: 0, snort: 9, snT: 12 + R() * 30, up: 0, upT: 8 + R() * 12, blink: 0, blT: 2 + R() * 4, tw: 9, twT: 5 + R() * 9, breath: R() * 6, ex: 0, chew: R() * 6 }; this.measure();
   }
   /** lengths of the bones, again whenever a foal has grown */
-  measure() { this.geo = this.L.map(b => { const [u, l, c, h] = b.map(x => x.position), o = { S: u, u: [l.y, l.z], l: [c.y, c.z], c: [h.y, h.z], cx: l.x + c.x + h.x }; o.ul = hypot(...o.u); o.ll = hypot(...o.l); o.cl = hypot(...o.c); o.uA = atan2(o.u[1], -o.u[0]); o.lA = atan2(o.l[1], -o.l[0]); o.cA = atan2(o.c[1], -o.c[0]); return o; }); this.neckGeo = [3, 4, 5, 6].map(i => this.b[i].position); this.hip = this.b[0].position; this.sp = this.b[1].position; this.ch = this.b[2].position; this.long = (this.geo[2].ul + this.geo[2].ll + this.geo[2].cl) / 1.359; }
+  measure(f = 0) { const q = 1 - .10 * f, y = 1 + .17 * f; this.toe = TOE.map(([a, b]) => [a * y, b * q]); this.lip = [LIP[0] * (1 - .13 * f), LIP[1] * (1 - .13 * f)]; this.zk = q; this.geo = this.L.map(b => { const [u, l, c, h] = b.map(x => x.position), o = { S: u, u: [l.y, l.z], l: [c.y, c.z], c: [h.y, h.z], cx: l.x + c.x + h.x }; o.ul = hypot(...o.u); o.ll = hypot(...o.l); o.cl = hypot(...o.c); o.uA = atan2(o.u[1], -o.u[0]); o.lA = atan2(o.l[1], -o.l[0]); o.cA = atan2(o.c[1], -o.c[0]); return o; }); this.neckGeo = [3, 4, 5, 6].map(i => this.b[i].position); this.hip = this.b[0].position; this.sp = this.b[1].position; this.ch = this.b[2].position; this.long = (this.geo[2].ul + this.geo[2].ll + this.geo[2].cl) / 1.359; }
 
   /** H: the horse. Its root must already stand where it stands this frame */
   update(H, dt, t) {
@@ -68,7 +68,7 @@ export class Motion {
     B.fill(0); H.idleT += dt; const rw = H.rearT < 0 ? 0 : ss(0, .25, H.rearT) * ss(T.rearD, T.rearD - .35, H.rearT), run = W[2] + W[3], gz = ss(.02, .97, L.g = damp(L.g || 0, H.graze * ss(1.4, .7, v), 3.2, dt)) * (1 - rw);
     if (m < .999) add(T.body.Idle, H.idleT / 4, 1 - m, B); if (m > .001) { if (W[0] > .01) add(T.body.Walk, F, m * W[0], B); if (W[1] > .01) add(T.body.Trot, F, m * W[1] * (1 - .6 * swim), B); if (run > .01) { if (ld < .99) this.bound(F - .70, m * (1 - ld), W); if (ld > .01) this.bound(F - .20, m * ld, W); } }
     if (gz > .004) this.grazing(gz, H, M, s); if (rw > .001) { for (let i = 0; i < NC; i++) B[i] *= 1 - rw; add(T.body.Rear, clamp(H.rearT / T.rearD, 0, .999), rw, B); B[ROOT + 2] -= .16 * rw * ss(.3, .8, -B[HIPS] / .7); }
-    B[ROOT + 1] += m * (W[0] * DROP[0] + W[1] * DROP[1] + W[2] * DROP[2] + W[3] * DROP[3]) + (this.long - 1) * .9;
+    B[ROOT + 1] += m * (W[0] * DROP[0] + W[1] * DROP[1] + W[2] * DROP[2] + W[3] * DROP[3]);
     { const k = (1 - m + m * (W[0] + W[1] * .5)) * (1 - rw) * (1 - swim); B[ROOT + 1] += .028 * k; B[HIPS] += .025 * k; } // the croup stands high, so the hocks open
     this.alive(H, dt, t, m, gz, rw, v); this.leap(H, dt, t);
     // braking sits it down on its haunches, setting off leans into it
@@ -84,12 +84,12 @@ export class Motion {
       const l = this.leg[i], hind = i >> 1, sd = i % 2 ? -1 : 1, geo = this.geo[i], qp = hind ? qh : qc, pp = hind ? ph : pc, fk = this.pose(H, i, rw, tA);
       P.copy(geo.S).applyQuaternion(qp).add(pp); const Sx = P.x, Sy = P.y, Sz = P.z;
       if (fk > 0) { // in the air: a pose, not a place
-        for (let j = 0; j < 4; j++) l.ang[j] = damp(l.ang[j], tA[j], fk, dt); l.fk = true; l.st = 1; const [a, b, c, h] = l.ang, k = TOE[hind], y = Sy + ry(geo.u, a) + ry(geo.l, b) + ry(geo.c, c) + ry(k, h), z = Sz + rz(geo.u, a) + rz(geo.l, b) + rz(geo.c, c) + rz(k, h); this.world(M, Sx + geo.cx, y, z, l.cur); l.p = h; this.write(i, qp, 0, l.ang); continue;
+        for (let j = 0; j < 4; j++) l.ang[j] = damp(l.ang[j], tA[j], fk, dt); l.fk = true; l.st = 1; const [a, b, c, h] = l.ang, k = this.toe[hind], y = Sy + ry(geo.u, a) + ry(geo.l, b) + ry(geo.c, c) + ry(k, h), z = Sz + rz(geo.u, a) + rz(geo.l, b) + rz(geo.c, c) + rz(k, h); this.world(M, Sx + geo.cx, y, z, l.cur); l.p = h; this.write(i, qp, 0, l.ang); continue;
       }
       // what the clips say for this moment of the leg's own cycle
-      const f = this.phi(-1, i), lam = fr(F - f), b0 = W[0] * DUTY[0][hind] + W[1] * DUTY[1][hind] + W[2] * DUTY[2][hind] + W[3] * DUTY[3][hind], beta = min(b0 * (1 - .07 * min(2, spin)), REACH[hind] / vt), len = vt * beta, down = !this.go || lam < beta, sw = down ? 0 : (lam - beta) / (1 - beta), q = down ? .5 * lam / beta : .5 + .5 * sw;
+      const f = this.phi(-1, i), lam = fr(F - f), b0 = W[0] * DUTY[0][hind] + W[1] * DUTY[1][hind] + W[2] * DUTY[2][hind] + W[3] * DUTY[3][hind], beta = min(b0 * (1 - .07 * min(2, spin)), REACH[hind] * this.long / vt), len = vt * beta, down = !this.go || lam < beta, sw = down ? 0 : (lam - beta) / (1 - beta), q = down ? .5 * lam / beta : .5 + .5 * sw;
       G.fill(0); if (m > .01) for (let k = 0; k < 4; k++) if (W[k] > .01) { const x = q * K, n = min(K - 1, floor(x)), r = x - n, o = n * KL, tb = T.gaits[k][i]; for (let j = 0; j < KL; j++) G[j] += (tb[o + j] + (tb[o + KL + j] - tb[o + j]) * r) * W[k] * (j < 4 ? m : 1); }
-      const mz = W[0] * MID[0][hind] + W[1] * MID[1][hind] + W[2] * MID[2][hind] + W[3] * MID[3][hind], zi = hind ? -.635 : .55, slow = min(1, v / .5), z0 = zi + (mz - zi) * m * slow - (hind ? clamp(this.acc * .022, -.12, .03) * m : 0), x0 = (hind ? .171 : .163) * (1 - .28 * run * m) * sd, dir = v > .02 ? v / u : 0;
+      const mz = (W[0] * MID[0][hind] + W[1] * MID[1][hind] + W[2] * MID[2][hind] + W[3] * MID[3][hind]) * this.zk, zi = (hind ? -.635 : .55) * this.zk, slow = min(1, v / .5), z0 = zi + (mz - zi) * m * slow - (hind ? clamp(this.acc * .022, -.12, .03) * m : 0), x0 = (hind ? .171 : .163) * (1 - .28 * run * m) * sd, dir = v > .02 ? v / u : 0;
       const vx = om * z0 * per * beta, vz = len * dir - om * x0 * per * beta, k = down ? .5 - lam / beta : back(sw, -min(1.5, .62 * (1 - beta) / beta)); l.str = down ? 1 : max(ss(.22, 0, sw), ss(.74, .97, sw));
       if (this.go) { // ---- travelling ----
         const nx = x0 + clamp(vx, -.5, .5) * k, nz = z0 + vz * k + G[5] * slow; this.world(M, nx, 0, nz, P); const free = swim > .3; l.h = free ? 0 : height(P.x, P.z);
@@ -132,7 +132,7 @@ export class Motion {
    * It bites, chews, and looks up now and then */
   grazing(w, H, M, s) {
     const L = this.life, up = 1 - L.up * .86, k = w * up, cp = .13, tp = B[HIPS] + B[SPINE] + (B[CHEST] + cp), [n1, n2, n3, hd] = this.neckGeo, bite = max(0, sin(L.chew * .8)) ** 6;
-    const d = L.reach ??= 0, a = 1.45 + d, b = 1.66 + d * .9, c = 1.55 + d * .8, h = .20 + d * .25 + bite * .10, q0 = B[HIPS], q1 = q0 + B[SPINE]; let y = this.hip.y + .01 + B[ROOT + 1] - .035 + ry2(this.sp, q0) + ry2(this.ch, q1) + ry2(n1, tp), z = this.hip.z + B[ROOT + 2] + rz2(this.sp, q0) + rz2(this.ch, q1) + rz2(n1, tp); const y0 = y; z += rz2(n2, a) + rz2(n3, b) + rz2(hd, c); y += ry2(n2, a) + ry2(n3, b) + ry2(hd, c) + ry(LIP, h) * H.headK; const zl = z + rz(LIP, h) * H.headK;
+    const d = L.reach ??= 0, a = 1.45 + d, b = 1.66 + d * .9, c = 1.55 + d * .8, h = .20 + d * .25 + bite * .10, q0 = B[HIPS], q1 = q0 + B[SPINE]; let y = this.hip.y + .01 + B[ROOT + 1] - .035 + ry2(this.sp, q0) + ry2(this.ch, q1) + ry2(n1, tp), z = this.hip.z + B[ROOT + 2] + rz2(this.sp, q0) + rz2(this.ch, q1) + rz2(n1, tp); const y0 = y; z += rz2(n2, a) + rz2(n3, b) + rz2(hd, c); y += ry2(n2, a) + ry2(n3, b) + ry2(hd, c) + ry(this.lip, h) * H.headK; const zl = z + rz(this.lip, h) * H.headK;
     this.world(M, 0, y, zl, P); const gy = (height(P.x, P.z) + .012 - M[13] - M[9] * zl) / M[5]; L.reach = clamp(d + clamp((y - gy) / max(.45, z - .5), -.12, .12) * .5, -.7, .55);
     const T = [CHEST, B[CHEST] + cp, N1, a - tp, N2, b - a, N3, c - b, HEAD, h - c]; for (let i = 0; i < 10; i += 2) B[T[i]] += (T[i + 1] - B[T[i]]) * k; B[ROOT + 1] -= .035 * k;
     B[N1 + 1] += sin(H.idleT * .5 + H.id) * .07 * k; B[HEAD + 2] += bite * .10 * sin(L.chew * 1.9) * k; B[JAW] += w * (.05 + .05 * sin(L.chew * 2.6)) * (up < .5 ? .8 : 1); B[JAW + 1] += w * .05 * sin(L.chew * 1.3 + 1);
@@ -171,7 +171,7 @@ export class Motion {
   }
   /** two bones and a shoulder: bend the leg so its toe is at (x, y, z) in the horse's own space */
   reach(i, hind, g, Sx, Sy, Sz, x, y, z, l, qp) {
-    const k = TOE[hind], dx = x - Sx, full = g.ul + g.ll + g.cl; let p = l.p, a = G[0] , b = G[1], c = G[2], Fy = 0, Fz = 0, h = 0, D = 0, tilt = 0;
+    const k = this.toe[hind], dx = x - Sx, full = g.ul + g.ll + g.cl; let p = l.p, a = G[0] , b = G[1], c = G[2], Fy = 0, Fz = 0, h = 0, D = 0, tilt = 0;
     for (let n = 0; n < 6; n++) { const fy = y - ry(k, p) - Sy; Fz = z - rz(k, p) - Sz; h = sqrt(max(.01, dx * dx + fy * fy - g.cx * g.cx)); tilt = atan2(dx, -fy) - atan2(g.cx, h); D = hypot(h, Fz); if (D < full * .992 || p > 1.0 || Fz > 0) break; p += .16; } // too far behind: the heel comes up first
     l.pp = p; Fy = -h; if (D > full * .999) { const q = full * .999 / D; Fy *= q; Fz *= q; D = full * .999; }
     const aF = atan2(Fz, -Fy), gy = ry(g.u, a) + ry(g.l, b) + ry(g.c, c), gz = rz(g.u, a) + rz(g.l, b) + rz(g.c, c); let uA = g.uA - a + wrap(aF - atan2(gz, -gy)) * (hind ? .55 : .60); uA = hind ? clamp(uA, .12, 1.75) : clamp(uA, -1.35, .28); const Rm = (g.ll + g.cl) * (hind ? .985 : .9985), Rn = abs(g.ll - g.cl) + .16;
@@ -185,7 +185,7 @@ export class Motion {
   }
   /** five springs in a row: it streams at speed, hangs at rest, swishes at flies */
   tails(H, dt, t, m, W, rw, swim) {
-    const L = this.life, S = this.tail, h = min(dt, .033), lift = m * (W[0] * .06 + W[1] * .22 + W[2] * .42 + W[3] * .66) + rw * .40 + (H.air ? .35 : 0) + swim * 1.0, sw = H.graze > .5 ? .7 : 1; if ((L.swT -= dt) < 0) { L.swT = (1.4 + R() * 7) * (m > .5 ? 2.5 : sw); L.sw = 0; L.swD = R() < .5 ? -1 : 1; L.swA = .5 + R() * .6; } L.sw += dt;
+    const L = this.life, S = this.tail, h = min(dt, .033), lift = m * (W[0] * .06 + W[1] * .22 + W[2] * .42 + W[3] * .66) + rw * .40 + (H.air ? .35 : 0) + swim * .60, sw = H.graze > .5 ? .7 : 1; if ((L.swT -= dt) < 0) { L.swT = (1.4 + R() * 7) * (m > .5 ? 2.5 : sw); L.sw = 0; L.swD = R() < .5 ? -1 : 1; L.swA = .5 + R() * .6; } L.sw += dt;
     for (let j = 0; j < 5; j++) { const q = S[j], a = L.sw - j * .075, k = a > 0 && a < .95 ? sin(a / .95 * Math.PI * 2) * L.swA * L.swD * [.45, .5, .55, .55, .5][j] * (1 - .6 * m) : 0, idle = sin(t * (1.5 + W[1] * 2) + H.id - j * .7) * (.035 + .02 * j) * (1 - .3 * m), bounce = sin((H.phase - .06 * j) * TAU * (W[0] + W[1] > .5 ? 2 : 1)) * m * (.02 + .05 * (W[1] + W[2] + W[3])) * [1, .8, .8, .7, .7][j]; const wp = lift * [1, .30, .24, .10, .06][j] + bounce, wy = k + idle - clamp(H.turn, -1.5, 1.5) * [.10, .12, .13, .12, .10][j], st = 90 - j * 9; q[2] += ((wp - q[0]) * st - q[2] * 9) * h; q[3] += ((wy - q[1]) * st - q[3] * 9) * h; q[0] = clamp(q[0] + q[2] * h, -.12, 1.25); q[1] = clamp(q[1] + q[3] * h, -.9, .9); setQ(this.b[10 + j].quaternion, q[0], q[1], 0); }
   }
 }

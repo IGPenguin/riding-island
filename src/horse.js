@@ -15,6 +15,9 @@ function stiffSkull(gltf) {
     for (let i = 0; i < P.count; i++) { const z = P.getZ(i); if (z < 1.09 || P.getY(i) < 1.4) continue; const r = ss(1.09, 1.20, z); let f = 0, at = -1; for (let k = 0; k < 4; k++) { const j = J[get[k]](i), w = W[get[k]](i); if (w > 0 && nk.includes(j)) { f += w * r; W[set[k]](i, w * (1 - r)); } else if (j === hd && w > 0) at = k; } if (!f) continue; if (at < 0) { at = 0; for (let k = 1; k < 4; k++) if (W[get[k]](i) < W[get[at]](i)) at = k; if (W[get[at]](i) > .02) continue; J[set[at]](i, hd); W[set[at]](i, 0); } W[set[at]](i, W[get[at]](i) + f); }
   });
 }
+/** a foal is not a small horse: long legs, a narrow tucked-up body, a short nose. f: 1 newborn .. 0 grown. The same bend is done to the skin (in the shaders) and to the bones */
+const FOAL = 'uniform float uFoal;uniform float uBreath;vec3 foal(vec3 p){float f=uFoal;if(f<=0.)return p;vec3 q=p;q.y+=f*(.17*min(p.y,.95)+.05*smoothstep(1.40,1.05,p.y)*smoothstep(.80,.98,p.y));q.x*=1.-f*.15*smoothstep(.70,1.,p.y)*smoothstep(1.25,.95,p.z);q.z-=f*.10*clamp(p.z,-.62,.55);if(p.z>1.18){float e=max(0.,(p.z-1.141)*.62-(p.y-2.048)*.78-.22)*.16*f;q.y+=e*.78;q.z-=e*.62;}return q;}';
+const foal = (x, y, z, f, o) => { const Y = y + f * (.17 * Math.min(y, .95) + .05 * ss(1.40, 1.05, y) * ss(.80, .98, y)), Z = z - f * .10 * Math.min(.55, Math.max(-.62, z)), e = z > 1.18 ? Math.max(0, (z - 1.141) * .62 - (y - 2.048) * .78 - .22) * .16 * f : 0; return o.set(x * (1 - f * .15 * ss(.70, 1, y) * ss(1.25, .95, z)), Y + e * .78, Z - e * .62); };
 export class Horse {
   constructor(gltf, lod, { id = 0, g, sex = 'f', age = 3, name = '', tame = false, dam = 0, sire = 0 } = {}) {
     Object.assign(this, { id, g, sex, age, dam, sire, fed: .8, wait: 0, turf: true, pen: 0 }); const tacked = tame && age >= 3;
@@ -33,14 +36,16 @@ export class Horse {
       if (n === 'Coat') { this.coat = m; m.material.envMapIntensity = .75; m.material.roughness = .54; m.material.normalScale.setScalar(.62); this.coatShader(m.material); }
       if (n === 'Hair') { this.hair = m; m.material.envMapIntensity = 1.25; this.hairWind(m.material); }
     });
-    this.root.updateMatrixWorld(true);
-    this.spineInv = this.spine.matrixWorld.clone().invert(); this.headInv = this.head.matrixWorld.clone().invert(); this.neckInv = this.neck[0].matrixWorld.clone().invert();
+    // one skeleton for all eight parts, and the foal's shape in every shader
+    this.uFoal = { value: 0 }; this.uBreath = { value: 0 }; let sk = null; this.root.updateMatrixWorld(true); this.model.traverse(m => { if (!m.isSkinnedMesh) return; if (sk) m.bind(sk, m.bindMatrix); else { sk = this.sk = m.skeleton; sk.boneInverses = sk.boneInverses.map(b => b.clone()); } const M = m.material, old = M.onBeforeCompile, key = M.customProgramCacheKey?.() || '', co = m === this.coat; M.onBeforeCompile = (s, r) => { old?.call(M, s, r); s.uniforms.uFoal = this.uFoal; s.uniforms.uBreath = this.uBreath; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + FOAL).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed=foal(transformed);' + (co ? 'transformed+=normal*uBreath*smoothstep(-.62,-.30,position.z)*smoothstep(.35,.05,position.z)*smoothstep(.85,1.05,position.y)*smoothstep(1.50,1.30,position.y);' : '')); }; const k2 = 'f' + (['Coat', 'Hair', 'Eye_Brown'].includes(M.name) ? key : 'plain' + (co ? 1 : 0)); M.customProgramCacheKey = () => k2; });
+    this.bind = this.sk.bones.map(b => b.getWorldPosition(new V())); this.spineInv = new THREE.Matrix4(); this.headInv = new THREE.Matrix4(); this.neckInv = new THREE.Matrix4();
     this.lods = [this.coat, this.hair].map((m, i) => { const g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(new THREE.BufferAttribute(lod[i], 1)); return [m, m.geometry, g]; });
     this.motion = new Motion(this.bone, gltf); this.grow(age); if (tacked) this.tack();
   }
   /** foals are smaller, longer in the leg and rounder in the head; greys are born dark and turn white */
   grow(age) {
     this.age = Math.min(3, Math.max(0, age)); this.size = [.52, .70, .86, 1][Math.floor(this.age)]; this.root.scale.setScalar(this.size); const c = this.look = horseCoat(this.g, this.age); this.uC.body.value.setRGB(...c.body); this.uC.pts.value.setRGB(...c.pts); this.uC.lid.value.copy(this.uC.body.value).lerp(new THREE.Color(1, 1, 1), c.grey * .55).multiplyScalar(.42); this.uC.k.value.set(c.points, c.dun, c.tob, c.grey); this.hair.material.color.setRGB(...c.hair); this.headK = 1 + (3 - this.age) * .055;
+    const f = this.uFoal.value = [1, .6, .25, 0][Math.floor(this.age)], B = this.sk.bones, W = this.bind.map(p => foal(p.x, p.y, p.z, f, new V())); B.forEach((b, i) => { const u = B.indexOf(b.parent); b.position.copy(W[i]); if (u >= 0) b.position.sub(W[u]); this.sk.boneInverses[i].makeTranslation(-W[i].x, -W[i].y, -W[i].z); }); for (const [m, b] of [[this.spineInv, this.spine], [this.headInv, this.head], [this.neckInv, this.neck[0]]]) { const p = W[B.indexOf(b)]; m.makeTranslation(-p.x, -p.y, -p.z); } this.bone('Tail1').scale.setScalar(1 - .42 * f); this.motion.measure(f);
   }
   /** the coat is painted from the genes: points, dorsal stripe, tobiano patches, dapples */
   coatShader(mat) {
@@ -163,7 +168,7 @@ export class Horse {
   animate(dt, t, windL) {
     this.head.scale.setScalar(this.headK); this.uT.value = t; this.uWindL.value.copy(windL);
     this.root.position.copy(this.pos); this.root.rotation.set(this.pitch, this.yaw, this.roll); this.root.updateMatrix();
-    if (this.rearT >= 0) { this.rearT += dt; if (this.rearT > 2.6) this.rearT = -1; } this.motion.update(this, dt, t); this.uBlink.value = Math.sin(Math.min(1, this.motion.life.blink / .24) * Math.PI); this.root.updateMatrixWorld(true);
+    if (this.rearT >= 0) { this.rearT += dt; if (this.rearT > 2.6) this.rearT = -1; } this.motion.update(this, dt, t); this.uBreath.value = (Math.sin(this.motion.life.breath) * .5 + .5) * (.006 + this.motion.life.ex * .010); this.uBlink.value = Math.sin(Math.min(1, this.motion.life.blink / .24) * Math.PI); this.root.updateMatrixWorld(true);
     if (this.saddle) { this.saddle.matrix.copy(this.backMatrix(tmpM)).premultiply(this.model.matrixWorld.clone().invert()); this.saddle.updateMatrixWorld(true); this.bits.matrix.multiplyMatrices(this.head.matrixWorld, this.headInv).premultiply(this.model.matrixWorld.clone().invert()); this.bits.updateMatrixWorld(true); }
     if (this.garland) { this.garland.matrix.multiplyMatrices(this.neck[0].matrixWorld, this.neckInv).premultiply(this.model.matrixWorld.clone().invert()); this.garland.updateMatrixWorld(true); }
   }
