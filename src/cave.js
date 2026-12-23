@@ -147,7 +147,8 @@ function paintings() {
   c.strokeStyle = och; c.lineWidth = 6; c.beginPath(); c.arc(395, 84, 24, 0, 7); c.stroke(); c.beginPath(); c.arc(395, 84, 9, 0, 7); c.stroke(); for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283; c.beginPath(); c.moveTo(395 + Math.cos(a) * 34, 84 + Math.sin(a) * 34); c.lineTo(395 + Math.cos(a) * 45, 84 + Math.sin(a) * 45); c.stroke(); }
   // a goat, mostly horns
   c.save(); c.translate(845, 78); c.strokeStyle = c.fillStyle = dark; c.beginPath(); c.ellipse(0, 0, 34, 14, .05, 0, 7); c.fill(); c.lineWidth = 6; for (const x of [-24, -14, 16, 26]) { c.beginPath(); c.moveTo(x, 6); c.lineTo(x + 2, 34); c.stroke(); } c.lineWidth = 12; c.beginPath(); c.moveTo(28, -4); c.lineTo(46, -20); c.stroke(); c.lineWidth = 5; c.beginPath(); c.moveTo(46, -24); c.bezierCurveTo(40, -62, 4, -58, -4, -30); c.moveTo(42, -24); c.bezierCurveTo(30, -50, 8, -46, 4, -26); c.stroke(); c.restore();
-  blown(66, 120, 1, -.25, red, 1); blown(150, 78, .92, .1, och, -1); blown(76, 236, .84, .2, red, -1); blown(970, 110, .95, .15, red, 1); blown(978, 392, .8, -.2, och, -1); blown(586, 66, .82, .05, red, 1); c.globalAlpha = .85; c.fillStyle = red; hand(c, 300, 60, 1.05, -.2, 1); c.fillStyle = och; hand(c, 388, 398, .95, .25, -1); c.fillStyle = red; hand(c, 770, 398, .9, -.1, 1); hand(c, 60, 370, .72, .1, 1); hand(c, 100, 404, .6, .3, -1); c.globalAlpha = 1;
+  c.globalAlpha = 0; // the hands are a riddle of their own now, laid on the rock in puzzles.js
+  blown(66, 120, 1, -.25, red, 1); blown(150, 78, .92, .1, och, -1); blown(76, 236, .84, .2, red, -1); blown(970, 110, .95, .15, red, 1); blown(978, 392, .8, -.2, och, -1); blown(586, 66, .82, .05, red, 1); c.globalAlpha = 1;
   // time has been at it
   c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 2600; i++) { c.globalAlpha = rnd() * .5; c.beginPath(); c.arc(rnd() * W, rnd() * H, rnd() * rnd() * 5, 0, 7); c.fill(); } for (let i = 0; i < 16; i++) { c.globalAlpha = .35; c.lineWidth = 1 + rnd() * 3; let x = rnd() * W, y = rnd() * H; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 7; k++) c.lineTo(x += rr(-22, 22), y += rr(4, 34)); c.stroke(); }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
@@ -260,8 +261,8 @@ export class Cave {
   }
   at(x, z) { return [outX(x, z), outZ(x, z)]; }
   /** the edge of the painted wall, at the height of a hand: the spot, the way it faces, and the stone round it */
-  wallHit() {
-    const d = v(WALL[2], 0, WALL[3]).normalize(), o = v(WALL[0] - d.z * HAND, 1.34, WALL[1] + d.x * HAND), M = this.group.matrixWorld, R = new THREE.Raycaster(o.clone().applyMatrix4(M), d.clone().transformDirection(M), .1, 12), was = this.rock.visible; this.rock.visible = true; const h = R.intersectObject(this.rock, false)[0]; this.rock.visible = was; if (!h) return null;
+  wallHit(side = HAND, up = 1.34) {
+    const d = v(WALL[2], 0, WALL[3]).normalize(), o = v(WALL[0] - d.z * side, up, WALL[1] + d.x * side), M = this.group.matrixWorld, R = new THREE.Raycaster(o.clone().applyMatrix4(M), d.clone().transformDirection(M), .1, 12), was = this.rock.visible; this.rock.visible = true; const h = R.intersectObject(this.rock, false)[0]; this.rock.visible = was; if (!h) return null;
     const n = h.face.normal.clone().transformDirection(this.rock.matrixWorld).setY(0).normalize(); return { p: h.point, n, mesh: this.rock };
   }
   get wallSpot() { if (this.ws === undefined) { const h = this.wallHit(); this.ws = h ? [h.p.x + h.n.x * .75, h.p.z + h.n.z * .75, h] : null; } return this.ws; }

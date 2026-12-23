@@ -1,0 +1,132 @@
+// Six small riddles, one at every landmark. None of them asks for anything but looking, listening, walking or remembering,
+// and none can be failed for good. What they give is in boons.js; the clues are on the discovery cards, in the diary and in Ida's pages.
+import * as THREE from 'three';
+import { height, noise } from './island.js';
+import { wind } from './world.js';
+import { RELICS } from './temple.js';
+import { rib as ribBone, paint } from './props.js';
+const V = THREE.Vector3, hyp = Math.hypot, $ = id => document.getElementById(id), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp;
+/** what is cut into the altar, and what it asks for */
+const LINES = [['jar', 'I carried ships, and ships carried me.'], ['tile', 'I leapt out of the floor and left my shape behind.'], ['coin', 'I have two faces, and neither has ever said a word.'], ['lamp', 'I am small, I drink oil, and I bring the big ones home.'], ['horse', 'He struck the rock, and out I ran.']];
+const NOTE = [523.25, 440, 392, 329.63, 261.63]; // short ribs sing high, long ones low
+export class Puzzles {
+  constructor(b) { this.b = b; this.s = b.s; }
+  get c() { return this.s.c; } get P() { return this.c.sights.spots; }
+  far(id, r) { const m = this.c.me(), p = this.P[id]; return hyp(m.x - p.x, m.z - p.z) > r; }
+  say(k, t, ms = 3600) { if (this['said_' + k]) return; this['said_' + k] = 1; this.c.toast(t, ms); }
+  build() { this.pump(); this.trail(); this.ribs(); }
+  actions(near, R) { const h = id => this.b.has(id); if (!this.far('home', 32) && !h('home')) this.pumpDo(near); if (!this.far('bones', 24)) this.ribsDo(near); if (!this.far('cave', 20) && !h('cave')) this.wallDo(near); }
+  update(dt, t) { this.pumpGo(dt, t); this.archGo(dt); this.trailGo(dt, t); this.ribsGo(dt, t); this.wallGo(dt, t); }
+
+  // ---- the wind pump: a blade is missing, and it looks the wrong way ----
+  pump() {
+    const S = this.c.sights, G = S.homeG, g = new THREE.BoxGeometry(.26, .92, .012), at = G.localToWorld(new V(-3.1, 0, 8.3)), m = this.blade = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#a79c90', roughness: .4, metalness: .6 })); at.y = height(at.x, at.z); m.position.copy(at).y += .07; m.rotation.set(-1.32, .7, .16); m.castShadow = true; this.s.group.add(m); this.bladeAt = at;
+    // a red rag on the ridge of the house: it knows where the wind comes from
+    const p = G.localToWorld(new V(-2.72, 3.9, 0)), pole = new THREE.Mesh(paint(this.s.cyl(.022, .016, new V(0, -.3, 0), new V(.03, 1.45, 0), 7), () => .8), new THREE.MeshStandardMaterial({ color: '#7a6650', vertexColors: true, roughness: 1 })); pole.position.copy(p); pole.castShadow = true; this.s.group.add(pole);
+    const n = 14, r = new THREE.PlaneGeometry(1, 1, n, 2); this.rag = new THREE.Mesh(r, new THREE.MeshStandardMaterial({ color: '#b8321f', roughness: .95, side: THREE.DoubleSide })); this.rag.frustumCulled = false; this.rag.castShadow = true; this.ragUV = r.attributes.uv.array.slice(); this.rag.position.copy(p).y += 1.40; this.s.group.add(this.rag);
+  }
+  head() { return .9 + (this.s.done.pz_head || 0) * Math.PI / 4; }
+  pumpDo(near) {
+    const s = this.s, S = this.c.sights, p = S.head.parent.position, D = s.done; if (!D.pz_blade) near(this.bladeAt.x, this.bladeAt.z, 2.0, 'Pick up the blade', () => { D.pz_blade = 1; s.busy = .5; s.hands.take(this.bladeAt.x, this.bladeAt.y, this.bladeAt.z, () => { this.blade.visible = false; }); s.c.sound.tone(1900, 1500, .5, .05, 'triangle'); s.c.toast('A blade from the wind pump'); s.save(); });
+    if (!D.pz_fit) near(p.x, p.z, 3.0, D.pz_blade ? 'Fit the blade' : 'Look at the pump', () => { if (!D.pz_blade) return s.c.toast('One blade of the wheel is gone. It cannot have blown far.', 3800); D.pz_fit = 1; s.busy = 1; S.blade5.visible = true; s.c.sound.chop(); setTimeout(() => s.c.sound.chop(), 320); s.c.fx.burst(p.x, p.y + 1.2, p.z, 8, true); setTimeout(() => s.c.toast('It fits. But the wheel looks the wrong way, and it will not turn by itself.', 4600), 900); s.save(); });
+    else near(p.x, p.z, 3.0, 'Turn it a little', () => { D.pz_head = ((D.pz_head || 0) + 1) % 8; s.busy = .62; this.c.rider.yaw = Math.atan2(p.x - this.c.rider.pos.x, p.z - this.c.rider.pos.z); s.hands.take(p.x, p.y + 1.1, p.z, () => {}, 'open'); s.c.sound.creak(); s.c.input.rumble(.3, 160); this.turns = (this.turns || 0) + 1; if (this.turns === 5) s.c.toast('Look at the rag on the roof. The wheel wants the wind in its face.', 4600); s.save(); });
+  }
+  pumpGo(dt, t) {
+    const S = this.c.sights, D = this.s.done, w = wind.uWind.value, up = Math.atan2(-w.x, -w.z), on = this.b.has('home'), far = this.far('home', 90); S.blade5.visible = on || !!D.pz_fit; this.blade.visible = !D.pz_blade && !on && !far; if (!on) { const q = this.head(); S.headYaw = S.headYaw === undefined ? q : S.headYaw + clamp(wrap(q - S.headYaw), -dt * 1.5, dt * 1.5); const off = Math.abs(wrap(S.headYaw - up)), k = D.pz_fit ? Math.max(0, Math.cos(off)) ** 3 : 0; S.spin = damp(S.spin || 0, .05 + .95 * k, .8, dt); if (D.pz_fit && off < .44 && !far) { if ((this.catch_ = (this.catch_ || 0) + dt) > 1.3) this.b.give('home', 900); } else this.catch_ = 0; }
+    if (far) { this.rag.visible = false; return; } this.rag.visible = true; const P = this.rag.geometry.attributes.position, l = hyp(w.x, w.z), dx = w.x / l, dz = w.z / l, f = clamp(l, .5, 1.6); for (let i = 0; i < P.count; i++) { const u = this.ragUV[i * 2], q = this.ragUV[i * 2 + 1] - .5, sw = Math.sin(t * (6 + f * 3) - u * 7) * .13 * u + Math.sin(t * 3.1 - u * 3) * .06 * u; P.setXYZ(i, dx * u * 1.55 - dz * sw, q * .30 * (1 - u * .35) - u * u * .30 / f + Math.sin(t * 7 - u * 8 + q) * .04 * u, dz * u * 1.55 + dx * sw); } P.needsUpdate = true; this.rag.geometry.computeVertexNormals();
+    if (this.blade.visible && Math.random() < dt * .55) this.c.fx.emit(this.bladeAt.x, this.bladeAt.y + .16, this.bladeAt.z, 0, .05, 0, .05, .5, [5, 5, 4.6], 1, 0, .22);
+  }
+
+  // ---- Red Arch: from one place the rocks are a horse ----
+  archGo(dt) {
+    const K = this.c.sights.colt, cam = this.c.camera; if (this.far('arch', 75)) { K.paint.material.emissiveIntensity = 0; return; } const d = hyp(cam.position.x - K.eye.x, cam.position.z - K.eye.z), ax = K.look.x - cam.position.x, az = K.look.z - cam.position.z, y = this.c.camYaw(), face = (Math.sin(y) * ax + Math.cos(y) * az) / hyp(ax, az), won = this.b.has('arch'), hot = clamp(1 - (d - 1.9) / 9, 0, 1) * clamp((face - .75) / .2, 0, 1), ok = d < 1.9 && face > .9;
+    this.hold = ok ? (this.hold || 0) + dt : 0; K.glow = damp(K.glow, won && this.hold < .6 ? 0 : hot * hot * (ok ? 1 : .35), 3, dt); K.paint.material.emissiveIntensity = K.glow * (.55 + .15 * Math.sin(this.c.time() * 5)); if (won) return;
+    if (hot > .15 && (this.warmT = (this.warmT || 0) - dt) < 0) { this.warmT = 1.5 - hot; this.c.sound.tone(300 + hot * 330, 300 + hot * 330, .5, .012 + .03 * hot, 'sine'); if (hot > .6) this.c.input.rumble(.15, 60); } if (d < 12) this.say('arch', 'The paint on the rocks almost lines up from here', 3000);
+    if (this.hold > .75) { const h = K.head; this.c.lookAt(K.look.x, K.look.z, 6, -.24, 58); this.c.sound.whinny(1); setTimeout(() => this.c.sound.whinny(.35), 1100); for (let i = 0; i < 40; i++) this.c.fx.emit(h.x + (Math.random() - .5) * 5, h.y + 2 + Math.random() * 9, h.z + (Math.random() - .5) * 5, 0, -.4, 0, .10, 2.4, [.86, .62, .40], .35, .8, .5); this.c.input.rumble(.8, 500); this.b.give('arch', 2600); }
+  }
+
+  // ---- the Old Stones: one line, round and round to the middle, and it never crosses itself ----
+  trail() {
+    const n = this.tn = 300, g = new THREE.BufferGeometry(), P = new Float32Array(n * 6), U = new Float32Array(n * 4), I = []; for (let i = 0; i < n; i++) { U.set([i, -1, i, 1], i * 4); if (i) I.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2); } g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('k', new THREE.BufferAttribute(U, 2)); g.setIndex(I);
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, a: { value: 0 }, bad: { value: 0 }, n: { value: 0 } }, vertexShader: 'attribute vec2 k;varying vec2 q;void main(){q=k;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 q;uniform float t,a,bad,n;void main(){float e=max(0.,1.-abs(q.y)),c=pow(e,1.5)*.35+pow(e,9.)*1.6,w=.72+.28*sin(q.x*.55-t*5.);vec3 g=mix(vec3(.16,.95,.80),vec3(1.,.80,.35),smoothstep(0.,150.,q.x));g=mix(g,vec3(1.,.16,.06),bad);gl_FragColor=vec4(g*c*w*a*smoothstep(0.,3.,q.x)*(1.+1.5*smoothstep(5.,0.,n-q.x)),1.);}' });
+    this.tm = new THREE.Mesh(g, m); this.tm.frustumCulled = false; this.tm.visible = false; this.tm.renderOrder = 5; this.s.group.add(this.tm); this.tp = []; this.ts = 'wait'; this.free = true;
+  }
+  trailGo(dt, t) {
+    const U = this.tm.material.uniforms, C = this.P.stones, me = this.c.me(); U.t.value = t; if (this.ts !== 'on') { U.a.value = Math.max(0, U.a.value - dt * (this.ts === 'won' ? .22 : .9)); this.tm.visible = U.a.value > .01; } if (this.b.has('stones') || !this.c.playing() || this.s.rest || this.far('stones', 14)) { if (this.ts === 'on') this.ts = 'wait'; return; }
+    const dx = me.x - C.x, dz = me.z - C.z, r = hyp(dx, dz), p = this.tp; if (r > (this.ts === 'on' ? 7.2 : 6.1)) { if (this.ts === 'on') { this.ts = 'wait'; if (p.length > 24) this.say('left', 'The light goes out when you leave the ring', 3000); } this.free = true; return; }
+    if (this.ts !== 'on') { if (!this.free || r < 4.6) return; this.free = false; this.ts = 'on'; p.length = 0; this.turn = 0; this.mark = 1; this.ta = Math.atan2(dz, dx); U.bad.value = 0; U.a.value = 0; this.c.sound.tone(262, 262, 1.2, .03, 'sine'); this.say('line', 'The grass lights up behind you', 3200); }
+    U.a.value = Math.min(1, U.a.value + dt * 2); this.tm.visible = true; const a = Math.atan2(dz, dx); this.turn += wrap(a - this.ta); this.ta = a; const q = p.at(-1); if (!q || hyp(me.x - q[0], me.z - q[1]) > .26) {
+      const b = [me.x, me.z]; if (q) for (let i = 1; i < p.length - 4; i++) if (cross(p[i - 1], p[i], q, b)) { this.ts = 'bad'; U.bad.value = 1; this.c.sound.tone(150, 62, .9, .14, 'triangle'); this.c.input.rumble(.5, 180); this.miss = (this.miss || 0) + 1; if (this.miss < 3) this.c.toast('It crossed itself. Start again from the edge of the ring.', 3200); else if (this.miss === 4) this.c.toast('Keep close to the stones first, all the way round. Then closer in.', 4600); return; }
+      if (p.length < this.tn) { p.push(b); this.lay(); } this.c.fx.emit(me.x + (Math.random() - .5) * .3, height(me.x, me.z) + .3, me.z + (Math.random() - .5) * .3, 0, .35, 0, .025, 1.4, [.5, 2.4, 2], 1, -.1); }
+    if (Math.abs(this.turn) > this.mark * Math.PI / 2) { const f = 262 * [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25, 2.5, 3][Math.min(8, this.mark)]; this.mark++; this.c.sound.tone(f, f, .9, .035, 'triangle'); this.c.sound.tone(f * 2, f * 2, .7, .012, 'sine', .05); }
+    if (r < 1.9) { if (Math.abs(this.turn) > 8.2) { this.ts = 'won'; U.a.value = 1.8; for (let i = 0; i < 70; i++) { const k = p[(Math.random() * p.length) | 0]; this.c.fx.emit(k[0], height(k[0], k[1]) + .3, k[1], (Math.random() - .5) * .3, .8 + Math.random() * 1.6, (Math.random() - .5) * .3, .03, 2.6, [.6, 2.4, 1.9], 1, -.15); } this.c.input.rumble(.6, 400); this.b.give('stones', 1300); } else this.say('soon', 'Too soon. Round once, and round again, and then the middle.', 3800); }
+  }
+  lay() { const p = this.tp, n = p.length, A = this.tm.geometry.attributes.position, set = i => { const a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * .24, nz = (b[0] - a[0]) / l * .24, y = height(p[i][0], p[i][1]) + .24; A.setXYZ(i * 2, p[i][0] - nx, y, p[i][1] - nz); A.setXYZ(i * 2 + 1, p[i][0] + nx, y, p[i][1] + nz); }; if (n > 1) set(n - 2); set(n - 1); A.needsUpdate = true; this.tm.geometry.setDrawRange(0, Math.max(0, n - 1) * 6); this.tm.material.uniforms.n.value = n; }
+
+  // ---- the Bones: five ribs that ring. They hum a tune; she gives it back ----
+  ribs() {
+    const S = this.c.sights, G = S.bonesG; this.rb = S.ribsAt.map(([P, sd, foot], i) => { const m = new THREE.Mesh(ribBone(P, 1, sd), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.05, .50), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.visible = false; m.renderOrder = 2; G.add(m); const w = G.localToWorld(foot.clone()); w.y = height(w.x, w.z); return { m, at: w, k: 0, i, P: P.map(q => G.localToWorld(q.clone())) }; }); G.updateMatrixWorld(true); this.st = 'idle'; this.tune = []; while (this.tune.length < 4) { const q = (Math.random() * 5) | 0; if (q !== this.tune.at(-1)) this.tune.push(q); }
+  }
+  ring(i, v = 1) { const R = this.rb[i], f = NOTE[i], S = this.c.sound; R.k = v; S.tone(f, f * .997, 1.5, .10 * v, 'triangle'); S.tone(f * 2.76, f * 2.7, .35, .030 * v, 'sine'); S.tone(f / 2, f / 2, 1.8, .05 * v, 'sine'); S.burst(f * 3, .05, .10 * v, 'bandpass', 2); for (let k = 0; k < 9; k++) { const u = Math.random(), a = R.P[1], b = R.P[2]; this.c.fx.emit(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u, (Math.random() - .5) * .5, -.2, (Math.random() - .5) * .5, .022, .9, [.92, .84, .66], .7, 1.4, .3); } }
+  ribsDo(near) {
+    if (this.st === 'play') return; for (const R of this.rb) near(R.at.x, R.at.z, 1.75, 'Knock on the rib', () => this.knock(R.i));
+  }
+  knock(i) {
+    const s = this.s, R = this.rb[i], me = this.c.rider.pos; s.busy = .34; this.c.rider.yaw = Math.atan2(R.at.x - me.x, R.at.z - me.z); s.hands.take(R.at.x, R.at.y + 1.15, R.at.z, () => {}, 'open'); this.c.input.rumble(.3, 60); if (this.b.has('bones')) return this.ring(i);
+    if (this.st === 'idle') { this.ring(i); this.st = 'play'; this.pt = -1.3; this.pn = 0; return this.say('hum', 'The whole skeleton hums, and then it hums something back', 3800); }
+    if (i === this.tune[this.pos]) { this.ring(i); if (++this.pos === 4) { this.st = 'won'; this.wonT = 0; } } else { this.ring(i, .35); this.c.sound.thud(); this.c.sound.tone(110, 70, .6, .10, 'sawtooth'); this.slip = (this.slip || 0) + 1; this.st = 'play'; this.pt = -1.5; this.pn = 0; if (this.slip === 1) this.c.toast('Not quite. Listen again.', 2000); if (this.slip === 4) this.c.toast('Watch which ribs shiver, and knock on them in the same order', 4200); }
+  }
+  ribsGo(dt) {
+    for (const R of this.rb) if (R.k > 0 || R.m.visible) { R.k = Math.max(0, R.k - dt * .95); R.m.visible = R.k > .01; R.m.material.opacity = R.k * (.7 + .3 * Math.sin(R.k * 70)); } if (this.st !== 'idle' && this.st !== 'won' && this.far('bones', 26)) this.st = 'idle';
+    if (this.st === 'play') { this.pt += dt; const gap = this.slip > 2 ? .95 : .70; if (this.pt > this.pn * gap) { if (this.pn < 4) this.ring(this.tune[this.pn++], .85); else { this.st = 'listen'; this.pos = 0; this.idle = 0; } } }
+    if (this.st === 'listen' && this.slip > 3 && (this.idle += dt) > 1.6) { this.idle = 0; this.rb[this.tune[this.pos]].k = .28; }
+    if (this.st === 'won') { const a = this.wonT; this.wonT += dt; for (let k = 0; k < 5; k++) if (a < .9 + k * .13 && this.wonT >= .9 + k * .13) this.ring(4 - k, .8); if (a < 2.0 && this.wonT >= 2.0) { const P = this.P.bones, A = Math.atan2(P.z, P.x), W = this.c.wild.wh, r = hyp(P.x, P.z) + 66; Object.assign(W, { k: 35.6, dir: 1, a: A - .235, o: 58, n: 1, breach: true, blew: {}, hit: {} }); this.c.lookAt(Math.cos(A + .03) * r, Math.sin(A + .03) * r, 6.5); this.c.sound.tone(190, 92, 3.4, .10); this.c.sound.tone(285, 140, 2.8, .04, 'sine', .4); } if (a < 7.4 && this.wonT >= 7.4) { this.st = 'free'; this.b.give('bones', 200); } }
+  }
+
+  // ---- the painted wall: old hands that have lost fingers, and none the same number ----
+  /** five hands on the stone, laid over it bump for bump, and an empty place for hers */
+  wall() {
+    const C = this.c.sights.cave, L = [[-2.55, 1.30, 3], [-1.62, 1.12, 5], [-.62, 1.06, 1], [1.42, 1.30, 4], [2.18, 1.14, 2], [2.92, 1.36, 0]]; this.hd = L.map(([o, y, n]) => ({ n, h: C.wallHit(o, y), g: 0 })).filter(q => q.h); stamps(this.hd, this.s.group); for (const q of this.hd) { q.x = q.h.p.x + q.h.n.x * .75; q.z = q.h.p.z + q.h.n.z * .75; } this.pos5 = 0; this.vis = 0; if (this.b.has('cave')) for (const q of this.hd) q.g0 = 0;
+  }
+  lit() { const s = this.s, p = this.P.cave; return !!(s.torchOn && s.items.torch) || s.builds.some(b => b.id === 'fire' && b.fuel > 0 && hyp(b.x - p.x, b.z - p.z) < 13); }
+  wallDo(near) {
+    if (!this.hd || !this.lit()) return; if (this.pos5 === 5) { const q = this.hd.find(q => !q.n); return near(q.x, q.z, 1.7, 'Leave your own hand', () => this.b.touch(q.h)); }
+    for (const q of this.hd) if (q.n > this.pos5) near(q.x, q.z, 1.15, 'Lay your hand on it', () => this.lay5(q));
+  }
+  lay5(q) {
+    const s = this.s, S = this.c.sound; s.busy = .7; s.hands.take(q.h.p.x, q.h.p.y, q.h.p.z, () => {}, 'open'); s.hands.face = Math.atan2(-q.h.n.x, -q.h.n.z); setTimeout(() => { if (q.n === this.pos5 + 1) { this.pos5++; q.on = 1; const f = 98 * [1, 1.125, 1.25, 1.5, 2][q.n - 1]; S.tone(f, f * .8, .5, .28, 'sine'); S.tone(f * 2, f * 2, 1.0, .05, 'triangle'); S.burst(160, .12, .3); this.c.input.rumble(.4, 90); if (this.pos5 === 5) { S.chime(-.4); setTimeout(() => this.c.toast('All five are awake. There is room for one more.', 4600), 700); } } else { for (const o of this.hd) o.on = 0; this.pos5 = 0; S.tone(90, 46, .8, .22, 'triangle'); this.c.input.rumble(.6, 220); this.miss5 = (this.miss5 || 0) + 1; for (let i = 0; i < 20; i++) this.c.fx.emit(q.h.p.x + (Math.random() - .5) * 2, q.h.p.y + 1.4, q.h.p.z + (Math.random() - .5) * 2, 0, -.6, 0, .05, 1.4, [.6, .46, .34], .4, .9, .4); this.c.toast(this.miss5 < 3 ? 'The wall goes quiet' : 'Count the fingers. Begin with the one that has the fewest.', 3400); } }, 260);
+  }
+  wallGo(dt, t) {
+    if (this.far('cave', 45)) { if (this.hd) for (const q of this.hd) if (q.m) q.m.visible = q.a.visible = false; return; } if (!this.hd) this.wall(); const won = this.b.has('cave'), L = this.lit(), C = this.c.sights.cave, me = this.c.me(), inn = C.inside(me.x, me.z); this.vis = damp(this.vis, L || won ? 1 : .10, 2.2, dt); if (inn && !won && !L) this.say('dark', 'There is something on the wall, but it is too dark to see what', 4200);
+    for (const q of this.hd) { if (!q.m) continue; q.g = damp(q.g, q.on ? 1 : !won && this.pos5 === 5 && !q.n ? .5 + .5 * Math.sin(t * 3) : 0, 4, dt); q.m.visible = q.n > 0 || won; q.m.material.uniforms.k.value = q.n ? this.vis : 1; q.a.visible = q.g > .02; q.a.material.uniforms.k.value = q.g * (.75 + .15 * Math.sin(t * 9 + q.n) + .10 * Math.sin(t * 23)); }
+  }
+
+  // ---- the altar: five lines in the marble, five things out of the sand ----
+  altar() {
+    const s = this.s, have = RELICS.filter(q => s.done['rel_' + q.id]).length; if (have < RELICS.length) return s.c.toast(`Five lines are cut into the marble, and each asks for something. You have ${['nothing', 'one thing', 'two things', 'three things', 'four things'][have]} to answer with.`, 5200); this.li ??= 0; s.panel = 'riddle'; s.c.input.frozen = true; $('riddle').hidden = false; $('rdX').onclick = () => this.shut(); this.ask();
+  }
+  ask(msg = '') {
+    const s = this.s, left = RELICS.filter(q => LINES.findIndex(l => l[0] === q.id) >= this.li).sort((a, b) => a.name.localeCompare(b.name)); $('rdQ').textContent = LINES[this.li][1]; $('rdN').textContent = msg || `Line ${this.li + 1} of ${LINES.length}`; $('rdA').replaceChildren(...left.map(q => { const b = document.createElement('button'), n = document.createElement('span'); b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${q.d}"/></svg>`; n.textContent = q.name; b.append(n); b.onclick = () => this.answer(q.id, b); return b; })); $('rdA').firstElementChild?.focus({ preventScroll: true });
+  }
+  answer(id, b) {
+    const S = this.c.sound; if (id !== LINES[this.li][0]) { S.boom_(.18); this.c.input.rumble(.6, 260); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); $('rdN').textContent = 'The ground growls. Not that one.'; return; } S.chime(-.2 + this.li * .1); this.c.sights.temple.lay(id); if (++this.li < LINES.length) return this.ask('The stone is warm where you put it'); this.shut(); const [x, z] = this.c.sights.temple.altarAt; this.s.giveBack(x, z);
+  }
+  shut() { $('riddle').hidden = true; this.s.panel = null; this.s.c.input.frozen = false; }
+}
+/** do two short stretches of the line meet */
+function cross(a, b, c, d) { const f = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return f(a, b, c) * f(a, b, d) < 0 && f(c, d, a) * f(c, d, b) < 0; }
+
+/** a hand blown round with earth: n fingers still whole, the rest worn to stubs; 0 is hers, with all of them */
+function handArt(n, seed) {
+  const c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d'), r = i => { const q = Math.sin((i + seed * 31.7) * 127.1) * 43758.5; return q - Math.floor(q); }, T = [[150, 58, 34], [172, 92, 40], [120, 46, 34], [160, 70, 30], [104, 40, 30], [168, 82, 44]][seed % 6]; x.fillStyle = '#fff'; x.fillRect(0, 0, 192, 192);
+  for (let i = 0; i < 5200; i++) { const a = r(i) * 6.283, d = 66 * Math.sqrt(r(i + .3)) * (.80 + .5 * r(i + .13) ** 2), k = Math.max(0, 1 - d / 84); x.fillStyle = `rgba(${T[0] + 30 * r(i + .7)},${T[1] + 20 * r(i + .9)},${T[2]},${.05 + .30 * k})`; x.beginPath(); x.arc(96 + Math.cos(a) * d * .96, 98 + Math.sin(a) * d * 1.08, .8 + 2.4 * r(i + .5), 0, 7); x.fill(); }
+  const whole = n || 5; x.fillStyle = x.strokeStyle = '#f6ece0'; x.lineCap = 'round'; x.beginPath(); x.ellipse(96, 116, 20, 23, 0, 0, 7); x.fill(); [[-.30, 44, 10.5, -13, 104], [-.08, 53, 11, -4, 100], [.12, 50, 11, 6, 101], [.36, 39, 9, 14, 106], [-1.02, 36, 11.5, -11, 122]].forEach(([a, b, w, bx, by], i) => { const l = i < whole ? b : 8; x.lineWidth = w; x.beginPath(); x.moveTo(96 + bx, by); x.lineTo(96 + bx + Math.sin(a) * l, by - Math.cos(a) * l); x.stroke(); }); return c;
+}
+/** pictures laid on the rock itself: every triangle near a hit is copied and gets its place on the picture */
+function stamps(L, group) {
+  const S = .275, mesh = L[0]?.h.mesh; if (!mesh) return; const g = mesh.geometry, p = g.attributes.position, N = g.attributes.normal, I = g.index, M = mesh.matrixWorld, A = [0, 1, 2].map(() => new V()), nn = new V(), n = I ? I.count : p.count, at = k => I ? I.getX(k) : k, Y = new V(0, 1, 0); for (const q of L) { q.P = []; q.U = []; q.X = new V().crossVectors(Y, q.h.n).normalize(); }
+  for (let i = 0; i < n; i += 3) { A[0].fromBufferAttribute(p, at(i)).applyMatrix4(M); let near = null; for (const q of L) if (A[0].distanceToSquared(q.h.p) < 1) { near = q; break; } if (!near) continue; for (let k = 1; k < 3; k++) A[k].fromBufferAttribute(p, at(i + k)).applyMatrix4(M); nn.fromBufferAttribute(N, at(i)).transformDirection(M); for (const q of L) { if (nn.dot(q.h.n) < .2 || !A.some(a => a.distanceToSquared(q.h.p) < .5)) continue; for (const a of A) { q.U.push(((a.x - q.h.p.x) * q.X.x + (a.z - q.h.p.z) * q.X.z) / S / 2 + .5, (a.y - q.h.p.y) / S / 2 + .5); q.P.push(a.x + q.h.n.x * .004, a.y, a.z + q.h.n.z * .004); } } }
+  L.forEach((q, i) => { const t = new THREE.CanvasTexture(handArt(q.n, i)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(q.P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(q.U, 2)); const mat = (f, o) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { t: { value: t }, k: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform sampler2D t;uniform float k;void main(){if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)discard;vec3 c=texture2D(t,u).rgb;' + f + '}', ...o });
+    q.m = new THREE.Mesh(G, mat('gl_FragColor=vec4(mix(vec3(1.),c,k),1.);', { blending: THREE.MultiplyBlending })); q.a = new THREE.Mesh(G, mat('gl_FragColor=vec4((1.-dot(c,vec3(.33)))*vec3(1.9,.92,.26)*k,1.);', { blending: THREE.AdditiveBlending })); q.a.visible = false; q.a.renderOrder = 1; group.add(q.m, q.a); });
+}
+void noise;

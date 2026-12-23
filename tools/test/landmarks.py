@@ -1,39 +1,53 @@
 from play import *
-OLD=[]
+W=sys.argv[1] if len(sys.argv)>1 else 'habcrt'
 def act(g): return g.evaluate("()=>{const a=__game.surv.action();return a&&a.label}")
 def doit(g,want):
-    a=act(g); ok=a==want; print(('ok ' if ok else '!! ')+f'{want!r} -> {a!r}')
-    g.evaluate("()=>__game.surv.action()?.run()")
+    a=act(g); print(('ok ' if a==want else '!! ')+f'{want!r} -> {a!r}'); g.evaluate("()=>__game.surv.action()?.run()")
 def s(g):
     ev=g.evaluate; tour(g,.40); ride(g)
-    ev("()=>{window.S=__game.surv;window.P=__game.sights.spots;window.go=(x,z,y=0)=>{__game.rider.pos.set(x,0,z);__game.rider.yaw=y};S.c.setFriend(LU);Object.assign(S.items,{axe:1,wood:0,boards:0});S.tool='axe';for(const p of S.lore.spots)S.lore.read[p.id]=1;S.lore.hide()}")
-    B=lambda: ev("()=>Object.keys(S.done).filter(k=>k.startsWith('boon_'))")
-    # homestead
-    ev("()=>{const p=__game.sights.head.parent.position;go(p.x+1.6,p.z+1.6,Math.PI*1.25)}"); sim(g,.4); print('hint toast in 6.5 s; seen',ev("()=>S.seen.s_home"))
-    doit(g,'Mend the wind pump'); print(' ',ev("()=>document.getElementById('toast').textContent"),B()); ev("()=>{S.items.boards=4;S.items.wood=2}"); doit(g,'Mend the wind pump'); print(B(),ev("()=>[S.items.boards,S.items.wood,__game.sights.water.map(m=>m.visible)]")); sim(g,1.6)
-    g.wait_for_timeout(1500); print('card',ev("()=>document.querySelector('#card b').textContent+' | '+document.querySelector('#card p').textContent"))
-    ev("()=>{const q=__game.sights.trough;LU.pos.set(q[0]+4,0,q[1]+1);go(q[0]+1.3,q[1]+.9,-2)}"); sim(g,.4); print('at trough',ev("()=>S.action()?.label")); ev("()=>{S.sting=20}"); sim(g,.1); doit(g,'Wash the snake bite'); sim(g,.9); print('sting',ev("()=>S.sting")); doit(g,'Water Luna'); sim(g,1); print('happy',ev("()=>LU.happy"),act(g))
-    # stones
-    ev("()=>{S.gift('stones');go(__game.sights.slab.x+1.5,__game.sights.slab.z+.6,-1.9)}"); sim(g,.5); doit(g,'Lie down until evening'); sim(g,2); g.wait_for_timeout(4200); sim(g,4); print('tod',ev("()=>__game.weather.tod.toFixed(3)"),'rest',ev("()=>!!S.rest"),'busy',ev("()=>S.busy")); g.wait_for_timeout(2000); print(B()); print('evening:',act(g))
-    # bones
-    ev("()=>{__game.weather.tod=.4;S.gift('bones');const q=P.bones.gift;go(q.x+1,q.z+.6,-2.1)}"); sim(g,.5); doit(g,'Carve a hook'); sim(g,1.5); ev("()=>{const q=S.boons.pile.position;go(q.x+1,q.z+.6,-2.1)}"); sim(g,.4); doit(g,'Gather the driftwood'); sim(g,2.6); print('wood',ev("()=>S.items.wood"),'pile',ev("()=>S.boons.pile.visible"),act(g))
-    # cave
-    ev("()=>{const w=__game.sights.cave.wallSpot;go(w[0],w[1],Math.atan2(-w[2].n.x,-w[2].n.z))}"); sim(g,.6); print('stands',ev("()=>{const w=__game.sights.cave.wallSpot;return Math.hypot(S.c.me().x-w[0],S.c.me().z-w[1]).toFixed(2)}")); doit(g,'Put your hand on the wall'); sim(g,1.5); print(B())
-    ev("()=>{const q=P.cave.gift;go(q.x-1,q.z+.5,1.6)}"); sim(g,.4); doit(g,'Take the blanket'); print(ev("()=>[S.done.gift_cave,S.cloths[3]]"))
-    # the arch, at a gallop
-    ev("""()=>{const q=P.arch,l=Math.hypot(q.x,q.z),ox=q.x/l,oz=q.z/l,tx=-oz,tz=ox;LU.pos.set(q.x-tx*20,0,q.z-tz*20);LU.yaw=Math.atan2(tx,tz);go(LU.pos.x+.8,LU.pos.z)}"""); sim(g,.3); ev("()=>{__game.input.tap.mount=1}"); sim(g,2.6); print('mode',ev("()=>__game.mode")); ev("()=>{__game.camSet(LU.yaw);__game.input.keys.add('KeyW');__game.input.keys.add('ShiftLeft')}")
-    for i in range(8):
-        sim(g,.6); 
-        if ev("()=>!!S.done.boon_arch"): break
-    print('arch after',i,B(),ev("()=>[S.buff,LU.speed.toFixed(1)]")); sim(g,1.5); print('speed',ev("()=>LU.speed.toFixed(2)")); ev("()=>__game.input.keys.clear()")
-    ev("()=>{S.flags.favour=1}"); sim(g,2.5); g.wait_for_timeout(200); print('deed use',ev("()=>[S.boons.count,S.deeds.got.use]"))
-    ev("()=>S.save()"); sv=ev("()=>Object.fromEntries(Object.entries(localStorage))"); OLD.append(sv); print('diary',ev("()=>JSON.stringify(S.diary.page.log)"))
-run(s,844,390,True)
-# the same save made to look like one from before today
-sv=OLD[0]; k=next(k for k in sv if 'gift_cave' in sv[k]); d=json.loads(sv[k]); D=d['done']
-for q in list(D):
-    if q.startswith('boon_') or q in('drift','drank'): del D[q]
-del D['gift_cave']; D['gift_falls']=1; d['seen']['s_falls']=1; d['sk']=list(set(d.get('sk',[])+['s_falls'])); d.pop('packed',None); d['diary']['pages'][-1]['log'].setdefault('place',[]).append('The Veil')
-def old(g):
-    ev=g.evaluate; ev("()=>{window.S=__game.surv}"); print('old save',ev("()=>JSON.stringify([S.fresh,S.done,S.seen,S.camp.packed,S.cloths,S.diary.page.log.place,__game.sights.spots.cave.gift.G.visible])")); tour(g,.4); sim(g,2); ev("()=>{S.map&&S.toggleDiary()}"); ev("()=>{const b=[...document.querySelectorAll('#diary .tabbar button')];for(const q of b)q.click()}"); g.wait_for_timeout(900); print('ok')
-run(old,844,390,True,storage={**sv,k:json.dumps(d)})
+    ev("()=>{window.S=__game.surv;window.B=S.boons;window.Z=B.puz;window.P=__game.sights.spots;window.go=(x,z,y=0)=>{__game.rider.pos.set(x,0,z);__game.rider.yaw=y;__game.camSet(y)};S.tool=null;for(const p of S.lore.spots)S.lore.read[p.id]=1;S.lore.hide();window.CAM=(x,y,z,tx,ty,tz)=>{const c=__game.camera;c.position.set(x,y,z);c.lookAt(tx,ty,tz);c.updateMatrixWorld()}}")
+    toast=lambda: ev("()=>document.getElementById('toast').textContent"); card=lambda: ev("()=>document.getElementById('card').hidden?null:document.querySelector('#card b').textContent+' | '+document.querySelector('#card p').textContent")
+    if 'h' in W:
+        ev("()=>{const p=__game.sights.head.parent.position;go(p.x+1.6,p.z+1.6,Math.PI*1.25)}"); sim(g,.4); doit(g,'Look at the pump'); print('  ',toast())
+        ev("()=>document.body.classList.add('photo')"); ev("()=>{const p=Z.bladeAt;go(p.x+1.2,p.z+.6,-2)}"); sim(g,.4); ev("()=>{const p=Z.bladeAt;CAM(p.x+2.2,p.y+1.9,p.z+2.0,p.x,p.y,p.z)}"); shot(g,'z1',False); doit(g,'Pick up the blade'); sim(g,1)
+        ev("()=>{const p=__game.sights.head.parent.position;go(p.x+1.6,p.z+1.6,Math.PI*1.25)}"); sim(g,.4); doit(g,'Fit the blade'); sim(g,1.4)
+        ev("()=>{const G=__game.sights.homeG.position;CAM(G.x+11,G.y+4.2,G.z+13,G.x-1,G.y+5,G.z)}"); shot(g,'z2',False)
+        for i in range(8):
+            doit(g,'Turn it a little'); sim(g,2.2); print('  spin',ev("()=>__game.sights.spin.toFixed(2)"),ev("()=>B.has('home')"))
+            if ev("()=>B.has('home')"): break
+        ev("()=>{const G=__game.sights.homeG.position;CAM(G.x+11,G.y+4.2,G.z+13,G.x-1,G.y+5,G.z)}"); shot(g,'z3',False); g.wait_for_timeout(1300); print('card',card()); g.wait_for_timeout(8200); print('card',card(),ev("()=>[S.done.gift_home,S.cloths[1]]"))
+    if 'a' in W:
+        ev("()=>document.body.classList.remove('photo')"); ev("()=>{const K=__game.sights.colt,y=Math.atan2(K.look.x-K.eye.x,K.look.z-K.eye.z);window.AY=y;go(K.eye.x+Math.sin(y)*14,K.eye.z+Math.cos(y)*14,y)}"); sim(g,.5); print('arch far',ev("()=>[Z.hold,__game.sights.colt.glow.toFixed(2)]"))
+        ev("()=>{const K=__game.sights.colt;go(K.eye.x+Math.sin(AY)*3.7,K.eye.z+Math.cos(AY)*3.7,AY)}"); sim(g,.7); shot(g,'z4',True); sim(g,.6); sim(g,1.5); ev("()=>{document.getElementById('card').hidden=true}"); shot(g,'z5',True); print('arch',ev("()=>[Z.hold.toFixed(2),B.has('arch')]")); g.wait_for_timeout(3000); print('card',card())
+    if 'b' in W:
+        for k in range(1):
+            tune=ev("()=>{const R=Z.rb[2].at;go(R.x+.3,R.z+.3);return Z.tune}"); print('tune',tune)
+            def at(i): ev("i=>{const R=Z.rb[i].at,C=P.bones,l=Math.hypot(R.x,R.z);go(R.x-R.x/l*.8,R.z-R.z/l*.8,Math.atan2(R.x,R.z))}",i); sim(g,.25)
+            at(2); doit(g,'Knock on the rib'); print('  ',ev("()=>Z.st")); sim(g,1.5); shot(g,'z6',True); sim(g,4); print('  ',ev("()=>Z.st"),toast())
+            at((tune[0]+1)%5); doit(g,'Knock on the rib'); sim(g,.5); print('  wrong ->',ev("()=>Z.st")); sim(g,5.2)
+            for i in tune: at(i); doit(g,'Knock on the rib'); sim(g,.5)
+            print('  ',ev("()=>Z.st")); sim(g,4.6); shot(g,'z7',True); sim(g,4.5); print('bones',ev("()=>B.has('bones')")); at(1); doit(g,'Knock on the rib')
+    if 'c' in W:
+        ev("()=>{__game.weather.tod=.45;const w=__game.sights.cave.wallSpot;go(w[0]+w[2].n.x*2,w[1]+w[2].n.z*2,Math.atan2(-w[2].n.x,-w[2].n.z))}"); sim(g,1); print('hands',ev("()=>Z.hd.map(q=>[q.n,q.P.length/9,+q.x.toFixed(1),+q.z.toFixed(1)])"),toast()); ev("()=>document.body.classList.add('photo')"); shot(g,'z8',False)
+        ev("()=>{S.items.torch=1;S.torchOn=true}"); sim(g,2.2); ev("()=>{const w=__game.sights.cave.wallSpot,h=w[2];CAM(h.p.x+h.n.x*4.2-h.n.z*-1.6,h.p.y+.5,h.p.z+h.n.z*4.2-h.n.x*1.6,h.p.x+h.n.z*2.0,h.p.y+.3,h.p.z-h.n.x*2.0)}"); shot(g,'z9',False)
+        def hand(n): ev("n=>{const q=Z.hd.find(q=>q.n===n);go(q.x,q.z,Math.atan2(-q.h.n.x,-q.h.n.z))}",n); sim(g,.3)
+        hand(3); doit(g,'Lay your hand on it'); g.wait_for_timeout(400); print('  wrong',ev("()=>Z.pos5"),toast()); sim(g,1)
+        for n in range(1,6):
+            hand(n); doit(g,'Lay your hand on it'); sim(g,.2); 
+            if n==3: shot(g,'za',False)
+            g.wait_for_timeout(330); sim(g,.8); print('  ',n,ev("()=>Z.pos5"))
+        hand(0); doit(g,'Leave your own hand'); sim(g,1.4); ev("()=>{const w=__game.sights.cave.wallSpot,h=w[2];CAM(h.p.x+h.n.x*3.9-h.n.z*-1.2,h.p.y+.5,h.p.z+h.n.z*3.9-h.n.x*1.2,h.p.x+h.n.z*1.4,h.p.y+.2,h.p.z-h.n.x*1.4)}"); shot(g,'zb',False); print('cave',ev("()=>B.has('cave')"))
+    if 'r' in W:
+        ev("()=>document.body.classList.remove('photo')"); ev("()=>{const C=P.stones;go(C.x+7.6*Math.cos(.35),C.z+7.6*Math.sin(.35));__game.weather.tod=.70}"); sim(g,.4)
+        def walk(turns,r0,r1,n,stop=True):
+            for i in range(n+1):
+                u=i/n; a=u*turns*6.283+.35; r=r0+(r1-r0)*u; ev("([a,r])=>{const C=P.stones;__game.rider.pos.x=C.x+Math.cos(a)*r;__game.rider.pos.z=C.z+Math.sin(a)*r;__game.rider.yaw=Math.atan2(-Math.sin(a),Math.cos(a))}",[a,r]); sim(g,.05)
+                if i==int(n*.8) and stop: ev("()=>{const C=P.stones,y=__game.rider.pos.y;CAM(C.x+8,y+7,C.z+8,C.x,y,C.z)}"); ev("()=>document.body.classList.add('photo')"); shot(g,'zc',False); ev("()=>document.body.classList.remove('photo')"); __import__('builtins')
+        walk(1.2,6.0,6.0,60,False); print('circle closes ->',ev("()=>Z.ts"),toast()); ev("()=>{const C=P.stones;go(C.x+7.6*Math.cos(.35),C.z+7.6*Math.sin(.35))}"); sim(g,.4)
+        walk(1.7,6.0,1.5,110); print('spiral ->',ev("()=>[Z.ts,Z.turn.toFixed(1),B.has('stones')]")); sim(g,.3)
+    if 't' in W:
+        ev("()=>{const [x,z]=__game.sights.temple.altarAt;go(x+1.6,z+.3,-1.6)}"); sim(g,.4); doit(g,'Read the altar'); print('  ',toast()); ev("()=>{for(const q of __game.sights.temple.rel)S.done['rel_'+q.id]=1;S.relics()}"); sim(g,.2); doit(g,'Read the altar'); g.wait_for_timeout(300); shot(g,'zd',True)
+        ev("()=>[...document.querySelectorAll('#rdA button')].find(b=>b.textContent==='Oil lamp').click()"); print('  ',ev("()=>document.getElementById('rdN').textContent"))
+        for n in ['Painted jar','Dolphin tile','Silver coin','Oil lamp','Little bronze horse']: ev("n=>[...document.querySelectorAll('#rdA button')].find(b=>b.textContent===n).click()",n); print('  ',ev("()=>[document.getElementById('riddle').hidden,document.getElementById('rdQ').textContent,S.flags.favour]"))
+    ev("()=>S.save()"); print('solved',ev("()=>Object.keys(__game.surv.done).filter(k=>/boon|gift/.test(k))"))
+run(s,844,390,True,scale=1.5)
