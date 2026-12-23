@@ -22,7 +22,7 @@ export class Horse {
       if (!m.isMesh) return; m.material = m.material.clone(); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
       const n = m.material.name;
       if (n === 'Lash' || n === 'Shoe') m.castShadow = false;
-      if (n === 'Coat') { this.coat = m; m.material.color.set(coat); m.material.envMapIntensity = .9; }
+      if (n === 'Coat') { this.coat = m; m.material.color.set(coat); m.material.envMapIntensity = .7; }
       if (n === 'Hair') { this.hair = m; m.material.color.set(hair); m.material.envMapIntensity = .9; this.hairWind(m.material); }
     });
     this.root.updateMatrixWorld(true);

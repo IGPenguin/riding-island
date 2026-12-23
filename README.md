@@ -2,7 +2,7 @@
 
 A 3D horse riding game on a tropical oasis island, built with three.js. No build step: the repo is the site.
 
-Ride through the surf, get on and off, whistle for your horse, collect shells, jump driftwood, swim, and lasso and tame four wild horses. Goats, gulls and parrots live here too.
+Ride through the surf, get on and off, whistle for your horse, collect shells, jump driftwood and fallen palms, swim, and lasso and tame four wild horses. Goats, gulls and parrots live here too. A full day and night takes five minutes, and the weather drifts between sun, rain and fog.
 
 ## Controls
 
@@ -15,7 +15,9 @@ Ride through the surf, get on and off, whistle for your horse, collect shells, j
 | Get on / down | Get on | E | X |
 | Whistle | Call | Q | Y |
 | Lasso, hold to pull | Lasso | F | B or RB |
-| Camera distance / time of day | top right | C / T | R3 / Back |
+| Camera distance | top right | C | R3 |
+| Skip to next time of day | top right | T | Back |
+| Weather: changing, sunny, rain, fog | top right | R | D-pad up |
 
 **Taming:** get within about 15 m of a wild horse, face it and throw. Hold to pull while it is calm, let go when it bolts. Then climb on and keep your balance until it settles.
 
@@ -34,6 +36,7 @@ Every push to `main` deploys through `.github/workflows/deploy.yml`. In the repo
 - `src/island.js` island shape and wave maths, shared by gameplay and shaders
 - `src/ocean.js`, `src/world.js` sea, ground, sky, palms, plants, wind
 - `src/horse.js`, `src/rider.js` gaits, tack, rider
+- `src/weather.js`, `src/post.js`, `src/grass.js` day cycle and weather, bloom and sun shafts, grass field
 - `src/animals.js` goats, gulls, parrots
 - `src/main.js` game rules, herd, lasso, camera
 - `tools/` scripts that made the white coat and the lighter herd mesh

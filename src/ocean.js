@@ -5,7 +5,7 @@ const FRAG_COMMON = GLSL_SKY + /* glsl */`
 uniform sampler2D uN;uniform float uTime;
 vec3 ripple(vec2 p,float k){vec2 t=uTime*vec2(.018,.013);
   vec3 a=texture2D(uN,p*.045+t).xyz+texture2D(uN,p*.13-t*1.7).xyz+texture2D(uN,vec2(-p.y,p.x)*.31+t*2.5).xyz-1.5;
-  return normalize(vec3(a.x*k,1.,a.y*k));}
+  if(uRain>.02){vec2 q=p*7.;a.xy+=(vec2(vn(q+uTime*11.),vn(q.yx-uTime*12.))-.5)*uRain*1.5;}return normalize(vec3(a.x*k,1.,a.y*k));}
 vec3 shade(vec3 N,vec3 V,vec3 body,float rough){
   float F=.02+.98*pow(clamp(1.-dot(N,V),0.,1.),5.);F=min(F,.75);
   vec3 R=reflect(-V,N);R.y=abs(R.y)+.02;
@@ -59,7 +59,7 @@ export function makeOcean(normals) {
         float back=pow(max(dot(-V,normalize(uSun+vec3(0.,-.25,0.))),0.),2.);
         float thin=smoothstep(.15,1.,vP.y)*smoothstep(-.3,0.,f);
         body+=vec3(.05,.42,.36)*thin*(.35+back*1.3);
-        body*=.35+.75*clamp(uSun.y*2.,0.,1.);
+        body*=uAmb;
         vec3 col=shade(N,V,body,180.);
         // ---- foam
         vec2 q=vP.xz;float big=fbm2(q*.22+vec2(uTime*.03,0.));
@@ -79,12 +79,12 @@ export function makeOcean(normals) {
         float lit=.55+.5*max(dot(normalize(N+vec3(0.,.6,0.)),uSun),0.);
         // tiny sun glitter
         float gl=pow(max(dot(reflect(-V,normalize(N+vec3(rp.z,0.,rp.x)*.8)),uSun),0.),420.)*smoothstep(300.,20.,D);col+=uSunC*gl*3.;
-        vec3 foam=mix(uHor*.5,vec3(1.)*(uSunC*.35+.62),.75)*lit*(.66+.42*smoothstep(.35,.95,tex));
+        vec3 foam=mix(uHor*.5,vec3(1.)*(uSunC*.35+.62)*uAmb,.75)*lit*(.66+.42*smoothstep(.35,.95,tex));
         col=mix(col,foam,fo);
         float alpha=1.-exp(-depth*2.1);alpha=max(alpha,.16*smoothstep(0.,.03,depth));
         alpha=max(alpha,fo);alpha=max(alpha,smoothstep(.55,.95,1.-max(dot(N,V),0.))*.7*smoothstep(0.,.08,depth));
         vec3 vd=-V;vd.y=max(vd.y,0.);
-        col=mix(col,skyCol(normalize(vec3(vd.x,.012,vd.z))),1.-exp(-pow(D/900.,1.6)));
+        col=mix(col,skyCol(normalize(vec3(vd.x,.012,vd.z))),1.-exp(-pow(D/900.,1.6)));col=fogMix(col,D);alpha=max(alpha,smoothstep(.5,1.,uFogD*D));
         gl_FragColor=vec4(col,alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -115,9 +115,9 @@ export function makePond(normals) {
       float edge(float a){return 25.+4.*sin(2.*a+1.)+2.2*sin(3.*a+4.)+sin(7.*a);}
       void main(){float d=edge(atan(vP.z,vP.x))-length(vP.xz);float t=smoothstep(-1.5,9.,d);
         vec3 V=normalize(cameraPosition-vP);vec3 N=ripple(vP.xz*1.6,.10);
-        vec3 body=mix(vec3(.10,.42,.36),vec3(.01,.17,.17),t)*(.35+.75*clamp(uSun.y*2.,0.,1.));
+        vec3 body=mix(vec3(.10,.42,.36),vec3(.01,.17,.17),t)*uAmb;
         vec3 c=shade(N,V,body,260.);
-        gl_FragColor=vec4(c,mix(.35,.93,t));
+        c=fogMix(c,length(cameraPosition-vP));gl_FragColor=vec4(c,mix(.35,.93,t));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

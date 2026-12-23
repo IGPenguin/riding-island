@@ -3,7 +3,7 @@ export class Input {
   constructor(el, stickEl) {
     this.x = this.y = 0; this.lx = this.ly = 0; this.gallop = false; this.pull = false; this.tap = {}; this.zoom = 0; this.mode = matchMedia('(pointer:coarse)').matches ? 'touch' : 'keys';
     this.keys = new Set(); this.toggleGallop = false; this.lasso = false; this.stick = null; this.lookId = null; this.pad = {}; this.onMode = null;
-    const K = { Space: 'jump', KeyE: 'mount', KeyQ: 'whistle', KeyF: 'lasso', KeyC: 'camera', KeyT: 'time' };
+    const K = { Space: 'jump', KeyE: 'mount', KeyQ: 'whistle', KeyF: 'lasso', KeyC: 'camera', KeyT: 'time', KeyR: 'weather' };
     addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; this.set('keys'); if (!e.repeat && K[e.code]) this.tap[K[e.code]] = 1; this.keys.add(e.code); if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.lasso = false; this.stick = this.lookId = null; stickEl.classList.remove('on'); });
     el.addEventListener('pointerdown', e => {
@@ -37,7 +37,7 @@ export class Input {
       if (!g || !g.connected) continue; const dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84, b = i => g.buttons[i]?.pressed || g.buttons[i]?.value > .4;
       const gx = dz(g.axes[0] || 0), gy = dz(g.axes[1] || 0), rx = dz(g.axes[2] || 0), ry = dz(g.axes[3] || 0);
       if (gx || gy) { x = gx; y = -gy; this.set('pad'); } if (rx || ry) { this.lx += rx * Math.abs(rx) * 2.9 * dt; this.ly += ry * Math.abs(ry) * 2 * dt; this.set('pad'); }
-      const M = { 0: 'jump', 2: 'mount', 3: 'whistle', 1: 'lasso', 5: 'lasso', 11: 'camera', 9: 'start', 8: 'time' };
+      const M = { 0: 'jump', 2: 'mount', 3: 'whistle', 1: 'lasso', 5: 'lasso', 11: 'camera', 9: 'start', 8: 'time', 12: 'weather' };
       for (const i in M) { const p = b(i); if (p && !this.pad[i]) { this.tap[M[i]] = 1; this.set('pad'); } this.pad[i] = p; }
       if (b(7) || b(6)) { gal = true; this.set('pad'); } if (b(1) || b(5)) pull = true; this.gp = g; break;
     }

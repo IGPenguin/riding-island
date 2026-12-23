@@ -7,13 +7,13 @@ export class Sound {
     this.master = c.createGain(); this.master.gain.value = this.on ? .8 : 0; this.master.connect(c.destination);
     const n = this.noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * .97 + w * .03; d[i] = w * .5 + b * 3; }
     const bed = (type, f, q) => { const s = c.createBufferSource(); s.buffer = n; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(this.master); s.start(0, Math.random() * 2); return { fl, g }; };
-    this.sea = bed('lowpass', 500, .3); this.surf = bed('bandpass', 1500, .4); this.wind = bed('bandpass', 420, .8); this.hiss = bed('highpass', 3200, .2);
+    this.sea = bed('lowpass', 500, .3); this.surf = bed('bandpass', 1500, .4); this.wind = bed('bandpass', 420, .8); this.hiss = bed('highpass', 3200, .2); this.rainBed = bed('highpass', 1900, .3);
   }
   mute() { this.on = !this.on; if (this.ctx) this.master.gain.setTargetAtTime(this.on ? .8 : 0, this.ctx.currentTime, .05); return this.on; }
-  ambient(shore, surge, wind, speed) { // shore 0..1 closeness, surge 0..1 swash
+  ambient(shore, surge, wind, speed, rain = 0, night = 0) { // shore 0..1 closeness, surge 0..1 swash
     if (!this.ctx) return; const t = this.ctx.currentTime, s = (g, v) => g.gain.setTargetAtTime(v, t, .25);
     s(this.sea.g, .05 + shore * .30); s(this.surf.g, shore * (.03 + surge * .16)); s(this.hiss.g, shore * surge * .035); s(this.wind.g, .02 + wind * .05 + speed * .012); this.wind.fl.frequency.setTargetAtTime(300 + wind * 260 + speed * 30, t, .3);
-    if (Math.random() < .004 * (1.2 - shore)) this.bird();
+    s(this.rainBed.g, rain * .11); if (rain < .3 && night < .4 && Math.random() < .004 * (1.2 - shore)) this.bird(); if (night > .5 && rain < .4 && Math.random() < .05 * (1.1 - shore)) for (let i = 0; i < 4; i++) this.tone(4300, 4250, .035, .006, 'triangle', i * .055);
   }
   burst(f, dur, vol, type = 'lowpass', q = .8, f2) {
     if (!this.ctx) return; const c = this.ctx, t = c.currentTime, s = c.createBufferSource(); s.buffer = this.noise; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q;
@@ -29,5 +29,6 @@ export class Sound {
   bleat(kid, v) { if (!this.ctx || v < .05) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), d = .45 + Math.random() * .35, p = (kid ? 520 : 310) * (.9 + Math.random() * .2); o.type = 'sawtooth'; o.frequency.setValueAtTime(p * .9, t); o.frequency.linearRampToValueAtTime(p * 1.08, t + d * .3); o.frequency.linearRampToValueAtTime(p * .85, t + d); l.frequency.value = 13; lg.gain.value = p * .07; l.connect(lg).connect(o.frequency); f.type = 'bandpass'; f.frequency.value = kid ? 1500 : 1050; f.Q.value = 1.3; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.11 * v, t + .05); g.gain.linearRampToValueAtTime(.07 * v, t + d * .8); g.gain.linearRampToValueAtTime(.0001, t + d); o.connect(f).connect(g).connect(this.master); o.start(t); l.start(t); o.stop(t + d); l.stop(t + d); }
   gull() { for (let i = 0; i < 3; i++) this.tone(1350 - i * 60, 820 - i * 50, .26, .016, 'triangle', i * .30); }
   parrot(v) { for (let i = 0; i < 2; i++) this.tone(1900, 1150, .13, .022 * v, 'sawtooth', i * .19); }
+  thunder(v) { this.burst(150, 3.2, .55 * v, 'lowpass', .5, 45); this.burst(420, .9, .16 * v, 'lowpass', .6, 90); }
   bird() { const f = 2200 + Math.random() * 1500; for (let i = 0; i < 3 + Math.random() * 3; i++) this.tone(f, f * 1.25, .09, .012, 'sine', i * .14); }
 }

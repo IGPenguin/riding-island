@@ -86,10 +86,11 @@ vec3 wave(float s,float a,float t){
 export const sky = {
   uSun: { value: new THREE.Vector3(.55, .42, .3).normalize() },
   uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() },
-  uTime: { value: 0 },
+  uTime: { value: 0 }, uAmb: { value: 1 }, uNight: { value: 0 }, uCloud: { value: 0 }, uRain: { value: 0 }, uWet: { value: 0 }, uBow: { value: 0 }, uFogD: { value: .0014 }, uFogC: { value: new THREE.Color() },
 };
 export const GLSL_SKY = /* glsl */`
-uniform vec3 uSun,uTop,uHor,uSunC;
+uniform vec3 uSun,uTop,uHor,uSunC,uFogC;uniform float uAmb,uNight,uCloud,uRain,uFogD;
+vec3 fogMix(vec3 c,float D){float q=uFogD*D;return mix(c,uFogC,1.-exp(-q*q));}
 vec3 skyCol(vec3 d){float h=max(d.y,0.);vec3 c=mix(uHor,uTop,1.-exp(-h*4.2));
   float m=max(dot(d,uSun),0.);return c+uSunC*(pow(m,6.)*.13+pow(m,60.)*.22);}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
