@@ -120,7 +120,7 @@ export class Motion {
   /** when hoof i lands in the stride; g = -1: in the mix of gaits going on now */
   phi(g, i) { const a = LAND[0], b = LAND[1], l = this.lead; if (g >= 0) return a[g][i] + (b[g][i] - a[g][i]) * l; let s = 0; for (let k = 0; k < 4; k++) if (this.w[k] > .001) s += this.w[k] * (a[k][i] + (b[k][i] - a[k][i]) * l); return s; }
   lay(H) { return (H.ground || 0) - H.pitch; }
-  land(H, l, i, v) { l.late = 0; l.fk = false; l.st = 0; l.a.copy(l.cur); if (v > .25) H.onHoof?.(l.cur.clone(), i, H.speed); }
+  land(H, l, i, v) { l.late = 0; l.fk = false; l.st = 0; l.a.copy(l.cur); if (v > .25) H.onHoof?.(l.cur.clone().add(P.set(-sin(H.yaw) * .07 * H.size, 0, -cos(H.yaw) * .07 * H.size)), i, H.speed); }
   world(M, x, y, z, o) { return o.set(M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]); }
   want(M, i, x, z, jx, rest, o) { return this.world(M, x + jx * (i % 2 ? -1 : 1) - rest * .03 * (i % 2 ? -1 : 1), 0, z + rest * .10, o); }
   /** canter and gallop: the back rocks once a stride, a: phase since the trailing hind landed */
