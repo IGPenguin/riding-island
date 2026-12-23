@@ -4,7 +4,9 @@ import * as THREE from 'three';
 
 export const POND_Y = 2.15;
 const R = [[28, 2, .6], [18, 3, 2.1], [9, 5, 4], [4, 9, 1]];
-export const shoreR = a => R.reduce((r, [k, n, p]) => r + k * Math.sin(n * a + p), 290);
+/** the long cape at the far end, away from Wreck Beach: direction, how far it reaches out, how wide it is */
+export const CAPE = { a: 3.05, A: 150, w: .22 }, TEMPLE = { x: 389 * Math.cos(3.05), z: 389 * Math.sin(3.05), y: 5.2, r0: 16, r1: 38 };
+export const shoreR = a => { const d = Math.atan2(Math.sin(a - CAPE.a), Math.cos(a - CAPE.a)) / CAPE.w; return R.reduce((r, [k, n, p]) => r + k * Math.sin(n * a + p), 290) + CAPE.A * Math.exp(-d * d); };
 /** metres from the waterline: positive = out to sea, negative = inland */
 export const offshore = (x, z) => Math.hypot(x, z) - shoreR(Math.atan2(z, x));
 
@@ -73,6 +75,7 @@ export function height(x, z) {
     const m = Math.exp(-((dx / 60) ** 2 + (dz / 47) ** 2)), q = Math.exp(-(((dx - 62) / 34) ** 2 + ((dz + 34) / 30) ** 2)), rib = 1 - Math.abs(noise(x * .045 + 3, z * .045) * 2 - 1);
     h += ss(8, 60, inl) * (m * 38 + q * 13 + ss(.12, .5, m) * (rib * rib * 7 - 2.5)); }
   { const q = Math.hypot(x - CAVE.x, z - CAVE.z); if (q < CAVE.r1) h += (CAVE.y - h) * ss(CAVE.r1, CAVE.r0, q); } // level ground for the cave
+  { const q = Math.hypot(x - TEMPLE.x, z - TEMPLE.z); if (q < TEMPLE.r1) h += (TEMPLE.y - h) * ss(TEMPLE.r1, TEMPLE.r0, q); } // and for the temple, with sand blown against it
   const dn = share('dune', x, z); if (dn > 0) { const u = (x * .55 + z * .84) * .185 + noise(x * .03, z * .03) * 5; h += dn * ss(16, 50, inl) * (1.4 + 2.5 * (.5 + .5 * Math.sin(u + .55 * Math.sin(u))) * (.5 + noise(x * .02 + 9, z * .02))); }
   // fresh water lies flat, with a gentle bank
   const d = fresh(x, z); if (d < 26) { const w = ss(2, 26, d), bank = POND_Y + .1 + Math.max(0, d) * .06; h = h * w + bank * (1 - w); if (d < 1.5) h = Math.min(h, POND_Y + .19 - ss(1.5, -9, d) * 1.35); }
@@ -103,7 +106,8 @@ export function waterY(x, z, t) {
 
 export const GLSL_WAVES = /* glsl */`
 #define TAU 6.2831853
-float shoreR(float a){return 290.+28.*sin(2.*a+.6)+18.*sin(3.*a+2.1)+9.*sin(5.*a+4.)+4.*sin(9.*a+1.);}
+float capeR(float a){float d=atan(sin(a-3.05),cos(a-3.05))/.22;return 150.*exp(-d*d);}
+float shoreR(float a){return 290.+28.*sin(2.*a+.6)+18.*sin(3.*a+2.1)+9.*sin(5.*a+4.)+4.*sin(9.*a+1.)+capeR(a);}
 float bedY(float s){return max(-7.,-.055*s);}
 float wob(float a){return .32*sin(3.*a)+.2*sin(7.*a+1.)+.1*sin(13.*a+2.);}
 float sig(float s){return s/34.+1.2*(1.-exp(-s/24.));}

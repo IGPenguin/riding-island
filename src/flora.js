@@ -2,7 +2,7 @@
 // mangroves, flowering bushes, broad jungle leaves, water lilies, and mushrooms that glow after dark.
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
-import { height, offshore, shoreR, noise, fbm, fresh, share, pondEdge, LAGOON, OASIS, PLACES, POND_Y, sky, smooth as ss } from './island.js';
+import { CAPE, height, offshore, shoreR, noise, fbm, fresh, share, pondEdge, LAGOON, OASIS, PLACES, POND_Y, sky, smooth as ss } from './island.js';
 import { leafTex, soft, leafDepth } from './leaf.js';
 import { windy, glow, addLOD } from './world.js';
 import { addShade, pathAt, reserved } from './shade.js';
@@ -79,7 +79,7 @@ export function makeFlora(solids, q = 1, busy = () => false) {
   };
   const free = (x, z, r) => !taken.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r) ** 2) && !busy(x, z, r) && !solids.some(t => Math.abs(t.x - x) < r + 1 && Math.abs(t.z - z) < r + 1 && Math.hypot(t.x - x, t.z - z) < r * .8 + t.r);
   const find = (n, r, pick, tries = 60) => { const l = []; for (let i = 0; i < n * tries && l.length < n; i++) { const p = pick(); if (!p || offshore(p.x, p.z) > (p.wet ?? -13) || (p.wet === undefined && fresh(p.x, p.z) < 2) || pathAt(p.x, p.z) > .06 || !p.hot && p.x * p.x + p.z * p.z < 5600 || reserved(p.x, p.z, r * .6) || !free(p.x, p.z, r)) continue; taken.push({ x: p.x, z: p.z, r }); l.push(p); } return l; };
-  const about = (id, f = 1) => { const p = at[id], a = rr(0, 6.283), r = Math.sqrt(rnd()) * p.r * f, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; return rnd() < share(id, x, z) ? { x, z } : null; }, anywhere = (r1 = 262) => { const a = rr(0, 6.283), r = Math.sqrt(rnd()) * r1; return { x: Math.cos(a) * r, z: Math.sin(a) * r }; }, dry = p => Math.max(share('dune', p.x, p.z), share('high', p.x, p.z)), slope = p => Math.hypot(height(p.x + 1, p.z) - height(p.x - 1, p.z), height(p.x, p.z + 1) - height(p.x, p.z - 1)) / 2;
+  const about = (id, f = 1) => { const p = at[id], a = rr(0, 6.283), r = Math.sqrt(rnd()) * p.r * f, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; return rnd() < share(id, x, z) ? { x, z } : null; }, anywhere = (r1 = 262) => { const far = rnd() < .13, a = far ? CAPE.a + rr(-.26, .26) : rr(0, 6.283), r = far ? rr(250, 425) : Math.sqrt(rnd()) * r1; return { x: Math.cos(a) * r, z: Math.sin(a) * r }; }, dry = p => Math.max(share('dune', p.x, p.z), share('high', p.x, p.z)), slope = p => Math.hypot(height(p.x + 1, p.z) - height(p.x - 1, p.z), height(p.x, p.z + 1) - height(p.x, p.z - 1)) / 2;
   const wood = (p, r, shade, n, fell) => { const e = { x: p.x, z: p.z, r, wood: n, back: 0 }; if (fell) { e.fell = { s: p.s, col: p.c, show: [], ...fell }; p.e = e; } solids.push(e); if (shade) e.shade = addShade(p.x + (p.lx || 0), p.z + (p.lz || 0), shade, .8); };
 
   // shade trees stand alone in the grass, the way they do in open country

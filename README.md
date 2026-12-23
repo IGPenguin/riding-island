@@ -29,7 +29,7 @@ You wake up beside a shipwreck, alone. On the second morning there are hoofprint
 
 **Living here:** the shipwreck up the beach holds a lasso, an axe and a bow. Fell any tree (palms, broad trees, bamboo, mangroves), chop the trunk into logs and gather the pieces, then make boards, arrows, a campfire, a shelter or a horse jump. Pick bananas, coconuts, clams and flowers, and gather fur where the goats graze. Goats give meat, fur and hides. Put up to five ingredients in the pot: the mix decides the dish and its bonus. The diary holds each day's list, and writes a recap from what you did. Food and warmth fall slowly; running low only slows you down on foot. Progress saves in the browser; Settings has a link or code that carries the whole game to another phone.
 
-**The island** is about 600 m across: Wreck Beach, the Oasis, the Lookout (a rocky mountain), the Dunes, the Flower Meadow, the Deep Green (jungle), Heron Lagoon and the volcano. Six landmarks are worth the ride, among them a waterfall, a stone arch and a cave you can ride into and camp in. Places appear on the map in the diary once you have been there. Older saves are moved over, camp, fences and animals included (`src/migrate.js`).
+**The island** is about 600 m across, with a cape reaching another 150 m into the western sea: Wreck Beach, the Oasis, the Lookout (a rocky mountain), the Dunes, the Flower Meadow, the Deep Green (jungle), Heron Lagoon and the volcano. Seven landmarks are worth the ride, among them a waterfall, a stone arch, a cave you can ride into and camp in, and a ruined temple of Poseidon, god of the sea, of earthquakes and of horses, who is missing a few of his things. The map in the diary starts empty and is sketched in as you explore. Older saves are moved over, camp, fences and animals included (`src/migrate.js`).
 
 **The Old Man** starts out asleep. As the days pass he smokes, grumbles, glows at night and sends lava down his gullies. Climb the path to the rim and give him three flowers to calm him for a while. He also accepts coconuts.
 
@@ -76,10 +76,13 @@ GitHub Pages serves the `main` branch from the root folder (Settings â†’ Pages â
 - `src/fishing.js`, `src/toss.js`, `src/tide.js` fishing, throwing, what washes ashore
 - `src/leads.js`, `src/lights.js`, `src/hud.js` leading animals on a rope, fire and torch light, compass and photo mode
 - `src/sights.js`, `src/cave.js`, `src/flora.js`, `src/leaf.js`, `src/shade.js` landmarks, the cave, trees and plants, leaf textures, tree shade and trails
+- `src/temple.js` the temple of Poseidon at the end of the cape
+- `src/gait.js`, `src/goat.js`, `src/hands.js` how horses and goats move; what her hands do with every tool
 - `src/animals.js`, `src/wildlife.js` goats, gulls and parrots; everything smaller, and the whales
 - `src/music.js`, `src/audio.js` generated music that follows the time of day; synthesised sounds
 - `src/map.js`, `src/icons.js`, `src/savecode.js` hand-drawn map, icons, save codes
 - `src/main.js` game rules, herd, lasso, camera
+- `tools/test/` scripts that play the game and take pictures of it ([how to use them](tools/test/README.md))
 - `tools/` scripts that made the horse (coat, head shape, forelock), the lighter herd mesh and the rider
 
 ## Credits

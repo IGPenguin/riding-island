@@ -2,7 +2,8 @@
 // The ground and the grass read it, so far trees stand in their own shade and trails show without extra geometry.
 import * as THREE from 'three';
 import { noise, PLACES } from './island.js';
-export const SPAN = 704, N = 1024;
+/** metres from edge to edge of every picture of the island: the cape has to fit */
+export const SPAN = 936, N = 1280;
 const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d', { willReadFrequently: true }), px = v => (v / SPAN + .5) * N, K = N / SPAN;
 export const shadeMap = new THREE.CanvasTexture(cv); shadeMap.flipY = false; shadeMap.anisotropy = 2;
 export const uShade = { value: shadeMap }, uMid = { value: new THREE.Vector2(9999, 0) };
@@ -14,6 +15,7 @@ export const TRAILS = [
   [[106, -31], [84, -66], [50, -104], [18, -140], [12, -168]], [[12, -168], [48, -186], [92, -166], [124, -140], [142, -122]],
   [[214, -96], [232, -62], [226, -20], [240, 24], [236, 62], [252, 92]], [[62, 168], [104, 176], [146, 158], [190, 152], [234, 122]],
   [[-95, 22], [-111, 7], [-128, -3], [-143, -9]], // to the mouth of the cave
+  [[-150, 112], [-204, 92], [-250, 66], [-300, 54], [-340, 44], [-366, 36]], // out along the cape, to the temple
   // switchbacks up the sunny side of the volcano, between two gullies
   [[78, 56], [82, 26], [62, 6], [40, 44], [20, 62], [16, 44], [42, 18], [36, 2], [18, 26], [6, 26], [12, 10]],
 ];
@@ -40,3 +42,5 @@ export function groundTile() {
   const leaves = L(x => { x.fillStyle = '#000'; x.fillRect(0, 0, S, S); for (let i = 0; i < 120; i++) { const X = R() * S, Y = R() * S, a = R() * 6.283, l = 9 + R() * 15, v = 110 + R() * 145 | 0; wrap(X, Y, 28, (p, q) => { x.save(); x.translate(p, q); x.rotate(a); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.moveTo(-l, 0); x.quadraticCurveTo(0, -l * .42, l, 0); x.quadraticCurveTo(0, l * .42, -l, 0); x.fill(); x.restore(); }); } });
   const o = new Uint8Array(S * S * 4); for (let i = 0; i < o.length; i += 4) { o[i] = thatch[i]; o[i + 1] = sand[i]; o[i + 2] = leaves[i]; o[i + 3] = 255; } const t = new THREE.DataTexture(o, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
+/** random numbers in a picture: smooth noise costs one look instead of four hashes, and the ground asks for it dozens of times per pixel */
+let noT; export const noiseTex = () => { if (noT) return noT; const n = 256, d = new Uint8Array(n * n); let s = 1234567; for (let i = 0; i < d.length; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = (s >> 15) & 255; } noT = new THREE.DataTexture(d, n, n, THREE.RedFormat); noT.wrapS = noT.wrapT = THREE.RepeatWrapping; noT.minFilter = noT.magFilter = THREE.LinearFilter; noT.needsUpdate = true; return noT; };

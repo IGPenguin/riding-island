@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from '../lib/utils/BufferGeometryUtils.js';
 import { leafTex, soft, leafDepth } from './leaf.js';
-import { uShade, uMid, pathAt, addShade, groundTile, reserved, isBare } from './shade.js';
-import { standOn, height, offshore, shoreR, noise, fbm, smooth, pondEdge, OASIS, SUM, fresh, share, PLACES, sky, GLSL_SKY, GLSL_WAVES, POND_Y } from './island.js';
+import { uShade, uMid, pathAt, addShade, groundTile, reserved, isBare, noiseTex, SPAN } from './shade.js';
+import { standOn, TEMPLE, CAPE, height, offshore, shoreR, noise, fbm, smooth, pondEdge, OASIS, SUM, fresh, share, PLACES, sky, GLSL_SKY, GLSL_WAVES, POND_Y } from './island.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const rr = (a, b) => a + rnd() * (b - a);
@@ -78,11 +78,11 @@ export function makeSky() {
 
 export function grassAt(x, z, known) {
   const a = Math.atan2(z, x), r = Math.hypot(x, z), e = 1.2, slope = known ?? Math.hypot(height(x + e, z) - height(x - e, z), height(x, z + e) - height(x, z - e)) / (2 * e);
-  if (isBare(x, z)) return 0; if (r < 96) { const k = 1 - smooth(84, 58, r + (noise(x * .11, z * .11) - .5) * 26); if (k <= 0) return 0; return k * smooth(-.5, 2.5, fresh(x, z)) * (1 - .92 * smooth(.35, .8, pathAt(x, z))); } return (1 - .92 * smooth(.35, .8, pathAt(x, z))) * smooth(27, 50, shoreR(a) - r + (fbm(x * .05 + 3, z * .05) - .5) * 46) * smooth(-.5, 2.5, fresh(x, z)) * (1 - .96 * share('dune', x, z)) * (1 - share('high', x, z) * smooth(24, 34, height(x, z) + noise(x * .09, z * .09) * 9) * .97) * (1 - smooth(.52, .8, slope + (noise(x * .3, z * .3) - .5) * .2));
+  if (isBare(x, z)) return 0; const dr = drift(x, z); if (dr > .75) return 0; if (r < 96) { const k = 1 - smooth(84, 58, r + (noise(x * .11, z * .11) - .5) * 26); if (k <= 0) return 0; return k * smooth(-.5, 2.5, fresh(x, z)) * (1 - .92 * smooth(.35, .8, pathAt(x, z))); } return (1 - .92 * smooth(.35, .8, pathAt(x, z))) * smooth(27, 50, shoreR(a) - r + (fbm(x * .05 + 3, z * .05) - .5) * 46) * smooth(-.5, 2.5, fresh(x, z)) * (1 - .96 * share('dune', x, z)) * (1 - share('high', x, z) * smooth(24, 34, height(x, z) + noise(x * .09, z * .09) * 9) * .97) * (1 - smooth(.52, .8, slope + (noise(x * .3, z * .3) - .5) * .2));
 }
 // ---- ground ----------------------------------------------------------------
-/** random numbers in a picture: smooth noise costs one look instead of four hashes, and the ground asks for it dozens of times per pixel */
-let noT; const noiseTex = () => { if (noT) return noT; const n = 256, d = new Uint8Array(n * n); let s = 1234567; for (let i = 0; i < d.length; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = (s >> 15) & 255; } noT = new THREE.DataTexture(d, n, n, THREE.RedFormat); noT.wrapS = noT.wrapT = THREE.RepeatWrapping; noT.minFilter = noT.magFilter = THREE.LinearFilter; noT.needsUpdate = true; return noT; };
+/** sand blown over the temple's end of the cape */
+const drift = (x, z) => { const q = Math.hypot(x - TEMPLE.x, z - TEMPLE.z); return q > 40 ? 0 : smooth(36, 20, q + (noise(x * .13, z * .13) - .5) * 14); };
 export function makeGround() {
   const A = 624, SEC = 12, K = 126, S = []; for (let s = 75; s > -2; s -= s > 20 ? 4 : 1.1) S.push(s);
   for (let k = 1; k <= K; k++) S.push(-2 - k / K * 1e3);           // inland rings, remapped below
@@ -96,7 +96,7 @@ export function makeGround() {
   const pos = new THREE.Float32BufferAttribute(P, 3); g0.setAttribute('position', pos); g0.setIndex(I); g0.computeVertexNormals(); const N = g0.attributes.normal;
   for (let k = 0; k < n; k++) { const v = new THREE.Vector3().fromBufferAttribute(N, k).add(new THREE.Vector3().fromBufferAttribute(N, A * n + k)).normalize(); N.setXYZ(k, v.x, v.y, v.z); N.setXYZ(A * n + k, v.x, v.y, v.z); }
   for (let v = 0; v < pos.count; v++) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], ny = Math.max(.05, N.getY(v)), slope = Math.sqrt(1 - ny * ny) / ny, inl = -offshore(x, z), d = fresh(x, z), dn = share('dune', x, z);
-    const rv = Math.hypot(x, z), grass = smooth(27, 50, inl + (fbm(x * .05 + 3, z * .05) - .5) * 46) * smooth(-.5, 2.5, d) * (1 - .96 * dn) * (rv < 96 ? 1 - smooth(84, 58, rv + (noise(x * .11, z * .11) - .5) * 26) : 1), hi = share('high', x, z), rock = Math.max(smooth(.52, .8, slope + (noise(x * .3, z * .3) - .5) * .2), hi * smooth(26, 37, y + noise(x * .09, z * .09) * 9) * .8) * (1 - dn); { const k = v % n, i = (v / n) | 0, at = (a, b) => P[(((a % A) + A) % A * n + Math.max(0, Math.min(n - 1, b))) * 3 + 1], e = 4; H.push(smooth(.1, 1.5, (at(i + 3, k) + at(i - 3, k) + at(i, k + e) + at(i, k - e)) / 4 - y) - .6 * smooth(.1, 1.5, y - (at(i + 3, k) + at(i - 3, k) + at(i, k + e) + at(i, k - e)) / 4)); } C.push(grass * (1 - rock), rock, smooth(1.5, -1, d)); B.push(share('jungle', x, z), share('meadow', x, z), hi, share('marsh', x, z)); }
+    const rv = Math.hypot(x, z), grass = smooth(27, 50, inl + (fbm(x * .05 + 3, z * .05) - .5) * 46) * smooth(-.5, 2.5, d) * (1 - .96 * dn) * (1 - drift(x, z)) * (rv < 96 ? 1 - smooth(84, 58, rv + (noise(x * .11, z * .11) - .5) * 26) : 1), hi = share('high', x, z), rock = Math.max(smooth(.52, .8, slope + (noise(x * .3, z * .3) - .5) * .2), hi * smooth(26, 37, y + noise(x * .09, z * .09) * 9) * .8) * (1 - dn); { const k = v % n, i = (v / n) | 0, at = (a, b) => P[(((a % A) + A) % A * n + Math.max(0, Math.min(n - 1, b))) * 3 + 1], e = 4; H.push(smooth(.1, 1.5, (at(i + 3, k) + at(i - 3, k) + at(i, k + e) + at(i, k - e)) / 4 - y) - .6 * smooth(.1, 1.5, y - (at(i + 3, k) + at(i - 3, k) + at(i, k + e) + at(i, k - e)) / 4)); } C.push(grass * (1 - rock), rock, smooth(1.5, -1, d)); B.push(share('jungle', x, z), share('meadow', x, z), hi, share('marsh', x, z)); }
   standOn({ P: new Float32Array(P), A, n, k0: n - K - 1, K }); for (let v = 0; v < pos.count; v++) { const q = Math.hypot(P[v * 3], P[v * 3 + 2]); if (q < SUM) pos.setY(v, q < 15 ? 30 : P[v * 3 + 1] - 5 * smooth(SUM, SUM - 5, q)); } const mixk = new THREE.Float32BufferAttribute(C, 3), biome = new THREE.Float32BufferAttribute(B, 4), hollow = new THREE.Float32BufferAttribute(H, 1), tile = groundTile(), group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: .65 });
   mat.onBeforeCompile = s => {
@@ -108,7 +108,7 @@ export function makeGround() {
       float vn(vec2 p){vec2 i=floor(p),f=p-i;return texture2D(uNo,(i+f*f*(3.-2.*f)+.5)/256.,-9.).r;}
       float detail(vec2 p){float rp=sin(p.y*7.+3.*vn(p*.5)+p.x*1.5+2.*vn(p*1.3+9.));return vn(p*1.7)*.5+vn(p*9.)*.12+rp*.09*smoothstep(.35,.7,vn(p*.12));}`)
       .replace('#include <color_fragment>', `
-      vec2 p=vW.xz;float dst=length(cameraPosition-vW);vec4 lay=texture2D(uShade,p/704.+.5);vec3 t1=texture2D(uTile,p*.52).rgb,t2=texture2D(uTile,mat2(.8,-.6,.6,.8)*p*.19).rgb;float n1=vn(p*.11),n2=vn(p*.9),n3=mix(vn(p*14.),t1.r,.5);
+      vec2 p=vW.xz;float dst=length(cameraPosition-vW);vec4 lay=texture2D(uShade,p/${SPAN}.+.5);vec3 t1=texture2D(uTile,p*.52).rgb,t2=texture2D(uTile,mat2(.8,-.6,.6,.8)*p*.19).rgb;float n1=vn(p*.11),n2=vn(p*.9),n3=mix(vn(p*14.),t1.r,.5);
       vec3 sand=mix(vec3(.60,.45,.295),vec3(.745,.60,.425),n1)*(.90+.10*n2)*(.93+.10*n3)*(.72+.38*t1.g+.18*t2.g);
       {float rm=smoothstep(2.2,4.5,vW.y)*smoothstep(.18,.48,vn(p*.055+5.))*(1.-smoothstep(10.,60.,dst));float rq=sin(p.x*4.1+p.y*6.3+5.*vn(p*.33)+1.6*vn(p*1.2+3.));sand*=1.+(rq*.5+.5*rq*abs(rq))*.22*rm;}
       vec3 gr=mix(vec3(.155,.180,.060),vec3(.335,.325,.125),n2*.6+n1*.4)*(.7+.5*n3);
@@ -137,12 +137,12 @@ export function makeGround() {
       }
       float near=1.-smoothstep(8.,30.,dst);vec2 gc=floor(p*58.);float g1=fract(sin(dot(gc,vec2(12.9898,78.233)))*43758.5453);vec2 gf=fract(p*58.)-.5+vec2(g1-.99,fract(g1*917.)-.5)*.3;float grit=step(.984,g1)*smoothstep(.40,.24,length(gf*vec2(1.,.8+.6*fract(g1*331.))))*near;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.95,.90,.80),vec3(.30,.22,.16),step(.993,g1)),grit*(1.-gk)*(1.-vK.y)*(1.-vol*.92)*.38);
       diffuseColor.rgb*=1.-.16*near*(vn(p*26.)-.5)*2.;
-      float under=texture2D(uShade,p/704.+.5,2.).r;float litter=max(smoothstep(.62,.75,vn(p*3.1+4.))*gk*smoothstep(.45,.7,n1)*.6,step(.2,t1.b)*smoothstep(.12,.5,under)*(1.-smoothstep(16.,40.,dst))*.85);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.21,.13,.06),vec3(.44,.31,.14),t1.b)*(.7+.5*n3),litter*(1.-vK.y));
+      float under=texture2D(uShade,p/${SPAN}.+.5,2.).r;float litter=max(smoothstep(.62,.75,vn(p*3.1+4.))*gk*smoothstep(.45,.7,n1)*.6,step(.2,t1.b)*smoothstep(.12,.5,under)*(1.-smoothstep(16.,40.,dst))*.85);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.21,.13,.06),vec3(.44,.31,.14),t1.b)*(.7+.5*n3),litter*(1.-vK.y));
       diffuseColor.rgb*=1.-.26*gk*(1.-smoothstep(4.,22.,dst))*(1.-t1.r*.7);
       float cs=smoothstep(.42,.66,vn(p*.014+uTime*.012)*.65+vn(p*.037+uTime*.02)*.35);diffuseColor.rgb*=1.-.24*cs;
       // shade: a soft darkening right under the crowns, and beyond the real shadows the crowns' own, thrown along the sun
       float ao=1.-.40*under-.30*clamp(vH,0.,1.)+.10*clamp(-vH,0.,1.);
-      vec2 thr=uSun.xz/max(uSun.y,.16)*6.5;float thrown=texture2D(uShade,(p+thr*min(1.,16./length(thr)))/704.+.5,.6).r;ao*=1.-.62*smoothstep(.10,.55,thrown)*smoothstep(17.,25.,distance(p,uMid))*clamp(uSunC.g*1.4,0.,1.);
+      vec2 thr=uSun.xz/max(uSun.y,.16)*6.5;float thrown=texture2D(uShade,(p+thr*min(1.,16./length(thr)))/${SPAN}.+.5,.6).r;ao*=1.-.62*smoothstep(.10,.55,thrown)*smoothstep(17.,25.,distance(p,uMid))*clamp(uSunC.g*1.4,0.,1.);
       diffuseColor.rgb*=ao;
       wetK=0.;
       if(length(p)>205.){float a=atan(p.y,p.x);float lv=soaked(a,uTime),sh=runup(a,uTime);
@@ -295,7 +295,7 @@ export function makeScatter(solids, q = 1) {
   const fernTex = leafTex(512, 512, (c, W, H) => { for (let i = 0; i < 17; i++) { const a = (i / 16 - .5) * 2.5 + rr(-.08, .08), L = H * rr(.66, .94), g = rnd() * 34, N = 30; for (let k = 2; k < N; k++) { const t = k / N, bend = a * (.35 + t * .85), x = W / 2 + Math.sin(bend) * L * t, y = H - Math.cos(bend * .92) * L * t * (1 - .12 * t * Math.abs(a)), l = 40 * Math.sin(Math.min(1, t * 1.25 + .1) * Math.PI) ** .7 * (1 - t * .35); for (const s of [-1, 1]) { const d = bend + s * 1.18, X = x + Math.sin(d) * l, Y = y - Math.cos(d) * l, v = g + rnd() * 16; c.fillStyle = `rgb(${46 + v + t * 34},${86 + v + t * 30},${34 + v * .4})`; const px = Math.cos(d) * 4.6, py = Math.sin(d) * 4.6; c.beginPath(); c.moveTo(x - px * .5, y - py * .5); c.quadraticCurveTo((x + X) / 2 - px, (y + Y) / 2 - py, X, Y); c.quadraticCurveTo((x + X) / 2 + px, (y + Y) / 2 + py, x + px * .5, y + py * .5); c.fill(); } } c.strokeStyle = '#6c7a34'; c.lineWidth = 2.4; c.beginPath(); for (let k = 0; k <= 20; k++) { const t = k / 20, bend = a * (.35 + t * .85); c.lineTo(W / 2 + Math.sin(bend) * L * t, H - Math.cos(bend * .92) * L * t * (1 - .12 * t * Math.abs(a))); } c.stroke(); } }, .42);
   const cross = (w, h, n) => { const gs = []; for (let i = 0; i < n; i++) { const g = new THREE.PlaneGeometry(w, h, 1, 2).translate(0, h / 2, 0).rotateY(i * Math.PI / n); const N = g.attributes.normal; for (let k = 0; k < N.count; k++) N.setXYZ(k, 0, 1, 0); gs.push(g); } return mergeGeometries(gs); };
   const flat = m => { const f = m.onBeforeCompile; m.onBeforeCompile = (q, r) => { f.call(m, q, r); q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); }; const k = m.customProgramCacheKey(); m.customProgramCacheKey = () => k + 'flat'; return m; }, plant = (map, h, see = 60) => flat(soft(glow(windy(new THREE.MeshStandardMaterial({ map, color: '#cdc4a0', alphaTest: .42, side: THREE.DoubleSide, roughness: .9 }), 'float k=clamp(position.y/uBend.x,0.,1.);transformed+=lw*g*k*k*.32;transformed.x+=sin(uTime*3.+wp.x*1.7+wp.z)*.03*k*g;', { a: h, see }), .4)));
-  const tufts = [], inland = (a, b) => { const t = rr(0, 6.283), r = Math.sqrt(rnd()) * 330, x = Math.cos(t) * r, z = Math.sin(t) * r, i = -offshore(x, z), d = fresh(x, z); return i > a && i < b && d > .4 && r > 40 ? { x, z, d, i } : null; };
+  const tufts = [], inland = (a, b) => { const far = rnd() < .10, t = far ? CAPE.a + rr(-.27, .27) : rr(0, 6.283), r = far ? rr(255, 432) : Math.sqrt(rnd()) * 330, x = Math.cos(t) * r, z = Math.sin(t) * r, i = -offshore(x, z), d = fresh(x, z); return i > a && i < b && d > .4 && r > 40 ? { x, z, d, i } : null; };
   const at = (id, f = 1) => { const p = PLACES.find(q => q.id === id), a = rr(0, 6.283), r = Math.sqrt(rnd()) * p.r * f, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; return offshore(x, z) < -14 && fresh(x, z) > .5 && rnd() < share(id, x, z) ? { x, z, d: fresh(x, z), i: -offshore(x, z) } : null; }, bare = p => rnd() < Math.max(share('dune', p.x, p.z), height(p.x, p.z) > 27 ? .9 : 0);
   const lush = p => fbm(p.x * .05 + 3, p.z * .05);
   place(cross(1.15, .80, 3), plant(tuftTex, .80), 9800 * q | 0, () => { const p = inland(34, 999); return p && pathAt(p.x, p.z) < .15 && lush(p) * 46 + p.i > 66 && !bare(p) ? { ...p, s: rr(.6, 1.5), dy: -.04 } : null; }, { track: tufts });

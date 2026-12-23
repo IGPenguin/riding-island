@@ -1,0 +1,41 @@
+# Testing Riding Island
+
+The game has no build step. Serve the repo root and drive it with these scripts.
+
+```
+python3 -m http.server 8124          # in the repo root, leave it running
+cd tools/test
+pip install playwright opencv-python # uses the Chrome you already have
+python3 story_1_6.py                 # needs a few minutes
+```
+
+Pictures land in `tools/test/out/` (not in git). `python3 grid.py 3 600 name1 name2 ...` puts pictures side by side in `out/m.jpg`.
+On a machine without a graphics card set `SOFT=1`.
+
+| Script | What it checks |
+|---|---|
+| `story_1_6.py` | plays chapters 1 to 6 like a player would: loot, cook, tame, tent, pen, landmarks, volcano |
+| `story_7_8.py` | signal fire, eruption, ship |
+| `endings.py` | both endings, and what comes after |
+| `monkey.py SEED MINUTES` | presses random things for that many game minutes and reports errors, falls through the ground, stuck states |
+| `perf.py` | draw calls, triangles and script time at nine places |
+| `layout.py` | phone screen, upright and sideways: play, diary, bag |
+| `map.py` | the notebook map: empty, half known, everything found |
+| `trees.py`, `axe.py`, `hold_to_gather.py` | felling every kind of tree; the swing frame by frame; holding the button |
+| `back.py`, `graze_reins_whistle.py` | what she carries; horse neck, reins and hands |
+| `temple_views.py [letters]`, `temple_play.py` | the temple from all sides; relics and the altar |
+| `tour.py`, `places.py` | the island in all weathers |
+
+## How a script works
+
+- `?test` in the address stops the game's own loop. `sim(g, seconds)` steps it, `shot(g, name)` draws one frame and saves it.
+- Everything is reachable through `window.__game`: `surv` (bag, building, quests), `rider`, `herd`, `weather`, `volcano`, `sights`, `wild`, `camSet(yaw)`, `mode`.
+- Cards and toasts run on real time, not on game time: use `g.wait_for_timeout`.
+
+## Rules of thumb
+
+- The coast formula exists twice, in `src/island.js` (`shoreR`) and in `GLSL_WAVES` just below it. Change both.
+- `SPAN` in `src/shade.js` is the size of every picture of the island. Anything outside it has no paths, shade or grass.
+- New save fields must be optional: old saves are opened by the newest code. `src/migrate.js` is only for moved terrain.
+- `Survival` is one big class. Check that a method name is free before adding one.
+- Look at a picture after every visual change.

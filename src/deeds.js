@@ -3,6 +3,7 @@ import { ICON } from './icons.js';
 import { sky } from './island.js';
 import { FISH, FINDS } from './fishing.js';
 import { SIGHTS, CLOTHS } from './sights.js';
+import { RELICS } from './temple.js';
 import { PAGES } from './lore.js';
 const P = d => `<path d="${d}"/>`, nut = '<circle cx="12" cy="12" r="6.500"/><path d="M10 9.500h.01M13.500 9h.01M12 12h.01"/>', tame = s => s.c.herd().filter(h => h.tame), r = s => Math.hypot(s.c.me().x, s.c.me().z), pens = s => s.ranch.pens || [];
 /** id, title, what she writes once it is done, a hint until then, icon, test, progress */
@@ -33,7 +34,8 @@ export const DEEDS = [
   ['king', 'The Old King', 'He came up in the rain, longer than I am. I said thank you and let nobody hear.', 'Something huge lives in the lagoon. It likes rain', P('M2 12c4-6 11-7 16-1l4-3v8l-4-3c-5 6-12 5-16-1zM7 11h.01M6 4l1.500 2L9 3l1.500 3L12 4'), s => s.fish.log.tarpon],
   ['fish', 'Eleven kinds of wet', 'Met every fish there is to meet.', 'Every kind of fish', ICON.rod, s => FISH.every(f => s.fish.log[f.id]), s => [Object.keys(s.fish.log).length, FISH.length]],
   ['find', 'Finders keepers', 'Everything the sea had to give back.', 'The sea keeps treasure', P('M4 11h16v9H4zM4 11c0-7 16-7 16 0M10 11v4h4v-4'), s => FINDS.every(f => s.fish.finds[f.id]), s => [Object.keys(s.fish.finds).length, FINDS.length]],
-  ['land', 'Everywhere there is', 'Seen every corner. Would see again.', 'Six places worth the ride', P('M9 4 3 6.500v14L9 18l6 2.500 6-2.500V4l-6 2.500zM9 4v14M15 6.500v14'), s => SIGHTS.every(q => s.seen['s_' + q.id]), s => [SIGHTS.filter(q => s.seen['s_' + q.id]).length, SIGHTS.length]],
+  ['land', 'Everywhere there is', 'Seen every corner. Would see again.', 'Seven places worth the ride', P('M9 4 3 6.500v14L9 18l6 2.500 6-2.500V4l-6 2.500zM9 4v14M15 6.500v14'), s => SIGHTS.every(q => s.seen['s_' + q.id]), s => [SIGHTS.filter(q => s.seen['s_' + q.id]).length, SIGHTS.length]],
+  ['god', 'Given back', 'Five old things, back where they belong. The sea said thank you.', 'An old god is missing a few of his things', P('M12 21V6M7 3v4c0 3 10 3 10 0V3M12 6V2.500M6 4l1-1.500L8 4M11 3.500l1-1.500 1 1.500M16 4l1-1.500L18 4M8 21h8'), s => s.flags.favour, s => [RELICS.filter(q => s.done['rel_' + q.id]).length, RELICS.length]],
   ['ida', 'Pen friends', 'All of Ida’s pages. I read the last one twice.', 'Somebody was here before you', P('M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4'), s => s.lore.count >= PAGES.length, s => [s.lore.count, PAGES.length]],
   ['cook', 'Chef of the whole island', 'Eight different dishes. Not one complaint.', 'Cook eight different dishes', P('M4 11h16l-1.500 9h-13zM2 11h20M9 7c-1-2 1-3 0-5M14 7c-1-2 1-3 0-5'), s => s.deeds.dish.length > 7, s => [s.deeds.dish.length, 8]],
   ['wear', 'Dressed for dinner', 'A blanket for every mood.', 'Blankets are hidden all over the island', P('M4 6c5 3 11 3 16 0v10c-5 3-11 3-16 0zM4 10c5 3 11 3 16 0M8 18.500V21M16 18.500V21'), s => CLOTHS.every((_, i) => !i || s.cloths[i]), s => [CLOTHS.filter((_, i) => !i || s.cloths[i]).length, CLOTHS.length]],
