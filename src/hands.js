@@ -119,7 +119,7 @@ export class Hands {
     this.paper.visible = !!o.paper; if (o.paper) { const a = R.hand(1, new V()), b = R.hand(0, new V()), two = a.distanceTo(b) < .30, e = R.crownAt.localToWorld(v(0, .06, .05)), u = v(0, 1, 0).applyQuaternion(R.chest.getWorldQuaternion(new Q())), m = two ? a.clone().add(b).multiplyScalar(.5) : a.clone().add(v(-.09, 0, 0).applyQuaternion(R.root.quaternion)); m.addScaledVector(u, .07); const n = e.sub(m).normalize(); this.paper.position.copy(m); const y = u.addScaledVector(n, -u.dot(n)).normalize(); this.paper.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(v().crossVectors(y, n), y, n)); }
   }
   /** where the coil hangs while the other hand works the loop, or nothing */
-  coilAt() { return this.on?.coilL ? this.R.hand(1, new V()) : null; }
+  coilAt() { if (!this.on?.coilL) return null; const h = this.R.hand(1, new V()); h.push = v(-.20, 0, .22).applyQuaternion(this.R.root.quaternion); return h; } // the rope swings clear of her face
   /** what the reins do: [left, right] hand positions in the world, or null where they lie on the neck */
   reins() { const s = this.s, R = this.R, o = this.on || {}, L = o.torch || o.lead && s.ropeSide || o.free && !(s.c.combo()?.type === 'swing' || s.c.combo()?.type === 'fly') || o.pet === 2 || o.bite === 2 || this.wh > 0 && !o.torch, r = o.nut || o.pet === 1 || o.bite === 1 || o.lead && !s.ropeSide || s.toss.arm > 0 || s.toss.on || !!s.c.combo() && s.c.combo().type !== 'break' || o.aim || this.wh > 0 && o.torch, l = L ? null : R.hand(1, new V()), h = r ? null : R.hand(0, new V()); return [l || h, h || l]; }
 }
