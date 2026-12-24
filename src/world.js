@@ -85,7 +85,7 @@ export function makeGround(renderer) {
 /** things made here that others plant too */
 export const KIT = {};
 /** plants far from the camera are swapped for simpler ones or left out */
-const LOD = []; export const addLOD = c => { LOD.push(c); }; export function thin(cam) { for (const c of LOD) { const d = Math.hypot(cam.x - c.x, cam.z - c.z) - c.r; if (c.far) { const f = d > (c.see || 1e9) ? 2 : d > c.d ? 1 : 0; if (f !== c.is) { c.is = f; c.near.forEach(m => m.visible = f === 0); c.far.forEach(m => m.visible = f === 1); } } else for (const m of c.near) m.visible = d < c.d; } }
+let thinX = 1e9, thinZ = 1e9; const LOD = []; export const addLOD = c => { LOD.push(c); thinX = 1e9; }; export function thin(cam) { if (Math.abs(cam.x - thinX) + Math.abs(cam.z - thinZ) < .5) return; /* nothing changes within half a metre */ thinX = cam.x; thinZ = cam.z; for (const c of LOD) { const d = Math.hypot(cam.x - c.x, cam.z - c.z) - c.r; if (c.far) { const f = d > (c.see || 1e9) ? 2 : d > c.d ? 1 : 0; if (f !== c.is) { c.is = f; c.near.forEach(m => m.visible = f === 0); c.far.forEach(m => m.visible = f === 1); } } else for (const m of c.near) m.visible = d < c.d; } }
 
 // ---- palms -----------------------------------------------------------------
 let FROND = null;
