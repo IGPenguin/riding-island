@@ -21,6 +21,9 @@ const put = (o, x, z) => { [o.x, o.z] = wide(x, z).map(Math.round); return o; };
 export const TEMPLE = put({ y: 5.2, r0: 16, r1: 38 }, 389 * Math.cos(3.05), 389 * Math.sin(3.05));
 /** metres from the waterline: positive = out to sea, negative = inland */
 export const offshore = (x, z) => Math.hypot(x, z) - shoreR(Math.atan2(z, x));
+/** the reef off Wreck Beach (reef.js): a bowl in the sandy shelf, deep enough to dive. Middle and reach */
+export const REEF = (() => { const a = .475, r = shoreR(a) + 38; return { x: Math.cos(a) * r, z: Math.sin(a) * r, r: 32 }; })();
+const bowl = (x, z, b) => { const X = x - REEF.x, Z = z - REEF.z, d = X * X + Z * Z; if (d > REEF.r * REEF.r) return b; const k = ss(1, .52, Math.sqrt(d) / REEF.r); return b + (-6.2 + 1.5 * noise(x * .10 + 3, z * .10 + 8) - b) * k; };
 
 const fr = x => x - Math.floor(x);
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -77,7 +80,7 @@ function cone(x, z, h) {
 export function height(x, z) {
   if (mesh) { const r = Math.hypot(x, z), a = Math.atan2(z, x), R = shoreR(a); if (r < SUM) { const s = summit(x, z); return r < SUM - 4 ? s : s + (onMesh(x, z, r, R, a) - s) * ss(SUM - 4, SUM, r); } if (r < R - 2.01) return onMesh(x, z, r, R, a); }
   const s = offshore(x, z), inl = -s;
-  if (s > 0) return Math.max(-7, -.055 * s);
+  if (s > 0) return bowl(x, z, Math.max(-7, -.055 * s));
   let h = inl < 26 ? .055 * inl : 1.43 + .02 * Math.min(inl - 26, 90);
   const k = ss(24, 60, inl), far = ss(40, 95, inl), marsh = share('marsh', x, z);
   h += k * (1 - marsh * .8) * (fbm(x * .035 + 7, z * .035) * 3.4 - .6) + ss(18, 34, inl) * ss(60, 36, inl) * (.35 + .9 * noise(x * .06, z * .06));

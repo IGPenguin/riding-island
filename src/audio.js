@@ -5,7 +5,7 @@ export class Sound {
   start() {
     if (this.ctx) { this.ctx.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C();
-    this.master = c.createGain(); this.master.gain.value = this.on ? .8 : 0; { const k = c.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 4; k.attack.value = .004; k.release.value = .22; this.master.connect(k); k.connect(c.destination); } // nothing ever clips
+    this.master = c.createGain(); this.master.gain.value = this.on ? .8 : 0; { const k = c.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 4; k.attack.value = .004; k.release.value = .22; this.master.connect(this.master.__out = k); k.connect(c.destination); } // nothing ever clips
     { const n = c.sampleRate * 1.5 | 0, b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n; lp += (Math.random() * 2 - 1 - lp) * (.42 - .34 * t); d[i] = lp * (1 - t) ** 2.6 * (i < 900 ? i / 900 * .4 : 1); } } const v = c.createConvolver(), g = c.createGain(); v.buffer = b; g.gain.value = .9; this.room = c.createGain(); this.room.connect(v); v.connect(g); g.connect(this.master); } // open air: far things arrive late and soft
     const mg = c.createGain(); mg.gain.value = .62; mg.connect(c.destination); this.band = new Band(c, mg); this.band.set(this.tunes);
     const n = this.noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * .97 + w * .03; d[i] = w * .5 + b * 3; }
