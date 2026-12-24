@@ -8,6 +8,8 @@ import { Particles, GLSL_SPRAY, PREMUL, DROP, SPRAY, LUMP } from './fxparts.js';
 const R = Math.random, r_ = () => Math.random() - .5, S = 16, WHITE = [1, 1, 1], PI2 = Math.PI * 2;
 /** the level of the water under a point, for anything that lies on it: the sea with all its waves, or a pond */
 const GLSL_LEVEL = GLSL_WAVES + `float levelAt(vec2 p,float flat_){return flat_>-50.?flat_:seaY(p,uTime);}`;
+/** drawn where it is, but measured a hand's breadth nearer to the eye: the sea is made of flat pieces, and what lies on it would dip in and out of them in stripes */
+export const GLSL_ON = `vec4 onWater(vec3 p,float by){vec4 a=projectionMatrix*viewMatrix*vec4(p,1.);vec3 e=cameraPosition-p;float l=length(e);vec4 b=projectionMatrix*viewMatrix*vec4(p+e/l*min(l*.5,by+.014*l),1.);a.z=b.z/b.w*a.w;return a;}`;
 class Sheets {
   constructor(n = 64) {
     this.n = n; this.i = 0; this.end = 0; const U = 20, V_ = 5, P = [], I = []; for (let j = 0; j <= V_; j++) for (let i = 0; i <= U; i++) P.push(i / U * 2 - 1, j / V_, 0); for (let j = 0; j < V_; j++) for (let i = 0; i < U; i++) { const o = j * (U + 1) + i; I.push(o, o + 1, o + U + 1, o + 1, o + U + 2, o + U + 1); }
@@ -17,12 +19,12 @@ class Sheets {
         float s=(1.-position.y)*min(t,c.y),age=t-s,late=s/c.y,an=position.x*c.x*.5,sd=c.w*40.,round_=step(6.2,c.x);
         float fin=.5+.26*sin(3.*an+sd)+.20*sin(7.*an+sd*2.3)+.12*sin(12.*an-sd*1.7),end_=mix(1.-.62*position.x*position.x,1.,round_);
         float up=b.z*(1.-.60*late)*(.50+.62*fin)*end_,go=b.w*(1.-.30*late)*(.72+.5*fin);vec2 d=vec2(b.x*cos(an)-b.y*sin(an),b.x*sin(an)+b.y*cos(an));
-        float air=1./(1.+age*.55);vec3 p=vec3(a.x,a.y+up*age-4.9*age*age,a.z);p.xz+=e.xy*s+d*(c.z+go*age*air);float under=smoothstep(.0,-.10,p.y-a.y);p.y=max(p.y,a.y-.01);
-        vec3 to=cameraPosition-p;float z=length(to);vE=to/z;vK=vec4(t/e.w,age,e.z*(1.-under)*smoothstep(.8,2.4,z),end_*fin);vU=vec2(an*(.6+.8*c.z)+c.w*7.,s/c.y);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+        float air=1./(1.+age*.55);vec3 p=vec3(a.x,a.y+up*age-4.9*age*age,a.z);p.xz+=e.xy*s+d*(c.z+go*age*air);float under=1.-mix(1.,smoothstep(-.03,.07,p.y-a.y),smoothstep(.05,.20,age));p.y=max(p.y,a.y-.01);
+        vec3 to=cameraPosition-p;float z=length(to);vE=to/z;vK=vec4(t/e.w,age,e.z*(1.-under)*smoothstep(1.4,4.2,z)*mix(smoothstep(1.,.70,abs(position.x)),1.,round_),end_*fin);vU=vec2(an*(.6+.8*c.z)+c.w*7.,s/c.y);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       fragmentShader: /* glsl */`varying vec4 vK;varying vec3 vE;varying vec2 vU;uniform sampler2D uAirN;${GLSL_SPRAY}
       void main(){float k=vK.x;vec4 n1=texture2D(uAirN,vec2(vU.x*.30,vU.y*.055+vU.x*.02-k*.03)),n2=texture2D(uAirN,vec2(vU.x*.71+.3,vU.y*.17-k*.05));
         // threads along the flight, holes that open, then only drops
-        float n=n1.a*.50+n2.a*.36+n2.b*.14,top=1.-vU.y,cut=.10+.95*k*(.45+.55*k)+(.10+.18*k)*top*top+.08*(1.-vK.w),a=smoothstep(cut,cut+.15,n),thick=smoothstep(cut+.06,cut+.42,n);
+        float n=n1.a*.46+n2.a*.34+n2.b*.10+texture2D(uAirN,vec2(vU.x*1.9+.7,vU.y*.42-k*.1)).a*.10,top=1.-vU.y,cut=.10+.95*k*(.45+.55*k)+(.10+.18*k)*top*top+.08*(1.-vK.w),a=smoothstep(cut,cut+.15,n),thick=smoothstep(cut+.06,cut+.42,n);
         a*=(.34+.66*thick)*vK.z*smoothstep(1.,.72,k)*smoothstep(0.,.05,vK.y+.02);if(a<.006)discard;
         vec3 c=sprayLit(vE,thick)*(.62+.52*thick);c+=uSunC*smoothstep(.70,.86,n2.a)*(1.-k)*.9;c+=vec3(.01,.26,.30)*uPlank*(1.-k);
         gl_FragColor=vec4(c*a,a);
@@ -39,19 +41,19 @@ class Wake {
   constructor(n = 34) {
     this.n = n; this.h = 0; this.pts = Array.from({ length: n }, () => new THREE.Vector4(0, 0, -99, 0)); const P = [], I = [], A = 12; for (let i = 0; i < n; i++) for (let j = 0; j <= A; j++) P.push(i, j / A * 2 - 1, 0); for (let i = 0; i < n - 1; i++) for (let j = 0; j < A; j++) { const o = i * (A + 1) + j; I.push(o, o + 1, o + A + 1, o + 1, o + A + 2, o + A + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); this.u = { ...sky, uP: { value: this.pts }, uH: { value: 0 }, uFlat: { value: -99 }, uMat: { value: null } };
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...PREMUL, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -30, uniforms: this.u, vertexShader: /* glsl */`uniform vec4 uP[${n}];uniform float uTime,uH,uFlat;varying vec4 vK;varying vec3 vP;varying vec2 vS;${GLSL_LEVEL}
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...PREMUL, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -60, uniforms: this.u, vertexShader: /* glsl */`uniform vec4 uP[${n}];uniform float uTime,uH,uFlat;varying vec4 vK;varying vec3 vP;varying vec2 vS;${GLSL_LEVEL}${GLSL_ON}
       vec4 at(float i){return uP[int(mod(uH-clamp(i,0.,${(n - 1).toFixed(1)})+${(n * 2).toFixed(1)},${n.toFixed(1)})+.5)];}
       void main(){float i=position.x;vec4 c=at(i),p=at(i-1.),q=at(i+1.);vec2 d=p.xy-q.xy;float l=length(d);d=l>.001?d/l:vec2(0.,1.);if(l>14.)c.w=0.;float age=uTime-c.z,W=.42+min(age,5.)*.62;vec2 w=c.xy+vec2(-d.y,d.x)*position.y*(W+.5);
-        vK=vec4(position.y*(W+.5),W,age,c.w);vS=vec2(-d.y,d.x);vP=vec3(w.x,levelAt(w,uFlat)+.035,w.y);if(c.z<-50.||c.w<=0.)vP.y=-99.;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+        vK=vec4(position.y*(W+.5),W,age,c.w);vS=vec2(-d.y,d.x);vP=vec3(w.x,levelAt(w,uFlat)+.035,w.y);if(c.z<-50.||c.w<=0.)vP.y=-99.;gl_Position=onWater(vP,uFlat>-50.?.18:mix(.16+.36*min(1.,fract(c.w)*2.),.66,smoothstep(.1,.8,age)));}`,
       fragmentShader: /* glsl */`varying vec4 vK;varying vec3 vP;varying vec2 vS;uniform sampler2DArray uMat;uniform float uTime;${GLSL_SPRAY}
       void main(){float age=vK.z,arms=fract(vK.w)*1.02,run=floor(vK.w)*.01,x=abs(vK.x),W=vK.y;vec3 toEye=normalize(cameraPosition-vP);
         vec4 t1=texture(uMat,vec3(vP.xz*.34,7.)),t2=texture(uMat,vec3(vP.zx*.81+.3,7.));float lace=t1.r*.55+t2.r*.45+(t2.g-.5)*.2;
         // foam: thick where the legs stirred the water, thinner and wider with time; and a line along the crest of the spreading wave
-        float ed=x+(t2.a-.5)*.55+(t1.b-.5)*.5,cov=run*exp(-age*.80)*smoothstep(.46+age*.26,-.12,ed)*1.08+arms*exp(-age*1.2)*exp(-pow((x-W)/(.10+.06*age),2.))*.86;float fo=smoothstep(1.03-cov,1.30-cov,lace)*smoothstep(.03,.2,cov)*smoothstep(0.,.10,age+.04);
+        float ed=x+(t2.a-.5)*.55+(t1.b-.5)*.5,cov=run*exp(-age*.80)*smoothstep(.46+age*.26,-.12,ed)*1.08+arms*arms*exp(-age*1.3)*exp(-pow((x-W)/(.10+.06*age),2.))*.95;float fo=smoothstep(1.03-cov,1.30-cov,lace)*smoothstep(.03,.2,cov)*smoothstep(0.,.10,age+.04);
         // the two waves, and small ones between them: one side of a crest shows the bright sky, the other the dark water
-        float k=arms*exp(-age*.55)*1.7,s=0.;{float e=(x-W)/(.16+.07*age);s+=-e*exp(-e*e)*1.5;float r=(x-W*.62)/(.13+.05*age);s+=-r*exp(-r*r)*.8;float m=x*7.-age*5.;s+=sin(m)*.22*smoothstep(W,W*.3,x);}s*=k*sign(vK.x);
+        x+=(t1.b-.5)*(.10+.16*age);float k=arms*exp(-age*(1.35-.85*arms))*1.7*smoothstep(0.,.35,age),s=0.;{float e=(x-W)/(.16+.07*age);s+=-e*exp(-e*e)*1.5;float r=(x-W*.62)/(.13+.05*age);s+=-r*exp(-r*r)*.8;float m=x*7.-age*5.;s+=sin(m)*.22*smoothstep(W,W*.3,x);}s*=k*sign(vK.x)*(.62+.38*sin(dot(vP.xz,vec2(vS.y,-vS.x))*3.1+x*2.6+t1.a*3.)); /* short crests side by side, not one ruled line */
         vec3 n=normalize(vec3(vS.x*s*.6,1.,vS.y*s*.6));float tilt=dot(n.xz,toEye.xz)-.8*dot(n.xz,uSun.xz),sun=pow(max(dot(reflect(-toEye,n),uSun),0.),60.)*k;
-        float da=clamp(tilt*1.1,0.,.42),li=clamp(-tilt*1.2,0.,.5);vec3 c=uHor*(.55+.45*uAmb)*li;float a=max(da,li*.6);
+        tilt*=.75+.5*t1.b;float da=clamp(tilt*1.1,0.,.36),li=clamp(-tilt*1.1,0.,.36);vec3 c=uHor*(.55+.45*uAmb)*li;float a=max(da,li*.6);
         vec3 foam=mix(uHor*.5,(uSunC*.42+.62)*uAmb*vec3(1.),.75)*(.78+.34*lace);c=mix(c,foam,fo);a=mix(a,1.,fo*.92);c*=mix(1.,.92,fo);c+=uSunC*sun*.7;c+=vec3(.006,.20,.23)*uPlank*(run*exp(-age*1.1)*smoothstep(.55+age*.2,.0,ed)*(.25+.9*fo)+arms*exp(-age*1.3)*exp(-pow((x-W)/.14,2.))*.5)*(.2+t2.r*t2.r*1.3);
         if(a+c.b<.006)discard;gl_FragColor=vec4(c,a);
         #include <tonemapping_fragment>
@@ -86,8 +88,8 @@ export class Fx extends Particles {
   }
   /** a wave against a rock, or a horse landing in deep water: x, z outwards (or nowhere), s from 1 to 4 */
   burstUp(x, y, z, dx, dz, s, n = 3) {
-    for (let i = 0; i < n; i++) { const a = r_() * 1.5, c = Math.cos(a), q = Math.sin(a); this.sheets.add(x + r_() * s * .5, y - .05, z + r_() * s * .5, dx * c - dz * q, dx * q + dz * c, 1.6 + R(), (2.2 + 1.5 * s) * (.6 + R() * .6), (.5 + .5 * s) * (.6 + R() * .8), .12 + .08 * s, .15 + .12 * s, .7 + .28 * s, .85, 0, 0, R() * .16); }
-    for (let i = 0; i < 12 * s; i++) { const a = R() * PI2, o = R() * (.6 + .55 * s); this.drop(x + r_() * s * .5, y + .1, z + r_() * s * .5, dx * s * .5 * R() + Math.cos(a) * o, (2.2 + 1.7 * s) * (.4 + R() * .75), dz * s * .5 * R() + Math.sin(a) * o, .010 + R() ** 3 * .030, .9 + .25 * s); } for (let i = 0; i < 1 + s; i++) this.emit(x + r_() * s * .6, y + .3, z + r_() * s * .6, dx * s * .4 + r_(), (1 + .8 * s) * (.6 + R() * .6), dz * s * .4 + r_(), .28 + .1 * s, 1.3 + R() * .8 + .2 * s, WHITE, .20, 1.8, .8 + .3 * s, SPRAY, y, .9, 1.1);
+    for (let i = 0; i < n + 2; i++) { const a = r_() * 1.5, c = Math.cos(a), q = Math.sin(a); this.sheets.add(x + r_() * s * .5, y - .05, z + r_() * s * .5, dx * c - dz * q, dx * q + dz * c, 1.7 + R() * 1.2, (2.4 + 2.0 * s) * (.6 + R() * .6), (.5 + .6 * s) * (.6 + R() * .8), .14 + .11 * s, .15 + .22 * s, .9 + .32 * s, .9, 0, 0, R() * .22); }
+    for (let i = 0; i < 16 * s; i++) { const a = R() * PI2, o = R() * (.6 + .55 * s); this.drop(x + r_() * s * .5, y + .1, z + r_() * s * .5, dx * s * .5 * R() + Math.cos(a) * o, (2.2 + 2.1 * s) * (.4 + R() * .75), dz * s * .5 * R() + Math.sin(a) * o, .011 + R() ** 3 * .032, 1.0 + .32 * s); } for (let i = 0; i < 1 + 1.8 * s; i++) this.emit(x + r_() * s * .7, y + .3, z + r_() * s * .7, dx * s * .5 + r_() * 1.4, (1.2 + 1.65 * s) * (.45 + R() * .65), dz * s * .5 + r_() * 1.4, .22 + .20 * s, 1.2 + R() * .8 + .30 * s, WHITE, .26 + .05 * s, 2.9, .6 + .36 * s, SPRAY, y - .2, .8, 1.1);
   }
   burst(x, y, z, n, gold) {
     if (gold) { for (let i = 0; i < n; i++) this.emit(x, y + .2, z, r_() * 2.4, 1 + R() * 2, r_() * 2.4, .03, 1, GOLD, 1, 3); return; }
@@ -95,11 +97,11 @@ export class Fx extends Particles {
   }
   /** once per step, for whoever the player is: the wake, the bow wave, and what drips off afterwards. M: horse or rider */
   wade(dt, M, ride, surf) {
-    const p = M.pos, s = surf(p.x, p.z), d = Math.max(0, s.water - s.h), v = M.speed, sx = Math.sin(M.yaw), sz = Math.cos(M.yaw), pond = s.water === POND_Y, on = !M.air && d > .05, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, f = ride ? .55 : .1, run = on ? ss(.05, .22, d) * ss(.5, ride ? 5 : 2.4, v) * (ride ? 1 : .6) : 0, arms = on ? ss(ride ? .35 : .3, ride ? .95 : .8, d) * ss(.35, ride ? 3 : 1.6, v) * (ride ? 1 : .7) : 0;
+    const p = M.pos, s = surf(p.x, p.z), d = Math.max(0, s.water - s.h), v = M.speed, sx = Math.sin(M.yaw), sz = Math.cos(M.yaw), pond = s.water === POND_Y, on = !M.air && d > .05, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, f = ride ? .55 : .1, run = on ? ss(.05, .22, d) * ss(.5, ride ? 5 : 2.4, v) * (ride ? 1 : .6) : 0, arms = on ? ss(ride ? .35 : .3, ride ? .95 : .8, d) * Math.max(ss(.4, ride ? 5.2 : 2.6, v), pond ? 0 : .62 * (M.swim || 0) * ss(.5, 1.8, v)) * (ride ? 1 : .7) : 0;
     this.wake.u.uMat.value ??= bake().tiles; this.wake.step(p.x + sx * f, p.z + sz * f, run, arms, pond ? POND_Y : -99, Math.max(.34, v * .13));
     // the chest pushes water up in front of it: two low curls that never quite stop
-    if (arms > .15 && (this.bowT -= dt) < 0) { this.bowT = .085; const w = ride ? .24 : .12, fw = ride ? .92 * (M.size || 1) : .16, y = s.water; for (const q of [-1, 1]) { const dx = sx * .55 + sz * q * .84, dz = sz * .55 - sx * q * .84; this.sheets.add(p.x + sx * fw + sz * q * w, y, p.z + sz * fw - sx * q * w, dx, dz, 1.9, (.55 + v * .30) * (.8 + R() * .5) * (.4 + .6 * arms), .45 + v * .16, .12, .10, .42 + v * .02, .62 * arms, sx * v * .8, sz * v * .8); } if (v > 1.5) for (let i = 0; i < 3; i++) { const q = r_() * 2; this.drop(p.x + sx * fw + sz * q * w, y + .05, p.z + sz * fw - sx * q * w, sx * v * .5 + sz * q * .9, .7 + R() * v * .35, sz * v * .5 - sx * q * .9, .006 + R() * .008, .5); } }
-    if (d > .5) this.soaked = Math.max(this.soaked, Math.min(1, d)); else if (this.soaked > 0) { this.soaked = Math.max(0, this.soaked - dt / 9); if (R() < dt * 38 * this.soaked) { const l = ride ? r_() * 1.3 : r_() * .2, q = ride ? r_() * .5 : r_() * .3, h = ride ? .55 + R() * .5 : .35 + R() * .6; this.drop(p.x + sx * l + sz * q, p.y + h, p.z + sz * l - sx * q, sx * v * .8, -.2, sz * v * .8, .006 + R() * .004, Math.sqrt(h / 4.9) * .98, .8); } }
+    if (arms > .10 && (this.bowT -= dt) < 0) { this.bowT = .085; const w = ride ? .24 : .12, fw = ride ? .92 * (M.size || 1) : .16, y = s.water; for (const q of [-1, 1]) { const dx = sx * .55 + sz * q * .84, dz = sz * .55 - sx * q * .84; this.sheets.add(p.x + sx * fw + sz * q * w, y, p.z + sz * fw - sx * q * w, dx, dz, 1.9, (.55 + v * .30) * (.8 + R() * .5) * (.4 + .6 * arms), .45 + v * .16, .12, .10, .40 + v * .025, .30 + .42 * arms, sx * v * .8, sz * v * .8); } if (v > 1.5) for (let i = 0; i < 3; i++) { const q = r_() * 2; this.drop(p.x + sx * fw + sz * q * w, y + .05, p.z + sz * fw - sx * q * w, sx * v * .5 + sz * q * .9, .7 + R() * v * .35, sz * v * .5 - sx * q * .9, .006 + R() * .008, .5); } }
+    if (!ride) { const up = M.aloft || 0; if (this.up > .12 && up < .05 && d > .10) this.crown(p.x, s.water, p.z, .8 + Math.min(1.2, d)); this.up = up; } /* a jump into the water */ if (d > .5) this.soaked = Math.max(this.soaked, Math.min(1, d)); else if (this.soaked > 0) { this.soaked = Math.max(0, this.soaked - dt / 9); if (R() < dt * 38 * this.soaked) { const l = ride ? r_() * 1.3 : r_() * .2, q = ride ? r_() * .5 : r_() * .3, h = ride ? .55 + R() * .5 : .35 + R() * .6; this.drop(p.x + sx * l + sz * q, p.y + h, p.z + sz * l - sx * q, sx * v * .8, -.2, sz * v * .8, .006 + R() * .004, Math.sqrt(h / 4.9) * .98, .8); } }
   }
   update() { super.update(); this.sheets.update(); }
 }

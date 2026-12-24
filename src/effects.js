@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { sky, GLSL_WAVES, offshore, height, POND_Y } from './island.js';
 import { wind } from './world.js';
 import { GLSL_SPRAY, PREMUL } from './fxparts.js';
+import { GLSL_ON } from './fxwater.js';
 export { Fx as Particles } from './fxwater.js';
 const V = THREE.Vector3;
 
@@ -9,7 +10,7 @@ const V = THREE.Vector3;
 export class Rings {
   constructor(n = 48) {
     const g = new THREE.PlaneGeometry(2, 2, 7, 7).rotateX(-Math.PI / 2); this.k = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4).fill(-99), 4); const G = new THREE.InstancedBufferGeometry(); G.index = g.index; G.attributes.position = g.attributes.position; G.setAttribute('ring', this.k); G.setAttribute('at', this.at); G.instanceCount = n;
-    const m = new THREE.ShaderMaterial({ ...PREMUL, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -20, uniforms: { ...sky }, vertexShader: 'attribute vec4 ring,at;uniform float uTime;varying vec2 vR,vU;varying vec3 vE;' + GLSL_WAVES + 'void main(){float t=(uTime-at.z)/ring.y;vR=vec2(t,ring.x);vU=position.xz;if(t<0.||t>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}vec2 w=at.xy+position.xz*ring.z;vec3 p=vec3(w.x,(at.w>-50.?at.w:seaY(w,uTime))+.03,w.y);vE=normalize(cameraPosition-p);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: `varying vec2 vR,vU;varying vec3 vE;${GLSL_SPRAY}
+    const m = new THREE.ShaderMaterial({ ...PREMUL, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -20, uniforms: { ...sky }, vertexShader: 'attribute vec4 ring,at;uniform float uTime;varying vec2 vR,vU;varying vec3 vE;' + GLSL_WAVES + GLSL_ON + 'void main(){float t=(uTime-at.z)/ring.y;vR=vec2(t,ring.x);vU=position.xz;if(t<0.||t>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}vec2 w=at.xy+position.xz*ring.z;vec3 p=vec3(w.x,(at.w>-50.?at.w:seaY(w,uTime))+.03,w.y);vE=normalize(cameraPosition-p);gl_Position=onWater(p,at.w>-50.?.18:.42);}', fragmentShader: `varying vec2 vR,vU;varying vec3 vE;${GLSL_SPRAY}
       // a ring is a small wave: seen from one side it mirrors the sky, from the other it shows the dark water
       void main(){float d=length(vU),t=vR.x;if(d>1.)discard;float r=.14+.80*sqrt(t),w=.055+.05*t,s=0.;for(int i=0;i<3;i++){float e=(d-r*(1.-.30*float(i)))/w;s+=-e*exp(-e*e)*(1.5-.45*float(i));}
       s*=(1.-t)*(1.-t)*vR.y;vec2 n=vU/max(d,.01)*s;float k=dot(n,vE.xz)-.7*dot(n,uSun.xz),li=clamp(-k*.9,0.,.55),da=clamp(k*.8,0.,.38);vec3 q=normalize(vec3(n.x*.5,1.,n.y*.5));float sun=pow(max(dot(reflect(-vE,q),uSun),0.),50.)*abs(s);vec3 c=uHor*(.6+.4*uAmb)*li+uSunC*sun*.6+vec3(.005,.16,.19)*uPlank*abs(s)*.6;float a=max(da,li*.55);if(a+c.b<.006)discard;gl_FragColor=vec4(c,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });

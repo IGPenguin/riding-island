@@ -11,7 +11,7 @@ const C = c => new THREE.Color(c);
 export const rate = t => { const k = ss(.235, .265, t) * ss(.765, .735, t); return .505 / 900 + (.495 / 1800 - .505 / 900) * k; };
 // Colours by the height of the sun (y of its direction). top, hor: the sky overhead and at the edge. glo: glow around the place where the sun rises or sets.
 // anti: the rosy band opposite. cs, cc: sun and sky on the clouds. col: sunlight for the shaders. light, k: the lamp that casts shadows. sh, li: tint of shade and of light in the final picture, sat its colour
-const NIGHT = { y: -.36, top: '#0d1c3a', hor: '#22395c', glo: [0, 0, 0], anti: [0, 0, 0], cs: [.155, .205, .32], cc: [.026, .042, .080], col: [.13, .175, .28], amb: .16, hemi: .44, exp: 1.12, k: 0, sh: [.86, .98, 1.20], li: [.96, 1, 1.06], sat: 1 };
+const NIGHT = { y: -.36, top: '#0d1c3a', hor: '#22395c', glo: [0, 0, 0], anti: [0, 0, 0], cs: [.155, .205, .32], cc: [.026, .042, .080], col: [.13, .175, .28], amb: .16, hemi: .47, exp: 1.16, k: 0, sh: [.86, .98, 1.20], li: [.96, 1, 1.06], sat: 1 };
 const DAY_ = [
   { y: .36, top: '#1b5da8', hor: '#aecbdc', glo: [.16, .10, .04], anti: [0, 0, .01], cs: [1.44, 1.22, .94], cc: [.27, .35, .47], col: [1.30, 1.06, .74], amb: .98, hemi: .34, exp: .765, k: 4.8, light: '#ffdca8', sh: [.94, .99, 1.07], li: [1.03, 1, .96], sat: 1.10 },
   { y: .66, top: '#1657a6', hor: '#a4cbe4', glo: [0, 0, 0], anti: [0, 0, 0], cs: [1.34, 1.27, 1.16], cc: [.27, .35, .46], col: [1.12, 1.02, .88], amb: 1, hemi: .35, exp: .76, k: 4.9, light: '#fff0d6', sh: [.94, .99, 1.07], li: [1.02, 1, .97], sat: 1.10 }];
