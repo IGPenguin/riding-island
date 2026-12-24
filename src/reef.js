@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { height, offshore, waterY, REEF, sky } from './island.js';
 import { buildReef, bellGeo, U, LAYER } from './reefworld.js';
 const V = THREE.Vector3, $ = id => document.getElementById(id), { sin, cos, max, min, hypot, atan2, PI, abs } = Math, clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp, lerp = THREE.MathUtils.lerp, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, turn = (a, b) => { const d = (b - a) % 6.28318; return d > PI ? d - 6.28318 : d < -PI ? d + 6.28318 : d; }, UP = new V(0, 1, 0);
+/** the bell on its rope, to hang from anything: swings about its top */
+export function bellPiece() { const G = new THREE.Group(), M = new THREE.MeshStandardMaterial({ color: '#a08a48', metalness: .8, roughness: .36, side: THREE.DoubleSide }), b = new THREE.Mesh(bellGeo(), M), k = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8).translate(0, -.225, 0), M), r = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .62, 5).translate(0, -.52, 0), new THREE.MeshStandardMaterial({ color: '#b59a6a', roughness: 1 })); b.position.y = -.245; b.scale.setScalar(1.15); G.clap = new THREE.Group(); G.clap.add(k, r); G.add(b, G.clap); for (const o of [b, k, r]) o.castShadow = true; return G; }
 export class Reef {
   /** c: scene, camera, rider, input, sound, fx, weather, normals, toast, surv(), mode(), setMode(m), look(yaw, pitch) and me() */
   constructor(c) {

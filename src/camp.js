@@ -5,7 +5,7 @@ import { height, offshore, fresh } from './island.js';
 import { roll, paint } from './props.js';
 import { cloth } from './matter.js';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
-const $ = id => document.getElementById(id), hyp = Math.hypot, NAME = { fire: 'campfire', bed: 'sleeping bag', tent: 'tent', shelter: 'shelter', post: 'standing torch', rail: 'hitching rail', jump: 'horse jump' }, REACH = { tent: 2.9, shelter: 2.9, jump: 2.4, rail: 2.2 }, ROOM = { tent: 1.9, shelter: 1.9, jump: 1.8, rail: 1.6 };
+const $ = id => document.getElementById(id), hyp = Math.hypot, NAME = { fire: 'campfire', bed: 'sleeping bag', tent: 'tent', shelter: 'shelter', post: 'standing torch', rail: 'hitching rail', jump: 'horse jump', bell: 'bell' }, REACH = { tent: 2.9, shelter: 2.9, jump: 2.4, rail: 2.2 }, ROOM = { tent: 1.9, shelter: 1.9, jump: 1.8, rail: 1.6 };
 export const canPack = id => !!NAME[id];
 export class Camp {
   constructor(s) { this.s = s; this.packed = []; this.t = -1; this.K = $('bPack'); }
