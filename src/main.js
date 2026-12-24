@@ -108,7 +108,15 @@ function shy(s) { let b = null, m = 5; for (const H of herd) { if (H.ridden || H
 function scared(s, H) { bangs.pop(s.p, .46); H.flee = 2.6 + Math.random(); H.from = { x: s.p.x, z: s.p.z }; H.graze = 0; H.goal = null; H.rear(); if (H.pos.distanceTo(camera.position) < 45) sound.whinny(.8); }
 /** a snake underfoot: the horse goes up and away from it */
 function spook(s) { const H = horse; if (H.air || H.swim > .5 || level(H) > 1 || H.tr === 'brave') return; H.speed = Math.min(H.speed, .6); if (H.rearT < 0) H.rear(); sound.whinny(.9); bangs.pop(s.p, .46); input.rumble(.6, 220); shake = .4; H.yaw += angle(H.yaw, Math.atan2(H.pos.x - s.p.x, H.pos.z - s.p.z)) * .35; toast('Snake! Give it room!'); surv.log('snake'); }
-function jump(H) { if (H.air || H.swim > .5) return false; if (H.speed < 1.2) { if (H.rearT < 0) { H.rear(); if (H.rearT >= 0) { sound.whinny(); if (H === horse) { input.rumble(.4, 250); surv.log('rear'); } } } return true; } H.air = true; H.vy = (4.3 + Math.min(H.speed, 11) * .12) * (H.tr === 'jumper' ? 1.16 : 1); sound.burst(300, .2, .2); return true; }
+/** the first thing to jump that lies straight ahead, and how far off it is */
+const over_ = { L: null, d: 0 }, oA = new V(), oB = new V();
+function ahead(H, far) { over_.L = null; over_.d = far; for (const L of logs) { const F = L.userData.fence, half = L.userData.half; if (F?.open || Math.abs(L.position.x - H.pos.x) + Math.abs(L.position.z - H.pos.z) > half + far * 1.5) continue; L.worldToLocal(oA.copy(H.pos)); L.worldToLocal(oB.set(H.pos.x + Math.sin(H.yaw), H.pos.y, H.pos.z + Math.cos(H.yaw))); const dz = oB.z - oA.z, d = -oA.z / dz; if (Math.abs(dz) < .4 || !(d > .4 && d < over_.d) || Math.abs(oA.x + (oB.x - oA.x) * d) > half) continue; over_.L = L; over_.d = d; } return over_.L ? over_ : null; }
+/** up she goes. A horse sees the fence too: within what its legs can do it takes off as high as this one needs, uphill as well. From a standstill it rears, unless there is something right in front of it to hop over */
+function jump(H) {
+  if (H.air || H.swim > .5) return false; const o = H.ridden ? ahead(H, 10) : null, top = 6.7 * (H.tr === 'jumper' ? 1.1 : 1); if (H.speed < 1.2) { if (!o || o.d > 2.7 || H.rearT >= 0) { if (H.rearT < 0) { H.rear(); if (H.rearT >= 0) { sound.whinny(); if (H === horse) { input.rumble(.4, 250); surv.log('rear'); } } } return true; } H.speed = 4.3; }
+  H.vy = (4.3 + Math.min(H.speed, 11) * .12) * (H.tr === 'jumper' ? 1.16 : 1) * (1 + .10 * (H.flow || 0)); if (o) { const v = H.speed, rise = d => height(H.pos.x + Math.sin(H.yaw) * d, H.pos.z + Math.cos(H.yaw) * d) - H.pos.y, T = (o.d + 1.1) / v, T0 = (o.d - .2) / v, a = rise(o.d + 1.1) / T + 7 * T, b = T0 > .12 ? (rise(o.d) + .6) / T0 + 7 * T0 : 0; if (a < top + .5) H.vy = Math.max(H.vy, Math.min(top, a), Math.min(top - .4, b)); }
+  H.air = true; sound.burst(300, .2, .2); return true;
+}
 /** driftwood and fallen palms: the player has to jump, loose horses hop over by themselves */
 function hurdles(H, ridden) {
   const fx_ = Math.sin(H.yaw), fz = Math.cos(H.yaw);
