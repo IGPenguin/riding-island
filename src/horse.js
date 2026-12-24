@@ -6,7 +6,7 @@ import { horseCoat } from './genes.js';
 import { CLOTHS } from './sights.js';
 import { skins, saddle } from './tack.js';
 import { Motion } from './gait.js';
-import { furNoise, horseHair, hairUniforms, hairMaterial, hairDepth, Strings } from './hair.js';
+import { furNoise, lamp, horseHair, hairUniforms, hairMaterial, hairDepth, Strings } from './hair.js';
 
 const V = THREE.Vector3, tmp = new V(), tmpM = new THREE.Matrix4();
 const REIN = 18, lerp = THREE.MathUtils.lerp; // pieces in a rein
@@ -67,7 +67,7 @@ export class Horse {
   /** the coat is painted from the genes: points, dorsal stripe, tobiano patches, dapples */
   coatShader(mat) {
     mat.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { uFlex: this.uFlex, uBody: this.uC.body, uPts: this.uC.pts, uK: this.uC.k, uSeed: this.uC.seed, uWet: this.uWet, uHot: this.uHot, uSheen: this.uC.sheen, uTail: this.uH.uRoot, uFur: { value: furNoise() } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind,vHair;varying float vMn;attribute float mn;attribute vec4 _flex;uniform vec4 uFlex;float flexK(){float r=smoothstep(.05,-.05,position.x);return mix(mix(uFlex.x,uFlex.y,r),mix(uFlex.z,uFlex.w,r),smoothstep(.02,-.16,position.z));}').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal+_flex.xyz*flexK());').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind=position;vMn=mn;transformed+=normal*_flex.w*.04*flexK();')
+      lamp(s); Object.assign(s.uniforms, { uFlex: this.uFlex, uBody: this.uC.body, uPts: this.uC.pts, uK: this.uC.k, uSeed: this.uC.seed, uWet: this.uWet, uHot: this.uHot, uSheen: this.uC.sheen, uTail: this.uH.uRoot, uFur: { value: furNoise() } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind,vHair;varying float vMn;attribute float mn;attribute vec4 _flex;uniform vec4 uFlex;float flexK(){float r=smoothstep(.05,-.05,position.x);return mix(mix(uFlex.x,uFlex.y,r),mix(uFlex.z,uFlex.w,r),smoothstep(.02,-.16,position.z));}').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal+_flex.xyz*flexK());').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind=position;vMn=mn;transformed+=normal*_flex.w*.04*flexK();')
         // which way the hair lies: back along the trunk, down the legs, down the neck and the face
         .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n{vec3 d=mix(vec3(0.,-1.,-.12),vec3(0.,-.42,-1.),smoothstep(.85,1.15,position.y));d=mix(d,vec3(0.,-.85,-.55),smoothstep(.55,.85,position.z));d=mix(d,vec3(0.,-.75,.62),smoothstep(1.14,1.26,position.z));d=mix(d,vec3(sign(position.x)*.25,-1.,-.25),smoothstep(-.72,-.90,position.z)*smoothstep(1.5,1.35,position.y));vHair=normalMatrix*(skinMatrix*vec4(d,0.)).xyz;}');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -117,7 +117,7 @@ export class Horse {
   /** a horse's eye: brown with a long level pupil, a wet ball that mirrors sky, tree line and ground, dark lids that close with the skin of the coat */
   eyes(mat) {
     mat.map = null; mat.clearcoat = 0; mat.envMapIntensity = .25; mat.roughness = .10; mat.color.set('#fff'); this.uBlink = { value: 0 }; this.uSoft = { value: 0 };
-    mat.onBeforeCompile = s => { s.uniforms.uBlink = this.uBlink; s.uniforms.uSoft = this.uSoft; s.uniforms.uSkin = this.uC.lid; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=vec2(1.268-position.z,position.y-1.954)*26.;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;uniform float uBlink,uSoft;uniform vec3 uSkin;float lidK;').replace('#include <color_fragment>', `{vec2 p=vec2(vE.x*.97+vE.y*.24,vE.y*.97-vE.x*.24),w=vec2(vE.x+vE.y,vE.y-vE.x)*.7071;float r=length(p),a=atan(p.y,p.x);float fib=.5+.5*sin(a*46.+sin(a*17.)*2.),fb2=.5+.5*sin(a*19.+r*5.);
+    mat.onBeforeCompile = s => { lamp(s); s.uniforms.uBlink = this.uBlink; s.uniforms.uSoft = this.uSoft; s.uniforms.uSkin = this.uC.lid; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=vec2(1.268-position.z,position.y-1.954)*26.;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;uniform float uBlink,uSoft;uniform vec3 uSkin;float lidK;').replace('#include <color_fragment>', `{vec2 p=vec2(vE.x*.97+vE.y*.24,vE.y*.97-vE.x*.24),w=vec2(vE.x+vE.y,vE.y-vE.x)*.7071;float r=length(p),a=atan(p.y,p.x);float fib=.5+.5*sin(a*46.+sin(a*17.)*2.),fb2=.5+.5*sin(a*19.+r*5.);
         vec3 c=mix(vec3(.045,.017,.007),vec3(.150,.068,.026),smoothstep(.18,.62,r)*smoothstep(.95,.70,r))*(.70+.42*fib*smoothstep(.2,.45,r)+.22*fb2); // amber towards the edge, almost black in the middle
         vec2 q=vec2(p.x/.46,p.y/.185);q.y+=q.x*q.x*.18;float pu=smoothstep(1.18,.84,length(q));c=mix(c,vec3(.0030,.0034,.0055),pu);c+=vec3(.010,.016,.026)*pu*smoothstep(.9,.0,length(q-vec2(.1,.2))); // a breath of blue deep in the pupil
         c=mix(c,vec3(.006,.004,.004),smoothstep(.74,.90,r));

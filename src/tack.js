@@ -2,7 +2,7 @@
 // piece of leather on her back, with stirrups that hang and swing from it.
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
-import { furNoise } from './hair.js';
+import { furNoise, lamp } from './hair.js';
 import { BUMP, kitMat } from './dress.js';
 const V = THREE.Vector3, { sin, cos, min, max, abs, PI, hypot, exp } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 
@@ -20,6 +20,7 @@ function cut(G) {
 }
 export function skins(src, geo, uCa, uCb, uWet) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = s => {
+    lamp(s);
     Object.assign(s.uniforms, { uCa, uCb, uWet, uFur: { value: furNoise() } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bp;varying vec4 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vB;uniform vec3 uCa,uCb;uniform vec4 uWet;uniform highp sampler3D uFur;float ro;' + BUMP + `
       float sq(vec2 p,vec2 a,vec2 b,vec2 c){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.),e=length(p-a-d*t);d=c-b;t=clamp(dot(p-b,d)/dot(d,d),0.,1.);return min(e,length(p-b-d*t));}`)

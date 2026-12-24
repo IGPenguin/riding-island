@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { wearShirt, wearBreeches, wearBoots, kit, strawMat, hatShape, wind as gust } from './dress.js';
 import { wearFace, wearSkin } from './face.js';
-import { ponytail, hairUniforms, hairMaterial, hairDepth, Strings } from './hair.js';
+import { lamp, ponytail, hairUniforms, hairMaterial, hairDepth, Strings } from './hair.js';
 const V = THREE.Vector3;
 
 /** smooth body part from elliptical rings: [y, radiusX, radiusZ, centreZ=0, centreX=0] */
@@ -32,6 +32,7 @@ export class Rider {
     this.arms = [-1, 1].map(s => { const a = G(this.torso, s * .172, .336, -.059), b = G(a, 0, -UA, 0); return { a, b }; });
     this.chest = G(this.root); this.crownAt = G(this.root); this.chest.matrixAutoUpdate = this.crownAt.matrixAutoUpdate = false; // follow the real chest and head; clothes hang on these
     const straw = strawMat(), band = new THREE.MeshStandardMaterial({ color: '#b8483c', roughness: .7, side: THREE.DoubleSide }), M = (g, m, p) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
+    band.onBeforeCompile = lamp; band.customProgramCacheKey = () => 'lamp';
     this.hat = G(this.crownAt, 0, .163, -.002); this.hat.rotation.x = -.13; this.hat.scale.set(.93, .92, .97);
     const { brim, crown } = hatShape(loft); M(brim, straw, this.hat); M(crown, straw, this.hat);
     this.bandG = loft([[.003, .0915, .1065], [.006, .0932, .1082], [.030, .0922, .1068], [.033, .0900, .1045]], 36, 2); this.bandM = band; M(this.bandG, band, this.hat);
@@ -155,7 +156,7 @@ export class Rider {
     this.str.update(dt, (k, side, o) => k ? at(side, 1.640, -.189, o) : at(side, 1.655, -.156, o), this.wind, 1, ac, p => { bk.copy(p).applyMatrix4(this.hI).sub(s.p).applyQuaternion(si).add(s.bp); const y = bk.y, z = y > 1.50 ? -.128 : y > 1.44 ? -.150 : -.172; if (bk.z > z) { bk.z = z; p.copy(bk.sub(s.bp).applyQuaternion(sq).add(s.p)).applyMatrix4(R.matrixWorld); } }, { wet, stir, fan: 1 }); this.str.write(this.uH, this.hI); this.uH.uShape.value.w += (Math.min(1, v * .11) * (1 - .8 * wet) - this.uH.uShape.value.w) * Math.min(1, dt * 3); this.uH.uHair.value.set(1, wet, this.clock % 628.3, stir);
     at(-.006, 1.6525, -.169, this.knot.position).applyMatrix4(this.hI); this.knot.quaternion.copy(q); this.knot.rotateX(-.35);
   }
-  wearPoncho() { if (this.poncho) return; const g = loft([[.43, .085, .070, -.004], [.40, .165, .095, -.004], [.34, .215, .135, .004], [.22, .245, .175, .012], [.10, .262, .195, .014]], 28); const c = new Float32Array(g.attributes.position.count * 3), a = new THREE.Color('#a4623a'), b = new THREE.Color('#ead7b0'), k = new THREE.Color(); for (let i = 0; i < c.length / 3; i++) { const y = g.attributes.position.getY(i); k.copy(Math.abs(y - .17) < .022 || Math.abs(y - .28) < .014 ? b : a); c.set([k.r, k.g, k.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); this.poncho = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide })); this.poncho.castShadow = this.poncho.receiveShadow = true; this.poncho.position.set(0, -.022, -.050); this.poncho.scale.set(1.04, 1, 1.04); this.chest.add(this.poncho); }
+  wearPoncho() { if (this.poncho) return; const g = loft([[.43, .085, .070, -.004], [.40, .165, .095, -.004], [.34, .215, .135, .004], [.22, .245, .175, .012], [.10, .262, .195, .014]], 28); const c = new Float32Array(g.attributes.position.count * 3), a = new THREE.Color('#a4623a'), b = new THREE.Color('#ead7b0'), k = new THREE.Color(); for (let i = 0; i < c.length / 3; i++) { const y = g.attributes.position.getY(i); k.copy(Math.abs(y - .17) < .022 || Math.abs(y - .28) < .014 ? b : a); c.set([k.r, k.g, k.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); this.poncho = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide })); this.poncho.material.onBeforeCompile = lamp; this.poncho.material.customProgramCacheKey = () => 'lamp'; this.poncho.castShadow = this.poncho.receiveShadow = true; this.poncho.position.set(0, -.022, -.050); this.poncho.scale.set(1.04, 1, 1.04); this.chest.add(this.poncho); }
   /** an arm by its wrist, the hand left to hang naturally: target and pole in torso space */
   ik(l, target, pole) { const i = this.arms.indexOf(l); if (i < 0) return; const c = this.cmd[i]; c.q = c.to = null; this.tor(target, c.p); c.pole.copy(pole).applyQuaternion(this.tq); }
   /** a hanging or swinging arm: a forward from the shoulder, b bend of the elbow, out from the body, inn forearm across it */

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { goatCoat } from './genes.js';
 import { smooth as ss } from './island.js';
+import { lamp } from './hair.js';
 const { sin, cos, abs, min, max, hypot, atan2, sqrt, floor, PI, sign, exp } = Math, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 /** joints in the pose the body is modelled in: [x, y, z, parent]. Hind legs have a real stifle: thigh, shank, cannon, foot */
 export const J = { body: [0, 0, 0], neck: [0, .615, .29, 'body'], nape: [0, .785, .432, 'neck'], head: [0, .925, .515, 'nape'], jaw: [0, .912, .553, 'head'], earL: [.036, .972, .528, 'head'], earR: [-.036, .972, .528, 'head'], tail: [0, .652, -.405, 'body'] };
@@ -120,7 +121,7 @@ else{ // eye: amber, a pupil lying on its side like a letter box, dark rim, a li
 diffuseColor.rgb=col*vK.w;`;
 /** one skin program for all goats; every goat has its own colours */
 export function skinMat() {
-  const u = { uHair: { value: hairTex() }, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uC: { value: new THREE.Color() }, uD: { value: new THREE.Color() }, uS: { value: new THREE.Color() }, uE: { value: new THREE.Color() }, uW: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: new THREE.Vector4() }, uP: { value: new THREE.Vector4() }, uFur: { value: new THREE.Vector4(1, 1, 0, 0) }, uFur2: { value: 0 } }, m = new THREE.MeshStandardMaterial({ roughness: .92 }); m.userData.u = u; m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
+  const u = { uHair: { value: hairTex() }, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uC: { value: new THREE.Color() }, uD: { value: new THREE.Color() }, uS: { value: new THREE.Color() }, uE: { value: new THREE.Color() }, uW: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: new THREE.Vector4() }, uP: { value: new THREE.Vector4() }, uFur: { value: new THREE.Vector4(1, 1, 0, 0) }, uFur2: { value: 0 } }, m = new THREE.MeshStandardMaterial({ roughness: .92 }); m.userData.u = u; m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float lay;attribute vec3 comb;attribute vec4 kind;uniform vec4 uFur;varying vec3 vG,vN0,vCo;varying vec4 vK;varying vec2 vU;varying float vH;flat varying float vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCo=comb;' + VERT);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vG,vN0,vCo;varying vec4 vK;varying vec2 vU;varying float vH;flat varying float vT;uniform sampler2D uHair;uniform vec3 uA,uB,uC,uD,uS,uE,uW;uniform vec4 uK,uP,uFur;uniform float uFur2;float gh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}float gn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(gh(i),gh(i+vec3(1,0,0)),f.x),mix(gh(i+vec3(0,1,0)),gh(i+vec3(1,1,0)),f.x),f.y),mix(mix(gh(i+vec3(0,0,1)),gh(i+vec3(1,0,1)),f.x),mix(gh(i+vec3(0,1,1)),gh(i+1.),f.x),f.y),f.z);}')
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;')
