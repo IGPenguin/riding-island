@@ -7,6 +7,8 @@ export const SPAN = 1212, N = 1536;
 const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d', { willReadFrequently: true }), px = v => (v / SPAN + .5) * N, K = N / SPAN;
 export const shadeMap = new THREE.CanvasTexture(cv); shadeMap.flipY = false; shadeMap.anisotropy = 2;
 export const uShade = { value: shadeMap }, uMid = { value: new THREE.Vector2(9999, 0) };
+/** round what she has built nothing grows and nothing lies about: x, z, radius */
+export const uClear = { value: Array.from({ length: 8 }, () => new THREE.Vector3(9999, 0, .01)) };
 const P = Object.fromEntries(PLACES.map(p => [p.id, p]));
 /** where hooves have worn the grass away: rough lines between the places */
 export const TRAILS = [
@@ -58,3 +60,11 @@ export const GLSL_TURF = /* glsl */`uniform sampler2D uNo;
 float vn(vec2 p){vec2 i=floor(p),f=p-i;return textureLod(uNo,(i+f*f*(3.-2.*f)+.5)/256.,0.).r;}
 vec4 turf(vec2 p,vec4 B,float n1,float n2){float k=n2*.6+n1*.4;vec3 c=mix(vec3(.128,.158,.046),vec3(.300,.300,.104),k);c=mix(c,mix(vec3(.060,.112,.028),vec3(.150,.205,.052),n2),B.x*.85);c=mix(c,mix(vec3(.135,.180,.048),vec3(.320,.335,.112),k),B.y*.75);c=mix(c,mix(vec3(.27,.225,.105),vec3(.48,.385,.20),n2),B.z*.85);c=mix(c,mix(vec3(.105,.148,.045),vec3(.235,.240,.086),n2),B.w*.8);
   float dry=smoothstep(.50,.84,vn(p*.045+17.)*.60+vn(p*.23+5.)*.40)*(1.-.75*B.x)*(1.-.30*B.y);return vec4(mix(c,c*vec3(1.34,1.08,.72)+vec3(.044,.034,.012),dry*.70),dry);}`;
+
+/** the high water line, metres inland: 1 last night's, 2 the spring tide's. soil.js draws the fine crumbs along the same curve */
+export const GLSL_WRACK = /* glsl */`float wrack1(float a){return 10.+.9*abs(sin(29.*a+.7))+.55*sin(83.*a+2.);}float wrack2(float a){return 17.2+1.6*abs(sin(17.*a+2.))+.7*sin(61.*a);}`;
+/** shade that crowns throw beyond the reach of the real shadows, along the sun: torn at the edges and full of holes, melting together where trees stand close. s: towards the sun, mid: where the real shadows are */
+export const GLSL_SHADE = /* glsl */`
+float crownShade(vec2 p,vec3 s,vec2 mid,float k){float far=smoothstep(17.,25.,distance(p,mid))*k;if(far<.01)return 0.;vec2 t=s.xz/max(s.y,.16)*6.5,q=p+t*min(1.,16./length(t));
+  q+=(vec2(vn(p*.23+3.),vn(p*.23+41.))-.5)*6.4+(vec2(vn(p*.85+11.),vn(p*.85+71.))-.5)*2.6;float a=textureLod(uShade,q/${SPAN}.+.5,.8).r,g=textureLod(uShade,(p+t*min(1.,16./length(t)))/${SPAN}.+.5,3.2).r,h=vn(p*.62+9.)*.55+vn(p*1.7+5.)*.45;
+  return far*min(1.,.80*smoothstep(.10,.80,a*(.55+.90*h))+.55*smoothstep(.08,.75,g));}`;

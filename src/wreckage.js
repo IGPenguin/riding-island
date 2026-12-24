@@ -14,7 +14,7 @@ function board(a, b, y, h, q, { d = .034, z = 0, tilt = 0, torn = [1, 1] } = {})
   g.computeVertexNormals(); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) * .5 + k, p.getY(i) * 1.3 - tilt * p.getX(i) * 1.3 + k * .37); const t = .80 + .34 * q(); return paint(g, (x, yy) => { const f = (yy - y - tilt * (x - (a + b) / 2)) / h + .5, end = Math.min(x - a, b - x); return t * (.62 + .38 * Math.min(1, Math.min(f, 1 - f) * 12 + .2)) * (1 + .45 * max(0, 1 - end / .22)) * (yy < .20 ? .62 + yy * 1.9 : 1); });
 }
 /** grain: fine dark and light lines that wander a little, a few checks where the wood has dried */
-let GR = null; function grain() {
+let GR = null; export function grain() {
   if (GR) return GR; const c = document.createElement('canvas'), q = dice(77); c.width = 1024; c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#b9b2a6'; x.fillRect(0, 0, 1024, 512);
   for (let i = 0; i < 2300; i++) { const y = q() * 512, w = 60 + q() * 620, X = q() * 1024, d = q() < .56, a = .05 + .20 * q() * q(), s = .5 + 1.6 * q() * q(), n = q() * 9; x.strokeStyle = d ? `rgba(38,28,18,${a * 1.35})` : `rgba(236,228,210,${a})`; x.lineWidth = s; for (const o of [0, -1024]) { x.beginPath(); for (let k = 0; k <= 8; k++) { const px = X + o + w * k / 8; x[k ? 'lineTo' : 'moveTo'](px, y + 3 * sin(px * .0123 + y * .05) + 1.4 * sin(px * .031 + n)); } x.stroke(); } }
   for (let i = 0; i < 26; i++) { const y = q() * 512, w = 50 + q() * 260, X = q() * 1024; x.strokeStyle = `rgba(18,12,7,${.5 + .4 * q()})`; x.lineWidth = .8 + 2.2 * q(); for (const o of [0, -1024]) { x.beginPath(); x.moveTo(X + o, y); x.quadraticCurveTo(X + o + w * .5, y + 6 * (q() - .5), X + o + w, y + 5 * (q() - .5)); x.stroke(); } }

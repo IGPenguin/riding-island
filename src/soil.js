@@ -2,12 +2,12 @@
 // Every surface is a picture from bake.js with real bumps; here they are only coloured, mixed and wetted.
 import * as THREE from 'three';
 import { sky, GLSL_WAVES, POND_Y, LAGOON, OASIS } from './island.js';
-import { uShade, uMid, SPAN, noiseTex, GLSL_TURF } from './shade.js';
+import { uShade, uMid, SPAN, noiseTex, GLSL_TURF, GLSL_WRACK, GLSL_SHADE } from './shade.js';
 import { SCREE, CRUST, SLAB, DIRT, HERB, LITTER, SAND, FOAM, VSPAN } from './bake.js';
 const f1 = x => (+x).toFixed(1);
 const HEAD = /* glsl */`varying vec3 vK,vW;varying vec4 vB;varying float vH;uniform float uWet,uRain,uAnger,uNight;uniform vec3 uSun,uSunC,uTop,uHor;uniform vec2 uMid;uniform sampler2D uShade,uTile,uCone,uStain;uniform sampler2DArray uMat;
 float wetK,mirror;vec3 lavaE;vec2 nd,dpx,dpy;
-${GLSL_WAVES}${GLSL_TURF}
+${GLSL_WAVES}${GLSL_TURF}${GLSL_WRACK}${GLSL_SHADE}
 // one of the baked surfaces: l which, s how many per metre. The second kind is turned, so that two sizes laid over each other never line up
 vec4 mt(float l,vec2 p,float s){return textureGrad(uMat,vec3(p*s,l),dpx*s,dpy*s);}
 vec4 mr(float l,vec2 p,float s){const mat2 R=mat2(.8,-.6,.6,.8);return textureGrad(uMat,vec3(R*p*s,l),R*dpx*s,R*dpy*s);}
@@ -32,14 +32,17 @@ vec4 tf=turf(p,vB,n1,n2);
 if(gk>.004){float th=mix(t1.r,t2.r,.42),lum=mix(.16+1.15*th,.92,smoothstep(10.,60.,dst));vec3 g=tf.rgb*lum;float nk=1.-smoothstep(9.,26.,dst);
   if(nk>.01){vec4 h=mt(${f1(HERB)},p,.62),h2=mr(${f1(HERB)},p,.41);float cv=smoothstep(.40,.60,vn(p*.31+61.)*.7+n2*.3+(1.-tf.a)*.12-.10*vB.z)*nk;vec4 c=h2.a>h.a?h2:h;vec3 lf=mix(vec3(.070,.125,.028),vec3(.215,.265,.075),c.a);lf=mix(lf,tf.rgb*(.5+1.1*c.a),.35+.5*tf.a);float m=smoothstep(.12,.30,c.a)*cv;g=mix(g*(1.-.35*cv),lf*(.62+.55*c.b),m);nd+=(h2.a>h.a?slr(h2):sl(h))*.75*m*gk;}
   float jl=vB.x*smoothstep(.20,.62,vn(p*.17+3.)*.6+n2*.4),lt=clamp(max(smoothstep(.10,.50,under)*.95,jl)+.25*smoothstep(.62,.75,vn(p*3.1+4.))*smoothstep(.45,.7,n1),0.,1.)*(1.-smoothstep(28.,70.,dst)*.55);
-  if(lt>.02){vec4 l=mt(${f1(LITTER)},p,.46),q=mr(${f1(LITTER)},p,.31);if(q.b+.06*q.a>l.b)l=vec4(slr(q)*.5+.5,q.ba);float on=smoothstep(.05,.2,l.a)*smoothstep(1.05-lt*1.15,1.25-lt*1.15,vn(p*1.9+8.)*.5+l.a*.5+.25);vec3 lc=mix(vec3(.090,.052,.028),vec3(.345,.215,.098),l.a);lc=mix(lc,lc*vec3(.62,.60,.62),vB.x*.55);lc=mix(lc,vec3(.27,.27,.075),step(.72,fract(l.a*7.3))*.6);vec3 hum=mix(g,vec3(.078,.056,.034)*(.55+.9*th),lt*.72);g=mix(hum,lc*(.66+.6*l.b),on*lt*mix(1.,.6,smoothstep(10.,40.,dst)));nd+=sl(l)*.8*on*lt*gk*mid;}
+  if(lt>.02){vec4 l=mt(${f1(LITTER)},p,.46),q=mr(${f1(LITTER)},p,.31);if(q.b+.06*q.a>l.b)l=vec4(slr(q)*.5+.5,q.ba);float on=smoothstep(.05,.2,l.a)*smoothstep(1.05-lt*1.15,1.25-lt*1.15,vn(p*1.9+8.)*.5+l.a*.5+.25);vec3 lc=mix(vec3(.090,.052,.028),vec3(.345,.215,.098),l.a);lc=mix(lc,lc*vec3(.62,.60,.62),vB.x*.55);lc=mix(lc,vec3(.27,.27,.075),step(.72,fract(l.a*7.3))*.6);vec3 hum=mix(g,vec3(.078,.056,.034)*(.55+.9*th),lt*mix(.46,.72,vB.x));g=mix(hum,lc*(.66+.6*l.b),on*lt*mix(1.,.6,smoothstep(10.,40.,dst)));nd+=sl(l)*.8*on*lt*gk*mid;}
   if(dst<18.)nd+=vec2(textureGrad(uTile,(p+vec2(.004,0.))*.52,dpx*.52,dpy*.52).r-t1.r,textureGrad(uTile,(p+vec2(0.,.004))*.52,dpx*.52,dpy*.52).r-t1.r)*-1.3*gk*(1.-smoothstep(5.,18.,dst));
+  // beyond the blades the tussocks go on: humps of long and short grass, lit from the side the sun is on, for as long as a hump is larger than a dot on the screen
+  float ft=max(length(dpx),length(dpy)),tk=smoothstep(12.,42.,dst)*(1.-.6*vB.x);if(tk>.01){vec2 sd=normalize(uSun.xz+1e-4);float f1=1.-smoothstep(.35,1.1,ft),f2=1.-smoothstep(1.4,4.6,ft),tl=vn(p*.047+13.)*.6+vn(p*.17+2.)*.4;float c1=vn(p*.62+20.),c2=vn(p*1.9+7.),d1=c1-vn((p+sd*.62)*.62+20.),d2=c2-vn((p+sd*.22)*1.9+7.),b1=vn(p*.21+90.),d3=b1-vn((p+sd*1.9)*.21+90.);
+    float hump=(c1*.6+c2*.4-.5)*f1*.62+(b1-.5)*f2*.46+(tl-.5)*.34,side=(d1*.9+d2*.8)*f1+d3*.75*f2;g*=1.+tk*.84*(hump+side*(.55+.75*clamp(uSunC.g,0.,1.)));g=mix(g,g*vec3(1.28,1.10,.80),tk*smoothstep(.56,.78,c1*f1*.5+b1*.5+tl*.12)*.55);nd-=sd*(d1*f1+d3*.6*f2)*.5*tk*gk;}
   col+=g*gk*(1.-rk)*(1.-vo*(1.-gk));}
 // ---- rock: grey-brown on the steep banks, red layered sandstone on the Lookout
-if(rk>.004){vec4 a=mt(${f1(SLAB)},p,.23),b=mr(${f1(SLAB)},p,.062);vec3 r=mix(vec3(.29,.215,.155),vec3(.53,.415,.31),n2*.5+a.a*.5)*(.55+.62*a.b);vec2 q=sl(a)*1.0*mid+slr(b)*1.1;
-  if(vB.z>.01){float w=(vn(p*.045)-.5)*2.6+(vn(p*.27+9.)-.5)*.7+(b.a-.5)*1.15+(a.a-.5)*.42*mid,y=(vW.y+w)*.74,i=floor(y),f=y-i,id=fract(sin(i*12.9)*437.5),id2=fract(sin(i*7.7+2.)*917.3);float st=smoothstep(.04,.20,slope),big=.35+.65*step(.42,id2),up=smoothstep(.0,.035,f)*smoothstep(.30*big,.10*big,f)*big,lip=smoothstep(.16*big,.26*big,f)*smoothstep(.62,.30,f),bed=vn(vec2((vW.y+w*.55)*5.5,n1*2.)),thin=vn(vec2((vW.y+w*.4)*19.,n2*1.5));
+if(rk>.004){vec4 a=mt(${f1(SLAB)},p,.23),b=mr(${f1(SLAB)},p,.062);vec3 r=mix(vec3(.29,.215,.155),vec3(.53,.415,.31),n2*.5+a.a*.5)*(.55+.62*a.b);vec2 q=sl(a)*mid*(1.-.35*vB.z)+slr(b)*1.1*(1.-.80*vB.z);
+  if(vB.z>.01){float w=(vn(p*.045)-.5)*2.6+(vn(p*.27+9.)-.5)*.7+(b.a-.5)*.28+(a.a-.5)*.30*mid,y=(vW.y+w)*.74,i=floor(y),f=y-i,id=fract(sin(i*12.9)*437.5),id2=fract(sin(i*7.7+2.)*917.3);float st=smoothstep(.04,.20,slope),big=.35+.65*step(.42,id2),up=smoothstep(.0,.035,f)*smoothstep(.30*big,.10*big,f)*big,lip=smoothstep(.16*big,.26*big,f)*smoothstep(.62,.30,f),bed=vn(vec2((vW.y+w*.55)*5.5,n1*2.)),thin=vn(vec2((vW.y+w*.4)*19.,n2*1.5));
     vec3 h=mix(vec3(.420,.205,.118),vec3(.640,.395,.240),id*.55+bed*.45);h=mix(h,vec3(.725,.560,.400),smoothstep(.66,.80,bed)*.65);h=mix(h,vec3(.300,.135,.088),smoothstep(.30,.16,bed)*.60);h=mix(vec3(.55,.325,.200),h,.40+.60*st);h*=1.+(thin-.5)*.34*st*mid;h*=.52+.42*a.a+.42*a.b;h*=1.-.34*up*st*(1.-.35*a.b);h+=vec3(.105,.070,.045)*lip*st*(.6+.6*a.b);
-    h*=.84+.32*b.a;h=mix(h,h*vec3(.36,.32,.33),smoothstep(.60,.78,vn(p*.33+70.)*.55+a.a*.45)*.16); // dark varnish
+    h*=.93+.14*b.a;h=mix(h,h*vec3(.36,.32,.33),smoothstep(.60,.78,vn(p*.33+70.)*.55+a.a*.45)*.16); // dark varnish
     vec2 dn=gN.xz/max(length(gN.xz),.05);q+=dn*(up*.70-lip*min(slope,.6)*.8)*st+sl(a)*.7*near;
     // sand blown into the hollows and against the ledges
     float sd=smoothstep(.40,.60,vn(p*.085+33.)*.62+n2*.22+clamp(vH,0.,1.)*.30-slope*.50+lip*.16*st+(.5-a.b)*.26);vec4 c=mt(${f1(SAND)},p,.40);vec3 rp=ripples(p*1.35),sc=vec3(.690,.500,.320)*(.80+.40*c.a)*(1.+rp.x*.10*mid)*(.93+.14*n1);h=mix(h,sc,sd);q=mix(q,sl(c)*.5*near+rp.yz*.34*mid,sd);r=mix(r,h,vB.z);}
@@ -73,15 +76,16 @@ float cs=smoothstep(.42,.66,vn(p*.014+uTime*.012)*.65+vn(p*.037+uTime*.02)*.35);
 // gusts running over the grass: bent blades show their pale side
 float gw=gk*(1.-rk)*smoothstep(8.,40.,dst);if(gw>.01)diffuseColor.rgb*=1.+(gust(p)-.55)*.30*gw;
 // shade: a soft darkening right under the crowns, and beyond the real shadows the crowns' own, thrown along the sun
-float ao=1.-.40*(1.-.5*sk)*under-.30*(1.-.6*sk)*clamp(vH,0.,1.)+.10*clamp(-vH,0.,1.);
-vec2 thr=uSun.xz/max(uSun.y,.16)*6.5;float thrown=texture2D(uShade,(p+thr*min(1.,16./length(thr)))/${SPAN}.+.5,.6).r;ao*=1.-.62*(1.-.68*sk)*smoothstep(.10,.55,thrown)*smoothstep(17.,25.,distance(p,uMid))*clamp(uSunC.g*1.4,0.,1.);
+float ao=1.-.27*(1.-.5*sk)*under-.30*(1.-.6*sk)*clamp(vH,0.,1.)+.10*clamp(-vH,0.,1.);
+ao*=1.-.56*(1.-.62*sk)*crownShade(p,uSun,uMid,clamp(uSunC.g*1.4,0.,1.));
 diffuseColor.rgb*=ao;
 // bright ground lights itself: the far side of a dune gets the glow of the next one, and never goes dark
 diffuseColor.rgb*=1.+vec3(1.05,.92,.72)*max(sk*(1.-.6*pk),rk*vB.z*.55)*smoothstep(.62,.05,dot(gN,uSun))*clamp(uSunC.g*1.4,0.,1.);
 wetK=0.;
 if(vr>287.){float a=atan(p.y,p.x);float lv=soaked(a,uTime),sh=runup(a,uTime);
-  // the wrack line: weed, twigs and broken shell where the highest wave turned back, and a fainter one from last night
-  {float w1=vn(p*.17+5.)*.16+vn(p*.9)*.05,b1=smoothstep(.085,.01,abs(vW.y-.50-w1)),b2=smoothstep(.04,.0,abs(vW.y-.86-w1*1.4))*.5,fb=smoothstep(.50,.64,vn(p*4.3)*.42+vn(p*12.)*.36+vn(p*29.)*.22),pt=smoothstep(.25,.6,vn(p*.45+21.));float wk=(b1+b2)*fb*pt*(1.-smoothstep(25.,70.,dst)*.6);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.13,.095,.05),vec3(.27,.20,.10),t2.r),wk*.85);}
+  // the wrack line: crumbs of weed and shell between the pieces that land.js lays there, thick along the curve and soon gone on either side; the sand under them stays a little darker
+  if(dst<90.){float il=shoreR(a)-vr,w1=il-wrack1(a),w2=il-wrack2(a),b1=exp(-w1*w1*2.6)*smoothstep(.25,.6,vn(vec2(a*46.*1.3+7.,2.))*.6+n1*.4),b2=exp(-w2*w2*1.8)*.45,cr=vn(p*13.)*.42+vn(p*31.)*.34+t1.g*.38,fd=1.-smoothstep(12.,60.,dst)*.55;float wk=(b1+b2);
+    diffuseColor.rgb*=1.-.16*wk*smoothstep(.2,.7,n2)*fd;float on=smoothstep(.80-.24*wk,.92-.20*wk,cr)*min(1.,wk*1.6)*fd;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.30,.215,.130),vec3(.60,.50,.38),smoothstep(.40,.70,vn(p*31.))),on*.55);}
   float damp=smoothstep(.62,.12,vW.y+(n2-.5)*.18)*.55;float film=smoothstep(.05,-.01,vW.y-max(lv,sh));wetK=max(damp,film);mirror=film*(1.-smoothstep(.02,.0,vW.y-sh));
   float ln=smoothstep(.03,.0,abs(vW.y-lv-.004))*smoothstep(.45,.7,vn(p*6.))*step(sh,lv)*smoothstep(.02,.10,vW.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95),ln*.55);
   // moving light through the shallows
