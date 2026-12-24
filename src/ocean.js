@@ -97,7 +97,7 @@ export function makeOcean(normals) {
         vec3 foam=mix(uHor*.5,vec3(1.)*(uSunC*.35+.62)*min(uAmb,1.),.75)*(1.+.28*uSea)*lit*(.70+.36*smoothstep(.35,.95,lace));
         col=mix(col,foam,fo);
         // plankton: what the water does to it, it answers with light
-        if(uPlank>.01){float gw=max(front*(.35+.65*lace),max(edge*.45,trail*trail*.22))*(.15+.85*fo)+.8*smoothstep(.80,.97,t2.g*t1.r)*max(front,smoothstep(14.,2.,vS)*.30);col+=vec3(.007,.235,.285)*gw*uPlank*smoothstep(150.,20.,D);}
+        if(uPlank>.01){float gw=max(front*(.35+.65*lace),max(edge*.45,trail*trail*.22))*(.15+.85*fo)+.8*smoothstep(.80,.97,t2.g*t1.r)*max(front,smoothstep(14.,2.,vS)*.30);col+=vec3(.006,.170,.210)*gw*uPlank*smoothstep(150.,20.,D);}
         float alpha=1.-exp(-depth*2.1);alpha=max(alpha,.16*smoothstep(0.,.03,depth));
         alpha=max(alpha,fo);alpha=max(alpha,smoothstep(.55,.95,1.-max(dot(N,V),0.))*.7*smoothstep(0.,.08,depth));
         vec3 vd=-V;vd.y=max(vd.y,0.);

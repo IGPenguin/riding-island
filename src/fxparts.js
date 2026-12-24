@@ -28,7 +28,7 @@ export class Particles {
         vec4 m=viewMatrix*vec4(p,1.);float z=max(.05,-m.z),s=max(0.,e.x+e.y*t)*.8,al=c.a*min(1.,1.6*(1.-u)),pxr=projectionMatrix[1][1]*.5/(z*uPx.y);vec2 o=position.xy;float an=f.y*6.283;q=o;vR=vec2(1.,0.);
         if(kind<1.5){vec3 mv=mat3(viewMatrix)*v;vec2 d=mv.xy+m.xy/z*mv.z;float l=length(d),r=max(s,.62/pxr);al*=s/r;d=l>.01?d/l:vec2(1.,0.);float len=r+l*(kind>.5?.011:.006);o=d*o.x*len+vec2(-d.y,d.x)*o.y*r;vR.x=r/len;}
         else if(kind>5.5){vec3 mv=mat3(viewMatrix)*v;vec2 d=mv.xy+m.xy/z*mv.z;d/=max(length(d),.01);vR=d;o=d*o.x*s*3.6+vec2(-d.y,d.x)*o.y*s*.55;al*=smoothstep(.7,3.,z);}
-        else{if(kind>3.5&&kind<4.5){an+=t*(2.5+f.y*4.);o.y*=.25+.75*abs(sin(t*(3.+f.y*5.)+an));}else if(kind>2.5&&kind<3.5)an+=t*(f.y-.5)*24.;else an+=t*(f.y-.5)*.7;vR=vec2(cos(an),sin(an));o=vec2(o.x*vR.x-o.y*vR.y,o.x*vR.y+o.y*vR.x)*s;if(kind<2.5||kind>4.5)al*=smoothstep(.6,1.7+s*.8,z);}
+        else{if(kind>3.5&&kind<4.5){an+=t*(2.5+f.y*4.);o.y*=.25+.75*abs(sin(t*(3.+f.y*5.)+an));}else if(kind>2.5&&kind<3.5)an+=t*(f.y-.5)*24.;else an+=t*(f.y-.5)*.7;vR=vec2(cos(an),sin(an));o=vec2(o.x*vR.x-o.y*vR.y,o.x*vR.y+o.y*vR.x)*s;if(kind>4.5){vec2 d=(mat3(viewMatrix)*v).xy;float l=length(d);if(l>.01){d/=l;o+=d*dot(o,d)*min(1.3,l*.24);}}if(kind<2.5||kind>4.5)al*=smoothstep(.6,1.7+s*.8,z);}
         vG=(p.y+viewMatrix[0][1]*o.x+viewMatrix[1][1]*o.y-e.w)/max(.06,s*.55);
         m.xy+=o;vC=vec4(c.rgb,al);vK=vec4(kind,u,f.y,uLamp.w/(1.+1.1*dot(uLamp.xyz-p,uLamp.xyz-p)));vE=normalize(cameraPosition-p);gl_Position=projectionMatrix*m;}`, fragmentShader: /* glsl */`uniform sampler2D uPuff;varying vec2 q,vR;varying vec4 vC;varying vec4 vK;varying vec3 vE;varying float vG;${GLSL_SPRAY}
       void main(){float a,add=0.,d=length(q),kind=vK.x;vec3 c=vC.rgb;
