@@ -18,7 +18,7 @@ def run(fn,w=844,h=390,touch=True,url='http://localhost:8124/index.html?test',sc
         if storage: g.evaluate("s=>{for(const k in s)localStorage.setItem(k,s[k])}",storage); g.reload()
         try:
             for _ in range(150):
-                if any('PAGEERR' in e or 'does not provide' in e for e in errs): raise Exception('page error')
+                if any('PAGEERR' in e or 'does not provide' in e or 'is not defined' in e or 'TypeError' in e for e in errs): raise Exception('page error')
                 try: g.wait_for_function('window.__game&&__game.ready',timeout=1000); break
                 except Exception as x:
                     if 'Timeout' not in str(x): raise

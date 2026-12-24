@@ -2,6 +2,7 @@
 // Only his feet are left on the plinth, and one hand that has not let go of the trident.
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
+import { creeper } from './overgrown.js';
 import { TEMPLE, height, noise, fbm, smooth as ss } from './island.js';
 import { addShade, reserve, floor, noiseTex } from './shade.js';
 import { addLOD } from './world.js';
@@ -68,6 +69,7 @@ export class Temple {
     // columns: 1 stands whole, less is how much of it still stands, 0 is gone
     const cols = [], side = { [-1]: [1, 1, .72, .44, .10, .16, .30, 1], 1: [1, .55, 0, .12, .80, 1, 1, .36] }; for (let j = 0; j < 6; j++) { cols.push([LX, -LZ + j * 2, 1]); cols.push([-LX, -LZ + j * 2, [1, .14, 0, .5, .10, .62][j]]); } for (const s of [-1, 1]) side[s].forEach((f, i) => cols.push([LX - (i + 1) * LX * 2 / 9, s * LZ, f]));
     const capN = capital(true), capF = capital(false); cols.forEach(([x, z, f], i) => { if (!f) return; const ry = rr(0, 6), t = f < 1 && f > .2 ? rr(-.02, .02) : 0; N(put(shaft(f, true, i + 1), x, -.02, z, t, ry, t)); F(put(shaft(f, false, i + 1), x, -.02, z)); if (f === 1) { N(capN.clone().translate(x, H - .02, z)); F(capF.clone().translate(x, H - .02, z)); } rock(x, z, .50, H * f); });
+    { const L = cols.map((q, i) => [...q, i]).filter(q => q[2] > .3 && q[3] % 4 === 1); G.add(creeper(L.map(([x, z, f, i]) => ({ at: [x, -.05, z], r: .50, taper: .2, w: 1.6, h: Math.min(H * f, 1.6 + 1.7 * ((i * 7) % 5) / 5), k: 1.5 })), 9)); } // the sea wind keeps it low
     // what the whole ones still carry
     const top = H + .49, beam = (x, z, L, along) => B(put(block(along ? L : .82, .74, along ? .82 : L, .05, 4), x, top + .37, z)); for (let j = 0; j < 5; j++) beam(LX, -LZ + 1 + j * 2, 1.98, false); beam(LX, -LZ - .32, .62, false); beam(LX, LZ + .32, .62, false); for (const k of [.5, 1.5]) beam(LX - k * 2.133, -LZ, 2.11, true); beam(LX - 1.067, LZ, 2.11, true); beam(LX - 6.5 * 2.133, LZ, 2.11, true);
     for (let j = 0; j < 12; j++) { const z = -LZ - .3 + j * .964; B(block(.70, .60, .95, .03, 1).translate(LX - .02, top + 1.05, z)); if (j % 2 === 0) for (const q of [-.15, 0, .15]) N(block(.07, .54, .10, .01, 1).translate(LX + .37, top + 1.05, z + q)); }

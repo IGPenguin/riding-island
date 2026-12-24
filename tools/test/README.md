@@ -39,6 +39,8 @@ On a machine without a graphics card set `SOFT=1`.
 | `from_above.py`, `wide_tour.py` | the island from the air; eighteen places on foot |
 | `curious_horse.py`, `stick_speeds.py`, `storm.py`, `cards.py` | running at a wild horse and waiting for it to come back; how fast each stick position is; a storm coming up; every kind of card at the size of a phone |
 | `save_from_smaller_island.py look` | a save from before the island grew (`save_v3.json`) |
+| `first_day_talk.py` | a careful player's first day: everything the game says, with the minute it says it. Read it after changing any hint |
+| `stumps.py`, `old_places.py`, `puddles.py`, `sea.py` | a felled palm and tree; homestead, stones and temple up close; ground and sea in the rain |
 | `drawing_work.py new` | calls and triangles at seven places |
 
 ## How a script works
@@ -54,6 +56,6 @@ On a machine without a graphics card set `SOFT=1`.
 - `SPAN` in `src/shade.js` is the size of every picture of the island. Anything outside it has no paths, shade or grass.
 - New save fields must be optional: old saves are opened by the newest code. `src/migrate.js` is only for moved terrain.
 - `Survival` is one big class. Check that a method name is free before adding one.
-- `node --check` misses syntax errors in modules. Use `node --input-type=module --check < file`.
+- `node --check` misses syntax errors in modules. Use `node --input-type=module --check < file`, and `eslint -c tools/eslint.config.mjs src` for names that do not exist.
 - Look at a picture after every visual change.
 - Before publishing: `story_1_6.py`, `story_7_8.py`, `endings.py`, `monkey.py 91`, `broken.py` (damaged saves, parts that fail, a wedged player), `hunt.py`, then `python3 tools/stamp.py`.

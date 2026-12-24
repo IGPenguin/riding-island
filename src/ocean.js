@@ -64,6 +64,8 @@ export function makeOcean(normals) {
         float back=pow(max(dot(-V,normalize(uSun+vec3(0.,-.25,0.))),0.),2.);
         float thin=smoothstep(.15,1.,vP.y)*smoothstep(-.3,0.,f);
         body+=vec3(.05,.42,.36)*thin*(.35+back*1.3);
+        // under a closed sky the sun no longer reaches the bottom: the turquoise goes, green and grey stay, and the storm stirs up sand
+        {float l=dot(body,vec3(.25,.55,.20)),cl=uCloud*.62+uRain*.22;body=mix(body,l*vec3(.62,.92,.90)+vec3(.010,.016,.014)*uRain*smoothstep(80.,0.,vS),cl)*(1.-.30*uCloud-.16*uRain);}
         body*=uAmb;
         vec3 col=shade(N,V,body,180.);
         // ---- foam

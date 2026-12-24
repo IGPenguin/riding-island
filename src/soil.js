@@ -88,8 +88,9 @@ if(vr>287.){float a=atan(p.y,p.x);float lv=soaked(a,uTime),sh=runup(a,uTime);
   float sub=smoothstep(.0,-.25,vW.y);if(sub>0.){vec2 q=p*1.7;float c1=vn(q+uTime*.5),c2=vn(q*1.3-uTime*.4+7.);float ca=pow(max(0.,1.-abs(c1-c2)*1.6),9.);diffuseColor.rgb*=1.+ca*.75*sub*smoothstep(-3.,-.3,vW.y);}
 }
 wetK=max(wetK,vK.z*.8);
-// rain darkens the ground and leaves puddles that dry slowly
-float pud=smoothstep(.60,.70,vn(p*.42+3.)*.75+n1*.35)*(1.-vK.y);wetK=max(wetK,uWet*max(.38,pud*.80));
+// rain darkens the ground. Sand drinks it; on trodden earth and in the dips of the grass it stands in puddles with a muddy rim, and dries slowly
+if(uWet>.01){float soak=sk*(1.-pk),pn=vn(p*.55+3.)*.50+vn(p*1.7+8.)*.24+n1*.14+t2.r*.12+clamp(vH,-.4,.5)*.34+pk*.10,lev=1.-smoothstep(.05,.15,slope),keep=(1.-vK.y)*(1.-soak)*lev,rim=smoothstep(.46,.60,pn)*keep,pud=smoothstep(.605,.635,pn)*keep*smoothstep(.35,.9,uWet);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.72,.62),rim*uWet*.5);wetK=max(wetK,uWet*max(mix(.34,.50,rim),pud));if(pud>.02&&near>0.)nd+=(vec2(vn(p*8.+uTime*4.),vn(p.yx*8.-uTime*4.6))-.5)*(.6+5.*uRain)*pud*near;}
 diffuseColor.rgb*=mix(1.,.50,wetK*(1.-gk*.6));`;
 /** turns a plain material into the island's ground; `pics` come from bake() */
 export function soil(mat, pics, tile, wind, GLSL_WIND) {
