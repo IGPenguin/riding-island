@@ -50,7 +50,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Moving camp.** Next to anything you built there is a Pack button (P on a keyboard): tap it for that one thing, hold it for the whole camp. It rides behind the saddle and goes up again for free from the bag, under Make, one by one or all together the way it stood (`src/camp.js`).
 
-**Riding** (`src/rides.js`, `src/bond.js`, `src/moments.js`). Three gates with flags start Ida's rides; her white mare runs beside you as a light, and later your own best run does. At a gallop the big button spurs the horse on for a few seconds, until its wind is gone. Every horse gets to know you in four steps (stroke, feed, water, ride): it comes sooner, jumps by itself, follows on foot, and does not shy. Gallop past a wild herd and it may run with you; ride the surf and dolphins may keep pace.
+**Riding** (`src/rides.js`, `src/bond.js`, `src/moments.js`). Three old posts with rags on them mark where Ida's rides begin; her white mare runs beside you as a light, and later your own best run does. At a gallop the big button spurs the horse on for a few seconds, until its wind is gone. Every horse gets to know you in four steps (stroke, feed, water, ride): it comes sooner, jumps by itself, follows on foot, and does not shy. Gallop past a wild herd and it may run with you; ride the surf and dolphins may keep pace.
 
 **Sound** is made on the spot, without recordings: hooves change with the ground, every place has its own voices, the cave has its echo (`src/ambience.js`, `src/audio.js`).
 

@@ -61,8 +61,13 @@ export class Sound {
   chime(k = 0) { [523, 659, 784, 1047].forEach((f, i) => this.tone(f * (1 + k), f * (1 + k), .6, .06, 'triangle', i * .09)); }
   thud() { this.burst(140, .25, .5); }
   bleat(kid, v) { if (!this.ctx || v < .05) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), d = .45 + Math.random() * .35, p = (kid ? 520 : 310) * (.9 + Math.random() * .2); o.type = 'sawtooth'; o.frequency.setValueAtTime(p * .9, t); o.frequency.linearRampToValueAtTime(p * 1.08, t + d * .3); o.frequency.linearRampToValueAtTime(p * .85, t + d); l.frequency.value = 13; lg.gain.value = p * .07; l.connect(lg).connect(o.frequency); f.type = 'bandpass'; f.frequency.value = kid ? 1500 : 1050; f.Q.value = 1.3; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.11 * v, t + .05); g.gain.linearRampToValueAtTime(.07 * v, t + d * .8); g.gain.linearRampToValueAtTime(.0001, t + d); o.connect(f).connect(g).connect(this.master); o.start(t); l.start(t); o.stop(t + d); l.stop(t + d); }
-  /** a snake: a dry rattle, or just breath */
-  hiss_(rattle, v = 1) { this.burst(5200, .7, .10 * v, 'highpass', .6); if (rattle && this.ctx) for (let i = 0; i < 16; i++) this.tone(2900 + (i % 3) * 260, 2500, .022, .030 * v, 'square', i * .042); }
+  /** a snake: just breath */
+  hiss_(v = 1) { this.burst(5200, .7, .10 * v, 'highpass', .6); }
+  /** the rattle itself: sixty dry clicks a second, for as long as it means it. v is set every frame */
+  rattle(v, pan = 0) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime; if (!this.rat) { if (v < .01) return; const n = c.sampleRate, b = c.createBuffer(1, n, n), d = b.getChannelData(0); let q = 0; while (q < n) { const a = .55 + Math.random() * .45, l = 60 + Math.random() * 90 | 0; for (let i = 0; i < l * 5 && q + i < n; i++) d[q + i] += (Math.random() * 2 - 1) * a * Math.exp(-i / l); q += c.sampleRate / (58 + Math.random() * 12) | 0; } const s = c.createBufferSource(), h = c.createBiquadFilter(), p = c.createBiquadFilter(), g = c.createGain(), m = c.createStereoPanner?.(); s.buffer = b; s.loop = true; h.type = 'highpass'; h.frequency.value = 2600; p.type = 'peaking'; p.frequency.value = 6400; p.Q.value = .8; p.gain.value = 9; g.gain.value = 0; s.connect(h).connect(p).connect(g); if (m) { g.connect(m); m.connect(this.master); } else g.connect(this.master); s.start(); this.rat = { s, g, m }; }
+    this.rat.g.gain.setTargetAtTime(v * .34, t, v > .02 ? .05 : .16); this.rat.s.playbackRate.setTargetAtTime(.86 + v * .30, t, .1); this.rat.m?.pan.setTargetAtTime(pan, t, .1);
+  }
   honk(v) { for (let i = 0; i < 2; i++) this.tone(420, 330, .16, .05 * v, 'sawtooth', i * .22); }
   gull() { for (let i = 0; i < 3; i++) this.tone(1350 - i * 60, 820 - i * 50, .26, .016, 'triangle', i * .30); }
   parrot(v) { for (let i = 0; i < 2; i++) this.tone(1900, 1150, .13, .022 * v, 'sawtooth', i * .19); }

@@ -24,7 +24,7 @@ export const CHAPTERS = [
     { id: 'rope', text: 'Get the lasso on one of them', side: 'about ten strides, face it square', ok: s => s.flags.roped || mine(s).length > 1 },
     { id: 'calm', text: 'Let it settle', side: 'pull when it is calm, give when it bolts', ok: s => s.flags.roped && s.flags.calm2 || mine(s).length > 1 },
     { id: 'tame', text: 'Climb on. Stay on', side: 'a banana first would be polite', ok: s => mine(s).length > 0 },
-    { id: 'tide', text: 'Ride along the flags on the beach', side: 'there is a gate near the wreck. somebody left it standing', ok: s => !!s.rides.best.surf },
+    { id: 'tide', text: 'Follow the old rags along the beach', side: 'there is a leaning post near the wreck, with a name cut into it. best done on a horse', ok: s => !!s.rides.best.surf },
     { id: 'home', text: 'Ride home to the fire', side: 'after a good name', ok: s => s.c.mode() === 'ride' && s.c.horse().tame && camp(s).some(b => Math.hypot(b.x - s.c.me().x, b.z - s.c.me().z) < 13) }, { id: 'sleep', text: 'Sleep well, for once', sleep: 1 } ] },
   { card: 'Making a home', note: 'One horse, one fire, and nobody in a hurry.', open: 'Woke up and did not check the horizon for ships until after breakfast. That seems worth writing down. If I am staying a while, I am doing it properly:', doodle: 'tent', list: [
     { id: 'tent', text: 'Put up a real tent', side: 'sailcloth 2, logs 3, fur 2', ok: s => s.done.tent },
@@ -53,7 +53,7 @@ export const CHAPTERS = [
     { id: 'rim', text: 'Climb to the rim and look in', side: 'the switchbacks start near the oasis', ok: s => Math.hypot(s.c.me().x, s.c.me().z) < 15.5 },
     { id: 'offer', text: 'Bring it flowers', side: 'three, over the edge. it cannot hurt', ok: s => s.flags.offer },
     { id: 'ida', text: 'Find out who Ida was', side: 'she left pages wherever she liked to sit', count: s => [Math.min(4, s.lore.count), 4] },
-    { id: 'round', text: "Finish another of Ida's rides", side: 'three gates, three rides. she has a time on each', ok: s => Object.keys(s.rides.best).length > 1 },
+    { id: 'round', text: "Finish another of Ida's rides", side: 'three old posts, three rides. she has a time on each', ok: s => Object.keys(s.rides.best).length > 1 },
     { id: 'lamps', text: 'Put up two standing torches at home', side: 'if the sky goes dark I want to find my way back', count: s => [Math.min(2, s.builds.filter(b => b.id === 'post').length), 2] }, { id: 'sleep', text: 'Sleep, with one ear open', sleep: 1 } ] },
   { card: 'A signal', note: 'Flowers will not hold it for ever. But a fire that big can be seen from the sea.', open: 'I lay awake doing sums. If it goes, the glow will be seen for fifty miles. And if there is a second fire, on the Lookout, right where no fire should be, then nobody could call it an accident. So:', doodle: 'fire', list: [
     { id: 'pyre', text: 'Stack a signal fire on top of the Lookout', side: 'eight logs. bag, make, signal fire', ok: s => !!s.story.pyre },
