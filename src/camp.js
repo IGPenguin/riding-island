@@ -38,7 +38,7 @@ export class Camp {
     this.packed = left; this.saddle(); s.dirty = true; if (up) s.flag('moved'); if (!up) return c.toast(`${why || 'There’s no room here'}. Somewhere more open, maybe.`); s.toggle(false); c.sound.thud(); c.sound.tada(false); s.log('camp', 1); if (up > 1) s.deeds.hit('move'); s.save(); c.toast(left.length ? `Home again. The ${NAME[left[0].id]} wouldn’t fit, so it stays packed.` : 'Just the way it was. Home again.', 3200);
   }
   /** the bundle behind the saddle of the horse she rides */
-  saddle() { const H = this.s.c.friend?.(), on = this.packed.length > 0; this.m = this.packed.length; if (this.on && this.on !== H) { this.on.pack?.removeFromParent(); this.on.pack = null; this.on = null; } if (!H?.saddle) return; this.on = H; if (on && !H.pack) { H.pack = bundle(); H.saddle.add(H.pack); } if (H.pack) { H.pack.visible = on; H.pack.children.forEach((m, i) => { m.visible = i < 2 || this.packed.length > i; }); } }
+  saddle() { const H = this.s.c.friend?.(), on = this.packed.length > 0; this.m = this.packed.length; if (this.on && this.on !== H) { this.on.pack?.removeFromParent(); this.on.pack = null; this.on = null; } if (!H?.backG) return; this.on = H; if (on && H.saddle && !H.pack) { H.pack = bundle(); H.backG.add(H.pack); } if (H.pack) { H.pack.visible = on && !!H.saddle; H.pack.children.forEach((m, i) => { m.visible = i < 2 || this.packed.length > i; }); } }
 }
 /** a rolled tent across the horse's back, straps, and two small bags for the rest */
 function bundle() {

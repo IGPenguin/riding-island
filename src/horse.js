@@ -22,7 +22,7 @@ function stiffSkull(gltf) {
 const FOAL = 'uniform float uFoal;uniform float uBreath;uniform float uNos;uniform vec3 uTw;vec3 foal(vec3 p){float f=uFoal;if(f<=0.)return p;vec3 q=p;q.y+=f*(.17*min(p.y,.95)+.05*smoothstep(1.40,1.05,p.y)*smoothstep(.80,.98,p.y));q.x*=1.-f*.15*smoothstep(.70,1.,p.y)*smoothstep(1.25,.95,p.z);q.z-=f*.10*clamp(p.z,-.62,.55);if(p.z>1.18){float e=max(0.,(p.z-1.141)*.62-(p.y-2.048)*.78-.22)*.16*f;q.y+=e*.78;q.z-=e*.62;}return q;}';
 const foal = (x, y, z, f, o) => { const Y = y + f * (.17 * Math.min(y, .95) + .05 * ss(1.40, 1.05, y) * ss(.80, .98, y)), Z = z - f * .10 * Math.min(.55, Math.max(-.62, z)), e = z > 1.18 ? Math.max(0, (z - 1.141) * .62 - (y - 2.048) * .78 - .22) * .16 * f : 0; return o.set(x * (1 - f * .15 * ss(.70, 1, y) * ss(1.25, .95, z)), Y + e * .78, Z - e * .62); };
 export class Horse {
-  constructor(gltf, lod, { id = 0, g, sex = 'f', age = 3, name = '', tame = false, dam = 0, sire = 0 } = {}) {
+  constructor(gltf, lod, { id = 0, g, sex = 'f', age = 3, name = '', tame = false, dam = 0, sire = 0, tk = null, cl = 0 } = {}) {
     Object.assign(this, { id, g, sex, age, dam, sire, fed: .8, wait: 0, turf: true, pen: 0 }); const tacked = tame && age >= 3;
     this.uC = { body: { value: new THREE.Color() }, pts: { value: new THREE.Color() }, k: { value: new THREE.Vector4() }, seed: { value: id * 7.31 % 50 }, lid: { value: new THREE.Color() } }; this.uFlex = { value: new THREE.Vector4() }; this.uC.sheen = { value: new THREE.Color() }; this.uWet = { value: new THREE.Vector4(0, 0, 0, 0) }; this.uHot = { value: new THREE.Vector2() }; /* sweat, and how hard the blood pumps */ this.sweat = 0; // how wet, up to where, how dusty, rain
     this.wetY = 0; this.dirt = .3;
@@ -44,7 +44,7 @@ export class Horse {
     this.uFoal = { value: 0 }; this.uBreath = { value: 0 }; this.uNos = { value: 0 }; this.uTw = { value: new V() }; let sk = null; this.root.updateMatrixWorld(true); this.model.traverse(m => { if (!m.isSkinnedMesh) return; if (sk) m.bind(sk, m.bindMatrix); else { sk = this.sk = m.skeleton; sk.boneInverses = sk.boneInverses.map(b => b.clone()); } const M = m.material, old = M.onBeforeCompile, key = M.customProgramCacheKey?.() || '', co = m === this.coat; M.onBeforeCompile = (s, r) => { old?.call(M, s, r); s.uniforms.uFoal = this.uFoal; s.uniforms.uBreath = this.uBreath; s.uniforms.uNos = this.uNos; s.uniforms.uTw = this.uTw; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + FOAL).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed=foal(transformed);' + (co ? '{vec3 nq=vec3(abs(position.x)-.064,position.y-1.576,position.z-1.553);float ng=exp(-dot(nq,nq)*850.)*uNos;transformed+=vec3(sign(position.x)*(.011+nq.x*.30),nq.y*.42,nq.z*.30+.004)*ng;}transformed+=normal*uBreath*smoothstep(-.62,-.30,position.z)*smoothstep(.35,.05,position.z)*smoothstep(.85,1.05,position.y)*smoothstep(1.50,1.30,position.y);if(uTw.x>0.){vec2 tw=vec2(position.z-uTw.y,position.y-1.28);transformed+=normal*uTw.x*sin(tw.x*70.+tw.y*30.+uTw.x*900.)*exp(-dot(tw,tw)*45.)*step(0.,position.x*uTw.z);}' : '')); }; const k2 = 'f' + (['Coat', 'Hair', 'Eye_Brown'].includes(M.name) ? key : 'plain' + (co ? 1 : 0)); M.customProgramCacheKey = () => k2; });
     this.bind = this.sk.bones.map(b => b.getWorldPosition(new V())); this.spineInv = new THREE.Matrix4(); this.headInv = new THREE.Matrix4(); this.neckInv = new THREE.Matrix4();
     this.lods = [this.coat, this.hair].map((m, i) => { const g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(new THREE.BufferAttribute(lod[i], 1)); return [m, m.geometry, g]; });
-    this.motion = new Motion(this.bone, gltf); this.grow(age); if (tacked) this.tack();
+    this.motion = new Motion(this.bone, gltf); this.grow(age); if (tacked) this.tack(Array.isArray(tk) ? { c: tk[0], b: tk[1], s: tk[2], k: tk[3] } : { c: cl, b: 1, s: 1, k: 1 }); /* horses from before the tack had to be earned keep what they wore */
   }
   /** foals are smaller, longer in the leg and rounder in the head; greys are born dark and turn white */
   grow(age) {
@@ -136,15 +136,29 @@ export class Horse {
         #include <opaque_fragment>`); };
     mat.customProgramCacheKey = () => 'eye4';
   }
-  setCloth(i) { this.cloth = i; const c = CLOTHS[i] || CLOTHS[0]; this.uCa.value.set(c[1]); this.uCb.value.set(c[2]); }
+  setCloth(i) { if (i < 0) return this.tk && this.tack({ c: -1 }); this.cloth = i; if (this.tk && this.tk.c !== i) return this.tack({ c: i }); const c = CLOTHS[i] || CLOTHS[0]; this.uCa.value.set(c[1]); this.uCb.value.set(c[2]); }
   /** blanket, skirts, straps and bridle move with her skin; the saddle sits on her back and its stirrups swing */
-  tack() {
-    this.tame = true; const src = this.coat; src.parent.add(this.skins = skins(src, this.lods[0][1], this.uCa, this.uCb, this.uWet));
+  tack(T) {
+    this.tame = true; const K = this.tk = { c: -1, b: 0, s: 0, k: 0, ...this.tk, ...T }; this.gear(); this.uTk.value.set(K.c >= 0 ? 1 : 0, K.s ? 1 : 0, K.b ? 2 : 1, K.k ? 1 : 0); if (K.c >= 0) this.setCloth(K.c);
+    this.saddle = K.s ? this.saddleG : null; this.hang = K.s ? this.hangG : null; this.stirrups = K.s ? this.stirG : null; this.saddleG.visible = !!K.s; this.bits.visible = !!K.b; this.knot.visible = !K.b; this.reins.material = K.b ? this.leather : this.hemp; this.reinR = K.b ? [.0035, .0085] : [.0062, .0062];
+  }
+  /** built once, shown as she earns it: all she has at first is her lasso, tied into a halter */
+  gear() {
+    if (this.skins) return; const src = this.coat; this.uTk = { value: new THREE.Vector4() }; src.parent.add(this.skins = skins(src, this.lods[0][1], this.uCa, this.uCb, this.uWet, this.uTk)); this.leather = new THREE.MeshStandardMaterial({ color: '#4a2413', roughness: .55, side: THREE.DoubleSide }); this.hemp = new THREE.MeshStandardMaterial({ color: '#a98452', roughness: .95, side: THREE.DoubleSide });
+    this.knot = new THREE.Group(); this.knot.matrixAutoUpdate = false; for (const s of [-1, 1]) { const q = new THREE.Mesh(new THREE.TorusKnotGeometry(.0125, .0062, 40, 7, 2, 3), this.hemp); q.position.set(s * .090, 1.750, 1.332); q.rotation.y = s * 1.3; this.knot.add(q); } this.model.add(this.knot);
+    this.backG = new THREE.Group(); this.backG.matrixAutoUpdate = false; this.model.add(this.backG);
     this.bits = new THREE.Group(); this.bits.matrixAutoUpdate = false; for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.031, .0042, 7, 20), new THREE.MeshStandardMaterial({ color: '#d6d8da', metalness: .9, roughness: .22 })); r.position.set(s * .103, 1.592, 1.424); r.rotation.y = Math.PI / 2 - s * .22; this.bits.add(r); } this.model.add(this.bits);
-    const S = saddle(); this.saddle = S.group; this.hang = S.hang; this.stirrups = S.stirrups; this.saddle.matrixAutoUpdate = false; this.model.add(this.saddle);
+    const S = saddle(); this.saddleG = S.group; this.hangG = S.hang; this.stirG = S.stirrups; this.backG.add(this.saddleG);
     this.reinGeo = new THREE.BufferGeometry(); this.reinGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * (REIN + 1) * 4 * 3), 3)); const I = [];
     for (let r = 0; r < 3; r++) for (let k = 0; k < REIN; k++) for (let c = 0; c < 4; c++) { const o = r * (REIN + 1) * 4, a = o + k * 4 + c, b = o + k * 4 + (c + 1) % 4; I.push(a, b, a + 4, b, b + 4, a + 4); }
-    this.reinGeo.setIndex(I); this.reins = new THREE.Mesh(this.reinGeo, new THREE.MeshStandardMaterial({ color: '#4a2413', roughness: .55, side: THREE.DoubleSide })); this.reins.frustumCulled = false;
+    this.reinGeo.setIndex(I); this.reins = new THREE.Mesh(this.reinGeo, this.leather); this.reins.frustumCulled = false;
+  }
+  /** a clean coat throws the light back */
+  sheen() { const k = 1 + 1.5 * (this.shine || 0), c = this.sh0 ??= this.uC.sheen.value.clone(); this.uC.sheen.value.copy(c).multiplyScalar(k); }
+  /** single blooms tucked into the mane along the crest, both sides; geo 0 combs them out */
+  wearMane(geo) {
+    if (!geo) { this.maneF?.removeFromParent(); this.maneF = null; return; } if (this.maneF) return; const P = this.lods[0][1].attributes.position, col = ['#fff3d0', '#ff8fa8', '#ffd7e2', '#ffb25a', '#fffaf0'], parts = [], w = new THREE.Object3D(); for (let i = 0; i < 9; i++) { const z = .46 + i * .073; let y = -1, x = 0; for (let k = 0; k < P.count; k++) if (Math.abs(P.getZ(k) - z) < .03 && Math.abs(P.getX(k)) < .05 && P.getY(k) > y) { y = P.getY(k); x = P.getX(k); } if (y < 1.4) continue; const s = i % 2 ? 1 : -1; w.position.set(x * .2 + s * (.040 + .012 * Math.sin(i * 2.7)), y - .012 - .02 * (i % 3), z); w.quaternion.setFromUnitVectors(new V(0, 1, 0), new V(s * .95, .62, .12).normalize()); w.rotateY(i * 1.9); w.scale.setScalar(.40 + .08 * Math.sin(i * 1.3)); w.updateMatrix(); const f = geo.clone().applyMatrix4(w.matrix), k = new THREE.Color(col[i % 5]); f.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: f.attributes.position.count }, () => [k.r, k.g, k.b]).flat(), 3)); f.userData = { z }; parts.push(f); }
+    const G = this.maneF = new THREE.Group(), M = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .85 }); for (const f of parts) { const m = new THREE.Mesh(f, M); m.matrixAutoUpdate = false; m.castShadow = true; m.userData.n = f.userData.z > .98 ? 2 : f.userData.z > .72 ? 1 : 0; G.add(m); } this.model.add(G);
   }
   /** a ring of flowers measured from the neck's own skin, so it rests on the coat */
   wearGarland(geo) {
@@ -153,7 +167,7 @@ export class Horse {
   }
   /** matrix that carries a bind-pose point on the back to where it is now (world) */
   backMatrix(out) { return out.multiplyMatrices(this.spine.matrixWorld, this.spineInv); }
-  bit(side, out) { return out.set(side * .106, 1.575, 1.405).applyMatrix4(tmpM.multiplyMatrices(this.head.matrixWorld, this.headInv)); }
+  bit(side, out) { return (this.tk && !this.tk.b ? out.set(side * .096, 1.742, 1.330) /* the knots of the halter */ : out.set(side * .106, 1.575, 1.405)).applyMatrix4(tmpM.multiplyMatrices(this.head.matrixWorld, this.headInv)); }
   /** points of her own coat that the reins stay clear of: neck, throat and shoulder, a list for each side, with a point a little further out for the direction */
   sides() {
     if (!this.sp) { const G = this.lods ? this.lods[0][1] : this.coat.geometry, P = G.attributes.position, N = G.attributes.normal, C = [new Map(), new Map()]; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = N.getX(i); if (z < .22 || y < .98 || Math.abs(x) < .025 || n * Math.sign(x) < .42 || Math.hypot(y - 1.58, z - 1.41) < .17) continue; const M = C[x > 0 ? 0 : 1], k = Math.round(y / .065) + '|' + Math.round(z / .065), o = M.get(k); if (!o || Math.abs(P.getX(o.i)) < Math.abs(x)) M.set(k, { i, x: Math.abs(x), P, N, m: this.coat, p: new V(), n: new V() }); }
@@ -174,7 +188,7 @@ export class Horse {
     }
     // the end of the reins: a short loop from one hand to the other
     { const l = J[2], two = L && R && L.distanceTo(R) > .03; for (let k = 0; k <= REIN; k++) { const t = k / REIN; two ? l[k].lerpVectors(L, R, t) : l[k].copy(L || J[0][REIN]); if (two) { const e = Math.sin(t * Math.PI); l[k].y -= e * .085; l[k].x -= sz * -e * .03; l[k].z -= sx * e * .03; } } }
-    for (let r = 0; r < 3; r++) for (let k = 0; k <= REIN; k++) { const M = J[r][k], o = r === 2 && !(L && R) ? 0 : 1; for (let c = 0; c < 4; c++) { const x = (c & 1 ? .0035 : -.0035) * o, y = (c & 2 ? .0085 : -.0085) * o; a.setXYZ(r * (REIN + 1) * 4 + k * 4 + c, M.x + sx * (c === 1 || c === 2 ? .0035 : -.0035) * o, M.y + y, M.z + sz * (c === 1 || c === 2 ? .0035 : -.0035) * o); } }
+    for (let r = 0; r < 3; r++) for (let k = 0; k <= REIN; k++) { const M = J[r][k], o = r === 2 && !(L && R) ? 0 : 1; for (let c = 0; c < 4; c++) { const [rw, rh] = this.reinR, x = (c === 1 || c === 2 ? rw : -rw) * o; a.setXYZ(r * (REIN + 1) * 4 + k * 4 + c, M.x + sx * x, M.y + (c & 2 ? rh : -rh) * o, M.z + sz * x); } }
     a.needsUpdate = true; this.reinGeo.computeVertexNormals();
   }
   rear() { if (this.rearT < 0 && !this.air && this.speed < 1) this.rearT = 0; }
@@ -183,7 +197,8 @@ export class Horse {
     this.root.position.copy(this.pos); this.root.rotation.set(this.pitch, this.yaw, this.roll); this.root.updateMatrix();
     if (this.rearT >= 0) { this.rearT += dt; if (this.rearT > 2.6) this.rearT = -1; } this.motion.update(this, dt, t); this.uFlex.value.fromArray(this.motion.flex); { const L = this.motion.life; this.uTw.value.set(L.tw < .4 ? Math.sin(L.tw / .4 * Math.PI) * .007 : 0, L.twZ || 0, L.twS || 1); } { const L = this.motion.life, b = Math.sin(L.breath) * .5 + .5; this.uBreath.value = b * (.006 + L.ex * .013); this.uNos.value = Math.min(1.5, (.12 + .30 * b) * .5 + L.ex * (.45 + .65 * b) + (L.sniff || 0) * (.4 + .6 * Math.abs(Math.sin(this.uT.value * 11))) + (L.snort < .9 ? 1.1 : 0)); this.heat = (this.heat || 0) + ((this.speed > 5 ? 1 : this.speed > 2.4 ? .35 : 0) - (this.heat || 0)) * Math.min(1, dt * (this.speed > 2.4 ? .05 : .025)); this.sweat += ((this.heat > .35 ? Math.min(1, (this.heat - .35) * 1.9) : 0) - this.sweat) * Math.min(1, dt * .04); this.uHot.value.set(this.sweat, Math.max(this.heat, L.ex * .8)); } this.uBlink.value = Math.sin(Math.min(1, this.motion.life.blink / .24) * Math.PI); this.uSoft.value = this.motion.life.soft || 0; this.root.updateMatrixWorld(true);
     if (this.hang) { const M = this.motion, W = M.w, k = M.m, hs = this.hs ??= [0, 0, 0, 0], own = this.ridden ? .28 : 1, h = Math.min(dt, .033), b = Math.cos((this.phase - .1) * 6.2832 * (W[0] + W[1] > .5 ? 2 : 1)) * k * (W[0] * .05 + W[1] * .30 + W[2] * .24 + W[3] * .20) * own, back = Math.min(.5, this.speed * .028) * own - M.acc * .012; for (const i of [0, 1]) { hs[i * 2 + 1] += ((-back + b * .7 - hs[i * 2]) * 60 - hs[i * 2 + 1] * 7) * h; hs[i * 2] += hs[i * 2 + 1] * h; this.hang[i].rotation.x = -hs[i * 2]; this.hang[i].rotation.z = (i ? 1 : -1) * (.165 + Math.max(0, b) * .35) - this.roll * .6; } }
-    if (this.saddle) { this.saddle.matrix.copy(this.backMatrix(tmpM)).premultiply(this.model.matrixWorld.clone().invert()); this.saddle.updateMatrixWorld(true); this.bits.matrix.multiplyMatrices(this.head.matrixWorld, this.headInv).premultiply(this.model.matrixWorld.clone().invert()); this.bits.updateMatrixWorld(true); }
+    if (this.backG) { const I = (this.mi ??= new THREE.Matrix4()).copy(this.model.matrixWorld).invert(), h = this.bits.visible ? this.bits : this.knot; this.backG.matrix.copy(this.backMatrix(tmpM)).premultiply(I); this.backG.updateMatrixWorld(true); h.matrix.multiplyMatrices(this.head.matrixWorld, this.headInv).premultiply(I); h.updateMatrixWorld(true); }
+    if (this.maneF) { const I = (this.mi ??= new THREE.Matrix4()).copy(this.model.matrixWorld).invert(), Q = this.nInv ??= this.neck.map(b => { const p = this.bind[this.sk.bones.indexOf(b)]; return new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z); }); for (const m of this.maneF.children) { const n = m.userData.n; m.matrix.multiplyMatrices(this.neck[n].matrixWorld, Q[n]).premultiply(I); m.updateMatrixWorld(true); } }
     if (this.garland) { this.garland.matrix.multiplyMatrices(this.neck[0].matrixWorld, this.neckInv).premultiply(this.model.matrixWorld.clone().invert()); this.garland.updateMatrixWorld(true); } this.animateHair(dt, windL);
   }
 }

@@ -60,6 +60,8 @@ export class Sound {
   swish() { this.burst(900, .3, .10, 'bandpass', 1.2, 2200); }
   chime(k = 0) { [523, 659, 784, 1047].forEach((f, i) => this.tone(f * (1 + k), f * (1 + k), .6, .06, 'triangle', i * .09)); }
   thud() { this.burst(140, .25, .5); }
+  /** the low, fluttering sound a horse makes for somebody it likes */
+  nicker(v = 1) { if (!this.ctx || v < .04) return; for (let i = 0; i < 9; i++) { const f = 128 + 26 * Math.sin(i / 8 * Math.PI) + Math.random() * 8, t = i * .068; this.tone(f, f * .90, .062, .085 * v * (1 - i * .05), 'sawtooth', t); this.tone(f * 3.1, f * 2.8, .05, .014 * v, 'triangle', t); } this.burst(420, .62, .05 * v, 'bandpass', 1, 260); }
   bleat(kid, v) { if (!this.ctx || v < .05) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), d = .45 + Math.random() * .35, p = (kid ? 520 : 310) * (.9 + Math.random() * .2); o.type = 'sawtooth'; o.frequency.setValueAtTime(p * .9, t); o.frequency.linearRampToValueAtTime(p * 1.08, t + d * .3); o.frequency.linearRampToValueAtTime(p * .85, t + d); l.frequency.value = 13; lg.gain.value = p * .07; l.connect(lg).connect(o.frequency); f.type = 'bandpass'; f.frequency.value = kid ? 1500 : 1050; f.Q.value = 1.3; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.11 * v, t + .05); g.gain.linearRampToValueAtTime(.07 * v, t + d * .8); g.gain.linearRampToValueAtTime(.0001, t + d); o.connect(f).connect(g).connect(this.master); o.start(t); l.start(t); o.stop(t + d); l.stop(t + d); }
   /** a snake: just breath */
   hiss_(v = 1) { this.burst(5200, .7, .10 * v, 'highpass', .6); }

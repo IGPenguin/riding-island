@@ -14,7 +14,7 @@ export class Flow {
   bump() { if (this.k > .1) this.k *= .35; }
   /** stick pulled right back at a gallop: she sits down in the saddle, the horse sits down on its haunches, and they slide. Returns true while it lasts */
   stop(dt, H, back) {
-    this.pivot = max(0, this.pivot - dt); H.pivot = this.pivot > 0 ? 1 : 0; let S = this.slide; const c = this.c; if (!S && back > 2.2 && H.speed > 7 && !H.air && H.depth < .35 && !(H.swim > .1) && !c.combo()) { S = this.slide = { t: 0, v: H.speed, p: 0 }; H.spurt = 0; c.sound.burst(420, .9, .30, 'lowpass', .6, 120); c.sound.snort(); c.input.rumble(.5, 320); }
+    this.pivot = max(0, this.pivot - dt); H.pivot = this.pivot > 0 ? 1 : 0; let S = this.slide; const c = this.c; if (!S && back > 2.2 && H.tk?.b !== 0 /* that takes a bridle */ && H.speed > 7 && !H.air && H.depth < .35 && !(H.swim > .1) && !c.combo()) { S = this.slide = { t: 0, v: H.speed, p: 0 }; H.spurt = 0; c.sound.burst(420, .9, .30, 'lowpass', .6, 120); c.sound.snort(); c.input.rumble(.5, 320); }
     if (S) { S.t += dt; if (H.speed < 1.5 || H.air || S.t > 2.4 || back < 1.2 && S.t > .5) { if (S.v > 8 && S.t > .5) this.add(.14); this.slide = null; this.pivot = .75; } }
     this.sit = damp(this.sit, this.slide ? ss(0, .22, S.t) * ss(1.2, 4, H.speed) : 0, this.slide ? 10 : 6, dt); H.sit = this.sit; if (!this.slide) return false; this.plough(dt, H, S); return true;
   }

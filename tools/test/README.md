@@ -27,6 +27,8 @@ On a machine without a graphics card set `SOFT=1`.
 | `models.py`, `camp.py`, `effects.py` | landmarks, plants and shells up close; everything she builds; spray, dust and turf frame by frame |
 | `arrow.py` | one shot frame by frame: arrow, streak, where it lands |
 | `coconuts.py` | aims high, shoots coconuts down, arrows into a leaning palm at three heights |
+| `horses.py` | every habit of a tame horse once: greeting, nudging, chin on the shoulder, hat, football, scratching, sulking, night by the fire, morning, coming along |
+| `tack.py` | rope halter to full tack: brush, horsehair, the old saddle, mending, putting on and off, and after a reload |
 | `impact.py` | what flies meets what stands: throws at coconuts, arrows into rock, column, tree, crate, mast, tent; bell, fire, horses, a nut on the head |
 | `real_loop.py` | the page as a player gets it, with the real loop; lists every error |
 | `reef.py` | diving: swims out to the mast, five pearls, the bell, the turtle, out of breath and up again |

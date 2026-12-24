@@ -5,7 +5,7 @@ export class Input {
   constructor(el, stickEl) {
     this.x = this.y = 0; this.lx = this.ly = 0; this.gallop = false; this.pull = false; this.tap = {}; this.zoom = 0; this.mode = matchMedia('(pointer:coarse)').matches ? 'touch' : 'keys';
     this.keys = new Set(); this.toggleGallop = false; this.lasso = false; this.cruise = false; this.stick = null; this.lookId = null; this.pad = {}; this.onMode = null;
-    const K = { Space: 'jump', KeyE: 'act', KeyG: 'mount', KeyH: 'pet', KeyT: 'light', KeyR: 'cruise', KeyZ: 'slow', Digit2: 'swap', KeyQ: 'whistle', KeyF: 'act', KeyC: 'camera', KeyM: 'menu', KeyX: 'swap', Digit1: 'swap', KeyP: 'pack', KeyI: 'bag', KeyJ: 'diary', Tab: 'bag', Escape: 'close' };
+    const K = { Space: 'jump', KeyE: 'act', KeyG: 'mount', KeyH: 'pet', KeyT: 'light', KeyR: 'cruise', KeyZ: 'slow', Digit2: 'swap', KeyQ: 'whistle', KeyF: 'act', KeyC: 'camera', KeyM: 'menu', KeyX: 'swap', Digit1: 'swap', KeyP: 'pack', KeyB: 'care', KeyI: 'bag', KeyJ: 'diary', Tab: 'bag', Escape: 'close' };
     addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; this.set('keys'); if (!e.repeat && K[e.code]) this.tap[K[e.code]] = 1; this.keys.add(e.code); if (/^(Arrow|Space|Tab)/.test(e.code) && !(this.frozen && e.code !== 'Tab')) e.preventDefault(); });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.lasso = false; this.stick = this.lookId = null; stickEl.classList.remove('on'); });
     el.addEventListener('pointerdown', e => {

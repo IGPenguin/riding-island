@@ -22,7 +22,7 @@ export function kit(H) {
   const G = new THREE.Group(), S = THREE.MeshStandardMaterial, ball = new THREE.SphereGeometry(.1, 4, 3), n = ball.attributes.position.count; ball.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3)); const put = (m, inst) => { const o = inst ? new THREE.InstancedMesh(ball, m, 1) : new THREE.Mesh(ball, m); o.castShadow = o.receiveShadow = true; o.userData.asIs = 1; G.add(o); return o; };
   for (const m of [cloth('#fff'), wool(), char(), new S({ vertexColors: true }), new S({ vertexColors: true, side: 2 }), new S({ vertexColors: true, transparent: true, alphaMap: noiseTex() }), new S({ side: 2 }), new S({ map: noiseTex() })]) put(m); put(new S({ vertexColors: true }), 1);
   put(campWood()); put(thatchMat()); /* what she builds with */
-  G.add(flame(.3, .5, 1), embers(.4)); if (H) G.add(saddle().group, skins(H.coat, H.lods[0][1], H.uCa, H.uCb, H.uWet)); return G;
+  G.add(flame(.3, .5, 1), embers(.4)); if (H) G.add(saddle().group, skins(H.coat, H.lods[0][1], H.uCa, H.uCb, H.uWet, { value: new THREE.Vector4(1, 1, 2, 1) })); return G;
 }
 /** scene as it stands, plus `more`: things that will join it later. say(0..1) moves the bar */
 export async function warm(r, scene, cam, post, more, say) {

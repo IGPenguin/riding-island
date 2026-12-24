@@ -18,13 +18,15 @@ function cut(G) {
   const f0 = n; for (let k = 0; k < 150; k++) { const u = (k + .5) / 150 * 56, q = ring[Math.floor(u)], q2 = ring[min(56, Math.floor(u) + 1)], t = u % 1, x = q.x + (q2.x - q.x) * t, y = q.y + (q2.y - q.y) * t, nx = q.nx, ny = q.ny, L = .030 + .012 * sin(k * 2.7) + .006 * sin(k * 7.1), sl = .006 * sin(k * 5.3); for (const [a, b] of [[-1, 0], [1, 0], [-.6, 1], [.6, 1]]) { const down = b * L; pos.push(x + nx * .016 + a * .0022 * ny + sl * b * ny, y + ny * .016 - a * .0022 * nx - sl * b * nx, Z - .004 - down); nor.push(nx, ny, 0); bp.push(k / 150, b, k * .37 % 1, 5); for (const g of get) { si.push(A[g](q.i)); sw.push(W[g](q.i)); } n++; } const o = f0 + k * 4; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('bp', new THREE.Float32BufferAttribute(bp, 4)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); return SKIN = g;
 }
-export function skins(src, geo, uCa, uCb, uWet) {
+/** uTk: what is on: blanket, saddle, on the head (0 nothing, 1 a halter of rope, 2 a leather bridle), breast collar */
+export function skins(src, geo, uCa, uCb, uWet, uTk) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = s => {
     lamp(s);
-    Object.assign(s.uniforms, { uCa, uCb, uWet, uFur: { value: furNoise() } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bp;varying vec4 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vB;uniform vec3 uCa,uCb;uniform vec4 uWet;uniform highp sampler3D uFur;float ro;' + BUMP + `
+    Object.assign(s.uniforms, { uCa, uCb, uWet, uTk, uFur: { value: furNoise() } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bp;varying vec4 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vB;uniform vec3 uCa,uCb;uniform vec4 uWet,uTk;uniform highp sampler3D uFur;float ro;' + BUMP + `
       float sq(vec2 p,vec2 a,vec2 b,vec2 c){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.),e=length(p-a-d*t);d=c-b;t=clamp(dot(p-b,d)/dot(d,d),0.,1.);return min(e,length(p-b-d*t));}`)
       .replace('#include <color_fragment>', `float hH=0.;{vec3 b=vB.xyz,c=vec3(0.),L=vec3(.105,.045,.020);float ly=vB.w,ax=abs(b.x);bool on=false;ro=.55;vec3 cream=vec3(.70,.61,.46);
+      if((ly<.5||ly>3.5)&&uTk.x<.5||ly>.5&&ly<1.5&&uTk.y<.5)discard;
       if(ly<.5){ // a woven blanket: bands and stepped diamonds
         vec2 q=vec2(b.z+.02,b.y-1.62);vec2 e=vec2(abs(q.x)-.29,-q.y-.37);float sd=length(max(e+.09,0.))+min(max(e.x+.09,e.y+.09),0.)-.09;
         if(sd<0.){on=true;ro=.97;float u=q.x+.29,h=-q.y,st=floor(h*70.)/70.;vec4 n=cn(b*vec3(60.,190.,60.)),n2=cn(b*14.);float band=max(step(abs(u-.022),.0055),step(abs(u-.104),.0055)),du=floor(abs(u-.063)*170.)/170.,dd=floor((1.-abs(fract(h*7.4+.25)-.5)*2.)*.036*170.)/170.,di=step(du,dd-.001),in_=step(du,dd-.0145);
@@ -33,15 +35,18 @@ export function skins(src, geo, uCa, uCb, uWet) {
         float h=1.64-b.y,mid=.10+h*.10,w=.185-.10*smoothstep(.22,.42,h),s1=max(abs(b.z-mid)-w,h-.43);vec2 e=vec2(abs(b.z+.05)-.205,h-.20);float s2=length(max(e+.07,0.))+min(max(e.x+.07,e.y+.07),0.)-.07,sd=min(s1,s2);
         if(sd<0.&&ax>.035){on=true;vec4 n=cn(b*vec3(26.)),n2=cn(b*90.);ro=.46+.25*n.g;c=L*(1.35+.9*n.r);float f1=smoothstep(.006,-.004,s1)*0.+step(s1,0.);c*=mix(1.,.80,f1);c*=1.-.55*smoothstep(-.010,-.001,sd)*.8;if(f1>.5&&s1>-.008)c*=.5;float se=smoothstep(.0016,.0006,abs((f1>.5?s1:s2)+.014))*step(0.,sin((b.y+b.z)*700.));c=mix(c,cream*.75,se*.8);hH=(n2.r-.5)*.0009+n.r*.0016-smoothstep(.003,.0,abs((f1>.5?s1:s2)+.014))*.0012+f1*.004;
           vec2 cc=vec2(b.z+.205,h-.105);float r=length(cc);if(r<.0175){c=mix(vec3(.50,.47,.42),vec3(.20,.18,.16),smoothstep(.012,.0175,r)+.5*step(abs(r-.009),.0012));ro=.30;hH=.004-r*r*20.;} } }
+      else if(ly<2.5&&uTk.z<1.5){ // her own lasso: a turn over the nose, up the cheek, round behind the ears
+        vec2 r=vec2(b.z-1.08,b.y-2.12);float t=r.x*.62-r.y*.78,v=r.x*.78+r.y*.62,d=1.,u=0.,e;e=abs(t-.430+v*.10);if(e<d){d=e;u=v;}e=abs(t-.462+v*.10);if(e<d){d=e;u=v+.004;}if(v>-.10){e=abs(t-.050);if(e<d){d=e;u=v;}}if(t>.04&&t<.446&&ax>.02){e=abs(v+.030+t*.05);if(e<d){d=e;u=t;}}
+        if(uTk.z>.5&&d<.0095&&b.y<2.150){on=true;ro=.96;float q=d/.0095,tw=sin(u*520.+(t+v)*260.)*.5+.5;c=vec3(.50,.36,.19)*(.62+.55*tw)*(.80+.35*cn(b*160.).r)*(1.-.45*q*q);hH=sqrt(max(0.,1.-q*q))*.0062+tw*.0011;} }
       else if(ly<2.5){vec2 r=vec2(b.z-1.08,b.y-2.12);float t=r.x*.62-r.y*.78,v=r.x*.78+r.y*.62,d=1.;d=min(d,abs(t-.515+v*.16)-.0135);if(v>-.03)d=min(d,abs(t-.100+v*.12)-.0095);if(t>.03&&t<.615&&ax>.02)d=min(d,abs(v+.012+t*.085)-.0085);if(v>-.02)d=min(d,abs(t-.045)-.0115);
         if(d<0.&&b.y<2.150){on=true;c=L*(1.25+.5*cn(b*40.).r);c*=1.-.5*smoothstep(-.0035,0.,d);hH=-smoothstep(-.004,0.,d)*.0016;ro=.42;float k=length(vec2(t-.515+v*.16,v+.012+t*.085));if(k<.010&&ax>.03){c=vec3(.52,.49,.44);ro=.28;} } }
-      else if(ly<3.5){vec2 p=b.zy;float d=sq(p,vec2(.30,1.50),vec2(.52,1.335),vec2(.76,1.235))-.0155;if(ax<.05)d=min(d,1.);d=min(d,max(ax-.013,max(.98-b.y,b.y-1.235)));d=min(d,max(abs(b.z-.235)-.030,b.y-1.33));
+      else if(ly<3.5){vec2 p=b.zy;float d=1.;if(uTk.w>.5){d=sq(p,vec2(.30,1.50),vec2(.52,1.335),vec2(.76,1.235))-.0155;d=min(d,max(ax-.013,max(.98-b.y,b.y-1.235)));}if(uTk.x>.5||uTk.y>.5)d=min(d,max(abs(b.z-.235)-(uTk.y>.5?.030:.022),b.y-(uTk.y>.5?1.33:1.70)));
         if(d<0.){on=true;c=L*(1.35+.6*cn(b*38.).r);c*=1.-.45*smoothstep(-.004,0.,d);float se=smoothstep(.0014,.0005,abs(d+.005))*step(0.,sin((b.y-b.z)*800.));c=mix(c,cream*.7,se*.7);hH=-smoothstep(-.005,0.,d)*.002;ro=.46;float k=length(vec2(b.z-.72,b.y-1.25));if(k<.016&&ax>.05){c=vec3(.52,.49,.44);ro=.28;} } }
       else if(ly<4.5){on=true;ro=.97;float n=cn(vec3(b.x*260.,b.y*9.,2.)).r;c=mix(uCb,cream,step(.5,fract(b.x*56.+b.y*2.)))*(.55+.5*n);hH=n*.002;}
       else{on=true;ro=.97;c=mix(cream,uCb,step(.72,b.z))*(.62+.4*b.z)*(1.-.25*b.y);}
       if(!on)discard;diffuseColor.rgb=c*mix(1.,.62,uWet.w*step(ro,.9)*.0+uWet.w*step(.9,ro));}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(ro,ro*.7,uWet.w);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=ro<.31?.85:0.;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);');
-  }; m.customProgramCacheKey = () => 'tack2'; const q = new THREE.SkinnedMesh(cut(geo), m); q.bind(src.skeleton, src.bindMatrix); q.frustumCulled = false; q.castShadow = false; q.receiveShadow = true; return q;
+  }; m.customProgramCacheKey = () => 'tack3'; const q = new THREE.SkinnedMesh(cut(geo), m); q.bind(src.skeleton, src.bindMatrix); q.frustumCulled = false; q.castShadow = false; q.receiveShadow = true; return q;
 }
 // ---- the saddle: sheets of (u, v) with a colour, all in one ----
 class Sheets {

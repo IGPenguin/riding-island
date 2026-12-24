@@ -10,7 +10,21 @@ def s(g):
             K.press('KeyE'); sim(g,t)
         return True
     def left(): return ev("__game.surv.diary.left().map(e=>e.k)")
+    def horsework():
+        # what the list says about the horse: a brush, Ida's saddle, a bridle
+        L=left(); at=ev("()=>[__game.rider.pos.x,__game.rider.pos.z]")
+        if '1:brush' in L:
+            ev("()=>{const s=__game.surv;s.items.coconut=(s.items.coconut||0)+1;s.items.wood=(s.items.wood||0)+1}"); craft('Grooming brush')
+            ev("()=>{const G=__game,h=G.herd.find(h=>h.tame);window.TH=h;h.speed=0;h.comeT=0;h.pos.set(G.rider.pos.x+1.2,0,G.rider.pos.z);G.surv.busy=0}"); sim(g,.4); ev("()=>__game.surv.care.start(TH)")
+            for i in range(230):
+                ev("i=>{const c=__game.surv.care.g;if(!c)return;const r=Math.floor(i/26);c.u=-.75+1.65*((r%2?25-i%26:i%26)/25);c.v=1.02+r*.085;__game.input.lx=.03}",i); sim(g,1/30)
+            ev("()=>__game.surv.care.stop()"); print('   brushed, horsehair',ev("()=>__game.surv.items.hair"))
+        if '2:saddle' in L: q=ev("()=>__game.surv.care.at"); go(q[0],q[1],1,.3); ev("()=>{__game.rider.pos.y=__game.surv.care.stand.position.y}"); sim(g,.3); E('Take the old saddle',1.2); ev("()=>{document.getElementById('card').hidden=true}")
+        if '2:mend' in L: ev("()=>{const s=__game.surv;s.items.hair=Math.max(3,s.items.hair||0);s.items.fur=Math.max(1,s.items.fur||0)}"); craft('Mend'); ev("()=>{const G=__game,h=G.herd.find(h=>h.tame);G.surv.care.wear(h,'s','saddle')}"); print('   saddle on',ev("()=>__game.herd.find(h=>h.tame).tk.s"))
+        if '3:bridle' in L: ev("()=>{const s=__game.surv;s.items.hair=Math.max(4,s.items.hair||0)}"); craft('Bridle')
+        sim(g,1.2); go(at[0],at[1],0,0)
     def sleep():
+        horsework()
         ev("()=>{const s=__game.surv;if(s.panel==='naming')s.nameOk()}"); print('  left before sleep',left()); ev("()=>{__game.weather.tod=.72}"); sim(g,.3); (K.press('KeyE'),sim(g,.1)) if 'Sleep' in str(lab()) else print('  !! no bed here',lab()); (print('   !! did not lie down',lab(),ev("__game.surv.tool"),g.inner_text('#toast'),ev("[__game.surv.panel,__game.surv.busy,__game.surv.toss.on,__game.surv.leads.active.length]")) if not ev("!!__game.surv.rest") else None); g.wait_for_timeout(2900); sim(g,.1); g.wait_for_timeout(700); shot(g,'day%d'%ev("__game.surv.diary.page.n")); print('  card:',g.inner_text('#fade').replace('\n',' / ')); g.wait_for_timeout(3600); sim(g,7.5); print('  day',ev("__game.surv.diary.page.n"),'ch',ev("__game.surv.diary.ch"),'mode',ev("__game.mode"),'busy',ev("__game.surv.busy"),'herd',ev("__game.herd.length"),'mood',round(ev("__game.volcano.mood"),2))
     def breakin(id):
         ev('()=>{const h=__game.herd.find(h=>h.id=='+str(id)+'),r=__game.rider;r.pos.set(h.pos.x+1.4,0,h.pos.z)}'); sim(g,.3); K.press('KeyG'); sim(g,2.8); print(' breaking',ev("__game.combo?.type"))

@@ -69,7 +69,7 @@ export class Hands {
     if (this.wh > 0 && !action && mode !== 'trans') this.lips(torch || bowL || lead && s.ropeSide === 1 && !ride ? 0 : 1);
     else if (this.eatT > 0 && !action && mode !== 'trans' && !this.reach) { const i = torch || bowL || lead && !ride ? 0 : 1, k = Math.sin(clamp((1.15 - this.eatT) * 9 - 2, 0, 99) % 6.283), g = i ? 1 : -1; this.busyHand(i); R.head.rotation.set(.06 + k * .02, 0, 0); const m = R.mouth(v(g * .012, -.004, .040 + (this.eatT > .25 ? 0 : .06))); R.hold(i, m.addScaledVector(v(g * .2, -1, .4), .012 + k * .010), palm(i, v(-g * .35, .2, -1).applyQuaternion(R.tq), v(-g * .75, .7, -.25).applyQuaternion(R.tq)), 'pinch', v(g * .8, -1, .1).applyQuaternion(R.tq), true); this.on.bite = i + 1; R.act += '|eat'; }
     if (this.reach && walk && !action) this.stoop(); if (s.panel === 'page' && walk && !action) this.read(torch || bowL);
-    if (s.petting && !s.aiming) this.stroke(ride, torch);
+    if (s.petting && !s.aiming) this.stroke(ride, torch); if (s.care.g) this.groom(s.care.g);
     if (s.swing > 0) s.how === 'axe' ? this.chop(torch) : s.how === 'dig' ? this.spade(torch) : this.punch(torch || bowL); else { if (this.slide > 0) R.settle = .40; this.slide = Math.max(0, this.slide - dt * 2.4); }
     if (s.fish.on) { s.fish.pose(R, torch); this.on.rod = 1; } if (s.toss.on || s.toss.go || s.toss.arm > 0) s.toss.pose(torch); if (rope) this.roping(co, ride, torch); if (s.aiming || this.loose > 0) this.aim(walk, dt); else this.aimT = 0;
     this.bowK = clamp(this.bowK + (bowL || s.aiming || this.loose > 0 ? dt / .16 : -dt / .22), 0, 1);
@@ -103,6 +103,12 @@ export class Hands {
   stoop() {
     const R = this.R, r = this.reach, i = this.s.torchUp ? 0 : 1, g = i ? 1 : -1, y = r.y - R.root.position.y, k = ss(0, .19, r.t) * (1 - ss(.23, .42, r.t)), low = clamp((.95 - y) / .85, 0, 1); this.busyHand(i); if (r.how === 'open') this.busyHand(0); const p = R.own(v(r.x, r.y, r.z)), d = hyp(p.x, p.z) || 1, m = Math.min(1, (.34 + low * .22) / d); p.x *= m; p.z *= m; p.y = clamp(y + .03, .06, 1.75);
     R.crouch(k * low * .30, k * low * .55, k * low * .10); R.torso.rotation.x += k * (low * .62 + .06); R.torso.rotation.y += k * g * -.18; R.head.rotation.x -= k * low * .35; const D = R.cmd[i].p.clone().lerp(p, k), out = r.how === 'give' ? v(0, 1, .1) : v(-g * .15, -.75, .45 - low * .3); R.hold(i, D, palm(i, out, v(-g * .1, -.35 * low, 1)), k > .75 && !r.act ? 'nut' : 'flat', v(g * .7, .1, -.8), true); if (r.how === 'open') R.hold(0, R.cmd[0].p.clone().lerp(v(-p.x - .12, p.y, p.z), k), palm(0, v(.3, -.9, .3), v(.1, -.3, 1)), 'flat', v(-.7, .1, -.8), true); R.settle = .16; R.act += '|reach' + r.id;
+  }
+  /** one hand leads the brush, the other lies on the horse so that it knows where she is */
+  groom(g) {
+    const R = this.R, A = g.H, i = g.side > 0 ? 1 : 0, o = 1 - i, e = i ? 1 : -1, y = g.p.y - R.root.position.y, low = ss(1.10, .55, y), up = ss(1.45, 1.85, y); this.busyHand(0); this.busyHand(1); R.act += '|groom'; R.crouch(low * .26, low * .42, low * .06); R.torso.rotation.x += low * .40 + .06 - up * .05; R.head.rotation.x += low * .10 + .10 - up * .22; R.torso.rotation.y += -e * .10; R.root.updateMatrixWorld(true);
+    const p = R.own(g.p.clone()), n = g.n.clone().applyQuaternion(R.ownQ(ID)), f = v(Math.sin(A.yaw), 0, Math.cos(A.yaw)).applyQuaternion(R.ownQ(ID)); R.hold(i, p.clone().addScaledVector(n, .052), palm(i, n.clone().negate(), v(0, .75, 0).addScaledVector(f, .65)), 'nut', v(e * .8, -.8, -.35).applyQuaternion(R.tq), true);
+    if (g.q) { const q = R.own(g.q.clone()), m = g.qn.clone().applyQuaternion(R.ownQ(ID)); if (q.distanceTo(p) > .16 && q.y > .75) R.hold(o, q.addScaledVector(m, .004), palm(o, m.clone().negate(), v(0, .8, 0).addScaledVector(f, .5)), 'flat', v(-e * .8, -.9, -.4).applyQuaternion(R.tq), true); } R.settle = .30;
   }
   /** palm flat on the coat, sliding with the hair */
   stroke(ride, torch) {
