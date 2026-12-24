@@ -24,6 +24,6 @@ export class Drink {
   /** her pose: down on one knee, both hands into the water, up to the mouth */
   pose(R, v, palm) {
     const o = this.on, t = o.t, dn = ss(0, .45, t) * (1 - ss(2.05, 2.6, t)), up = ss(.85, 1.25, t), low = 1 - ss(1.95, 2.3, t); R.crouch(dn * .46, dn * .62, dn * .10); R.torso.rotation.x += dn * (.42 - up * .22); R.head.rotation.x += dn * (.10 + up * .12) * (1 - up) - up * dn * .16; R.root.updateMatrixWorld(true); if (t < .12 || low < .05) return;
-    const w = R.own(v(o.p.x, o.y + .015, o.p.z)); for (const i of [0, 1]) { const g = i ? 1 : -1, a = w.clone().add(v(g * .035, 0, 0)), m = R.mouth(v(g * .028, -.030, .050)), p = a.lerp(m, up); R.hold(i, p, palm(i, v(-g * .30, -.10 + up * .75, up ? .55 : -.2).negate().multiplyScalar(-1).applyQuaternion(R.tq), v(-g * .35, .25 + up * .35, .75).applyQuaternion(R.tq)), 'nut', v(g * .75, -.75, .1).applyQuaternion(R.tq), true); }
+    const w = R.own(v(o.p.x, o.y + .015, o.p.z)); for (const i of [0, 1]) { const g = i ? 1 : -1, a = w.clone().add(v(g * .035, 0, 0)), m = R.mouth(v(g * .028, -.030, .050)), p = a.lerp(m, up); R.hold(i, p, palm(i, v(-g * .28, 1 - up * .60, -.95 * up).applyQuaternion(R.tq), v(-g * (.30 + up * .30), -.25 + up * 1.05, 1 - up * .80).applyQuaternion(R.tq)), 'nut', v(g * .75, -.75, .1).applyQuaternion(R.tq), true); }
   }
 }

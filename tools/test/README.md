@@ -52,6 +52,9 @@ On a machine without a graphics card set `SOFT=1`.
 | `second_day_talk.py`, `gaits.py`, `play_layout.py [p]` | the second day's remarks; every gait of rider and horse frame by frame; the screen during play (`p`: phone upright) |
 | `stumps.py`, `old_places.py`, `puddles.py`, `sea.py` | a felled palm and tree; homestead, stones and temple up close; ground and sea in the rain |
 | `living.py` | what she does while waiting, what horses do by themselves (paw, yawn, roll) and together, firelight at three distances. `strips.py` has the helpers: frames in a row, a camera that rides along |
+| `run_angles.py 2.6 4.4 5.9`, `poses.py [names]`, `horse_poses.py [names]` | the angles of her legs through a stride at these speeds; every arm pose with its angles and two pictures; the same with animals and in the saddle |
+| `JOINTS=1 monkey.py 5 9` | random play that writes down where an arm bends further than a real one does (`joints.py`) |
+| `tiny.py`, `odds.py`, `small_game.py`, `hens.py`, `snakes.py` | butterfly, hermit crab and lizard on her hand; the odds and ends; hunting; hens; snakes |
 | `drawing_work.py new` | calls and triangles at seven places |
 
 ## How a script works
