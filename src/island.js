@@ -102,22 +102,26 @@ const setAmp = (n, a) => .72 + .28 * Math.sin(n * 2.4 + 2 * a) * Math.cos(n * 1.
 // tongues of water along the swash line
 const lobes = (n, a) => 1 + .20 * Math.sin(37 * a + n * 2.1) + .13 * Math.sin(83 * a - n * 1.3) + .06 * Math.sin(171 * a + n);
 export const wavePhase = (a, t) => t / T + wob(a);
+// open water, on top of the waves that run up the beach: two trains of chop and one long swell. A storm (uSea, 0..1) only makes them higher, never faster, so nothing jumps
+const peak = c => Math.exp(Math.sin(c) - 1) * 1.8 - .84;
+const chop = (x, z, s, t, S) => s < 14 ? 0 : ss(14, 60, s) * ((.09 + .36 * S) * peak(x * .31 + z * .17 + t * 1.5) + (.07 + .27 * S) * peak(x * -.14 + z * .36 + t * 1.3)) + ss(30, 120, s) * (.10 + .55 * S) * Math.sin(x * .078 - z * .055 + t * .78);
 export function waterY(x, z, t) {
-  const a = Math.atan2(z, x), s = Math.hypot(x, z) - shoreR(a);
-  const p0 = wavePhase(a, t), n0 = Math.floor(p0), q = p0 - n0, A = .36 * setAmp(n0, a) * lobes(n0, a);
+  const a = Math.atan2(z, x), s = Math.hypot(x, z) - shoreR(a), S = sky.uSea.value;
+  const p0 = wavePhase(a, t), n0 = Math.floor(p0), q = p0 - n0, A = .36 * setAmp(n0, a) * lobes(n0, a) * (1 + .25 * S);
   const L = -.05 + A * (q < .3 ? Math.sin(q / .3 * TAU / 4) : Math.cos((q - .3) / .7 * TAU / 4));
   let y = L * Math.exp(-Math.max(s, 0) / 10);
   if (s > 0) {
     const P = sig(s) + p0, n = Math.floor(P + .5), f = P - n, near = ss(34, 10, s);
     const w = f < 0 ? .17 - .10 * near : .19;
-    const amp = ss(-2, 24, s) * (.42 + .62 * Math.exp(-(((s - 25) / 20) ** 2)));
-    y += amp * (setAmp(n, a) * Math.exp(-((f / w) ** 2)) - .25);
+    const amp = ss(-2, 24, s) * (.42 + .62 * Math.exp(-(((s - 25) / 20) ** 2))) * (1 + .8 * S);
+    y += amp * (setAmp(n, a) * Math.exp(-((f / w) ** 2)) - .25) + chop(x, z, s, t, S);
   }
   return y;
 }
 
 export const GLSL_WAVES = /* glsl */`
 #define TAU 6.2831853
+uniform float uSea;
 float capeR(float a){float d=atan(sin(a-3.05),cos(a-3.05))/.22;return 190.*exp(-d*d);}
 float shoreR(float a){return 406.+39.2*sin(2.*a+.6)+25.2*sin(3.*a+2.1)+12.6*sin(5.*a+4.)+5.6*sin(9.*a+1.)+capeR(a);}
 float bedY(float s){return max(-7.,-.055*s);}
@@ -126,27 +130,33 @@ float sig(float s){return s/34.+1.2*(1.-exp(-s/24.));}
 float setAmp(float n,float a){return .72+.28*sin(n*2.4+2.*a)*cos(n*1.1+5.*a);}
 float lobes(float n,float a){return 1.+.20*sin(37.*a+n*2.1)+.13*sin(83.*a-n*1.3)+.06*sin(171.*a+n);}
 float runup(float a,float t){float p=t/${T.toFixed(1)}+wob(a),n=floor(p),q=p-n;
-  return -.05+.36*setAmp(n,a)*lobes(n,a)*(q<.3?sin(q/.3*TAU/4.):cos((q-.3)/.7*TAU/4.));}
+  return -.05+.36*(1.+.25*uSea)*setAmp(n,a)*lobes(n,a)*(q<.3?sin(q/.3*TAU/4.):cos((q-.3)/.7*TAU/4.));}
 // height the sand is still soaked to after the last run-ups
 float soaked(float a,float t){float p=t/${T.toFixed(1)}+wob(a),n=floor(p),q=p-n;
-  float cur=.36*setAmp(n,a)*lobes(n,a)*(q<.3?0.:1.-.5*(q-.3)),prev=.36*setAmp(n-1.,a)*lobes(n-1.,a)*(.65-.5*q);return max(cur,prev);}
+  float cur=.36*setAmp(n,a)*lobes(n,a)*(q<.3?0.:1.-.5*(q-.3)),prev=.36*setAmp(n-1.,a)*lobes(n-1.,a)*(.65-.5*q);return max(cur,prev)*(1.+.25*uSea);}
 // returns y, x = position in wave cycle (-.5 front .. .5 back), z = wave strength
 float phaseOf(float s,float a,float t){return sig(max(s,0.))+t/${T.toFixed(1)}+wob(a);}
 vec3 wave(float s,float a,float t){
   float y=runup(a,t)*exp(-max(s,0.)/10.);
   float P=sig(max(s,0.))+t/${T.toFixed(1)}+wob(a),n=floor(P+.5),f=P-n,near=smoothstep(34.,10.,s);
   float w=f<0.?.17-.10*near:.19;
-  float amp=smoothstep(-2.,24.,s)*(.42+.62*exp(-(s-25.)*(s-25.)/400.));
+  float amp=smoothstep(-2.,24.,s)*(.42+.62*exp(-(s-25.)*(s-25.)/400.))*(1.+.8*uSea);
   float g=setAmp(n,a),e=exp(-f*f/(w*w));
   if(s>0.)y+=amp*(g*e-.25);
   return vec3(f,y,g);
-}`;
+}
+// open water: x how high it adds up, y how much of a crest this is (0..1)
+float peak(float c){return exp(sin(c)-1.);}
+vec2 chop(vec2 p,float s,float t){float c1=peak(dot(p,vec2(.31,.17))+t*1.5),c2=peak(dot(p,vec2(-.14,.36))+t*1.3),A=.09+.36*uSea,B=.07+.27*uSea;
+  return vec2(smoothstep(14.,60.,s)*(A*(c1*1.8-.84)+B*(c2*1.8-.84))+smoothstep(30.,120.,s)*(.10+.55*uSea)*sin(dot(p,vec2(.078,-.055))+t*.78),(c1*A+c2*B)/(A+B));}
+/* the level of the sea at a place: the very sum that waterY adds up for the game */
+float seaY(vec2 p,float t){float a=atan(p.y,p.x),s=length(p)-shoreR(a);return wave(s,a,t).y+chop(p,s,t).x;}`;
 
 // ---- shared sky ------------------------------------------------------------
 export const sky = {
   uSun: { value: new THREE.Vector3(.55, .42, .3).normalize() },
   uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() },
-  uTime: { value: 0 }, uAmb: { value: 1 }, uNight: { value: 0 }, uCloud: { value: 0 }, uRain: { value: 0 }, uWet: { value: 0 }, uBow: { value: 0 }, uStar: { value: new THREE.Vector4(0, 1, 0, 9) }, uStarE: { value: new THREE.Vector3(1, 0, 0) }, uFogD: { value: .0014 }, uBake: { value: 0 }, uAnger: { value: 0 }, uLamp: { value: new THREE.Vector4(0, -99, 0, 0) }, uGround: { value: new THREE.Color(.5, .42, .28) }, uFogC: { value: new THREE.Color() },
+  uTime: { value: 0 }, uAmb: { value: 1 }, uNight: { value: 0 }, uCloud: { value: 0 }, uSea: { value: 0 } /* how rough the sea is */, uPlank: { value: 0 } /* how much the plankton glows */, uRain: { value: 0 }, uWet: { value: 0 }, uBow: { value: 0 }, uStar: { value: new THREE.Vector4(0, 1, 0, 9) }, uStarE: { value: new THREE.Vector3(1, 0, 0) }, uFogD: { value: .0014 }, uBake: { value: 0 }, uAnger: { value: 0 }, uLamp: { value: new THREE.Vector4(0, -99, 0, 0) }, uGround: { value: new THREE.Color(.5, .42, .28) }, uFogC: { value: new THREE.Color() },
   // the glow of dawn and dusk stays with the real sun after it has set (uSun turns to the moon): where it stands, its colour, and the rosy band opposite
   uDusk: { value: new THREE.Vector3(1, 0, 0) }, uGlo: { value: new THREE.Color(0, 0, 0) }, uAnti: { value: new THREE.Color(0, 0, 0) },
   // clouds (clouds.js): two painted panoramas, how far the wind has carried each since (metres), the blend between them; colour of sun and sky on them
