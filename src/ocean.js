@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLSL_WAVES, GLSL_SKY, sky, shoreR, POND_Y, pondEdge, LAGOON, OASIS } from './island.js';
+import { GLSL_WAVES, GLSL_SKY, sky, shoreR, POND_Y, pondEdge, LAGOON, OASIS, REEF } from './island.js';
 import { bake } from './bake.js';
 import { uShade, SPAN } from './shade.js';
 import { thin, addLOD, wind } from './world.js';
@@ -20,6 +20,8 @@ vec3 shade(vec3 N,vec3 V,vec3 body,float rough){
 const RINGS = `vec2 ringsAt(vec2 p,float cell,float rate,float share,float R){vec2 q=p/cell,i=floor(q);float t=uTime*rate+h21(i)*7.,n=floor(t),f=t-n;vec2 r=vec2(h21(i+n*.37),h21(i.yx+n*.61+3.));if(h21(i+n*1.3+9.)>share)return vec2(0.);vec2 d=(q-i-.22-r*.56)*cell;float l=length(d),w=(l-f*R)/(R*.16);return d/max(l,.01)*sin(w*3.2)*exp(-w*w)*(1.-f)*(1.-f);}`;
 
 /** what stands in the surf: x, z and how thick; the sea breaks white around it */
+/** the coral heads as seen from above: x, z from the middle of the reef, and how wide */
+export const reefHeads = Array.from({ length: 16 }, () => new THREE.Vector3(0, 0, 0));
 export const seaRocks = Array.from({ length: 12 }, () => new THREE.Vector3(9999, 9999, 0)); let rocksN = 0; export const inSurf = (x, z, r) => { if (rocksN < 12) seaRocks[rocksN++].set(x, z, r); };
 export function makeOcean(normals) {
   // A polar grid whose rings follow the shoreline: dense where waves break, coarse at the horizon.
@@ -27,7 +29,7 @@ export function makeOcean(normals) {
   const SEG = 16, PER = 32, group = new THREE.Group();
   const mat = new THREE.ShaderMaterial({
     transparent: true,
-    uniforms: { ...sky, uN: { value: normals }, uRocks: { value: seaRocks }, uMat: { value: bake().tiles } },
+    uniforms: { ...sky, uN: { value: normals }, uRocks: { value: seaRocks }, uReef: { value: new THREE.Vector3(REEF.x, REEF.z, REEF.r) }, uHeads: { value: reefHeads }, uMat: { value: bake().tiles } },
     vertexShader: /* glsl */`
       attribute vec2 sa;uniform float uTime;varying vec3 vP,vN;varying vec4 vW;varying float vS;
       ${GLSL_WAVES}
@@ -45,7 +47,7 @@ export function makeOcean(normals) {
         vS=s;vW=vec4(phaseOf(s,a,uTime),w.z,a,c.y*smoothstep(14.,50.,s));vP=vec3(p.x,y+.05*smoothstep(4.,0.,s),p.y);
         gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
     fragmentShader: /* glsl */`
-      varying vec3 vP,vN;varying vec4 vW;varying float vS;uniform vec3 uRocks[12];uniform sampler2DArray uMat;uniform float uPlank;
+      varying vec3 vP,vN;varying vec4 vW;varying float vS;uniform vec3 uRocks[12];uniform vec3 uReef;uniform vec3 uHeads[16];uniform sampler2DArray uMat;uniform float uPlank;
       ${FRAG_COMMON}${RINGS}
       vec4 foamAt(vec2 p){return texture(uMat,vec3(p,7.));}
       ${GLSL_WAVES}
@@ -65,6 +67,8 @@ export function makeOcean(normals) {
         body*=.80+.42*foamAt(q*.0045+.37).b;
         // seagrass and coral heads seen through the lagoon
         if(vS>10.&&vS<122.){float reef=smoothstep(.50,.66,foamAt(q*.021+.6).b*.62+t1.a*.38)*smoothstep(12.,26.,vS)*smoothstep(120.,60.,vS);body=mix(body,body*vec3(.42,.52,.50)+vec3(.012,.018,.004),reef*.75);}
+        // the bowl she dives in (reef.js): deeper blue, and the coral heads as dark shapes that waver with the swell
+        {vec2 rq=vP.xz-uReef.xy;float rd=length(rq);if(rd<uReef.z){float rk=smoothstep(uReef.z,uReef.z*.55,rd);vec2 w=rq+N.xz*2.6;float h=0.;for(int i=0;i<16;i++)h=max(h,smoothstep(1.25,.55,length(w-uHeads[i].xy)/max(uHeads[i].z,.1)));body=mix(body,vec3(.030,.205,.262),rk*.55);body=mix(body,vec3(.046,.088,.082),h*rk*.72);}}
         // light shining through thin crests
         float back=pow(max(dot(-V,normalize(uSun+vec3(0.,-.25,0.))),0.),2.);
         float thin=max(smoothstep(.15,1.,vP.y)*smoothstep(-.3,0.,f)*smoothstep(60.,30.,vS),smoothstep(.55,.95,cap)*smoothstep(.2,1.3,vP.y));

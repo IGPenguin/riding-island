@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from '../lib/utils/BufferGeometryUtils.js';
 import { sky, GLSL_SKY, GLSL_WAVES, height, noise, REEF } from './island.js';
+import { reefHeads } from './ocean.js';
 import { spar, tornSail, hullwood } from './wreckage.js';
 const V = THREE.Vector3, { sin, cos, abs, max, min, PI, hypot } = Math, TAU = PI * 2, dice = s => () => { s = (s * 16807 + 11) % 2147483647; return s / 2147483647; }, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
 export const LAYER = 3;
@@ -159,6 +160,7 @@ export function buildReef(normals) {
   const c0 = Math.atan2(R.z, R.x), sea = (o, a) => [cos(c0) * o - sin(c0) * a, sin(c0) * o + cos(c0) * a]; // o: away from the island, a: along the shore
   const H = [[2, 3.5, 2.6, 2.2, 2.2], [4.5, 6.5, 1.9, 1.6, 2.0], [-7, -6, 2.4, 1.9, 2.0], [-4.5, -8.5, 1.5, 1.3, 1.8], [11, -8, 3.0, 2.9, 2.5], [14, -4.5, 1.8, 1.7, 1.7], [-12, 5, 2.0, 1.5, 2.3], [16, 8, 2.7, 2.4, 2.4], [13, 11.5, 1.7, 1.4, 1.9], [0, 15, 2.3, 1.8, 2.1], [-9, 14, 1.6, 1.2, 1.5], [3, -17, 2.4, 2.1, 2.7], [-13, -14, 1.9, 1.3, 1.6], [21, 1, 2.2, 1.9, 1.9], [-1, -1.8, 1.0, .8, 1.1], [8, 1.5, 1.1, .9, 1.0]];
   const parts = []; for (const [o, a, rx, ry, rz] of H) { const [x, z] = sea(o, a), y = floor(x, z), yaw = q() * TAU; parts.push({ x, y: y + ry * .30, z, rx, ry, rz, yaw, top: 1 }); for (let i = 0; i < 2; i++) { const b = q() * TAU, k = .42 + .22 * q(), X = x + cos(b) * rx * .95, Z = z + sin(b) * rz * .95; parts.push({ x: X, y: floor(X, Z) + ry * k * .22, z: Z, rx: rx * k, ry: ry * k, rz: rz * k, yaw: q() * TAU }); } }
+  parts.filter(p => p.top).forEach((p, i) => reefHeads[i]?.set(p.x, p.z, (p.rx + p.rz) / 2));
   // the arch: a rib of rock one can swim under
   const [ax, az] = sea(5.5, -3), arch = []; for (let i = 0; i <= 12; i++) { const t = i / 12, w = (t - .5) * 6.4, e = 1 - (2 * t - 1) ** 2, [X, Z] = sea(5.5 + w * .95, -3 + w * .35), r = .95 + .5 * abs(2 * t - 1) ** 2 + .16 * sin(i * 2.1); arch.push({ x: X, y: floor(X, Z) - .1 + e * 3.05, z: Z, rx: r, ry: r * .82, rz: r, yaw: q() * 6 }); } parts.push(...arch);
   const rock = rockGeo(), rocks = add(new THREE.InstancedMesh(rock, stuff({ side: THREE.FrontSide, solid: 1 }), parts.length)); parts.forEach((p, i) => { O.position.set(p.x, p.y, p.z); O.rotation.set(0, p.yaw, 0); O.scale.set(p.rx, p.ry, p.rz); O.updateMatrix(); rocks.setMatrixAt(i, O.matrix); const k = .8 + .4 * q(); rocks.setColorAt(i, col.setRGB(k, k * (.94 + .1 * q()), k * (.88 + .16 * q()))); out.solid.push({ x: p.x, y: p.y, z: p.z, r: [p.rx * 1.02, p.ry * 1.02, p.rz * 1.02], yaw: p.yaw }); });
