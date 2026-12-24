@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLSL_WAVES, GLSL_SKY, sky, shoreR, POND_Y, pondEdge, LAGOON, OASIS } from './island.js';
 import { bake } from './bake.js';
 import { uShade, SPAN } from './shade.js';
-import { thin } from './world.js';
+import { thin, addLOD } from './world.js';
 
 const FRAG_COMMON = GLSL_SKY + /* glsl */`
 uniform sampler2D uN;uniform float uTime;uniform vec4 uLamp;
@@ -20,7 +20,7 @@ export const seaRocks = Array.from({ length: 12 }, () => new THREE.Vector3(9999,
 export function makeOcean(normals) {
   // A polar grid whose rings follow the shoreline: dense where waves break, coarse at the horizon.
   const rings = []; for (let s = -13; s < 1900; s += s < 42 ? .42 : (s - 42) * .055 + .5) rings.push(s);
-  const SEG = 8, PER = 64, group = new THREE.Group();
+  const SEG = 16, PER = 32, group = new THREE.Group();
   const mat = new THREE.ShaderMaterial({
     transparent: true,
     uniforms: { ...sky, uN: { value: normals }, uRocks: { value: seaRocks } },
@@ -109,6 +109,9 @@ export function makeOcean(normals) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('sa', new THREE.Float32BufferAttribute(sa, 2)); geo.setIndex(idx);
     const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; group.add(m);
+    // from further inland the same water with a quarter of the points: nobody can count the ripples behind a hill
+    const near = rings.findIndex(s => s > 42), R = rings.map((_, k) => k).filter(k => k < near ? k % 3 === 0 : (k - near) % 2 === 0); if (R.at(-1) !== n - 1) R.push(n - 1); const id2 = []; for (let i = 0; i < PER; i += 2) for (let q = 0; q < R.length - 1; q++) { const a = i * n + R[q], b = i * n + R[q + 1], c = a + 2 * n, d = b + 2 * n; id2.push(a, c, b, b, c, d); }
+    const lo = new THREE.BufferGeometry(); lo.setAttribute('position', geo.attributes.position); lo.setAttribute('sa', geo.attributes.sa); lo.setIndex(id2); const f = new THREE.Mesh(lo, mat); f.renderOrder = 2; f.visible = false; group.add(f); const a = -Math.PI + (g + .5) / SEG * Math.PI * 2, r = shoreR(a); addLOD({ x: Math.cos(a) * r, z: Math.sin(a) * r, r: 80, near: [m], far: [f], d: 70, is: false });
   }
   return group;
 }

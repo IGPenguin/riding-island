@@ -40,6 +40,7 @@ On a machine without a graphics card set `SOFT=1`.
 | `curious_horse.py`, `stick_speeds.py`, `storm.py`, `cards.py` | running at a wild horse and waiting for it to come back; how fast each stick position is; a storm coming up; every kind of card at the size of a phone |
 | `save_from_smaller_island.py look` | a save from before the island grew (`save_v3.json`) |
 | `first_day_talk.py` | a careful player's first day: everything the game says, with the minute it says it. Read it after changing any hint |
+| `second_day_talk.py`, `gaits.py`, `play_layout.py [p]` | the second day's remarks; every gait of rider and horse frame by frame; the screen during play (`p`: phone upright) |
 | `stumps.py`, `old_places.py`, `puddles.py`, `sea.py` | a felled palm and tree; homestead, stones and temple up close; ground and sea in the rain |
 | `drawing_work.py new` | calls and triangles at seven places |
 
