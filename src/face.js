@@ -1,6 +1,6 @@
 // Her face and hands as something alive: blood under the skin where the light turns, a little sweat or rain on it, wet eyes that move in their sockets.
 import * as THREE from 'three';
-import { furNoise } from './hair.js';
+import { furNoise, lamp } from './hair.js';
 import { wind } from './dress.js';
 /** warmth 0..1 (sun, running), wetness is shared with her clothes */
 export const flush = { value: 0 };
@@ -12,6 +12,7 @@ void RE_Skin(const in IncidentLight dl,const in vec3 P,const in vec3 N,const in 
 #define RE_Direct RE_Skin`;
 function skin(m, key, face) {
   const uGaze = { value: new THREE.Vector2() }; m.onBeforeCompile = s => {
+    lamp(s);
     Object.assign(s.uniforms, { uGaze, uFlush: flush, uDamp: wind.uDamp, uFur: { value: furNoise() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying float vEye;uniform vec2 uGaze;vec3 look(vec3 p){float s=sin(uGaze.y),c=cos(uGaze.y);p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);s=sin(uGaze.x);c=cos(uGaze.x);return vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s);}')
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvP=position;vEye=0.;' + (face ? 'if(uv.x>.206&&uv.x<.3205&&uv.y>.874&&uv.y<.990){vEye=1.;objectNormal=look(objectNormal);}' : ''))

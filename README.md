@@ -123,6 +123,8 @@ GitHub Pages serves the `main` branch from the root folder (Settings â†’ Pages â
 - `src/props.js`, `src/matter.js` shapes of bedding, thatch, chimney, bones and shells; the materials they are made of
 - `src/temple.js` the temple of Poseidon at the end of the cape
 - `src/gait.js`, `src/hands.js` how horses and goats move; what her hands do with every tool
+- `src/life.js` what horses do among themselves: keep watch, groom, play, lie down, roll
+- `src/face.js`, `src/dress.js`, `src/hair.js` her skin and eyes, what she wears, hair of people and horses (and `lamp()`, how all of it takes firelight)
 - `src/animals.js`, `src/goatbody.js`, `src/goat.js` goats; `src/birds.js`, `src/flocks.js` birds; `src/smalls.js`, `src/wildlife.js` everything smaller, and the whales
 - `src/music.js`, `src/audio.js` generated music that follows the time of day; synthesised sounds
 - `src/map.js`, `src/icons.js`, `src/savecode.js` hand-drawn map, icons, save codes

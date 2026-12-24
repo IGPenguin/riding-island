@@ -2,9 +2,14 @@
 // The mane is laid once over the horse's own neck and then only lifted by speed and wind. A tail follows three strings of weights
 // (middle, left, right) that hang from the dock, lag, stream and swing; every lock keeps its own place between the strings.
 import * as THREE from 'three';
+import { sky } from './island.js';
 const V = THREE.Vector3, { sin, cos, min, max, abs, sqrt, hypot, exp, PI } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export const KN = 9; // weights on a string
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+
+/** firelight as an eye beside the fire sees it: at arm's length bright, not burnt out, and gold; and where it is strong the pale moonlight counts for less.
+ * Without this, skin and white cloth next to a fire turn white. Everything alive and everything she wears takes its lamps through here (call it in onBeforeCompile) */
+export const lamp = s => { s.uniforms.uLampN = sky.uNight; const C = THREE.ShaderChunk.lights_fragment_begin.replace('RE_Direct(', '{float lm=max(directLight.color.r,directLight.color.g),q=lm/(1.+lm/6.5);directLight.color*=mix(vec3(1.),vec3(1.,.80,.55),clamp(lm/6.,0.,1.))*q/max(lm,1e-4);lampQ+=q*q*.2;}\nRE_Direct(').replace('getDirectionalLightInfo( directionalLight, directLight );', '$&\ndirectLight.color/=1.+lampQ*uLampN*.80;').replace(/vec3 irradiance = getAmbientLightIrradiance\([^;]*;/, '$&\nfloat lampD=1./(1.+lampQ*uLampN*.65);'); s.fragmentShader = 'uniform float uLampN;\n' + s.fragmentShader.replace('#include <lights_fragment_begin>', 'float lampQ=0.;\n' + C + '\n#if defined( RE_IndirectDiffuse )\nirradiance*=lampD;\n#endif\n').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( RE_IndirectDiffuse )\niblIrradiance*=lampD;\n#endif\n'); };
 
 /** a cube of soft noise that repeats: three plain ones, and in alpha the distance to the nearest of a scatter of points, for dapples */
 let FUR = null;
@@ -93,7 +98,7 @@ transformed=hair(transformed,(hs*vec4(normal,0.)).xyz,hs);`;
 export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, 2.2, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) } });
 export function hairMaterial(U, key = '') {
   const m = new THREE.MeshStandardMaterial({ map: strands(), roughness: .72, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: .8 }); m.name = 'Hair';
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
+  m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK + '\nvNormal=normalize(normalMatrix*hairN);vT=normalize(normalMatrix*hairT);vH=vec4(aH.y,aH.z,hairA,aH.w);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;float hSh,hTh;')
       .replace('#include <map_fragment>', `vec4 hx=texture2D(map,vMapUv);{float a=(hx.a-.42)/max(fwidth(hx.a),.02)+.5;if(a<=.02)discard;hTh=1.-smoothstep(.3,1.,hx.a)*.6;diffuseColor.a=min(a,1.);
