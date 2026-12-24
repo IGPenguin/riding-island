@@ -9,7 +9,7 @@ const R = Math.random, r_ = () => Math.random() - .5, S = 16, WHITE = [1, 1, 1],
 /** the level of the water under a point, for anything that lies on it: the sea with all its waves, or a pond */
 const GLSL_LEVEL = GLSL_WAVES + `float levelAt(vec2 p,float flat_){return flat_>-50.?flat_:seaY(p,uTime);}`;
 /** drawn where it is, but measured a hand's breadth nearer to the eye: the sea is made of flat pieces, and what lies on it would dip in and out of them in stripes */
-export const GLSL_ON = `vec4 onWater(vec3 p){vec4 a=projectionMatrix*viewMatrix*vec4(p,1.);vec3 e=cameraPosition-p;float l=length(e);vec4 b=projectionMatrix*viewMatrix*vec4(p+e/l*min(l*.5,.16+.012*l),1.);a.z=b.z/b.w*a.w;return a;}`;
+export const GLSL_ON = `vec4 onWater(vec3 p,float by){vec4 a=projectionMatrix*viewMatrix*vec4(p,1.);vec3 e=cameraPosition-p;float l=length(e);vec4 b=projectionMatrix*viewMatrix*vec4(p+e/l*min(l*.5,by+.014*l),1.);a.z=b.z/b.w*a.w;return a;}`;
 class Sheets {
   constructor(n = 64) {
     this.n = n; this.i = 0; this.end = 0; const U = 20, V_ = 5, P = [], I = []; for (let j = 0; j <= V_; j++) for (let i = 0; i <= U; i++) P.push(i / U * 2 - 1, j / V_, 0); for (let j = 0; j < V_; j++) for (let i = 0; i < U; i++) { const o = j * (U + 1) + i; I.push(o, o + 1, o + U + 1, o + 1, o + U + 2, o + U + 1); }
@@ -44,7 +44,7 @@ class Wake {
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...PREMUL, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -60, uniforms: this.u, vertexShader: /* glsl */`uniform vec4 uP[${n}];uniform float uTime,uH,uFlat;varying vec4 vK;varying vec3 vP;varying vec2 vS;${GLSL_LEVEL}${GLSL_ON}
       vec4 at(float i){return uP[int(mod(uH-clamp(i,0.,${(n - 1).toFixed(1)})+${(n * 2).toFixed(1)},${n.toFixed(1)})+.5)];}
       void main(){float i=position.x;vec4 c=at(i),p=at(i-1.),q=at(i+1.);vec2 d=p.xy-q.xy;float l=length(d);d=l>.001?d/l:vec2(0.,1.);if(l>14.)c.w=0.;float age=uTime-c.z,W=.42+min(age,5.)*.62;vec2 w=c.xy+vec2(-d.y,d.x)*position.y*(W+.5);
-        vK=vec4(position.y*(W+.5),W,age,c.w);vS=vec2(-d.y,d.x);vP=vec3(w.x,levelAt(w,uFlat)+.035,w.y);if(c.z<-50.||c.w<=0.)vP.y=-99.;gl_Position=onWater(vP);}`,
+        vK=vec4(position.y*(W+.5),W,age,c.w);vS=vec2(-d.y,d.x);vP=vec3(w.x,levelAt(w,uFlat)+.035,w.y);if(c.z<-50.||c.w<=0.)vP.y=-99.;gl_Position=onWater(vP,uFlat>-50.?.18:mix(.16,.62,smoothstep(.1,.8,age)));}`,
       fragmentShader: /* glsl */`varying vec4 vK;varying vec3 vP;varying vec2 vS;uniform sampler2DArray uMat;uniform float uTime;${GLSL_SPRAY}
       void main(){float age=vK.z,arms=fract(vK.w)*1.02,run=floor(vK.w)*.01,x=abs(vK.x),W=vK.y;vec3 toEye=normalize(cameraPosition-vP);
         vec4 t1=texture(uMat,vec3(vP.xz*.34,7.)),t2=texture(uMat,vec3(vP.zx*.81+.3,7.));float lace=t1.r*.55+t2.r*.45+(t2.g-.5)*.2;
