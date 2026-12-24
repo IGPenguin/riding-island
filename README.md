@@ -16,6 +16,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | Jump; standing still on a horse, rear up | Jump / Rear up | Space | A |
 | Pet a horse or goat, on foot or from the saddle | Pet | H | D-pad up |
 | Action: whatever makes sense here (take, chop, cook, feed, sleep), otherwise the tool in hand (throw, shoot, swing) | big button | E, F or click | X or RB |
+| Spyglass: hold to look, slide or drag to aim, let go to lower it. A short tap keeps it up until the next tap | hold the big button | hold E, drag | hold X, right stick |
 | Bow, coconut, stone: hold to aim, let go. Lasso: hold to pull. Rod: hold to cast, tap on a bite, hold and release to reel | hold the big button, slide to aim | hold E | hold X |
 | Get on / down | Get on, Get down | G | B |
 | Whistle for the horse you rode last | Whistle | Q | Y |
@@ -50,9 +51,13 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | Painted Cave | a horse is missing from the herd on the wall: draw it in with charcoal from a fire. The picture turns out to be directions, to two pale stones on the shore beyond Red Arch. Dig under the red hand | cold bothers you half as much | a dry camp |
 | Temple of Poseidon | find five things in the sand; match each to its line on the altar | fish bite sooner, horses swim faster | |
 
+**The spyglass** (`src/spyglass.js`) lies in the ship's crow's nest, on the beach between the wreck and the broken mast. Held up, the picture goes through her own eyes: round, dark at the edge, swaying a little, wide while it is swung about and narrower when it is still. Whatever she looks at for about a second she names; landmarks go into the map in pencil until she has been there, crates and bottles get a mark on the compass. Fourteen sights are listed under Finds in the diary. High places are the best, and it works from the saddle of a standing horse. While it is up, trees, grass, animals and shadows are drawn around the far end of the look instead of around her (`eyeAt` in `src/main.js`).
+
+**The parrot** (`src/parrot.js`). From the second day (or a late first one) a macaw comes to look at her. Stand still and offer it fruit, corn or coconut: four visits, each closer than the last, and then it wants a name. After that it rides on her left shoulder or behind the saddle, flies ahead and circles when there is something she has not found, shouts at snakes in time for the horse, leaves for swimming, caves, storms and the volcano's moods, and repeats a word or two of hers.
+
 **Moving camp.** Next to anything you built there is a Pack button (P on a keyboard): tap it for that one thing, hold it for the whole camp. It rides behind the saddle and goes up again for free from the bag, under Make, one by one or all together the way it stood (`src/camp.js`).
 
-**Riding** (`src/rides.js`, `src/bond.js`, `src/moments.js`). Three old posts with rags on them mark where Ida's rides begin; her white mare runs beside you as a light, and later your own best run does. At a gallop the big button spurs the horse on for a few seconds, until its wind is gone. Every horse gets to know you in four steps (stroke, feed, water, ride): it comes sooner, jumps by itself, follows on foot, and does not shy. Gallop past a wild herd and it may run with you; ride the surf and dolphins may keep pace.
+**Riding** (`src/rides.js`, `src/bond.js`, `src/moments.js`). Three old posts with rags on them mark where Ida's rides begin; her white mare runs beside you as a light, and later your own best run does. At a gallop the big button spurs the horse on for a few seconds, until its wind is gone. Good riding anywhere pays (`src/flow.js`): a log jumped cleanly, a long gallop, the surf, one turn into the next. Nothing counts it; the light catches the dust behind them, and the horse has more breath, jumps higher and turns quicker. Pull the stick right back at a gallop for a sliding stop and a turn on the haunches. A horse sees what it is jumping: it takes off as high as that fence needs, and hops over from a standstill if it stands right in front of one. Every horse gets to know you in four steps (stroke, feed, water, ride): it comes sooner, jumps by itself, follows on foot, and does not shy. Gallop past a wild herd and it may run with you; ride the surf and dolphins may keep pace.
 
 **Sound** is made on the spot, without recordings: hooves change with the ground, every place has its own voices, the cave has its echo (`src/ambience.js`, `src/audio.js`).
 
@@ -122,6 +127,7 @@ GitHub Pages serves the `main` branch from the root folder (Settings â†’ Pages â
 - `src/music.js`, `src/audio.js` generated music that follows the time of day; synthesised sounds
 - `src/map.js`, `src/icons.js`, `src/savecode.js` hand-drawn map, icons, save codes
 - `src/hunt.js`, `src/farm.js`, `src/bond.js` buried things, the garden, what grows between her and a horse
+- `src/spyglass.js`, `src/parrot.js`, `src/flow.js` the lookout's glass, the macaw, and what good riding does
 - `src/warm.js`, `src/pace.js` shaders and pictures are made ready behind the loading bar; the picture gets lighter when a phone is slow
 - `src/safe.js`, `src/migrate.js` carrying on after an error; reading old and damaged saves
 - `src/main.js` game rules, herd, lasso, camera

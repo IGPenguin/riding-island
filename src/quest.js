@@ -25,6 +25,7 @@ export const CHAPTERS = [
     { id: 'calm', text: 'Let it settle', side: 'pull when it is calm, give when it bolts', ok: s => s.flags.roped && s.flags.calm2 || mine(s).length > 1 },
     { id: 'tame', text: 'Climb on. Stay on', side: 'a banana first would be polite', ok: s => mine(s).length > 0 },
     { id: 'tide', text: 'Follow the old rags along the beach', side: 'there’s a leaning post near the wreck, with a name cut into it. best done on a horse', ok: s => !!s.rides.best.surf },
+    { id: 'mast', text: 'Swim out to the mast and look down', side: 'only if I feel like it. it’s right off the wreck', opt: 1, when: s => !!s.reef, ok: s => s.flags.rf_first },
     { id: 'home', text: 'Ride home to the fire', side: 'after a good name', ok: s => s.c.mode() === 'ride' && s.c.horse().tame && camp(s).some(b => Math.hypot(b.x - s.c.me().x, b.z - s.c.me().z) < 13) }, { id: 'sleep', text: 'Sleep well, for once', sleep: 1 } ] },
   { card: 'Making a home', note: 'One horse, one fire, and nobody in a hurry.', open: 'I didn’t check the horizon for ships until after breakfast. If I’m staying, I’m doing it properly:', doodle: 'tent', list: [
     { id: 'tent', text: 'Put up a real tent', side: 'sailcloth 2, logs 3, fur 2', ok: s => s.done.tent },
@@ -97,9 +98,10 @@ export class Diary {
   friend() { return this.s.c.friend()?.name || ''; }
   name(x) { const n = this.friend(), he = this.s.c.friend()?.sex === 'm'; return x.replace(/([.!?:] )?NAME/g, (_, p, at) => (p || '') + (n || (p || !at ? 'My horse' : 'my horse'))).replace(/\bSHE\b/g, he ? 'he' : 'she'); }
   /** today's items: this chapter's list, plus anything copied over from the first day */
-  items(P = this.page) { return [...(P.extra || []).map(k => { const [c, id] = k.split(':'); return { k, q: CHAPTERS[c]?.list.find(q => q.id === id) }; }).filter(e => e.q), ...(CHAPTERS[P.ch] || FREE).list.filter(q => !(q.id === 'eat' && P.extra?.includes('0:eat'))).map(q => ({ k: `${P.ch}:${q.id}`, q }))]; }
+  items(P = this.page) { return [...(P.extra || []).map(k => { const [c, id] = k.split(':'); return { k, q: CHAPTERS[c]?.list.find(q => q.id === id) }; }).filter(e => e.q), ...(CHAPTERS[P.ch] || FREE).list.filter(q => !(q.id === 'eat' && P.extra?.includes('0:eat')) && (!q.when || q.when(this.s))).map(q => ({ k: `${P.ch}:${q.id}`, q }))]; }
   log(k, v = 1) { const L = this.page.log; if (typeof v === 'string') (L[k] ??= []).push(v); else L[k] = (L[k] || 0) + v; if (this.page.text) this.page.more = 1; }
-  left() { const L = this.items().filter(e => !e.q.sleep && !this.did[e.k]), i = this.s.flags.gap && this.page.n === 1 ? L.findIndex(e => e.k === '0:cave') : -1; if (i > 0) L.unshift(...L.splice(i, 1)); return L; } // with a storm coming, the roof goes first
+  /** what has to be done before the page turns. opt: lines that may stay open, they never hold up the day and are never the next goal */
+  left() { const L = this.items().filter(e => !e.q.sleep && !e.q.opt && !this.did[e.k]), i = this.s.flags.gap && this.page.n === 1 ? L.findIndex(e => e.k === '0:cave') : -1; if (i > 0) L.unshift(...L.splice(i, 1)); return L; } // with a storm coming, the roof goes first
   update(dt) {
     if ((this.t -= dt) > 0 || !this.s.c.playing() || this.s.rest) return; this.t = .25; const s = this.s, w = s.c.weather; if (w.rain > .6) this.page.log.rain = 1; if (w.fog > .6) this.page.log.fog = 1; if (w.tod > .70 && w.tod < .8 && lit(s, 8)) this.page.log.sunset = 1;
     for (const { k, q } of this.items()) { if (q.sleep || this.did[k]) continue; if (q.ok ? q.ok(s) : (c => c[0] >= c[1])(q.count(s))) { this.did[k] = 1; this.page.done.push(k); this.news = true; s.c.sound.scratch(); $('bDiary').classList.remove('pop'); void $('bDiary').offsetWidth; $('bDiary').classList.add('pop'); if (!this.left().length && this.C.list.some(q => q.sleep)) setTimeout(() => s.c.think('That’s my whole list, apart from sleep.', 3000), 1500); s.dirty = true; } } $('bDiary').classList.toggle('new', this.news);

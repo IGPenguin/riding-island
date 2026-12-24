@@ -33,6 +33,8 @@ On a machine without a graphics card set `SOFT=1`.
 | `garden.py`, `garden_palm.py`, `garden_views.py`, `dig_frames.py` | a season in the garden; planting a palm and felling it; every plant at every age; the spade frame by frame |
 | `painted_wall.py` | the missing horse, the way to the two stones, digging |
 | `rides.py`, `bond.py`, `moments.py` | Ida's three rides with an automatic rider; getting to know a horse; wild herd and dolphins |
+| `ride_with_jumps.py` | two laps of the Flower Round with badly timed jumps; prints every take-off and every stop |
+| `spyglass.py`, `parrot.py`, `flow.py` | finding and raising the glass, far views, map and diary; the macaw's visits, its seat in every gait, scouting; wild logs, surf, turns, the sliding stop |
 | `auto_ride.py` | R, and what she does while waiting |
 | `tour.py`, `places.py` | the island in all weathers |
 
