@@ -39,7 +39,7 @@ export class Impact {
     for (const b of A.parrots) if (!b.st && hyp(b.p.x - p.x, b.p.z - p.z) < 4.5 * k && Math.abs(b.p.y - p.y) < 6) b.t = -1; { const b = this.s.bird; if (b?.b && b.st !== 'hers' && b.st !== 'none' && b.b.p.distanceTo(p) < 5 * k) b.startle(.3); }
     for (const g of A.goats) if (!g.dead && !g.friend && !(g.follow > 0) && !g.hand && hyp(g.pos.x - p.x, g.pos.z - p.z) < 7 * k) { g.fright = 1.4 + Math.random() * .8; g.from = { x: p.x, z: p.z }; }
     for (const H of c.herd()) { if (H.ridden || hyp(H.pos.x - p.x, H.pos.z - p.z) > 4.5 * k) continue; if (H.wild && !H.lead) H.scare = Math.max(H.scare || 0, 1.1); else if (!(H.snorted > c.time())) { H.snorted = c.time() + 6; c.sound.snort(); } }
-    for (const q of c.wild.crabs) if (!q.off && hyp(q.p.x - p.x, q.p.z - p.z) < 2.2 * k) q.dig = Math.max(q.dig, .06);
+    for (const q of c.wild.crabs) if (!q.off && !(q.stun > 0) && hyp(q.p.x - p.x, q.p.z - p.z) < 2.2 * k) q.dig = Math.max(q.dig, .06);
   }
   /** through the campfire: it spits, and an arrow comes out burning. Or into a cold one: then it catches */
   fire(p, q) {

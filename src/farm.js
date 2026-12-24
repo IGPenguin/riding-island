@@ -76,7 +76,7 @@ export class Farm {
   near(x, z, d) { let b = null; for (const p of this.P) { const e = hyp(p.x - x, p.z - z); if (e < d) { d = e; b = p; } } return b; }
   /** the spade goes in in front of her */
   dig() {
-    const s = this.s, c = this.c, R = c.rider, x = R.pos.x + Math.sin(R.yaw) * .95, z = R.pos.z + Math.cos(R.yaw) * .95, old = this.near(x, z, 1.05); if (s.busy > .1 || c.mode() !== 'walk') return; if (s.hunt.dig(x, z)) return; if (old && old.h < 2) return this.stroke(old); if (old) return c.toast(old.k ? 'Something is growing there.' : 'That bed is ready. Now it needs something to grow.', 2600);
+    const s = this.s, c = this.c, R = c.rider, x = R.pos.x + Math.sin(R.yaw) * .95, z = R.pos.z + Math.cos(R.yaw) * .95, old = this.near(x, z, 1.05); if (s.busy > .1 || c.mode() !== 'walk') return; if (s.hunt.dig(x, z)) return; if (!old && s.odds.clams(x, z)) return; if (old && old.h < 2) return this.stroke(old); if (old) return c.toast(old.k ? 'Something is growing there.' : 'That bed is ready. Now it needs something to grow.', 2600);
     const w = this.why(x, z); if (w) return c.toast(w, 2400); const y = height(x, z), p = { x, y, z, k: null, g: 0, m: 0, h: 0, s: grassAt(x, z) < .25 ? 1 : 0 }; this.stroke(p, 1);
   }
   stroke(p, fresh_) { const s = this.s, c = this.c; s.spade(p.x, p.z, () => { if (fresh_) { this.P.push(p); this.clear(p); } p.h++; this.dirt(p); this.draw(); s.dirty = true; if (p.h > 1) { s.log('bed'); if (!s.flags.bed1) { s.flag('bed1'); c.toast(p.s ? 'Sand. Only a palm would grow here, unless I bring some muck.' : 'Good dark earth. Now, what have I got that would grow?', 4600); } } }); }
