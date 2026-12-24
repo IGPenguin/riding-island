@@ -1,4 +1,4 @@
-// Day and night (5 minutes per cycle) and weather that drifts between sunny, rain and fog.
+// Day and night (45 minutes for both) and weather that drifts between sunny, rain and fog.
 import * as THREE from 'three';
 import { sky, smooth as ss } from './island.js';
 import { wind } from './world.js';
@@ -7,8 +7,8 @@ import { shadeBy } from './air.js';
 import { Rain } from './effects.js';
 import { grade } from './post.js';
 const C = c => new THREE.Color(c);
-/** a day: ten minutes of light, and five of dark for those who stay up. How much of the clock goes by in a second */
-export const rate = t => { const k = ss(.235, .265, t) * ss(.765, .735, t); return .505 / 300 + (.495 / 600 - .505 / 300) * k; };
+/** a day: thirty minutes of light, and fifteen of dark for those who stay up. How much of the clock goes by in a second */
+export const rate = t => { const k = ss(.235, .265, t) * ss(.765, .735, t); return .505 / 900 + (.495 / 1800 - .505 / 900) * k; };
 // Colours by the height of the sun (y of its direction). top, hor: the sky overhead and at the edge. glo: glow around the place where the sun rises or sets.
 // anti: the rosy band opposite. cs, cc: sun and sky on the clouds. col: sunlight for the shaders. light, k: the lamp that casts shadows. sh, li: tint of shade and of light in the final picture, sat its colour
 const NIGHT = { y: -.36, top: '#0d1c3a', hor: '#22395c', glo: [0, 0, 0], anti: [0, 0, 0], cs: [.155, .205, .32], cc: [.026, .042, .080], col: [.13, .175, .28], amb: .16, hemi: .50, exp: 1.22, k: 0, sh: [.86, .98, 1.20], li: [.96, 1, 1.06], sat: 1 };
@@ -33,17 +33,20 @@ export class Weather {
     Object.assign(this, { renderer, scene, sun, hemi, skyMesh }); this.tod = .37; this.skip = 0; this.kind = 'sun'; this.auto = true; this.left = 70; this.rain = 0; this.fog = 0; this.mist = 0; this.cloud = .1; this.wet = 0; this.flash = 0; this.bolt = 12; this.envT = 0; this.pmrem = new THREE.PMREMGenerator(renderer); this.night = 0; this.dir = new THREE.Vector3(); this.clouds = new Clouds(renderer); this.lit = new THREE.Vector3(); this.pt = 0; this.bow = 0; this.now = Object.fromEntries([...HEX, ...RGB].map(n => [n, new THREE.Color()])); this.tmp = new THREE.Color();
     this.pour = new Rain(); this.drops = this.pour.drops; this.off = this.pour.off; scene.add(this.pour.group);
   }
-  set(kind) { this.kind = kind; this.left = (kind === 'sun' ? 130 : 80) + Math.random() * 80; }
+  set(kind) { this.kind = kind; this.left = (kind === 'sun' ? 280 : kind === 'grey' ? 130 : 220) + Math.random() * 160; }
   /** settings menu: hold one kind of weather, or let it drift again */
-  pin(k) { this.auto = k === 'auto'; if (!this.auto) this.set(k); else this.left = 30; }
+  pin(k) { this.auto = k === 'auto'; if (!this.auto) { this.set(k); this.hurry = 12; } else this.left = 30; }
   goto(t) { this.skip = (t - this.tod + 1) % 1; }
   update(dt, sound, playing) {
     { const q = sky.uStar.value; if (q.w < 1) q.w += dt * 1.15; else if (this.night > .8 && this.cloud < .5 && (this.wish = (this.wish ?? 6) - dt) < 0) { this.wish = 7 + Math.random() * 16; const a = Math.random() * 6.283, h = .32 + Math.random() * .5, b = a + (Math.random() < .5 ? 1 : -1) * (1.2 + Math.random()); q.set(Math.cos(a), h, Math.sin(a), 0); sky.uStarE.value.set(Math.cos(b) * .55, -.28, Math.sin(b) * .55); this.star = 1; this.starAt = q; } } // a falling star now and then
     const adv = this.skip > 0 ? Math.min(this.skip, dt * .16) : 0; this.skip -= adv; this.tod = (this.tod + adv + (playing ? dt * rate(this.tod) * (this.pace ?? 1) : 0)) % 1;
-    if (playing && this.auto && (this.left -= dt) < 0) { const r = Math.random(); this.set(this.kind !== 'sun' ? 'sun' : r < .5 ? 'rain' : r < .85 ? 'fog' : 'sun'); }
-    const q = (v, t, r) => v + (t - v) * (1 - Math.exp(-r * dt)), T = sky.uTime.value; this.rain = q(this.rain, this.kind === 'rain' ? .86 + .14 * Math.sin(T * .31) * Math.sin(T * .13 + 2) : 0, .22); this.fog = q(this.fog, this.kind === 'fog' ? 1 : this.kind === 'rain' ? .22 : 0, .16); this.cloud = q(this.cloud, this.kind === 'rain' ? 1 : this.kind === 'fog' ? .35 : .07 + .07 * Math.sin(T * .011 + 1), .2); this.mist = ss(.205, .235, this.tod) * ss(.35, .275, this.tod); this.wet = q(this.wet, this.rain > .3 ? 1 : 0, this.rain > .3 ? .12 : .035);
+    const lap = Math.max(1, adv / Math.max(1e-6, dt * rate(this.tod))) * ((this.hurry = Math.max(0, (this.hurry || 0) - dt)) > 0 ? 9 : 1); // asleep, the weather hurries along with the clock
+    if (playing && this.auto && (this.left -= dt * lap) < 0) { const r = Math.random(); this.set(this.kind === 'rain' || this.kind === 'fog' ? 'sun' : r < .36 ? 'rain' : r < .60 ? 'fog' : r < .82 && this.kind !== 'grey' ? 'grey' : 'sun'); }
+    const q = (v, t, r) => v + (t - v) * (1 - Math.exp(-r * dt)), T = sky.uTime.value; { // nothing in the sky is sudden: the clouds close over a good minute, then come single drops, then the rain. It ends the other way round
+      const K = this.kind, go = (v, t, up, dn) => v + THREE.MathUtils.clamp(t - v, -dt * lap / dn, dt * lap / up), wet = K === 'rain' && this.cloud > .80; this.base = go(this.base ?? this.cloud, K === 'rain' ? 1 : K === 'grey' ? .62 : K === 'fog' ? .35 : this.lid ?? .09 + .08 * Math.sin(T * .011 + 1), 80, this.rain > .25 ? 1e9 : 90); this.cloud = this.base;
+      this.fall = go(this.fall ?? this.rain, wet ? 1 : 0, 55, 34); this.rain = ss(0, 1, this.fall) * (.88 + .12 * Math.sin(T * .31) * Math.sin(T * .13 + 2)); this.fog = go(this.fog, K === 'fog' ? 1 : K === 'rain' ? .22 : 0, 75, 60); } this.mist = ss(.205, .235, this.tod) * ss(.35, .275, this.tod); this.wet = q(this.wet, this.rain > .12 ? 1 : 0, this.rain > .12 ? .02 + .10 * this.rain : .035);
     this.bow = this.rain > .5 ? 1 : this.bow * Math.exp(-dt * .016); // the air is washed for a good minute after the rain
-    if (this.rain > .7 && (this.bolt -= dt) < 0) this.strike(sound); this.flash = Math.max(0, this.flash - dt * 1.7); this.pour.update(dt, this.rain);
+    if (this.rain > .7 && (this.bolt -= dt) < 0) this.strike(sound); else if (this.kind === 'rain' && this.cloud > .55 && this.rain < .5 && playing && (this.far = (this.far ?? 5) - dt) < 0) { this.far = 11 + Math.random() * 12; this.flash = .34; setTimeout(() => sound?.thunder(.16 + .14 * this.cloud), 2600); } /* it grumbles behind the horizon first */ this.flash = Math.max(0, this.flash - dt * 1.7); this.pour.update(dt, this.rain);
     this.apply(); if ((this.envT -= dt) < 0 || adv && this.envT < 4.2) { this.envT = Math.abs(this.dir.y) < .3 ? 2.5 : 5; if (this.scene.environment) { this.fresh(); this.job ??= this.light(); } else this.bake(); }
   }
   /** a flash inside the clouds, more often than not in front of the player; two in three send a bolt down to the sea */
@@ -71,9 +74,9 @@ export class Weather {
   moonAt(a, y, o) { return o.set(-Math.cos(a) * .7, .22 - y * .42, -.5).normalize(); } // it rises low over the sea as the sun goes, and stands higher towards midnight
   /** once per drawn frame */
   paint(cam) { this.pour.see(cam.getWorldPosition(this.eye ??= new THREE.Vector3())); const t = sky.uTime.value, dt = Math.min(.1, Math.max(0, t - this.pt)), W = wind.uWind.value; this.pt = t; if (this.job?.next().done) this.job = null; this.clouds.tick(dt, this.ahead(4), this.cloud, W.x, W.z); }
-  /** clouds that no longer fit the hour are painted again at once */
-  fresh() { if (this.skip > 0) return; const L = this.ahead(1); if (this.clouds.stale(L, this.cloud)) this.clouds.all(L, this.cloud); }
-  bake() { this.fresh(); this.job = null; for (const _ of this.light()); }
+  /** clouds that no longer fit the hour (after a night's sleep) are painted again within a moment, some rows a frame: all of them at once would stop the picture */
+  fresh() { if (this.skip > 0) return; if (this.clouds.stale(this.ahead(1), this.cloud)) this.clouds.rush = 1; }
+  bake() { const L = this.ahead(1); if (this.clouds.stale(L, this.cloud)) this.clouds.all(L, this.cloud); this.job = null; for (const _ of this.light()); }
   /** Light from the sky for everything that shines: the sky on six small sides, then blurred step by step (three's own PMREM, driven by hand). At once that is as much work as a whole frame,
    * so in play every frame does one step. The finished picture is copied over the old one: the same texture stays in use, and no material has to be looked at again */
   *light() {

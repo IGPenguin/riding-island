@@ -1,24 +1,28 @@
-# Drives the game in Chrome and steps its clock by hand, so a test never waits for real time.
-import sys,os,time,json
-os.makedirs('out',exist_ok=True)
+import sys,time,json
 from playwright.sync_api import sync_playwright
 def sim(g,s,dt=1/30):
     g.evaluate("([n,dt])=>{for(let i=0;i<n;i++)__game.step(dt)}",[max(1,int(s/dt)),dt])
 def shot(g,name,ui=True):
     g.evaluate("()=>{__game.render()}")
-    if ui: g.screenshot(path=f'out/{name}.jpg',type='jpeg',quality=88)
+    if ui: g.screenshot(path=f'/tmp/t/{name}.jpg',type='jpeg',quality=88)
     else:
         import base64
-        d=g.evaluate("()=>{__game.render();return document.getElementById('view').toDataURL('image/jpeg',.9)}"); open(f'out/{name}.jpg','wb').write(base64.b64decode(d.split(',')[1]))
+        d=g.evaluate("()=>{__game.render();return document.getElementById('view').toDataURL('image/jpeg',.9)}"); open(f'/tmp/t/{name}.jpg','wb').write(base64.b64decode(d.split(',')[1]))
 def run(fn,w=844,h=390,touch=True,url='http://localhost:8124/index.html?test',scale=1,storage=None):
     with sync_playwright() as p:
-        b=p.chromium.launch(channel='chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'] if os.environ.get('SOFT') else ['--ignore-gpu-blocklist'])
+        b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'])
         c=b.new_context(viewport={'width':w,'height':h},has_touch=touch,is_mobile=touch,device_scale_factor=scale)
         g=c.new_page(); errs=[]
         g.on('console',lambda m: errs.append(m.text[:600]) if m.type in('error','warning') and 'GPU stall' not in m.text and 'swiftshader' not in m.text.lower() else None); g.on('pageerror',lambda e: errs.append('PAGEERR '+str(e)[:900]))
         t=time.time(); g.goto(url)
         if storage: g.evaluate("s=>{for(const k in s)localStorage.setItem(k,s[k])}",storage); g.reload()
-        try: g.wait_for_function('window.__game&&__game.ready',timeout=150000)
+        try:
+            for _ in range(150):
+                if any('PAGEERR' in e or 'does not provide' in e for e in errs): raise Exception('page error')
+                try: g.wait_for_function('window.__game&&__game.ready',timeout=1000); break
+                except Exception as x:
+                    if 'Timeout' not in str(x): raise
+            else: raise Exception('timeout')
         except Exception as e: print('NOT READY',errs[:6]); raise
         print('load',round(time.time()-t,1))
         try: fn(g)
@@ -26,7 +30,7 @@ def run(fn,w=844,h=390,touch=True,url='http://localhost:8124/index.html?test',sc
             for e in dict.fromkeys(errs): print('ERR',e)
         b.close()
 def tour(g,tod=.42,kind='sun'):
-    g.evaluate("([tod,kind])=>{const G=__game;G.surv.cast.old();G.surv.cast.begin=()=>{};for(const h of G.herd)h.greet=0;G.surv.cast.look();G.surv.intro=()=>{};G.surv.rest=null;G.surv.busy=0;G.rider.hat.visible=true;G.weather.auto=false;G.weather.set(kind);G.weather.tod=tod;G.weather.bake();G.begin()}",[tod,kind]); g.wait_for_timeout(150)
+    g.evaluate("([tod,kind])=>{const G=__game;G.surv.cast.old();G.surv.cast.begin=()=>{};for(const h of G.herd)h.greet=0;G.surv.cast.look();G.surv.intro=()=>{};G.surv.rest=null;G.surv.busy=0;G.rider.hat.visible=true;G.weather.auto=false;G.weather.set(kind);{const W=G.weather;W.base=W.cloud=kind==='rain'?1:kind==='fog'?.35:kind==='grey'?.62:.09;W.fall=kind==='rain'?1:0;W.rain=W.fall*.9;W.fog=kind==='fog'?1:0;W.wet=W.fall}G.weather.tod=tod;G.weather.bake();G.begin()}",[tod,kind]); g.wait_for_timeout(150)
 def ride(g):
     g.evaluate("""()=>{const G=__game;for(const h of G.pool.splice(0)){G.herd.push(h);G.scene.add(h.root)}
     const h=G.herd.find(x=>x.id===1);if(h.wild!==false){h.wild=false;h.tame=true;h.name='Luna';h.fed=.9;h.tack();G.scene.add(h.reins);h.wild=false}window.LU=h}""")

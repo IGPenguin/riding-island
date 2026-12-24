@@ -8,7 +8,7 @@ import { leafTex, soft, leafDepth } from './leaf.js';
 import { matter } from './matter.js';
 import { paint } from './props.js';
 import { SYM } from './hud.js';
-const V = THREE.Vector3, hyp = Math.hypot, rr = (a, b) => a + Math.random() * (b - a), ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, fr = x => x - Math.floor(x), N = 48, DAY = 600;
+const V = THREE.Vector3, hyp = Math.hypot, rr = (a, b) => a + Math.random() * (b - a), ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, fr = x => x - Math.floor(x), N = 48, DAY = 1500;
 /** what can be sown. days: until it is ready, crop: what it gives, back: days until it gives again (without it the bed is empty afterwards) */
 export const SOW = {
   carrot: { days: 1.3, crop: 3, plant: 'Plant carrots', pick: 'Pull the carrots', n: 4 },
@@ -106,7 +106,7 @@ export class Farm {
   update(dt) {
     const s = this.s, c = this.c; if (!c.playing() || s.rest) return; let ch = 0; const me = c.me(); for (const p of this.P) { if (!p.k) continue; if (p.g < 1) { const o = p.g; p.g = Math.min(1, p.g + dt * this.speed(p)); if (Math.floor(o * 60) !== Math.floor(p.g * 60)) ch = 1; if (o < .035 && p.g >= .035 && !s.flags.sprout && hyp(p.x - me.x, p.z - me.z) < 40) { s.flag('sprout'); c.toast('Something is coming up! It’s tiny, and I’m so proud.', 4400); } if (p.g >= 1) { ch = 1; if (p.k === 'coconut') { this.palms++; s.log('grown'); } } } if (p.k === 'coconut' && p.g >= 1) this.tree(p); }
     for (const [p, S] of this.trees) if (S.tree.cut) { this.trees.delete(p); this.P.splice(this.P.indexOf(p), 1); ch = 1; }
-    if (c.weather.rain > .5 && !s.flags.grows && this.P.some(p => p.k && p.g < 1)) { s.flag('grows'); c.toast('Rain! Just what the garden needs.', 3600); }
+    if (c.weather.rain > .5 && !s.flags.grows && s.flags.sown && this.P.some(p => p.k && p.g < 1)) { s.flag('grows'); c.toast('Rain! Just what the garden needs.', 3600); }
     if ((this.t -= dt) < 0) { this.t = .5; ch |= this.horses(.5, me); const cam = c.camera.position; let n = 1e9; for (const p of this.P) n = Math.min(n, hyp(p.x - cam.x, p.z - cam.z)); for (const d of this.D) n = Math.min(n, hyp(d.x - cam.x, d.z - cam.z)); this.G.visible = n < 150; if (this.G.visible) for (const d of this.D) if (hyp(d.x - me.x, d.z - me.z) < 14 && Math.random() < .5) c.fx.emit(d.x + rr(-.15, .15), d.y + rr(.15, .4), d.z + rr(-.15, .15), rr(-.5, .5), rr(-.2, .4), rr(-.5, .5), .006, .9, [.03, .03, .03], 1, 0); }
     if (ch) this.draw();
   }

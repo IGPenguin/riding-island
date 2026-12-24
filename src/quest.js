@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id), n = (s, k) => s.items[k] || 0, mine
 export const CHAPTERS = [
   { card: 'Washed ashore', note: 'The storm took the ship and left you a beach.', open: 'Alive. Soaked, sandy and alive. No sign of anyone else. Today:', doodle: 'palm', list: [
     { id: 'loot', text: 'Find what the sea left me', side: 'along the beach, both ways', count: s => [s.cast.count, KIT.length] },
-    { id: 'hello', text: 'Say hello to that horse', side: 'walk up to it. do not run', ok: s => mine(s).length || s.flags.hand },
+    { id: 'hello', text: 'Say hello to that horse', side: 'slowly. nobody likes to be run at', ok: s => mine(s).length || s.flags.hand },
     { id: 'climb', text: 'Climb on. Stay on', side: 'a banana first would be polite', ok: s => mine(s).length > 0 },
     { id: 'eat', text: 'Eat something. Anything', side: 'bananas? coconuts under the palms?', ok: s => s.flags.ate },
     { id: 'chop', text: 'Cut down a tree', side: 'any palm will do. Four good swings', ok: s => s.done.chop },

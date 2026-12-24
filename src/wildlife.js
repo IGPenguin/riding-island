@@ -86,7 +86,7 @@ export class Wildlife {
     this.flamF = new Flock(flyingFlamingo(), 9, { bend: .05 }); this.group.add(this.flamF.mesh);
     this.turtM = add(new Herd1(turtleGeo(), 4, TURT)); this.turts = [1.12, 2.95, 4.25, 5.35].map(a => { const r = shoreR(a) - rr(6, 12); return { a, p: new V(Math.cos(a) * r, 0, Math.sin(a) * r), yaw: Math.PI / 2 - a, ph: R(), v: 0, t: rr(2, 12), s: rr(.9, 1.2) }; });
     this.dolM = add(new Herd1(dolphin(), 4, DOLPH, { mat: { roughness: .20, side: THREE.FrontSide }, cast: false })); this.pod = { t: 14, k: -1 }; 
-    this.whaM = add(new Herd1(whaleGeo(), 2, WHALE, { cast: false, mat: { roughness: .32 } })); this.wh = { k: -1, t: rr(35, 70) };
+    this.whaM = add(new Herd1(whaleGeo(), 2, WHALE, { cast: false, mat: { roughness: .32 } })); this.wh = { k: -1, t: rr(420, 600) };
     this.flyM = add(new Herd1(butterfly(), 26, FLY, { qa: 1, frag: FLY_F, cast: false, mat: { roughness: .85 } })); const hue = ['#d9731c', '#e3bd3a', '#e9e2d0', '#2f66ad', '#d8b06a']; this.flies = Array.from({ length: 26 }, (_, i) => { this.flyM.mesh.setColorAt(i, new THREE.Color(hue[i % 5])); return { p: new V(9999, 0, 0), v: new V(), ph: R(), t: 0, rest: 0, yaw: 0, k: i % 5 }; });
     this.dragM = add(new Herd1(dragonfly(), 12, DRAG, { qa: 1, frag: DRAG_F, cast: false, mat: { roughness: .35, transparent: true, vertexColors: true } })); const sheen = ['#1f7f9a', '#a3261c', '#2f8a4a', '#3a55a8']; this.drags = Array.from({ length: 12 }, (_, i) => { this.dragM.mesh.setColorAt(i, new THREE.Color(sheen[i % 4])); return { p: new V(9999, 0, 0), g: new V(), yaw: 0, v: 0, t: 0, ph: R(), s: rr(1.15, 1.5), P: null }; });
     this.hermM = add(new Herd1(hermit(), 7, HERM, { mat: { roughness: .55 } })); this.herms = Array.from({ length: 7 }, () => ({ p: new V(9999, 0, 0), yaw: 0, wy: 0, v: 0, t: 0, ph: R(), hide: 0, s: rr(1.0, 1.7) }));
@@ -164,7 +164,7 @@ this.tracks = (() => { const n = 80, G = new THREE.PlaneGeometry(1.3, .62, 4, 2)
       else { const j = v / 5.6; if (j > 1) continue; y = -3.2 + 2.75 * Math.sin(j * Math.PI); pitch = -.20 * Math.cos(j * Math.PI); tail = -.25 * Math.sin(j * Math.PI); if (j > .16 && !W.blew[seg + '|' + i]) { W.blew[seg + '|' + i] = 1; W.blow = { i, t: .9 }; const d = hyp(x - g.me.x, z - g.me.z); S.burst(620, 1.5, Math.max(.02, .20 - d / 1100), 'bandpass', .5, 260); if (!i && seg === 1) S.tone(rr(170, 230), rr(95, 130), 3.2, .012); } }
       if (W.blow?.i === i && (W.blow.t -= dt) > 0) { const hx = x + Math.sin(yaw) * 4.2 * big, hz = z + Math.cos(yaw) * 4.2 * big; for (let k = 0; k < 3; k++) g.fx.emit(hx + rr(-.2, .2), w + 1.0 * big, hz + rr(-.2, .2), rr(-.7, .7) + g.wind.x * .5, rr(6, 10.5) * Math.sqrt(big), rr(-.7, .7) + g.wind.z * .5, rr(.30, .6) * big, rr(1.5, 2.4), [.95, .97, 1], .20, 4.2, .62 * big); }
       if (y > -3 && R() < dt * 9) { const b = R() < .5 ? 1 : -1; g.fx.emit(x + Math.cos(yaw) * b * 1.7 * big + Math.sin(yaw) * rr(-3, 3), w + .1, z - Math.sin(yaw) * b * 1.7 * big + Math.cos(yaw) * rr(-3, 3), 0, .2, 0, .40 * big, 2.0, [.93, .97, 1], .16, 0, .5); }
-      tmp.set(x, w + y * big, z); this.whaM.put(tmp, yaw, big, i * 2.1, tail, arms, 0, pitch, false, roll); if (y > -2 && hyp(x - g.cam.x, z - g.cam.z) < 260 && g.see?.(tmp)) g.whale?.();
-    } if (!live) { W.k = -1; W.t = rr(90, 200); } this.whaM.end();
+      tmp.set(x, w + y * big, z); this.whaM.put(tmp, yaw, big, i * 2.1, tail, arms, 0, pitch, false, roll); if (y > -1.6 && hyp(x - g.cam.x, z - g.cam.z) < 260 && g.see?.(tmp)) g.whale?.(tmp, dt);
+    } if (!live) { W.k = -1; W.t = rr(240, 480); } this.whaM.end();
   }
 }

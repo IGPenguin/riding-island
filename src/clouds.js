@@ -69,6 +69,6 @@ export class Clouds {
   /** once per frame: a few more rows, and the finished ones move on */
   tick(dt, sun, cover, wx, wz) {
     this.drift.x -= wx * 20 * dt; this.drift.y -= wz * 20 * dt; if (!this.can) return; if (this.k < 0) this.begin(sun, cover);
-    const n = Math.min(H - this.k, this.stale(sun, cover, .97, .08) ? 8 : 2); this.strip(this.k, n); this.k += n; if (this.k >= H) { this.turn(); this.k = 0; this.slide(); this.k = -1; } else this.slide();
+    if (this.rush === 1) { this.rush = 2; this.begin(sun, cover); } const n = Math.min(H - this.k, this.rush ? 16 : this.stale(sun, cover, .97, .08) ? 5 : 2); this.strip(this.k, n); this.k += n; if (this.k >= H) { this.turn(); this.k = 0; this.slide(); this.k = -1; this.rush = 0; } else this.slide();
   }
 }

@@ -5,7 +5,7 @@ const middle = l => [...l].sort((a, b) => a - b)[l.length >> 1], usual = l => { 
 const LEN = 30;
 export class Pace {
   /** set(i) applies step i, from the best picture to the lightest; cost: how much there is to paint at each step */
-  constructor(set, cost, store) { this.set = set; this.cost = cost; this.n = cost.length; this.store = store; this.first = Math.min(this.n - 1, Math.max(0, +store?.get('pace', 0) || 0)); this.cap = 0; this.probe = 9; this.p = []; this.reset(this.first); }
+  constructor(set, cost, store) { this.top = 1; /* 0 for those who asked for the sharpest picture */ this.set = set; this.cost = cost; this.n = cost.length; this.store = store; this.first = Math.min(this.n - 1, Math.max(1, +store?.get('pace', 1) || 1)); this.cap = 0; this.probe = 9; this.p = []; this.reset(this.first); }
   reset(i = 0) { this.i = i; this.h = []; this.slow = 0; this.good = 0; this.wait = 20; this.up = this.down = null; }
   go(i) { this.i = this.first = i; this.set(i); this.store?.set('pace', i); this.slow = this.good = 0; }
   /** once per frame, with the time since the last one; true means: draw nothing this time */
@@ -15,7 +15,7 @@ export class Pace {
     this.h.push(raw); if (this.h.length < LEN) return false; const m = usual(this.h), limit = Math.max(.0205, this.cap * 1.22); this.h = [];
     // just went up: does it hold?
     if (this.up) { const u = this.up; this.up = null; if (m > Math.max(limit, u * 1.15)) { this.go(this.i + 1); this.wait = Math.min(600, this.wait * 3); return false; } }
-    if (m <= limit) { this.slow = 0; this.down = null; this.good += m * LEN; if (this.i > 0 && this.good > this.wait) { this.wait = Math.max(45, this.wait); this.go(this.i - 1); this.up = m; } return false; }
+    if (m <= limit) { this.slow = 0; this.down = null; this.good += m * LEN; if (this.i > this.top && this.good > this.wait) { this.wait = Math.max(45, this.wait); this.go(this.i - 1); this.up = m; } return false; }
     this.good = 0;
     // just went down: if that changed nothing, something else sets the rhythm
     if (this.down) { const [i, was] = this.down; this.down = null; if (m > was * .94 && !(this.fresh > 0)) { this.fresh = 6; this.back = i; this.probe = 6; return true; } }

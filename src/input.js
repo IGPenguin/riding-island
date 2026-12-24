@@ -1,9 +1,11 @@
 // Keyboard + mouse, touch and gamepad all feed the same small state object.
+/** how far out the stick has to be for a run: closer in she walks, a horse walks and trots */
+export const EDGE = .80;
 export class Input {
   constructor(el, stickEl) {
     this.x = this.y = 0; this.lx = this.ly = 0; this.gallop = false; this.pull = false; this.tap = {}; this.zoom = 0; this.mode = matchMedia('(pointer:coarse)').matches ? 'touch' : 'keys';
     this.keys = new Set(); this.toggleGallop = false; this.lasso = false; this.cruise = false; this.stick = null; this.lookId = null; this.pad = {}; this.onMode = null;
-    const K = { Space: 'jump', KeyE: 'act', KeyG: 'mount', KeyH: 'pet', KeyT: 'light', KeyR: 'cruise', Digit2: 'swap', KeyQ: 'whistle', KeyF: 'act', KeyC: 'camera', KeyM: 'menu', KeyX: 'swap', Digit1: 'swap', KeyP: 'pack', KeyI: 'bag', KeyJ: 'diary', Tab: 'bag', Escape: 'close' };
+    const K = { Space: 'jump', KeyE: 'act', KeyG: 'mount', KeyH: 'pet', KeyT: 'light', KeyR: 'cruise', KeyZ: 'slow', Digit2: 'swap', KeyQ: 'whistle', KeyF: 'act', KeyC: 'camera', KeyM: 'menu', KeyX: 'swap', Digit1: 'swap', KeyP: 'pack', KeyI: 'bag', KeyJ: 'diary', Tab: 'bag', Escape: 'close' };
     addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; this.set('keys'); if (!e.repeat && K[e.code]) this.tap[K[e.code]] = 1; this.keys.add(e.code); if (/^(Arrow|Space|Tab)/.test(e.code) && !(this.frozen && e.code !== 'Tab')) e.preventDefault(); });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.lasso = false; this.stick = this.lookId = null; stickEl.classList.remove('on'); });
     el.addEventListener('pointerdown', e => {
@@ -12,7 +14,7 @@ export class Input {
       else if (this.lookId === null) { this.lookId = e.pointerId; this.px = e.clientX; this.py = e.clientY; }
     });
     el.addEventListener('pointermove', e => {
-      if (this.stick?.id === e.pointerId) { const s = this.stick, dx = e.clientX - s.x, dy = e.clientY - s.y, l = Math.hypot(dx, dy), m = 52; s.dx = dx / Math.max(l, m); s.dy = dy / Math.max(l, m); this.drawStick(stickEl); }
+      if (this.stick?.id === e.pointerId) { const s = this.stick, dx = e.clientX - s.x, dy = e.clientY - s.y, l = Math.hypot(dx, dy), m = 58; s.dx = dx / Math.max(l, m); s.dy = dy / Math.max(l, m); this.drawStick(stickEl); }
       else if (this.lookId === e.pointerId) { const k = e.pointerType === 'touch' ? .0062 : .0045; this.lx += (e.clientX - this.px) * k; this.ly += (e.clientY - this.py) * k; this.px = e.clientX; this.py = e.clientY; }
     });
     let dn = null; el.addEventListener('pointerdown', e => { dn = e.pointerType === 'mouse' && e.button === 0 ? [e.clientX, e.clientY, performance.now()] : null; }); el.addEventListener('pointerup', e => { if (dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) < 5 && performance.now() - dn[2] < 260) this.tap.act = 1; }); // a click is the action, a drag looks around
@@ -24,7 +26,7 @@ export class Input {
   /** the end of going by itself */
   stop() { this.cruise = false; this.stickEl.classList.remove('on'); }
   set(m) { if (m !== this.mode) { this.mode = m; this.onMode?.(m); } }
-  drawStick(el) { const s = this.stick; el.style.left = s.x + 'px'; el.style.top = s.y + 'px'; el.firstElementChild.style.transform = `translate(${s.dx * 46}px,${s.dy * 46}px)`; }
+  drawStick(el) { const s = this.stick; el.style.left = s.x + 'px'; el.style.top = s.y + 'px'; el.firstElementChild.style.transform = `translate(${s.dx * 46}px,${s.dy * 46}px)`; el.classList.toggle('edge', Math.hypot(s.dx, s.dy) > EDGE); }
   button(el, name) { // on-screen buttons
     const dn = e => { e.preventDefault(); e.stopPropagation(); el.classList.add('hit'); if (name === 'gallop') { this.toggleGallop = !this.toggleGallop; } else this.tap[name] = 1; if (name === 'act') { this.lasso = true; try { el.setPointerCapture(e.pointerId); } catch { } this.bx = e.clientX; this.by = e.clientY; } };
     if (name === 'act') el.addEventListener('pointermove', e => { if (!this.lasso || !(e.clientX || e.clientY)) return; this.lx += (e.clientX - this.bx) * .0048; this.ly += (e.clientY - this.by) * .0048; this.bx = e.clientX; this.by = e.clientY; }); // hold the tool button and slide to aim
@@ -33,9 +35,9 @@ export class Input {
     el.addEventListener('click', e => { if (e.detail === 0) { dn(e); up(); } }); // keyboard / switch control
   }
   poll(dt) {
-    const k = (...c) => c.some(q => this.keys.has(q)) ? 1 : 0; let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+    const k = (...c) => c.some(q => this.keys.has(q)) ? 1 : 0; let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (this.take('slow')) this.slow = !this.slow; if (this.slow) { x *= .6; y *= .6; } // keys know no halfway: Z switches between walking and running
     let gal = !!k('ShiftLeft', 'ShiftRight'), pull = !!k('KeyF', 'KeyE') || this.lasso;
-    if (this.take('cruise')) { this.cruise = !this.cruise; this.onCruise?.(this.cruise); } if (this.cruise && (x || y)) this.stop(); if (this.cruise) { x = 0; y = 1; } if (this.stick) { x = this.stick.dx; y = -this.stick.dy; } if (this.mode === 'touch') gal ||= this.toggleGallop;
+    if (this.take('cruise')) { this.cruise = !this.cruise; this.onCruise?.(this.cruise); } if (this.cruise && (x || y)) this.stop(); if (this.cruise) { x = 0; y = .7; } if (this.stick) { x = this.stick.dx; y = -this.stick.dy; } if (this.toggleGallop) { if (Math.hypot(x, y) > .45) this.rest = 0; else if ((this.rest = (this.rest || 0) + dt) > .5) this.toggleGallop = false; } if (this.mode === 'touch') gal ||= this.toggleGallop; // a sprint ends with the thumb off the stick
     let gps = []; try { gps = navigator.getGamepads?.() || []; } catch { }
     for (const g of gps) {
       if (!g || !g.connected) continue; const dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84, b = i => g.buttons[i]?.pressed || g.buttons[i]?.value > .4;
