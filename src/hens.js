@@ -22,7 +22,7 @@ export class Hens {
     this.cornM = inst(new THREE.SphereGeometry(.0075, 6, 5).scale(1, .7, 1.2), M('#f2c33c', .5), 64); this.o = new THREE.Object3D();
   }
   get c() { return this.s.c; }
-  get mine() { return this.L.filter(b => b.tame); }
+  get mine() { return this.L.filter(b => b.tame && !b.dead); }
   // ---- who lives here ----
   make(k, x, z, o = {}) { const b = { k, p: new V(x, height(x, z), z), v: new V(), yaw: rr(-3, 3), roll: 0, pitch: 0, nod: 0, turn: 0, fold: 1, amp: 0, leg: 1, ph: 0, wk: 0, st: 0, vv: 0, low: 0, t: rr(0, 9), at: rr(0, 4), act: LOOK, home: { x, z }, tame: 0, trust: 0, name: '', age: k === CHICK ? 0 : 9, s: k === COCK ? rr(1.16, 1.22) : k === CHICK ? rr(.94, 1.06) : rr(.94, 1.04), id: rnd() * 99, breed: k < 3 ? k : (rnd() * 3) | 0, mum: null, ate: 0, look: 0, ...o }; this.L.push(b); return b; }
   /** behind Ida's house, next to the garden */
@@ -30,7 +30,7 @@ export class Hens {
     if (this.L.length || !this.s.farm.home) return; const at = this.s.farm.home, spot = (x, z) => { for (let i = 0; i < 20; i++) { const [X, Z] = at(x + rr(-2.6, 2.6), z + rr(-2.4, 2.4)); if (this.ok(X, Z)) return [X, Z]; } return at(x, z); }, h = { x: at(2.2, 13.2)[0], z: at(2.2, 13.2)[1] };
     const f = [COCK, 0, 0, 1, 1, 2].map(k => this.make(k, ...spot(2.2, 13.2), { home: h })); for (let i = 0; i < 4; i++) this.make(CHICK, ...spot(2.2, 13.2), { home: h, mum: f[2], breed: i % 3 }); this.lay(f[1]); this.lay(f[3]);
   }
-  data() { const n = v => +v.toFixed(1); return { b: this.L.map(b => [b.k, n(b.p.x), n(b.p.z), n(b.home.x), n(b.home.z), b.tame, b.trust, b.name, +b.age.toFixed(2), b.breed, b.mum ? this.L.indexOf(b.mum) : -1]), e: this.eggs.map(e => [n(e.x), n(e.z), +e.t.toFixed(2), e.n]) }; }
+  data() { const n = v => +v.toFixed(1), L = this.L.filter(b => !b.dead); return { b: L.map(b => [b.k, n(b.p.x), n(b.p.z), n(b.home.x), n(b.home.z), b.tame, b.trust, b.name, +b.age.toFixed(2), b.breed, b.mum ? L.indexOf(b.mum) : -1]), e: this.eggs.map(e => [n(e.x), n(e.z), +e.t.toFixed(2), e.n]) }; }
   load(d) { if (!Array.isArray(d?.b)) return; for (const q of d.b.slice(0, MAX)) { const [k, x, z, hx, hz, tame, trust, name, age, breed] = q; if (![x, z, hx, hz].every(Number.isFinite)) continue; this.make(clamp(k | 0, 0, 4), x, z, { home: { x: hx, z: hz }, tame: tame ? 1 : 0, trust: trust | 0, name: typeof name === 'string' ? name.slice(0, 18) : '', age: +age || 0, breed: clamp(breed | 0, 0, 2) }); } d.b.slice(0, MAX).forEach((q, i) => { if (this.L[i] && q[10] >= 0) this.L[i].mum = this.L[q[10]] || null; }); for (const [x, z, t, n] of (d.e || []).slice(0, 24)) if (Number.isFinite(x + z)) this.eggs.push({ x, z, y: height(x, z), t: +t || 0, n: clamp(n | 0, 1, 3) }); }
   /** a place a hen would stand on */
   ok(x, z) { return offshore(x, z) < -4 && fresh(x, z) > .7 && !this.near.some(o => hyp(o.x - x, o.z - z) < o.r + .22); }
@@ -40,7 +40,10 @@ export class Hens {
     for (const b of [...this.L]) { b.age += 1; if (b.k === CHICK && b.age >= GROW) { b.k = this.L.some(q => q.k === COCK && hyp(q.home.x - b.home.x, q.home.z - b.home.z) < 45) || rnd() < .6 ? b.breed : COCK; b.s = b.k === COCK ? 1.18 : rr(.94, 1.04); b.mum = null; b.age = 9; if (b.tame) { b.name = this.christen(b.k); this.say(`${b.name} isn’t a chick any more.`, 3); } } }
     // an egg nobody took, with a rooster about: something is knocking from the inside
     for (const e of [...this.eggs]) if (e.t >= HATCH * 2 && this.L.length < MAX && rnd() < .75 && this.L.some(q => q.k === COCK && hyp(q.p.x - e.x, q.p.z - e.z) < 60)) { const mum = this.L.filter(b => b.k < 3).sort((a, b) => hyp(a.home.x - e.x, a.home.z - e.z) - hyp(b.home.x - e.x, b.home.z - e.z))[0], m = mum && hyp(mum.home.x - e.x, mum.home.z - e.z) < 12 ? mum : null; this.eggs.splice(this.eggs.indexOf(e), 1); for (let i = 0; i < e.n && this.L.length < MAX; i++) this.make(CHICK, e.x + rr(-.2, .2), e.z + rr(-.2, .2), { home: m ? m.home : { x: e.x, z: e.z }, mum: m, tame: m?.tame || 0, breed: (rnd() * 3) | 0 }); if (hyp(e.x - me.x, e.z - me.z) < 45 || m?.tame) { s.log('chicks', e.n); s.flag('hatched'); this.say(e.n > 1 ? 'Something in the nest is peeping. Several somethings!' : 'Something in the nest is peeping!', 4); } }
-    for (const b of this.L) if (b.k < 3 && !(b === this.held) && (b.tame || rnd() < .4)) this.lay(b); s.dirty = true;
+    for (const b of this.L) if (b.k < 3 && !b.dead && !(b === this.held) && (b.tame || rnd() < .4)) this.lay(b); s.dirty = true;
+    // there are always a few more in the bushes behind the house
+    if (s.farm.home) { const [x, z] = s.farm.home(2.2, 13.2), wild = this.L.filter(b => !b.tame && !b.dead && hyp(b.home.x - x, b.home.z - z) < 30), home = { x, z }; if (hyp(me.x - x, me.z - z) > 40 && this.L.length < MAX) { if (wild.filter(b => b.k < 3).length < 3) this.make((rnd() * 3) | 0, x + rr(-2, 2), z + rr(-2, 2), { home }); if (!this.L.some(b => b.k === COCK && !b.dead)) this.make(COCK, x + rr(-2, 2), z + rr(-2, 2), { home }); } }
+
   }
   say(t, w = 1) { setTimeout(() => this.c.playing() && this.c.toast(t, 4200), w * 1000); }
   /** one nest a hen, with room for a few */
@@ -57,9 +60,21 @@ export class Hens {
     b.tame = 1; b.name = this.christen(b.k); for (const q of this.L) if (q.mum === b) q.tame = 1; s.log('hen', b.name); c.sound.chime(); this.love(b); this.say(b.k === COCK ? `He has decided I’m not a hawk. ${b.name}, then.` : [`She eats round my boots. I’ll call her ${b.name}.`, `${b.name}. She looks like a ${b.name}.`, `This one isn’t afraid of me at all. ${b.name}!`][(rnd() * 3) | 0], .4); if (this.mine.filter(q => q.k < 4).length >= 5) s.flag('coop'); s.save();
   }
   love(b) { for (let i = 0; i < 6; i++) this.c.fx.emit(b.p.x + rr(-.1, .1), b.p.y + .45, b.p.z + rr(-.1, .1), rr(-.3, .3), rr(.5, .9), rr(-.3, .3), .035, 1.3, [1.9, .35, .45], 1, -.1); }
+  // ---- hunted ----
+  /** an arrow on its way: miss(x, y, z) says how far it passes from a point. One of her own it only frightens */
+  hit(miss, p) {
+    const b = this.L.find(b => b !== this.held && !b.dead && b.k !== CHICK && abs(b.p.x - p.x) < 3 && abs(b.p.z - p.z) < 3 && miss(b.p.x, b.p.y + (b.hop || 0) + (b.low > .5 ? .13 : .21) * b.s, b.p.z) < .21 * b.s); if (!b) return null; const c = this.c, s = this.s;
+    if (b.tame) { b.act = FLEE; b.at = 3; b.dir = rr(-3, 3); b.v.y = 2; this.panic(b.p.x, b.p.z, 9); if (!s.flags.nothen) { s.flag('nothen'); c.toast(`Not ${b.name}! What was I thinking?`, 3400); } return b; }
+    b.dead = .01; b.fall = rnd() < .5 ? 1 : -1; b.amp = 1; b.fold = 0; s.log('henmeat'); s.dirty = true; c.sound.cluck(1, 4); c.sound.thud(); const C = [[.62, .30, .13], [.42, .42, .44], [.92, .84, .68], [.70, .34, .12]][b.k]; for (let i = 0; i < 16; i++) c.fx.emit(b.p.x, b.p.y + .3, b.p.z, rr(-1.3, 1.3), rr(.4, 2), rr(-1.3, 1.3), .026, rr(1.0, 2.0), C, .95, .9, 0);
+    for (const q of this.L) { if (q.mum === b) q.mum = this.L.find(m => m.k < 3 && !m.dead && hyp(m.p.x - q.p.x, m.p.z - q.p.z) < 40) || null; if (!q.tame && q !== b && hyp(q.p.x - b.p.x, q.p.z - b.p.z) < 25) { if (q.trust > 0) this.lost = 1; q.trust = 0; } } this.panic(b.p.x, b.p.z, 20); if (this.lost && !s.flags.hensaw) { s.flag('hensaw'); this.say('The others saw that. They won’t eat round my boots for a while.', 3); } return b;
+  }
+  /** everyone within r is off */
+  panic(x, z, r) { for (const q of this.L) { const d = hyp(q.p.x - x, q.p.z - z); if (d < r && q !== this.held && !q.dead) { q.act = FLEE; q.at = rr(1.6, 3); q.dir = atan2(q.p.x - x, q.p.z - z) + rr(-.6, .6); q.v.y = q.k === CHICK ? 0 : rr(1, 2.2); q.scared = 1.5; } } }
+  /** on her side in the grass until somebody takes her */
+  lie(b, dt) { b.dead += dt; const k = ss(0, .35, b.dead), e = Math.exp(-b.dead * 3.2); b.hop = max(0, (b.hop || 0) - dt * 2.5); b.p.y = height(b.p.x, b.p.z); b.amp = .9 * e; b.ph = (b.ph + dt * 30) % 6.2832; b.fold = min(1, .1 + b.dead * 1.4); b.nod = damp(b.nod, .45, 6, dt); b.turn = damp(b.turn, .5, 6, dt); const F = this.F[b.k], T = this.pt.copy(b.p); T.y += (F.stand * (1 - k) + .080 * k) * b.s + b.hop; F.put(T, b.yaw, .06 * k, 1.50 * k * b.fall, b.ph, b.amp, b.fold, 1, b.nod, b.turn, 0, 0, b.s); if (b.dead > 170) this.L.splice(this.L.indexOf(b), 1); }
   // ---- what she can do ----
   actions(near, R) {
-    const s = this.s, c = this.c; if (this.held) return; let b = null, d = 1.45, any = 0; for (const q of this.L) { const e = hyp(q.p.x - R.x, q.p.z - R.z); if (e < 7 && q.act !== FLEE) any++; if (q.tame && q.k !== CHICK && e < d && !q.up) { d = e; b = q; } }
+    const s = this.s, c = this.c; if (this.held) return; let b = null, d = 1.45, any = 0; for (const q of this.L) { const e = hyp(q.p.x - R.x, q.p.z - R.z); if (q.dead) { if (q.dead > .5) near(q.p.x, q.p.z, 1.9, 'Take the meat', () => { s.busy = .45; s.hands.take(q.p.x, q.p.y + .1, q.p.z, () => { const i = this.L.indexOf(q); if (i < 0) return; this.L.splice(i, 1); s.add('meat', q.k === COCK ? 2 : 1); c.sound.rustle(); s.save(); }); }); continue; } if (e < 7 && q.act !== FLEE) any++; if (q.tame && q.k !== CHICK && e < d && !q.up) { d = e; b = q; } }
     if (b) near(b.p.x, b.p.z, 1.45, `Pick up ${b.name}`, () => this.lift(b)); if (any && s.items.corn > 0 && !(this.feast > 14)) near(R.x + sin(c.rider.yaw) * 1.4, R.z + cos(c.rider.yaw) * 1.4, 3, 'Scatter some corn', () => this.scatter());
     for (const e of this.eggs) near(e.x, e.z, 1.5, e.n > 1 ? 'Take the eggs' : 'Take the egg', () => { s.busy = .4; s.hands.take(e.x, e.y + .05, e.z, () => { const i = this.eggs.indexOf(e); if (i < 0) return; this.eggs.splice(i, 1); s.add('egg', e.n); s.log('egg', e.n); c.sound.rustle(); if (!s.flags.egg) { s.flag('egg'); this.say('Still warm. Oh, breakfast!', .6); } else if (!s.flags.eggleft && this.L.some(q => q.k === COCK)) { s.flag('eggleft'); this.say('If I left one in the nest, I wonder…', .8); } }); });
   }
@@ -80,7 +95,7 @@ export class Hens {
     const me = c.me(), cam = c.camera.position, mover = c.mode() === 'ride' ? c.horse() : c.rider, sp = abs(mover.speed || 0), ride = c.mode() === 'ride', night = W.night > .62, F = this.F; for (const f of F) f.begin();
     if ((this.nearT -= dt) < 0) { this.nearT = 1.1; const a = this.L.reduce((q, b) => hyp(b.p.x - me.x, b.p.z - me.z) < hyp(q.p.x - me.x, q.p.z - me.z) ? b : q), r = this.L.filter(b => hyp(b.p.x - me.x, b.p.z - me.z) < 90); this.near = r.length ? c.solids.filter(o => r.some(b => abs(o.x - b.p.x) < 9 && abs(o.z - b.p.z) < 9)) : []; this.close = hyp(a.p.x - me.x, a.p.z - me.z);
       if (this.close < 15 && !s.flags.hens && c.playing() && !s.panel) { s.flag('hens'); s.log('hens'); this.say('Chickens! Ida’s, or their great-great-grandchildren.', .2); if (s.items.corn > 0) this.say('I wonder what they’d do for a little corn.', 6); } }
-    for (const b of this.L) { if (b === this.held) { this.carry(dt); continue; } const d = hyp(b.p.x - me.x, b.p.z - me.z), dc = hyp(b.p.x - cam.x, b.p.z - cam.z); if (d > 95 && dc > 95) { if (b.up) { b.up = 0; b.act = LOOK; } continue; } this.live(b, dt, t, d, me, sp, ride, night); if (dc < 80) this.show(b); }
+    for (const b of [...this.L]) { if (b === this.held) { this.carry(dt); continue; } if (b.dead) { this.lie(b, dt); continue; } const d = hyp(b.p.x - me.x, b.p.z - me.z), dc = hyp(b.p.x - cam.x, b.p.z - cam.z); if (d > 95 && dc > 95) { if (b.up) { b.up = 0; b.act = LOOK; } continue; } this.live(b, dt, t, d, me, sp, ride, night); if (dc < 80) this.show(b); }
     for (const f of F) f.done(); this.crow(dt, me, night, tod); this.things(dt, cam);
   }
   show(b) { const F = this.F[b.k], T = this.pt.copy(b.p); const lean = max(0, b.pitch) * (1 - min(1, b.low * 1.5)), hip = (b.k === CHICK ? .024 : .062) * b.s, f = hip * sin(lean); /* she tips over her hips, the feet stay where they are */ T.x += sin(b.yaw) * f; T.z += cos(b.yaw) * f; T.y += F.stand * b.s * (1 - b.low * .52) - hip * (1 - cos(lean)) + (b.hop || 0); F.put(T, b.yaw, b.pitch, b.roll, b.ph, b.amp, b.fold, b.low > .05 ? 1 - b.low * .92 : 1 + lean, b.nod, b.turn, b.wk, b.st, b.s); }
@@ -88,9 +103,9 @@ export class Hens {
     const s = this.s, c = this.c, kid = b.k === CHICK, away = atan2(b.p.x - me.x, b.p.z - me.z); b.t += dt; b.at -= dt; let want = 0, dir = null, nod = 0, turnW = b.look, pitch = 0, low = 0, fold = 1, amp = 0, agile = 7;
     // ---- somebody is coming
     const scare = ride ? (b.tame ? 1.6 : 3.4) + sp * (b.tame ? .28 : .62) : b.tame ? (sp > 4.2 ? 1.6 : 0) : 1.4 + max(0, sp - 1.6) * 1.05;
-    if (b.act !== FLEE && d < scare && sp > (ride ? 1.2 : 1.9)) { b.act = FLEE; b.at = rr(1.3, 2.4); b.dir = away + rr(-.7, .7); b.v.y = b.tame ? 0 : rr(1.2, 2.2); c.sound.cluck(clamp(1.3 - d / 14, .2, 1), kid ? 0 : rnd() < .5 ? 3 : 4); if (!b.tame && !kid) for (let i = 0; i < 3; i++) c.fx.emit(b.p.x, b.p.y + .3, b.p.z, rr(-1, 1), rr(.6, 1.6), rr(-1, 1), .028, 1.8, [.9, .8, .65], .9, .35, .6); }
+    if (b.act !== FLEE && d < scare && sp > (ride ? 1.2 : 1.9)) { b.act = FLEE; b.at = rr(1.3, 2.4); b.dir = away + rr(-.7, .7); b.v.y = b.tame ? 0 : rr(1.2, 2.2); c.sound.cluck(clamp(1.3 - d / 14, .2, 1), kid ? 0 : rnd() < .5 ? 3 : 4); if (!b.tame && !kid) for (let i = 0; i < 3; i++) c.fx.emit(b.p.x, b.p.y + .3, b.p.z, rr(-1, 1), rr(.6, 1.6), rr(-1, 1), .024, 1.5, [.62, .50, .36], .9, .8, 0); }
     const act = b.act, G = this.grain;
-    if (act === FLEE) { if (b.at < 0 && (d > scare * 1.5 || b.at < -3)) { b.act = LOOK; b.at = rr(.8, 1.8); b.look = rr(-1, 1); } dir = b.dir; if ((b.jink = (b.jink || .4) - dt) < 0) { b.jink = rr(.3, .8); b.dir = away + rr(-.9, .9); } want = kid ? 2.2 : 3.5; fold = b.v.y > .2 || (b.hop || 0) > .03 ? 0 : .45; amp = .95; pitch = .10; nod = .10; agile = 11; turnW = 0; }
+    if (act === FLEE) { b.scared = max(0, (b.scared || 0) - dt); if (b.at < 0 && (d > scare * 1.5 || b.at < -3)) { b.act = LOOK; b.at = rr(.8, 1.8); b.look = rr(-1, 1); } dir = b.dir; if ((b.jink = (b.jink || .4) - dt) < 0) { b.jink = rr(.3, .8); b.dir = (b.scared > 0 ? b.dir : away) + rr(-.9, .9); } want = kid ? 2.2 : 3.5; fold = b.v.y > .2 || (b.hop || 0) > .03 ? 0 : .45; amp = .95; pitch = .10; nod = .10; agile = 11; turnW = 0; }
     else if ((b.hear = (b.hear ?? 0) - dt) < 0 && G.length && this.feast > 0 && !night && act !== EAT && b.ate < (kid ? 3 : 7)) { if (G.some(g => hyp(g.x - b.p.x, g.z - b.p.z) < 26)) { b.act = EAT; b.g = null; if (!kid && rnd() < .5) c.sound.cluck(.6, 2); } else b.hear = 1; }
     else if (act === EAT) {
       if (!G.length || this.feast <= 0) { b.act = LOOK; b.at = rr(1, 3); } else {
@@ -131,7 +146,7 @@ export class Hens {
   }
   call(b) { b.act = CROW; b.at = 1.9; b.cr = 0; const me = this.c.me(), d = hyp(b.p.x - me.x, b.p.z - me.z); setTimeout(() => this.c.sound.crow(max(0, 1 - d / 150) ** 1.6), 320); }
   /** he has been looking forward to this all night */
-  crow(dt, me, night, tod) { if (!(this.crows > 0) || night && tod > .5) return; if ((this.crowT -= dt) > 0) return; this.crowT = rr(5, 9); this.crows--; const b = this.L.filter(q => q.k === COCK && q !== this.held && q.act !== FLEE).sort((a, q) => hyp(a.p.x - me.x, a.p.z - me.z) - hyp(q.p.x - me.x, q.p.z - me.z))[0]; if (b && hyp(b.p.x - me.x, b.p.z - me.z) < 150) this.call(b); }
+  crow(dt, me, night, tod) { if (!(this.crows > 0) || night && tod > .5) return; if ((this.crowT -= dt) > 0) return; this.crowT = rr(5, 9); this.crows--; const b = this.L.filter(q => q.k === COCK && !q.dead && q !== this.held && q.act !== FLEE).sort((a, q) => hyp(a.p.x - me.x, a.p.z - me.z) - hyp(q.p.x - me.x, q.p.z - me.z))[0]; if (b && hyp(b.p.x - me.x, b.p.z - me.z) < 150) this.call(b); }
   // ---- eggs, nests and corn on the ground ----
   things(dt, cam) {
     const o = this.o; let i = 0, n = 0; for (const e of this.eggs) { if (hyp(e.x - cam.x, e.z - cam.z) > 45) continue; o.position.set(e.x, e.y + .004, e.z); o.rotation.set(0, e.x * 9, 0); o.scale.setScalar(1); o.updateMatrix(); this.nestM.setMatrixAt(n++, o.matrix); for (let k = 0; k < e.n && i < 24; k++) { const a = e.x * 7 + k * 2.2; o.position.set(e.x + (e.n > 1 ? cos(a) * .028 : 0), e.y + .030, e.z + (e.n > 1 ? sin(a) * .028 : 0)); o.rotation.set(0, a * 1.7, .1); o.updateMatrix(); this.eggM.setMatrixAt(i++, o.matrix); } }
