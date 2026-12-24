@@ -28,6 +28,7 @@ import { Horse } from './horse.js';
 import { HORSES } from './genes.js';
 import { grassAt } from './world.js';
 import { Rider } from './rider.js';
+import { Life } from './life.js'; const life = new Life();
 import { ICON, iconFor } from './icons.js';
 import { migrate, WORLD, mend } from './migrate.js';
 import { Input, EDGE } from './input.js';
@@ -292,12 +293,14 @@ function step(dt) {
   } else if (herd.includes(horse)) { driveHorse(horse, dt, 0, null); }
   weather.pace = surv.story.clock(); weather.update(dt, sound, playing); safely('music', () => sound.band?.update({ tod: weather.tod, rain: weather.rain, speed: mode === 'ride' ? horse.speed : 0, playing }, dt)); updateCombo(dt);
   surv.leads.update(dt, t); const me = mePos(), loud = mode === 'ride' ? ss(1.8, 6, horse.speed) : ss(1.6, 3.4, rider.speed);
+  life.step(dt, t, { herd, me, v: mode === 'ride' ? horse.speed : rider.speed, cam: camera.position, fx, sound, night: weather.night, rain: weather.wet, playing, rider, goats: animals.goats });
   Horse.me = me; Horse.rain = weather.wet; for (const H of herd) {
     H.ridden = H === horse && mode !== 'walk'; if (H.happy > 0) H.happy -= dt; if (H.calmed > 0 && !H.lead) { H.calmed -= dt; if (H.calmed <= 0 && H.wild) H.scare = 4; }
     if (H === horse && mode !== 'walk') { /* driven above */ if (mode === 'trans') driveHorse(H, dt, trans?.thrown ? 3 : 0, null); }
     else if (combo?.type === 'rope' && combo.target === H || H.lead) { /* on the rope */ }
     else if (H.flee > 0) { hurdles(H, false); H.flee -= dt; H.graze = damp(H.graze, 0, 8, dt); driveHorse(H, dt, H.rearT >= 0 ? 0 : 9, Math.atan2(H.pos.x - H.from.x, H.pos.z - H.from.z), { boost: 1.9 }); if (H.flee <= 0 && H.wild) { H.home = H.pos.clone(); H.watch = 4; } } /* a snake: anywhere but here */
     else if (H.with || H.away > 0) { const q = surv.moments.drive(H, dt); hurdles(H, false); H.graze = 0; q ? driveHorse(H, dt, q[0], q[1], { boost: 2.2 }) : driveHorse(H, dt, 0, null); }
+    else if (life.takes(H)) driveHorse(H, dt, ...life.drive(H, dt));
     else if (H.wild) { hurdles(H, false); if (H.calmed > 0) { H.graze = damp(H.graze, 0, 3, dt); driveHorse(H, dt, 0, null); } else if (playing) wildAI(H, dt, me, loud); else { H.graze = H.greet ? .55 : 1; driveHorse(H, dt, 0, null); } }
     else if (H.comeT > 0) { hurdles(H, false); comeAI(H, dt, me); } else { H.arrived = Math.max(0, (H.arrived || 0) - dt); const [w, dir] = H.arrived > 0 || !playing ? [0, null] : surv.bond.heel(H, dt) || surv.ranch.amble(H, dt); H.graze = damp(H.graze, H.arrived > 0 || w || !H.turf ? 0 : 1, w ? 4 : 1.3, dt); if (H.graze > .7) H.fed = Math.min(1, H.fed + dt / 40); driveHorse(H, dt, w, dir); }
     const cd = H.pos.distanceTo(camera.position), vis = cd < 20 || inView(H.pos); H.root.visible = vis; H.detail(cd < 60 && (H === horse && mode !== 'walk' || cd < (touch ? 7.5 : 11))); if (H.reins) H.reins.visible = vis; if (vis && cd > 70 && H !== horse && (H.skip = !H.skip)) { H.root.position.copy(H.pos); continue; } if (vis || H === horse) { H.animate(dt, t, localWind(H)); if (H.snorted) { H.snorted = 0; if (cd < 15) sound.snort(); } if (H !== horse || mode !== 'ride') H.updateReins(null, null); } else { H.root.position.copy(H.pos); }

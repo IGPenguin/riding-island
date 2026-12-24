@@ -29,7 +29,7 @@ export function wearShirt(m) {
   m.color.set('#fff'); m.normalScale?.setScalar(1.5); m.roughness = .93;
   weave(m, 'shirt', {
     vert: `float up=smoothstep(1.02,1.13,p.y),bk=smoothstep(.03,-.05,p.z)*up*smoothstep(1.40,1.28,p.y)*smoothstep(.17,.10,ax),rp=sin(p.y*41.+uRide.y*19.+p.x*11.)*.5+sin(p.y*27.-uRide.y*12.7-p.x*17.)*.5;
-      transformed+=normal*uRide.x*bk*(.020+.008*rp);float bl=smoothstep(.972,1.0,p.y)*smoothstep(1.12,1.04,p.y)*smoothstep(.20,.17,ax);transformed+=normal*bl*.013;transformed.y-=bl*.012;`,
+      transformed+=normal*uRide.x*bk*(.020+.008*rp);float bl=smoothstep(.972,1.0,p.y)*smoothstep(1.12,1.04,p.y)*smoothstep(.20,.17,ax);transformed+=normal*bl*.014;transformed.y-=bl*.018;`,
     height: `${FOLDS}
       vec3 u=vec3(.688,-.624,0.);float sl=dot(vec2(ax-.172,p.y-1.38),u.xy);bool arm=sl>-.012;
       float back=smoothstep(.0,-.05,p.z)*(arm?0.:1.),low=smoothstep(1.17,1.03,p.y)*(arm?0.:1.),yo=p.y-1.338-.010*cos(p.x*22.);
@@ -38,9 +38,9 @@ export function wearShirt(m) {
       vec2 pit=vec2(ax-.150,p.y-1.285);float r=length(pit),fa=atan(pit.y,-pit.x);hH+=sin(fa*13.+n1.b*4.+uRide.z)*.0026*smoothstep(.17,.03,r)*smoothstep(.0,.025,r)*(arm?.6:1.); // drawn towards the arm
       hH+=back*sin((p.y+n1.r*.03)*85.+uRide.y*uRide.x*8.)*.0016*(.35+uRide.x)*smoothstep(1.06,1.14,p.y)*smoothstep(1.34,1.24,p.y);
       float ys=back*smoothstep(.17,.155,ax),pl=(ax-.017)+.0*p.y,pk=back*step(p.y,1.338-.0)*smoothstep(1.12,1.24,p.y);
-      hH+=ys*(seam(yo)*.0022+step(0.,yo)*.0012);hH+=pk*seam(pl)*.0024*smoothstep(.02,.0,abs(pl));hH+=seam(sl-.004)*.0020*smoothstep(1.24,1.27,p.y);
-      st=ys*stitch(yo-.007,p.x)+stitch(sl-.004,p.y)*smoothstep(1.24,1.27,p.y);hC=smoothstep(.0,.55,fo)*(1.-.45*max(ys*smoothstep(.006,0.,abs(yo)),max(pk*smoothstep(.006,0.,abs(pl)),smoothstep(.006,0.,abs(sl-.004)))));
-      if(sl>.296)discard;`,
+      hH+=ys*(seam(yo)*.0022+step(0.,yo)*.0012);hH+=pk*seam(pl)*.0024*smoothstep(.02,.0,abs(pl));float so=smoothstep(1.24,1.27,p.y)*smoothstep(.128,.142,ax);hH+=seam(sl-.004)*.0020*so;
+      st=ys*stitch(yo-.007,p.x)+stitch(sl-.004,p.y)*so;hC=smoothstep(.0,.55,fo)*(1.-.45*max(ys*smoothstep(.006,0.,abs(yo)),max(pk*smoothstep(.006,0.,abs(pl)),smoothstep(.006,0.,abs(sl-.004))*so)));
+      if(sl>.296||(!arm&&p.y<.998+.0025*sin(atan(p.x,p.z)*9.)))discard; /* sleeves are rolled, and the shirt hangs over the belt in one clean line */`,
     colour: `float lum=dot(c,vec3(.33)),hem=smoothstep(1.075,1.03,p.y)*(arm?0.:1.);lum=mix(lum,max(lum,.80),hem);c=mix(vec3(lum),c,.35*(1.-hem));c=min(c,vec3(1.))*vec3(.70,.655,.575);c*=mix(.70,1.04,hC);c*=.94+.10*n1.a+.05*sin(p.x*1500.)*sin((p.y-p.z)*1500.)*smoothstep(2.6,.8,length(vViewPosition));
       c=mix(c,vec3(.50,.42,.31)*lum,.30*smoothstep(1.10,.98,p.y)*(arm?0.:1.)+.16*smoothstep(.55,.85,n2.r));c*=1.-.35*st;`
   });
@@ -48,8 +48,8 @@ export function wearShirt(m) {
 export function wearBreeches(m) {
   m.normalScale?.setScalar(1.5); m.roughness = .95;
   weave(m, 'breeches', {
-    height: `${FOLDS}float kn=smoothstep(.13,.03,abs(p.y-.50)),hp=smoothstep(.12,.02,abs(p.y-.90)),side=atan(p.z+.03,ax-.10);
-      hH=(fo-.4)*(.0025+.0040*kn+.0035*hp);hH+=sin((p.y+n1.g*.02)*190.)*.0014*kn*smoothstep(.02,-.05,p.z)+sin((p.y-ax*.5+n1.b*.03)*120.)*.0016*hp;float sd=(p.z+.012)*step(.10,ax),mid=p.x*smoothstep(-.03,-.06,p.z)*step(.80,p.y);hH+=seam(sd)*.0018*step(.10,ax)+seam(mid)*.002*step(.80,p.y);
+    height: `if(p.y>.979)discard;${FOLDS}float kn=smoothstep(.13,.03,abs(p.y-.50)),hp=smoothstep(.12,.02,abs(p.y-.90)),side=atan(p.z+.03,ax-.10);
+      hH=(fo-.4)*(.0025+.0040*kn+.0035*hp);hH+=sin((p.y+n1.g*.02)*190.)*.0014*kn*smoothstep(.02,-.05,p.z)+sin((p.y-ax*.5+n1.b*.03)*120.)*.0016*hp;float sd=(p.z+.012)*step(.10,ax),mk=smoothstep(-.03,-.06,p.z)*smoothstep(.80,.83,p.y);hH+=seam(sd)*.0018*step(.10,ax)+seam(p.x)*.002*mk;
       float seatE=length(vec2((ax-.085)*.9,(p.y-.80)*.62))-.115+.0*side;hH+=(seam(seatE)*.0016-smoothstep(.004,-.004,seatE)*.0010)*smoothstep(-.012,-.035,p.z);st=stitch(seatE,p.y+p.x)*smoothstep(-.012,-.035,p.z)+stitch(sd,p.y)*step(.10,ax);hC=smoothstep(.0,.6,fo);`,
     colour: `c*=mix(.74,1.05,hC)*(.92+.14*n1.a);c=mix(c,c*vec3(.62,.54,.47),smoothstep(.004,-.004,seatE)*smoothstep(-.012,-.035,p.z)*.85);c*=1.-.30*st;c=mix(c,vec3(.46,.36,.24),.22*smoothstep(.62,.45,p.y)*n2.r);`
   });
@@ -90,7 +90,7 @@ export function kit(rider, sk, bind) {
     if (0) K.sheet(12, 9, (u, v) => { const x = (u * 2 - 1), w = .098 * (1 - v) ** .85 + .004, y = 1.452 - v * .098; return [x * w, y - abs(x) * .004, -.1325 - .026 * ss(0, .35, v) - .006 * ss(.3, 1, v) - .004 * cos(x * 7 + v * 4) * (1 - v) + abs(x) ** 2 * (.030 - .012 * v) * (1 - v * .6)]; }, (u, v) => { const k = .80 + .22 * cos((u - .5) * 16 + v * 5) + .1 * v, e = min(u, 1 - u) * (1 - v) < .035 || v > .93; return [...(e ? [.62, .50, .36] : red).map(q => q * k), 0]; }, wt);
     for (const s of [-1, 1]) K.sheet(4, 6, (u, v) => { const x = u * 2 - 1; return [s * (.006 + v * .030) + x * (.006 + .012 * sin(v * 2.6)), 1.405 - v * .070, .030 + v * .030 + .004 * cos(x * 3 + v * 6)]; }, (u, v) => [...red.map(q => q * (.75 + .4 * u)), 0], wt); K.sheet(10, 6, (u, v) => { const a = u * 6.2832, b = v * PI; return [cos(a) * sin(b) * .014, 1.410 + cos(b) * .013, .034 + sin(a) * sin(b) * .012]; }, [...red.map(q => q * .9), 0], wt, true); }
   // belt: a brass buckle, and a pouch behind the left hip
-  { const hi = B('Hips'), wt = () => [[hi, 1]], lea = lin('#4a2816'), brass = [.55, .38, .14]; K.sheet(4, 4, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1; return [a * .021, .979 + b * .017, .1235 + .004 * (1 - a * a)]; }, (u, v) => { const e = max(abs(u - .5), abs(v - .5)) > .22; return e ? [...brass, 2] : [...lea, 1]; }, wt);
+  { const hi = B('Hips'), wt = () => [[hi, 1]], lea = lin('#4a2816'), brass = [.55, .38, .14]; K.sheet(12, 10, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1; return [a * .023, .9655 + b * .0185, .1275 + .004 * (1 - a * a)]; }, (u, v) => { const e = max(abs(u - .5), abs(v - .5)) > .30 || abs(u - .5) < .05 && v > .4; return e ? [...brass, 2] : [...lea, 1]; }, wt);
     K.sheet(12, 8, (u, v) => { const a = u * 6.2832, b = v, sx = .034 * (abs(cos(a)) ** .5) * Math.sign(cos(a)), sz = .017 * (abs(sin(a)) ** .6) * Math.sign(sin(a)), k = sin(min(1, b * 1.15) * PI * .5) ** .5 * (1 - .15 * b); return [.103 + sx * k * .93 + sz * .55, .985 - b * .075, -.108 + sz * k * 1.05 + sx * .55 - .022]; }, (u, v) => { const flap = v < .46, k = (flap ? 1.15 : .85) * (abs(v - .46) < .04 ? .5 : 1); return [...lea.map(q => q * k), 1]; }, wt, true); }
   return K.mesh(kitMat(true), sk, bind);
 }

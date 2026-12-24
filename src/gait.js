@@ -38,7 +38,7 @@ function tables(gltf) {
 const add = (tab, u, w, out) => { const x = fr(u) * K, k = floor(x), f = x - k, a = k * NC; for (let i = 0; i < NC; i++) { const p = tab[a + i]; out[i] += (p + (tab[a + NC + i] - p) * f) * w; } };
 
 /** folded away: lying on the chest, and paddling in the air on her back */
-const LYING = [[-.62, -1.95, .95, 1.9], [-1.02, 1.05, -.62, .55]], PADDLE = [[-.75, -1.25, .35, 1.4], [-.55, .95, .25, 1.0]];
+const LYING = [[-.70, -1.42, 1.42, 2.2], [-.92, .92, -1.42, -1.1]], PADDLE = [[-.75, -1.25, .35, 1.4], [-.55, .95, .25, 1.0]];
 /** poses in the air, as angles: upper, lower, cannon, hoof. Fore legs then hind legs */
 const FOLD = [[-.98, -1.50, 1.10, 2.10], [-.78, .74, .42, 1.5]], PUSH = [[-.55, -.75, .55, 1.2], [.30, .42, .55, 1.15]], REACHOUT = [[-.42, -.52, -.42, -.10], [-.55, .20, -.42, .25]], KICK = [[-.10, -.12, .02, .1], [.75, 1.35, 1.75, 2.3]];
 const mixA = (o, a, b, k) => { for (let i = 0; i < 4; i++) o[i] = a[i] + (b[i] - a[i]) * k; return o; };
@@ -88,7 +88,7 @@ export class Motion {
       const l = this.leg[i], hind = i >> 1, sd = i % 2 ? -1 : 1, geo = this.geo[i], qp = hind ? qh : qc, pp = hind ? ph : pc, fk = this.pose(H, i, rw, tA);
       P.copy(geo.S).applyQuaternion(qp).add(pp); const Sx = P.x, Sy = P.y, Sz = P.z;
       if (fk > 0) { // in the air: a pose, not a place
-        for (let j = 0; j < 4; j++) l.ang[j] = damp(l.ang[j], tA[j], fk, dt); l.fk = true; l.st = 1; if (L.phi) { l.cur.set(M[12], M[13], M[14]); this.write(i, qp, 0, l.ang); l.skip = 1; continue; } const [a, b, c, h] = l.ang, k = this.toe[hind], y = Sy + ry(geo.u, a) + ry(geo.l, b) + ry(geo.c, c) + ry(k, h), z = Sz + rz(geo.u, a) + rz(geo.l, b) + rz(geo.c, c) + rz(k, h); this.world(M, Sx + geo.cx, y, z, l.cur); l.p = h; this.write(i, qp, 0, l.ang); continue;
+        for (let j = 0; j < 4; j++) l.ang[j] = damp(l.ang[j], tA[j], fk, dt); l.fk = true; l.st = 1; const lay_ = (hind ? L.lh : L.lf) || 0, sp_ = lay_ * sd * (hind ? .30 : .10) * (1 - L.roll * .5); if (L.phi) { l.cur.set(M[12], M[13], M[14]); this.write(i, qp, sp_, l.ang); continue; } const [a, b, c, h] = l.ang, k = this.toe[hind], y = Sy + ry(geo.u, a) + ry(geo.l, b) + ry(geo.c, c) + ry(k, h), z = Sz + rz(geo.u, a) + rz(geo.l, b) + rz(geo.c, c) + rz(k, h); this.world(M, Sx + geo.cx, y, z, l.cur); l.p = h; this.write(i, qp, sp_, l.ang); continue;
       }
       // what the clips say for this moment of the leg's own cycle
       const f = this.phi(-1, i), lam = fr(F - f), b0 = W[0] * DUTY[0][hind] + W[1] * DUTY[1][hind] + W[2] * DUTY[2][hind] + W[3] * DUTY[3][hind], beta = min(b0 * (1 - .07 * min(2, spin)), REACH[hind] * this.long / vt), len = vt * beta, down = !this.go || lam < beta, sw = down ? 0 : (lam - beta) / (1 - beta), q = down ? .5 * lam / beta : .5 + .5 * sw;
@@ -146,9 +146,9 @@ export class Motion {
   }
   /** the small things a horse does all day */
   alive(H, dt, t, m, gz, rw, v) {
-    const L = this.life, me = H.constructor.me, quiet = 1 - min(1, v / 1.2), dx = me ? me.x - H.pos.x : 0, dz = me ? me.z - H.pos.z : 9, d = hypot(dx, dz), at = me ? wrap(atan2(dx, dz) - H.yaw) : 0, near = me && d > .9 && d < 15 && !(H.ridden); L.ex = damp(L.ex, v > 6 ? 1 : v > 3 ? .45 : 0, v > 6 ? .12 : .07, dt); L.breath += dt * TAU * (.22 + L.ex * 1.15); L.chew += dt * TAU * .55;
+    const L = this.life, me = H.constructor.me, quiet = 1 - min(1, v / 1.2), dx = me ? me.x - H.pos.x : 0, dz = me ? me.z - H.pos.z : 9, d = hypot(dx, dz), at = me ? wrap(atan2(dx, dz) - H.yaw) : 0, near = me && d > .9 && d < (L.alertW ? 80 : 15) && !(H.ridden); L.ex = damp(L.ex, v > 6 ? 1 : v > 3 ? .45 : 0, v > 6 ? .12 : .07, dt); L.breath += dt * TAU * (.22 + L.ex * 1.15); L.chew += dt * TAU * .55;
     // eyes and ears for whoever is near
-    if ((L.lt -= dt) < 0) { L.lt = 1.5 + R() * 5; const see = near && abs(at) < 2.2 && R() < (d < 7 ? .75 : .4); L.wantY = see ? 0 : (R() - .5) * (gz > .5 ? .25 : 1.1) * quiet; L.wantP = (R() - .6) * .18 * quiet; L.see = see; }
+    if ((L.lt -= dt) < 0) { L.lt = 1.5 + R() * 5; const see = near && abs(at) < 2.2 && R() < (L.alertW ? .85 : d < 7 ? .75 : .4); L.wantY = see ? 0 : (R() - .5) * (gz > .5 ? .25 : 1.1) * quiet; L.wantP = (R() - .6) * .18 * quiet; L.see = see; }
     const ly = L.see && near ? clamp(at, -1.25, 1.25) * (gz > .5 ? .18 + .5 * L.up : 1) * quiet : L.wantY * (.4 + .6 * quiet); L.look = damp(L.look, ly, 2.6, dt); L.lookP = damp(L.lookP, L.wantP, 2, dt); const y = L.look * (1 - rw) * (H.air ? .3 : 1); B[N1 + 1] += y * .20; B[N2 + 1] += y * .26; B[N3 + 1] += y * .26; B[HEAD + 1] += y * .24; B[HEAD + 2] -= y * .10; B[N1] += L.lookP * .5; B[HEAD] += L.lookP * .5;
     for (const e of [0, 1]) { const o = e ? -1 : 1; if ((L.earT[e] -= dt) < 0) { L.earT[e] = .6 + R() * 3.4; const r = R(); L.earW[e] = near && r < .55 ? clamp(at * o, -.45, 2.3) * o : r < .8 ? 0 : (R() * 1.9 - .3) * o; } if (H.scare > 0) L.earW[e] = 0; if (H.ridden && L.earT[e] > 3.3) L.earW[e] = R() < .5 ? o * 1.5 : 0; const w = H.scare > 0 || L.alert > .4 ? 0 : v > 6 ? o * (.55 + .30 * sin(t * .9 + e * 2 + H.id)) : L.earW[e]; L.ear[e] = damp(L.ear[e], w, 13, dt); B[(e ? ER : EL) + 1] += L.ear[e]; B[e ? ER : EL] -= abs(L.ear[e]) * .10; }
     // it lifts its head from the grass to look around, still chewing
@@ -175,7 +175,7 @@ export class Motion {
       else if (A.k === 'nod') { const a = sin(q * 7.5) * ss(1.5, 1, q); B[N1] += a * .10 * w; B[N3] += a * .06 * w; B[HEAD] += a * .16 * w; }
       if (A.w < .02 && (A.end || A.t > A.len)) { L.act = null; L.sniff = 0; } }
     // grooming a friend: neck out to the side, small bites along its withers
-    if (L.groom > .01) { const k = L.groom, n = sin(L.lt2 * 11) * .5 + .5, y = sin(L.lt2 * .7); B[N1] += (.40 + .05 * y) * k; B[N2] += .20 * k; B[HEAD] += (-.36 + n * .05) * k; B[N1 + 1] += L.gs * (.16 + .03 * y) * k; B[N2 + 1] += L.gs * .16 * k; B[HEAD + 1] += L.gs * .10 * k; B[HEAD + 2] += sin(L.lt2 * 5.3) * .06 * k; B[JAW] += (.05 + n * .08) * k; B[JAW + 1] += sin(L.lt2 * 8) * .05 * k; }
+    if ((L.groom = damp(L.groom, L.groomW ? 1 : 0, 2.4, dt)) > .01) { const k = L.groom, n = sin(L.lt2 * 11) * .5 + .5, y = sin(L.lt2 * .7); B[N1] += (.40 + .05 * y) * k; B[N2] += .20 * k; B[HEAD] += (-.36 + n * .05) * k; B[N1 + 1] += L.gs * (.16 + .03 * y) * k; B[N2 + 1] += L.gs * .16 * k; B[HEAD + 1] += L.gs * .10 * k; B[HEAD + 2] += sin(L.lt2 * 5.3) * .06 * k; B[JAW] += (.05 + n * .08) * k; B[JAW + 1] += sin(L.lt2 * 8) * .05 * k; }
     // one of them keeps watch: neck high, ears on the same point, nostrils open
     L.alert = damp(L.alert, L.alertW ? 1 : H.nerve > .3 ? min(1, H.nerve * 1.3) : 0, 3, dt); if (L.alert > .01) { const k = L.alert * (1 - gz) * (1 - m * .6); B[N1] -= .20 * k; B[N2] -= .06 * k; B[HEAD] += .10 * k; }
     // half closed eyes: dozing, being stroked, lying in the sun
@@ -186,7 +186,7 @@ export class Motion {
     if (L.lie > .001) {
       if (L.rollT >= 0 && L.lie >= 1) L.rollT += dt; const T_ = L.rollT, W = T_ > .5 && T_ < 7.4 && L.lieW ? (T_ < 1.3 ? 1.35 : 2.15 + .95 * sin((T_ - 1.3) * 2.35)) : .20; L.overV += ((W * (T_ > 6.6 ? .2 : 1) - L.over) * 16 - L.overV * 6) * dt; L.over = clamp(L.over + L.overV * dt, 0, 3.3); if (T_ > 7.6) { L.lieW = 0; L.rollT = -1; L.shakeW = 1; L.actT = 2.4; H.dirt = 1; }
       L.down = (L.lf + L.lh) / 2; L.phi = L.side * L.over * ss(.75, 1, L.lie); L.roll = damp(L.roll, L.over > .8 ? 1 : 0, 4, dt); const d = L.down, o = ss(.9, 2.2, L.over), si = ss(.5, 1.3, L.over), up = d * (1 - si), nd = L.nap * up; if (L.over > 1 && !H.dusty) H.rolls = 1;
-      B[HIPS] += (L.lf - L.lh) * .34; B[SPINE] -= (L.lf - L.lh) * .06; B[N1] += (L.lf - L.lh) * -.25 + d * .10 + o * .85 + nd * .55 + sin(d * Math.PI) * .30; B[N2] += o * .20 + nd * .30; B[N3] += nd * .30; B[HEAD] += d * -.05 - o * .3 + nd * .25; B[HIPS + 2] += L.side * d * .10 * (1 - si); B[N1 + 1] += L.side * -.10 * d + sin(L.lt2 * 4.4) * .16 * L.roll; B[HEAD + 1] += sin(L.lt2 * 4.4 - .8) * .2 * L.roll; B[SPINE + 1] += sin(L.lt2 * 4.4) * .10 * L.roll; B[HIPS + 1] -= sin(L.lt2 * 4.4) * .08 * L.roll;
+      B[HIPS] += (L.lf - L.lh) * .34; B[SPINE] -= (L.lf - L.lh) * .06; B[N1] += (L.lf - L.lh) * -.25 + d * .10 + o * .85 + nd * .50 + sin(d * Math.PI) * .30; B[N2] += o * .20 + nd * .16; B[N3] += nd * .06; B[HEAD] += d * -.05 - o * .3 - nd * .34; B[HIPS + 2] += L.side * d * .10 * (1 - si); B[N1 + 1] += L.side * -.10 * d + sin(L.lt2 * 4.4) * .16 * L.roll; B[HEAD + 1] += sin(L.lt2 * 4.4 - .8) * .2 * L.roll; B[SPINE + 1] += sin(L.lt2 * 4.4) * .10 * L.roll; B[HIPS + 1] -= sin(L.lt2 * 4.4) * .08 * L.roll;
       if (!L.lieW && L.lie > .3 && L.lie < .75) B[N1] -= .30 * sin((L.lie - .3) / .45 * Math.PI); // the neck throws itself up to help the shoulders
     } else { L.lf = L.lh = L.down = L.phi = L.over = L.overV = L.roll = 0; }
   }
