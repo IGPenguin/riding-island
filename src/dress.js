@@ -40,7 +40,7 @@ export function wearShirt(m) {
       float ys=back*smoothstep(.17,.155,ax),pl=(ax-.017)+.0*p.y,pk=back*step(p.y,1.338-.0)*smoothstep(1.12,1.24,p.y);
       hH+=ys*(seam(yo)*.0022+step(0.,yo)*.0012);hH+=pk*seam(pl)*.0024*smoothstep(.02,.0,abs(pl));hH+=seam(sl-.004)*.0020*smoothstep(1.24,1.27,p.y);
       st=ys*stitch(yo-.007,p.x)+stitch(sl-.004,p.y)*smoothstep(1.24,1.27,p.y);hC=smoothstep(.0,.55,fo)*(1.-.45*max(ys*smoothstep(.006,0.,abs(yo)),max(pk*smoothstep(.006,0.,abs(pl)),smoothstep(.006,0.,abs(sl-.004)))));
-      if(sl>.308)discard;`,
+      if(sl>.296)discard;`,
     colour: `float lum=dot(c,vec3(.33)),hem=smoothstep(1.075,1.03,p.y)*(arm?0.:1.);lum=mix(lum,max(lum,.80),hem);c=mix(vec3(lum),c,.35*(1.-hem));c=min(c,vec3(1.))*vec3(.70,.655,.575);c*=mix(.70,1.04,hC);c*=.94+.10*n1.a+.05*sin(p.x*1500.)*sin((p.y-p.z)*1500.)*smoothstep(2.6,.8,length(vViewPosition));
       c=mix(c,vec3(.50,.42,.31)*lum,.30*smoothstep(1.10,.98,p.y)*(arm?0.:1.)+.16*smoothstep(.55,.85,n2.r));c*=1.-.35*st;`
   });
@@ -50,8 +50,8 @@ export function wearBreeches(m) {
   weave(m, 'breeches', {
     height: `${FOLDS}float kn=smoothstep(.13,.03,abs(p.y-.50)),hp=smoothstep(.12,.02,abs(p.y-.90)),side=atan(p.z+.03,ax-.10);
       hH=(fo-.4)*(.0025+.0040*kn+.0035*hp);hH+=sin((p.y+n1.g*.02)*190.)*.0014*kn*smoothstep(.02,-.05,p.z)+sin((p.y-ax*.5+n1.b*.03)*120.)*.0016*hp;float sd=(p.z+.012)*step(.10,ax),mid=p.x*smoothstep(-.03,-.06,p.z)*step(.80,p.y);hH+=seam(sd)*.0018*step(.10,ax)+seam(mid)*.002*step(.80,p.y);
-      float seatE=length(vec2((ax-.085)*.9,(p.y-.80)*.62))-.115+.0*side;hH+=(seam(seatE)*.0016-smoothstep(.004,-.004,seatE)*.0010)*smoothstep(.02,-.02,p.z);st=stitch(seatE,p.y+p.x)*smoothstep(.02,-.02,p.z)+stitch(sd,p.y)*step(.10,ax);hC=smoothstep(.0,.6,fo);`,
-    colour: `c*=mix(.74,1.05,hC)*(.92+.14*n1.a);c=mix(c,c*vec3(.62,.54,.47),smoothstep(.004,-.004,seatE)*smoothstep(.02,-.02,p.z)*.85);c*=1.-.30*st;c=mix(c,vec3(.46,.36,.24),.22*smoothstep(.62,.45,p.y)*n2.r);`
+      float seatE=length(vec2((ax-.085)*.9,(p.y-.80)*.62))-.115+.0*side;hH+=(seam(seatE)*.0016-smoothstep(.004,-.004,seatE)*.0010)*smoothstep(-.012,-.035,p.z);st=stitch(seatE,p.y+p.x)*smoothstep(-.012,-.035,p.z)+stitch(sd,p.y)*step(.10,ax);hC=smoothstep(.0,.6,fo);`,
+    colour: `c*=mix(.74,1.05,hC)*(.92+.14*n1.a);c=mix(c,c*vec3(.62,.54,.47),smoothstep(.004,-.004,seatE)*smoothstep(-.012,-.035,p.z)*.85);c*=1.-.30*st;c=mix(c,vec3(.46,.36,.24),.22*smoothstep(.62,.45,p.y)*n2.r);`
   });
 }
 export function wearBoots(m) {
