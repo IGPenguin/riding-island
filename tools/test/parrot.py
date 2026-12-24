@@ -5,7 +5,7 @@ def part(f):
     try: f()
     except Exception as e: print('FAILED',f.__name__,str(e)[:300])
 def fn(g):
-    ev=g.evaluate; tour(g,.40); ride(g); ev("()=>{window.G=__game;window.S=G.surv;window.B=S.bird;S.diary.page.n=2;S.items.banana=9;S.items.lasso=1;S.tool=null;S.lore.read.top=1;G.rider.pos.set(330,0,120);G.rider.yaw=.6;G.camSet(.6);LU.pos.set(324,0,112);B.wait=0;S.done.got_glass=true;S.items.glass=1}"); sim(g,.3)
+    ev=g.evaluate; tour(g,.40); ride(g); ev("()=>{window.G=__game;window.S=G.surv;window.B=S.bird;S.diary.page.n=2;S.items.banana=9;S.items.lasso=1;S.tool=null;S.lore.read.top=1;let q=null;for(let a=.55;a<1.2&&!q;a+=.02){const r=G.land.shoreR(a)-16,x=Math.cos(a)*r,z=Math.sin(a)*r;if(!S.c.solids.some(o=>Math.hypot(o.x-x,o.z-z)<9))q=[x,z,a]}window.Q=q;G.rider.pos.set(q[0],0,q[1]);G.rider.yaw=-q[2];G.camSet(-q[2]);LU.pos.set(q[0]-8,0,q[1]-3);B.wait=0;S.done.got_glass=true;S.items.glass=1}"); sim(g,.3)
     st=lambda: ev("()=>[B.st,B.f,B.b.p.toArray().map(v=>+v.toFixed(1)),+B.b.p.distanceTo(G.rider.pos).toFixed(1),G.camera.position.distanceTo(B.b.p).toFixed(1),document.querySelector('#think span').textContent,document.querySelector('#bAct').textContent.trim()]")
     def cam(n,da,d=1.5,h=1.75,f=36,at=1.5):
         r=ev("()=>[...G.rider.root.position.toArray(),G.rider.root.rotation.y]"); y=r[1]; close(g,n,(r[0],y+at,r[2]),(r[0]+math.sin(r[3]+da)*d,y+h,r[2]+math.cos(r[3]+da)*d),f)
@@ -15,12 +15,13 @@ def fn(g):
             if ev("()=>B.st")=='sit': break
         print('visit',st()); shot(g,'b1'); r=ev("()=>B.b.p.toArray()"); close(g,'b2',(r[0],r[1]+.15,r[2]),(r[0]+1.1,r[1]+.5,r[2]+.9),36)
     part(visit)
+    print('nothing in the way:',ev("()=>{const y=Math.atan2(B.b.p.x-G.rider.pos.x,B.b.p.z-G.rider.pos.z);G.rider.yaw=y;return S.action()?.label}"),'| log at her feet:',ev("()=>{const y=G.rider.yaw,L={parts:[{G:{position:{x:G.rider.pos.x+Math.sin(y)*.8,z:G.rider.pos.z+Math.cos(y)*.8}},kind:'log',free:1,t:1}],joints:[]};const was=S.down;S.down=[L];const r=S.action()?.label;S.down=was;return r}"),'| bird behind her:',ev("()=>{const y=G.rider.yaw;G.rider.yaw=y+3.1;const r=S.action()?.label;G.rider.yaw=y;return r||'nothing'}"))
     for k in range(4):
         def feed():
             for i in range(14):
                 if ev("()=>B.st")=='sit': break
                 ev("()=>{if(B.st==='none'||B.st==='gone')B.wait=0}"); sim(g,1)
-            sim(g,.3); print(k,'ready',st()); ev("()=>{G.input.tap.act=1}"); 
+            ev("()=>{const y=Math.atan2(B.b.p.x-G.rider.pos.x,B.b.p.z-G.rider.pos.z);G.rider.yaw=y;G.camSet(y-.35)}"); sim(g,.3); print(k,'ready',st()); ev("()=>{G.input.tap.act=1}"); 
             for i in range(16):
                 sim(g,.5)
                 if k==0 and i in(1,7,9) or k==2 and i in(4,8,11) or k==3 and i in(5,7): cam(f'f{k}_{i}',.55,2.6,1.7,40,1.1)

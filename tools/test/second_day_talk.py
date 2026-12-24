@@ -18,9 +18,13 @@ def fn(g):
     def act(n=1,w=1.6):
         for _ in range(n): ev("()=>{G.input.tap.act=1}"); ev("()=>go(3)"); run_(w)
     J=lambda: json.dump(ev('()=>LOG'),open(OUT+'/talk2.json','w'))
+    for _ in range(40): # she has to be on her feet first: getting up sets the clock to the first morning
+        if ev("()=>!S.rest&&S.busy<1&&!!S.cast.up"): break
+        run_(1)
+    run_(4)
     # the first day is over: she has everything near, the first horse is hers, and it is late
     ev('''()=>{S.cast.up=1;for(const k of ['axe','journal','lasso','hat','cloth','pot'])S.done['got_'+k]=true;S.items.axe=1;S.items.lasso=1;S.items.cloth=4;S.cast.look();const h=G.herd.find(h=>h.first);h.greet=0;h.wild=false;h.tame=true;h.name='Luna';h.tack();S.c.setFriend&&S.c.setFriend(h);S.flags.ate=1;S.flags.calm=1;S.seen.s_cave=1;
-      for(const i of ['loot','hello','climb','cave','eat','chop','fire','cook','fur','bed'])S.diary.did['0:'+i]=1;G.weather.tod=.80;G.rider.pos.set(-176,0,-10);h.pos.set(-168,0,-9)}'''); run_(4)
+      for(const i of ['loot','hello','climb','cave','eat','chop','fire','cook','fur','bed'])S.diary.did['0:'+i]=1;G.weather.tod=.80;{const q=S.c.sights.cave.at(.4,2.0);G.rider.pos.set(q[0],0,q[1])}h.pos.set(-168,0,-9)}'''); run_(4)
     print('label',ev("()=>document.getElementById('bAct').textContent")); act(1,2); g.wait_for_timeout(9000); run_(10); J()
     print('day',ev("()=>[S.diary.page.n,S.diary.ch,G.weather.tod,G.mode]"))
     ev("()=>{const f=G.herd.find(h=>h.tame);if(f&&G.mode!=='ride'){G.rider.pos.set(f.pos.x+1,0,f.pos.z);G.input.tap.mount=1}}"); run_(5); print(ev("()=>G.mode"))
@@ -30,4 +34,5 @@ def fn(g):
         walk(x,z,8,1.0,60); run_(2); J()
         if ev("()=>S.rest"): break
     print('minutes',ev("()=>CK/60"),'tod',ev("()=>G.weather.tod")); J()
+    for q in ev('()=>LOG'): print(*q)
 if __name__=='__main__': run(fn,w=725,h=331)
