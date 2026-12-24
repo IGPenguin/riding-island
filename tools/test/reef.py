@@ -34,7 +34,7 @@ def fn(g):
         if not ev("()=>R.on"): dive()
         ev("()=>{const t=R.w.turtle.position;go(t.x,t.z,t.y+.4)}"); sim(g,.15); ev("()=>{const a=R.action();if(a&&a.label==='Hold on')a.run()}")
     print('turtle after',round(k*.15),'s'); sim(g,4); shot(g,'reef0'); ev("()=>{G.input.stick=null}"); k=0
-    while ev("()=>R.on") and k<200: sim(g,.5); k+=1
+    while ev("()=>R.on") and k<260: sim(g,.5); k+=1
     print('came up by herself after',k*.5,'s; breath',ev("()=>R.air")); sim(g,1); shot(g,'reef1'); print(ev("()=>JSON.stringify([S.flags.reef,S.items.bell,G.rider.hat.visible,document.body.className])"))
     for m in ev("()=>L"): print('  ',m)
     s=ev("()=>{S.save();return JSON.stringify(Object.keys(localStorage))}"); print(s[:200])

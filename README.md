@@ -60,6 +60,8 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **The volcano** starts out asleep. As the days pass it smokes, grumbles, glows at night and sends lava down its gullies. Climb the path to the rim and give it three flowers to calm it for a while. It also accepts coconuts.
 
+**Diving** (`src/reef.js`, `src/reefworld.js`). Off Wreck Beach a mast stands in the sea. Below it, six metres down, lies the other half of the ship, on a reef with fish, jellyfish and a ray. Swim out, take a breath: she swims where you look, the row of bubbles is her air, and when it is gone she comes up by herself. Five clams hold a pearl each, and shut when they feel like it; every pearl lengthens her breath. The ship's bell can be set up at camp, and calls every horse home from anywhere on the island. The old turtle lets you hold on. Below the surface only the reef is drawn, in light of its own, so it costs the phone no more than the beach.
+
 **Fishing:** make a rod, face the sea, the oasis or the lagoon, and cast. Eleven kinds of fish, some only at dusk, at night or in the rain, and seven treasures.
 
 **Throwing:** coconuts bounce, roll, float and shake more coconuts out of palms. Flat stones skip over the water.
@@ -71,6 +73,8 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 **From the sea:** crates, barrels and, rarely, a chest wash up overnight, more often after a storm. Dolphins pass close to the beach, whales far out.
 
 **Wildlife:** goats that butt, scratch, lie down and nap; gulls, sanderlings that run from the waves, macaws in pairs, flamingos that take off when you gallop past, vultures; crabs, hermit crabs, lizards, turtles, butterflies, dragonflies; snakes (they only strike if you crowd them; food helps).
+
+**24 to 26 December** (`src/eve.js`): somebody has dressed a palm near her camp. It goes by the date of the phone.
 
 **Achievements** are on the last page of the diary.
 
