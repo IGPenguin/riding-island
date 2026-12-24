@@ -13,7 +13,7 @@ export class Think {
   room() { return innerWidth > innerHeight ? Math.max(140, (innerWidth - innerHeight * .944) / 2 - 16 - this.notch()) : Math.min(300, innerWidth * .8); }
   notch() { return Math.max(0, (this.lf ??= document.querySelector('#hud .left')).getBoundingClientRect().left - 12); }
   /** below whatever hangs from the top of the screen in the same place */
-  under() { const now = performance.now(); if (now > (this.ck || 0)) { this.ck = now + 300; let c = $('card'); if (c.hidden || c.classList.contains('off') || !c.classList.contains('ach')) c = [$('build'), $('meter'), $('ride')].find(q => !q.hidden) || $('compass'); this.cb = c.getBoundingClientRect().bottom + 8; } return this.cb; }
+  under() { const now = performance.now(); if (now > (this.ck || 0)) { this.ck = now + 300; let c = $('card'); if (c.hidden || c.classList.contains('off') || !c.classList.contains('ach')) c = [$('build'), $('meter'), $('ride')].find(q => !q.hidden) || $('compass'); const r = c.getBoundingClientRect(); this.cb = (c.id === 'compass' && document.body.classList.contains('nocompass') ? r.top : r.bottom) + 8; } return this.cb; }
   /** a big card in the middle of the screen goes first */
   wait() { const c = $('card'); return !c.hidden && !c.classList.contains('ach') && !c.classList.contains('off'); }
   update(dt) {

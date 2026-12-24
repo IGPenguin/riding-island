@@ -25,6 +25,8 @@ On a machine without a graphics card set `SOFT=1`.
 | `back.py`, `graze_reins_whistle.py` | what she carries; horse neck, reins and hands |
 | `temple_views.py [letters]`, `temple_play.py` | the temple from all sides; relics and the altar |
 | `models.py`, `camp.py`, `effects.py` | landmarks, plants and shells up close; everything she builds; spray, dust and turf frame by frame |
+| `arrow.py` | one shot frame by frame: arrow, streak, where it lands |
+| `real_loop.py` | the page as a player gets it, with the real loop; lists every error |
 | `reef.py` | diving: swims out to the mast, five pearls, the bell, the turtle, out of breath and up again |
 | `pack_camp.py`, `landmarks.py` | packing one thing or the whole camp and setting it up elsewhere; the riddles, right and wrong answers (letters h a b r t pick one; the cave has its own script) |
 | `opening.py [p]`, `opening_props.py` | the first beach: axe, rope, diary, hat, crates (`p`: phone held upright); everything there is to find, up close |
