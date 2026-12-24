@@ -113,7 +113,7 @@ export function waterY(x, z, t) {
   if (s > 0) {
     const P = sig(s) + p0, n = Math.floor(P + .5), f = P - n, near = ss(34, 10, s);
     const w = f < 0 ? .17 - .10 * near : .19;
-    const amp = ss(-2, 24, s) * (.42 + .62 * Math.exp(-(((s - 25) / 20) ** 2))) * (1 + .8 * S);
+    const amp = ss(-2, 24, s) * (.42 + .62 * Math.exp(-(((s - 25) / 20) ** 2))) * (1 + 1.15 * S);
     y += amp * (setAmp(n, a) * Math.exp(-((f / w) ** 2)) - .25) + chop(x, z, s, t, S);
   }
   return y;
@@ -144,7 +144,7 @@ vec3 wave(float s,float a,float t){
   float y=runup(a,t)*exp(-max(s,0.)/10.);
   float P=sig(max(s,0.))+t/${T.toFixed(1)}+wob(a),n=floor(P+.5),f=P-n,near=smoothstep(34.,10.,s);
   float w=f<0.?.17-.10*near:.19;
-  float amp=smoothstep(-2.,24.,s)*(.42+.62*exp(-(s-25.)*(s-25.)/400.))*(1.+.8*uSea);
+  float amp=smoothstep(-2.,24.,s)*(.42+.62*exp(-(s-25.)*(s-25.)/400.))*(1.+1.15*uSea);
   float g=setAmp(n,a),e=exp(-f*f/(w*w));
   if(s>0.)y+=amp*(g*e-.25);
   return vec3(f,y,g);

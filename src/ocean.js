@@ -12,7 +12,7 @@ vec3 ripple(vec2 p,float k){vec2 t=uTime*vec2(.018,.013);
   if(uRain>.02)a.xy+=(texture2D(uN,p*.83+uTime*vec2(.9,-.7)).xy+texture2D(uN,p.yx*1.37-uTime*vec2(1.1,.8)).xy-1.)*uRain*.55;return normalize(vec3(a.x*k,1.,a.y*k));}
 vec3 shade(vec3 N,vec3 V,vec3 body,float rough){
   float F=.02+.98*pow(clamp(1.-dot(N,V),0.,1.),5.);F=min(F,.75);
-  vec3 R=reflect(-V,N);R.y=abs(R.y)+.02+roughSea;
+  vec3 R=reflect(-V,N);R=normalize(vec3(R.x,abs(R.y)+.02+roughSea,R.z));
   vec3 H=normalize(V+uSun);float sp=pow(max(dot(N,H),1e-4),rough)*rough*.012;
   vec3 L=uLamp.xyz-vP;float ld=dot(L,L),lk=uLamp.w/(1.+ld*.05);L/=sqrt(ld)+1e-3;return mix(body,skyCol(R),F)+uSunC*sp*(1.-.9*smoothstep(.25,.75,uCloud))+vec3(1.,.42,.12)*lk*(.05+pow(max(dot(N,normalize(L+V)),1e-4),60.)*2.2);}`;
 
@@ -76,7 +76,8 @@ export function makeOcean(normals) {
         // ---- foam: how much of the water it covers here. Little leaves only threads, much closes the holes between them
         float lace=t1.r*.58+t2.r*.42+(t2.g-.5)*.16;
         float brk=smoothstep(31.+16.*uSea,21.+9.*uSea,vS+(big-.5)*14.)*smoothstep(-1.,5.,vS);  // surf zone
-        float front=smoothstep(-.145,-.085,f+(t1.a-.5)*.05)*smoothstep(.07,-.01,f)*brk*smoothstep(.40,.72,g); // tumbling lip
+        float sect=foamAt(vec2(vW.z*4.3,floor(vW.x+.5)*.37)).b; // a wave does not break everywhere at once
+        float front=smoothstep(-.150,-.080,f+(t1.a-.5)*.09)*smoothstep(.07,-.01,f)*brk*smoothstep(.40,.72,g)*mix(smoothstep(.30,.56,sect+.25*uSea+.35*smoothstep(16.,8.,vS)),1.,smoothstep(10.,5.,vS)); // tumbling lip
         float trail=smoothstep(-.02,.03,f)*pow(max(0.,1.-f*2.),1.5)*brk;      // carpet left behind
         float edge=smoothstep(.075,.0,depth)*step(vS,6.);                      // swash line
         float cov=max(front*1.35,trail*(.42+.62*g));
@@ -90,7 +91,7 @@ export function makeOcean(normals) {
         float lit=.55+.5*max(dot(normalize(N+vec3(0.,.6,0.)),uSun),0.);
         // it stands up from the water: lit on the side of the sun, dark under the lip of the breaker
         if(D<70.&&fo>.01){float r1=foamAt(vec2(-q.y,q.x)*.52+vec2(t0.b*.4,-uTime*.012)+vec2(-uSun.z,uSun.x)*.022).r;lit*=1.+(t2.r-r1)*1.1*smoothstep(70.,30.,D);}
-        lit*=mix(1.,.55+.45*smoothstep(-.15,-.055,f),front);
+        lit*=mix(1.,.44+.60*smoothstep(-.15,-.045,f),front);
         // tiny sun glitter, and on a clear night the road of the moon
         float gl=pow(max(dot(reflect(-V,normalize(N+vec3(rp.z,0.,rp.x)*.8)),uSun),0.),mix(420.,150.,uNight))*smoothstep(mix(300.,900.,uNight),20.,D);col+=uSunC*gl*mix(3.,1.9,uNight)*(1.-.95*smoothstep(.25,.75,uCloud));
         vec3 foam=mix(uHor*.5,vec3(1.)*(uSunC*.35+.62)*min(uAmb,1.),.75)*(1.+.28*uSea)*lit*(.70+.36*smoothstep(.35,.95,lace));
