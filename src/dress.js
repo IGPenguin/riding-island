@@ -12,7 +12,7 @@ vec4 cn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return texture(uFur,(
 float ridge(float n){n=1.-abs(2.*n-1.);return n*n;}
 float seam(float d){d=abs(d);return -smoothstep(.0035,0.,d);}
 float stitch(float d,float along){return .6*smoothstep(.0012,.0004,abs(abs(d)-.005))*smoothstep(-.2,.3,sin(along*1500.));}
-vec3 bumped(vec3 N,float h){vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition),a=cross(Y,N),b=cross(N,X);float d=dot(X,a);vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b);return normalize(abs(d)*N-g);}
+vec3 bumped(vec3 N,float h){vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition),a=cross(Y,N),b=cross(N,X);float d=dot(X,a);vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b);return normalize(max(abs(d),1e-12)*N-g);}
 `;
 const FRAG = 'varying vec3 vP;uniform vec4 uRide;uniform float uDamp;uniform highp sampler3D uFur;float hC;' + BUMP;
 function weave(m, key, { vert = '', height, colour, rough = '' }) {
@@ -31,7 +31,7 @@ export function wearShirt(m) {
     vert: `float up=smoothstep(1.02,1.13,p.y),bk=smoothstep(.03,-.05,p.z)*up*smoothstep(1.40,1.28,p.y)*smoothstep(.17,.10,ax),rp=sin(p.y*41.+uRide.y*19.+p.x*11.)*.5+sin(p.y*27.-uRide.y*12.7-p.x*17.)*.5;
       transformed+=normal*uRide.x*bk*(.020+.008*rp);float bl=smoothstep(.972,1.0,p.y)*smoothstep(1.12,1.04,p.y)*smoothstep(.20,.17,ax);transformed+=normal*bl*.014;transformed.y-=bl*.018;`,
     height: `${FOLDS}
-      vec3 u=vec3(.688,-.624,0.);float sl=dot(vec2(ax-.172,p.y-1.38),u.xy);bool arm=sl>-.012;
+      vec3 u=vec3(.688,-.624,0.);float sl=dot(vec2(ax-.172,p.y-1.38),u.xy);bool arm=sl>-.012&&dot(vec2(ax-.172,p.y-1.38),vec2(.624,.688))>-.085;
       float back=smoothstep(.0,-.05,p.z)*(arm?0.:1.),low=smoothstep(1.17,1.03,p.y)*(arm?0.:1.),yo=p.y-1.338-.010*cos(p.x*22.);
       hH=(fo-.4)*.0055*(arm?1.15:.75+.6*low);
       hH+=back*sin(atan(p.x,-.02-p.z)*30.+n1.g*3.)*.0022*low; // gathered into the belt
@@ -81,7 +81,7 @@ export function kit(rider, sk, bind) {
   for (const [s, S] of [[1, 'Left'], [-1, 'Right']]) {
     const e = new V(s * .359, 1.210, -.063), h = new V(s * .524, 1.063, .031), d = h.clone().sub(e), L = d.length(); d.normalize(); const x = new V(0, 0, 1).addScaledVector(d, -d.z).normalize(), y = new V().crossVectors(d, x), fa = B(S + 'ForeArm'), ha = B(S + 'Hand'), ua = B(S + 'Arm'), pt = (a, t, r, k = 1, sag = 0) => { const q = e.clone().addScaledVector(d, t).addScaledVector(x, cos(a) * r).addScaledVector(y, sin(a) * r * k); q.y -= sag; return q.toArray(); };
     // the arm itself: full below the elbow, flat and narrow at the wrist
-    K.sheet(16, 12, (u, v) => { const t = .035 + v * (L - .030), r = .0405 - .0165 * ss(.06, L - .02, t) + .0035 * exp(-(((t - .075) / .035) ** 2)); return pt(u * 6.2832, t, r, 1 - .22 * ss(.08, L, t)); }, (u, v) => [...skin.map(k => k * (.86 + .14 * sin(u * 6.28 + 1))), .5], p => { const t = new V(...p).sub(e).dot(d), k = ss(L - .055, L + .005, t); return [[fa, 1 - k], [ha, k]]; }, true);
+    K.sheet(16, 12, (u, v) => { const t = .056 + v * (L - .051), r = .0405 - .0165 * ss(.06, L - .02, t) + .0035 * exp(-(((t - .075) / .035) ** 2)); return pt(u * 6.2832, t, r, 1 - .22 * ss(.08, L, t)); }, (u, v) => [...skin.map(k => k * (.86 + .14 * sin(u * 6.28 + 1))), .5], p => { const t = new V(...p).sub(e).dot(d), k = ss(L - .055, L + .005, t); return [[fa, 1 - k], [ha, k]]; }, true);
     // three turns of the sleeve, each a little wider than the last, none quite straight
     for (let n = 0; n < 3; n++) K.sheet(22, 8, (u, v) => { const a = u * 6.2832, w = v * PI, t0 = .047 + n * .019 + .005 * sin(a * 2 + n * 2.1 + s), r = .0500 + .0035 * n + .0025 * sin(a * 3 + n * 1.7), b = .0085; return pt(a, t0 - cos(w * 1.55) * .015, r + sin(w * 1.15) * b + .0015 * sin(a * 7 + n * 3), 1); }, (u, v) => { const k = (.70 + .34 * sin(v * PI)) * (.95 + .07 * sin(u * 40 + n)); return [...shirt.map(q => q * k), 0]; }, p => { const t = new V(...p).sub(e).dot(d), k = ss(.0, -.03, t); return [[fa, 1 - k], [ua, k]]; }, true);
   }
