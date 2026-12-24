@@ -214,7 +214,7 @@ function petable() {
 }
 /** heels: a few seconds of everything the horse has, then it needs to get its breath back; the closer the two of them, the sooner */
 function spur() { const H = horse; if ((H.wind ?? 1) < 1) { sound.breath(.08, .3); return; } H.wind = 0; H.spurt = H.spurtN = 3.6 + 2.6 * (H.flow || 0); sound.snort(); sound.breath(.14, .22); sound.burst(700, .10, .16, 'bandpass', 2, 1500); input.rumble(.6, 160); shake = Math.min(.4, shake + .22); if (!surv.flags.spur) surv.flag('spur'); }
-function useTool() { const k = surv.tool; if (k === 'rod') return mode === 'walk' ? surv.fish.start() : toast('Not from up here. I had better get down.'); if (k === 'lasso') return throwLasso(); if (k === 'bow' || k === 'glass' || surv.toss.kind) return; if (mode === 'ride') { const P = petable(); if (P) surv.pet(P); return; } if (k === 'shovel') return surv.farm.dig(); if (k === 'organ') return surv.hunt.play(); surv.strike(k === 'axe' ? 'axe' : 'punch'); }
+function useTool() { const k = surv.tool; if (k === 'rod') return mode === 'walk' ? surv.fish.start() : toast('Not from up here. I had better get down.'); if (k === 'lasso') return throwLasso(); if (k === 'glass') { surv.glass.tapped = !input.pull; return; } if (k === 'bow' || surv.toss.kind) return; if (mode === 'ride') { const P = petable(); if (P) surv.pet(P); return; } if (k === 'shovel') return surv.farm.dig(); if (k === 'organ') return surv.hunt.play(); surv.strike(k === 'axe' ? 'axe' : 'punch'); }
 let later = null, held = 0, spent = false, verb = null; const MORE = /^(Pick|Gather|Dig|Chop|Cut|Take the (?:log|wood|palm|bamboo|coconut|planks))/;
 
 function actButton(tap, dt) { // tap to act; with the bow, hold to aim and let go to shoot
