@@ -73,6 +73,10 @@ export class Sound {
   honk(v) { for (let i = 0; i < 2; i++) this.tone(420, 330, .16, .05 * v, 'sawtooth', i * .22); }
   gull() { for (let i = 0; i < 3; i++) this.tone(1350 - i * 60, 820 - i * 50, .26, .016, 'triangle', i * .30); }
   parrot(v) { for (let i = 0; i < 2; i++) this.tone(1900, 1150, .13, .022 * v, 'sawtooth', i * .19); }
+  /** hens: n short notes; the last of four goes up. A rooster: four syllables. A chick: hardly anything */
+  cluck(v = 1, n = 1) { if (!(v > .03) || !n) return; const f = 430 + Math.random() * 110; for (let i = 0; i < n; i++) { const t = i * (.13 + Math.random() * .03), last = n > 3 && i === n - 1, a = last ? 700 : f * (1 + .05 * i), d = last ? .30 : .065; this.tone(a, a * (last ? 1.45 : .70), d, .030 * v, 'sawtooth', t); this.tone(a * 2.02, a * (last ? 2.7 : 1.5), d * .9, .012 * v, 'triangle', t); this.tone(a * 3.1, a * 2.4, d * .6, .006 * v, 'square', t); } }
+  crow(v = 1) { if (!(v > .01)) return; for (const [t, a, b, d, k] of [[0, 430, 640, .15, .7], [.19, 600, 700, .12, .8], [.35, 690, 930, .34, 1], [.71, 940, 890, .30, 1], [1.00, 890, 470, .52, .9]]) for (const [m, w, g] of [[1, 'sawtooth', .030], [1.006, 'sawtooth', .018], [2, 'triangle', .020], [3, 'triangle', .008]]) this.tone(a * m, b * m, d, g * v * k, w, t); }
+  peep(v = 1) { const f = 3100 + Math.random() * 500, n = 1 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) this.tone(f, f * .74, .07, .011 * v, 'sine', i * .13); }
   scratch(v = 1) { this.burst(4200, .10, .05 * v, 'bandpass', 2, 3000); }
   pot(b) { const m = [392, 494, 587, 494, 659, 587, 494, 440, 494, 587, 659, 784, 880, 988][b % 14]; this.tone(m, m * .995, .20, .055, 'triangle'); this.tone(m * 2.76, m * 2.7, .06, .018); if (b % 2 === 0) this.tone(150, 78, .10, .16); else this.burst(2600, .05, .06, 'bandpass', 3); }
   tada(star) { [[784, 0], [988, .11], [1175, .22], [1568, .36]].forEach(([f, t]) => { this.tone(f, f, .5, .06, 'triangle', t); this.tone(f / 2, f / 2, .5, .03, 'sine', t); }); if (star) [2093, 2637, 3136].forEach((f, i) => this.tone(f, f, .4, .03, 'sine', .55 + i * .08)); }

@@ -98,7 +98,7 @@ export class Toss {
   bonk(q) {
     const s = this.s, c = s.c, p = q.p; for (const g of c.animals().goats) if (!g.dead && Math.abs(g.pos.x - p.x) < .7 && hyp(g.pos.x - p.x, g.pos.z - p.z) < .55 * (g.kid ? .7 : 1) && p.y - g.pos.y < 1.05) { q.bonk = 1; q.v.multiplyScalar(-.3); q.v.y = 2.5; c.sound.thud(); c.sound.bleat(g.kid, 1); g.fright = 2.6; g.from = { x: p.x, z: p.z }; if (q.k === 'coconut') s.deeds.hit('bonk'); c.toast('Sorry! Sorry!', 1600); return; }
     for (const H of c.herd()) if (H !== c.ridden() && Math.abs(H.pos.x - p.x) < 1.3 && hyp(H.pos.x - p.x, H.pos.z - p.z) < .75 && p.y - H.pos.y < 1.9) { q.bonk = 1; q.v.multiplyScalar(-.3); c.sound.thud(); H.wild ? H.scare = 5 : c.sound.snort(); if (!H.wild) c.toast(`${H.name} isn’t impressed.`, 1800); return; }
-    for (const k of c.wild.snakes) if (!k.dead && !k.gone && hyp(k.p.x - p.x, k.p.z - p.z) < 1.3 && p.y - k.p.y < .8) { k.want = 0; k.coil = Math.min(k.coil, .3); k.hit = 9; k.dir = Math.atan2(k.p.x - c.me().x, k.p.z - c.me().z); k.t = 12; k.v = 1.6; q.bonk = 1; c.sound.hiss_(false, .8); c.toast('Off it goes.', 1500); return; }
+    for (const k of c.wild.snakes) if (!k.dead && !k.gone && hyp(k.p.x - p.x, k.p.z - p.z) < 1.3 && p.y - k.p.y < .8) { q.bonk = 1; if ((k.hurt = (k.hurt || 0) + 1) > 1) { s.killSnake(k); c.toast('Got it.', 1800); return; } k.coil = Math.min(k.coil, .3); k.hit = 4; k.run = 5; k.turned = 1; k.jink = 0; k.v = 1.6; c.sound.thud(); c.sound.hiss_(.8); c.toast('Off it goes. One more would have done it.', 2200); return; }
     for (const k of c.wild.crabs) if (!k.off && hyp(k.p.x - p.x, k.p.z - p.z) < 2 && p.y - k.p.y < 1) k.dig = Math.max(k.dig, .06);
   }
   /** the volcano eats, thinks about it, and burps */
