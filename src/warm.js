@@ -12,7 +12,8 @@ const DEPTH = {}, plain = o => { const k = [o.isInstancedMesh, !!o.instanceColor
 export function casters(root) { root.traverse(o => { const m = o.material; if (o.isMesh && !o.customDepthMaterial && !o.userData.asIs && m && !Array.isArray(m) && !m.alphaTest && !m.displacementMap) o.customDepthMaterial = plain(o); }); }
 
 /** Three keeps one ready-made set of vertex links per shape and shader. Groves of the same bush share the shape but not the places, so that set was laid out again for every single one of them,
- * every frame. A shape of its own over the same data (nothing is copied) keeps each set as it is */
+ * every frame. A shape of its own over the same data (nothing is copied) keeps each set as it is: 5495 calls to the graphics card per frame at the oasis became 2465. On the test machine that
+ * saved no measurable time; whether it does on a phone is still to be seen */
 export function twins(root) { const met = new Set(); root.traverse(o => { if (!o.isInstancedMesh) return; const g = o.geometry; if (!met.has(g)) { met.add(g); return; } const t = o.geometry = new THREE.BufferGeometry(); t.attributes = g.attributes; t.index = g.index; t.groups = g.groups; t.morphAttributes = g.morphAttributes; t.drawRange = { ...g.drawRange }; t.boundingBox = g.boundingBox; t.boundingSphere = g.boundingSphere; t.userData = g.userData; }); }
 
 /** samples of what is only made later: saddle and bridle for the first tame horse, fire, bed, tent. H: any horse */
