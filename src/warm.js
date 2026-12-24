@@ -1,12 +1,21 @@
 // Behind the loading bar the graphics card gets everything it will need: shaders, pictures, shapes, shadows. Whatever is still missing once the game runs shows as a
 // hitch, because a phone needs 20 to 100 ms for one new shader. Shaders are built for the very target they are drawn into (three makes a second set for any other one).
 import * as THREE from 'three';
+import { cloth, wool, char } from './matter.js';
+import { flame, embers } from './lights.js';
+import { saddle, skins } from './tack.js';
+import { noiseTex } from './shade.js';
 const rest = (ms = 0) => new Promise(r => setTimeout(r, ms)), LAYER = 30;
 /** Plain casters share one depth material per way of being placed (alone, by the hundred, on bones). With three's single one the shadow pass switches it back and forth
  * between those ways, and every switch looks the program up again by a long text */
 const DEPTH = {}, plain = o => { const k = [o.isInstancedMesh, !!o.instanceColor, o.isSkinnedMesh, !!o.geometry.morphAttributes.position].map(Number).join(''); if (DEPTH[k]) return DEPTH[k]; const m = DEPTH[k] = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); Object.defineProperty(m, 'map', { get: () => null, set() { } }); return m; }; // a picture on something solid says nothing about its shadow
-export function casters(root) { root.traverse(o => { const m = o.material; if (o.isMesh && o.castShadow && !o.customDepthMaterial && m && !Array.isArray(m) && !m.alphaTest && !m.displacementMap) o.customDepthMaterial = plain(o); }); }
+export function casters(root) { root.traverse(o => { const m = o.material; if (o.isMesh && !o.customDepthMaterial && !o.userData.asIs && m && !Array.isArray(m) && !m.alphaTest && !m.displacementMap) o.customDepthMaterial = plain(o); }); }
 
+/** samples of what is only made later: saddle and bridle for the first tame horse, fire, bed, tent. H: any horse */
+export function kit(H) {
+  const G = new THREE.Group(), S = THREE.MeshStandardMaterial, ball = new THREE.SphereGeometry(.1, 4, 3), n = ball.attributes.position.count; ball.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3)); const put = (m, inst) => { const o = inst ? new THREE.InstancedMesh(ball, m, 1) : new THREE.Mesh(ball, m); o.castShadow = o.receiveShadow = true; o.userData.asIs = 1; G.add(o); return o; };
+  for (const m of [cloth('#fff'), wool(), char(), new S({ vertexColors: true }), new S({ vertexColors: true, side: 2 }), new S({ vertexColors: true, transparent: true, alphaMap: noiseTex() }), new S({ side: 2 }), new S({ map: noiseTex() })]) put(m); put(new S({ vertexColors: true }), 1); G.add(flame(.3, .5, 1), embers(.4)); if (H) G.add(saddle().group, skins(H.coat, H.lods[0][1], H.uCa, H.uCb, H.uWet)); return G;
+}
 /** scene as it stands, plus `more`: things that will join it later. say(0..1) moves the bar */
 export async function warm(r, scene, cam, post, more, say) {
   const T = globalThis.__warm = [], tick = n => T.push([n, Math.round(performance.now())]); tick('start');
@@ -21,7 +30,7 @@ export async function warm(r, scene, cam, post, more, say) {
   // ---- everything is drawn once, a handful at a time, into a target of the same make but only a few dots wide; shadows too. One triangle of each will do: what takes time is handing things over
   const rt = post.on ? new THREE.WebGLRenderTarget(32, 32, { type: post.main.texture.type, samples: post.main.samples }) : null, eye = cam.clone(), auto = r.shadowMap.autoUpdate; eye.position.set(0, 900, 0); eye.layers.set(LAYER); eye.updateMatrixWorld();
   for (const o of off) o.visible = true; for (const o of lights) o.layers.enable(LAYER); r.shadowMap.autoUpdate = true; scene.matrixWorldAutoUpdate = false;
-  for (let i = 0; i < all.length; i += 60) { const part = all.slice(i, i + 60); for (const o of part) { const g = o.geometry, d = g.drawRange; o.layers.enable(LAYER); if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } if (o.isInstancedMesh && o.instanceMatrix.count) { few.push([o, 'count', o.count]); o.count = 1; } if (g.instanceCount > 1) { few.push([g, 'instanceCount', g.instanceCount]); g.instanceCount = 1; } if (d.count > 3) { few.push([d, 'count', d.count]); d.count = 3; } } r.setRenderTarget(rt); r.render(scene, eye); r.setRenderTarget(null); for (const o of part) o.layers.disable(LAYER); await rest(); say(.5 + .4 * i / all.length); }
+  for (let i = 0; i < all.length; i += 60) { const part = all.slice(i, i + 60); for (const o of part) { const g = o.geometry, d = g.drawRange; o.layers.enable(LAYER); if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } if (o.customDepthMaterial && !o.castShadow) { few.push([o, 'castShadow', false]); o.castShadow = true; } if (o.isInstancedMesh && o.instanceMatrix.count) { few.push([o, 'count', o.count]); o.count = 1; } if (g.instanceCount > 1) { few.push([g, 'instanceCount', g.instanceCount]); g.instanceCount = 1; } if (d.count > 3) { few.push([d, 'count', d.count]); d.count = 3; } } r.setRenderTarget(rt); r.render(scene, eye); r.setRenderTarget(null); for (const o of part) o.layers.disable(LAYER); await rest(); say(.5 + .4 * i / all.length); }
   for (const o of cull) o.frustumCulled = true; for (const [o, k, v] of few.reverse()) o[k] = v; for (const o of off) o.visible = false; for (const o of lights) o.layers.disable(LAYER); r.shadowMap.autoUpdate = auto; scene.matrixWorldAutoUpdate = true; rt?.dispose(); for (const o of more) scene.remove(o);
   tick('drawn');
   // ---- what stands around the ponds, for their mirrors

@@ -9,7 +9,7 @@ import { Weather } from './weather.js';
 import { sunMap } from './air.js';
 import { makeSky } from './sky.js';
 import { Post } from './post.js';
-import { warm } from './warm.js';
+import { warm, kit } from './warm.js';
 import { makeGrass } from './grass.js';
 import { Survival, cyl, box, woodMat, stoneMat } from './survival.js';
 import { Sights } from './sights.js';
@@ -369,7 +369,7 @@ async function boot() {
   if (surv.fresh) surv.cast.greet(); else for (const H of herd) if (H.id === 1 && H.wild) H.first = 1;
   const camp = surv.builds.find(b => ['bed', 'tent', 'shelter', 'fire'].includes(b.id)); if (surv.fresh) { mode = 'walk'; const S = surv.ship.position, r = surv.rest; camYaw = Math.atan2(S.x - r.x, S.z - r.z) - .25; camPitch = .16; }
   else { mode = 'walk'; const [x, z] = saved.me || (camp ? [camp.x + 1.8, camp.z + 1.2] : surv.wake0); rider.pos.set(x, height(x, z), z); rider.yaw = 1; camYaw = 1.6; camPitch = .14; if (saved.riding && friend) { friend.pos.set(x, height(x, z), z); friend.graze = 0; setHorse(friend); mode = 'ride'; camYaw = friend.yaw + 2.5; } $('go').textContent = 'Continue'; } camAim.y = 0; zoom = surv.opts.cam || 1;
-  resize(); step(.016); await warm(renderer, scene, camera, post, pool.map(h => h.root), v => prog(.62 + .38 * v)); prog(1); $('go').disabled = false; $('go').textContent = surv.fresh ? 'Wake up' : 'Continue'; G.friend = () => friend; G.pool = pool; document.body.classList.add('ready'); G.step = step; G.camSet = a => { camYaw = a; }; G.begin = begin; G.weather = weather; G.post = post; G.render = () => post.render(scene, camera); G.throwLasso = throwLasso; G.ready = true; if (!TEST) requestAnimationFrame(loop);
+  resize(); step(.016); { const H = [...herd, ...pool]; for (const h of H) h.detail(true); await warm(renderer, scene, camera, post, [...pool.map(h => h.root), kit(H[0])], v => prog(.62 + .38 * v)); for (const h of H) h.detail(false); } prog(1); $('go').disabled = false; $('go').textContent = surv.fresh ? 'Wake up' : 'Continue'; G.friend = () => friend; G.pool = pool; document.body.classList.add('ready'); G.step = step; G.camSet = a => { camYaw = a; }; G.begin = begin; G.weather = weather; G.post = post; G.render = () => post.render(scene, camera); G.throwLasso = throwLasso; G.ready = true; if (!TEST) requestAnimationFrame(loop);
 }
 /** settings: 0 adapts to the phone, 1 always the best picture, 2 always the lightest. A step: sharpness, light effects, share of the grass. The canvas keeps its size, only the scene inside is drawn with fewer dots: no flicker, and no shader is built again */
 const STEPS = touch ? [[1.75, 1, .8], [1.5, 1, .8], [1.3, 1, .65], [1.12, 1, .55], [1, 0, .5]] : [[2, 1, .8], [1.6, 1, .8], [1.3, 1, .7], [1, 1, .6], [1, 0, .5]], TOP = Math.min(devicePixelRatio, STEPS[0][0]);

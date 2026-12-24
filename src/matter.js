@@ -18,7 +18,7 @@ vR=(mm*vec4(position,1.)).xyz;vRn=normalize(mat3(mm)*normal);vL=position;`);
 }
 export const bone = () => matter('bone', { color: '#e2d6ba', side: THREE.DoubleSide, roughness: .82 }, 'q*=.70+.20*a+.14*b+.12*c;q=mix(q,q*vec3(.98,.80,.56),smoothstep(.40,.78,e*.6+b*.4)*.65);q*=1.-.28*smoothstep(.56,.92,d*.55+c*.45);q*=1.-.35*smoothstep(.80,.96,e*.7+d*.3);q=mix(q,vec3(.30,.31,.20)*(.7+.5*c),(1.-smoothstep(.7,1.9,vR.y+b*.8))*.55);', .55, 9);
 export const fieldstone = () => matter('field', { color: '#b3a694' }, 'q*=.62+.34*b+.22*c+.18*d;q=mix(q,vec3(.40,.42,.27)*(.6+.6*c),smoothstep(.48,.80,a*.4+c*.3+d*.3)*smoothstep(-.3,.7,vRn.y+.4)*.5);q=mix(q,vec3(.66,.63,.55),smoothstep(.62,.86,b*.3+c*.4+d*.3)*.4);', .85, 9);
-export const cloth = (color, key = '') => matter('cloth' + key, { color, side: THREE.DoubleSide, roughness: .96 }, 'float wv=.5+.5*sin(vL.x*620.)*sin(vL.z*620.);q*=.82+.12*a+.10*b;q*=1.-.16*(1.-smoothstep(1.,4.,length(vViewPosition)))*wv;q=mix(q,q*vec3(.80,.72,.60),smoothstep(.55,.85,b*.5+a*.5)*.5);', .16, 16);
+export const cloth = color => matter('cloth', { color, side: THREE.DoubleSide, roughness: .96 }, 'float wv=.5+.5*sin(vL.x*620.)*sin(vL.z*620.);q*=.82+.12*a+.10*b;q*=1.-.16*(1.-smoothstep(1.,4.,length(vViewPosition)))*wv;q=mix(q,q*vec3(.80,.72,.60),smoothstep(.55,.85,b*.5+a*.5)*.5);', .16, 16);
 export const straw = () => matter('straw', { side: THREE.DoubleSide, roughness: .85 }, 'q*=.72+.30*b+.22*d;', 0, 1);
 export const wool = () => matter('wool', { color: '#ddcfb4', side: THREE.DoubleSide, roughness: 1 }, 'q*=.84+.16*b+.10*d;', 0, 1);
 export const char = () => matter('char', { roughness: .95 }, 'q*=.60+.4*c+.35*d;', .7, 16);
