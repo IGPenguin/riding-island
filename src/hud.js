@@ -51,7 +51,7 @@ export class Hud {
   snap() {
     { const o = this.s.c.weather.tod; if (o > .66 && o < .80 && this.s.c.weather.rain < .4) this.s.deeds.hit('pic'); }
     const m = this.m; this.s.c.sound.burst(3000, .05, .3, 'bandpass', 1.5, 900); setTimeout(() => this.s.c.sound.burst(1800, .05, .25, 'bandpass', 1.5, 700), 70); m.size(Math.min(devicePixelRatio || 1, 3)); m.render(); m.canvas.toBlob(async b => {
-      const P = $('photo'); P.classList.remove('flash'); void P.offsetWidth; P.classList.add('flash'); if (!b) return m.note('The picture did not come out'); const f = new File([b], `riding-island-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.jpg`, { type: 'image/jpeg' });
+      const P = $('photo'); P.classList.remove('flash'); void P.offsetWidth; P.classList.add('flash'); if (!b) return m.note('The picture didn’t come out'); const f = new File([b], `riding-island-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.jpg`, { type: 'image/jpeg' });
       try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); m.note('Saved to your downloads');
     }, 'image/jpeg', .93); m.size(0);
   }

@@ -16,7 +16,7 @@ export const RELICS = [
   { id: 'horse', name: 'Little bronze horse', note: 'Somebody asked him for a good one. I know the feeling.', at: [-3.9, 1.9], d: 'M5 21c.500-5 1-8 4-9-2-1-3 0-5 1l-1-2 5-6 1-2 1.500 2C15 6 16 9 21 9M9 12c4 1 7 0 9-1v10M12 13v8' },
   { id: 'coin', name: 'Silver coin', note: 'A trident on one side, a horse on the other. Heads he wins, tails he wins.', at: [12.4, -3.6], d: 'M12 3a9 9 0 1 0 .1 0M12 7v10M8.500 8v3c0 2.500 7 2.500 7 0V8M12 7l-1 1.500M12 7l1 1.500' },
   { id: 'jar', name: 'Painted jar', note: 'Black ships on red clay, and not one crack in it. After all this time.', at: [-2.6, 9.4], d: 'M9 3h6M10 3v4c-4 2-5 5-4 8 1 3 3 4 4 6h4c1-2 3-3 4-6 1-3 0-6-4-8V3M10 5C6 5 5 8 6.500 10M14 5c4 0 5 3 3.500 5M6 12h12' },
-  { id: 'tile', name: 'Dolphin tile', note: 'It fell out of the floor. There is a dolphin-shaped hole where it goes.', at: [1.9, 2.3], d: 'M4 4h16v16H4zM6 14c2-6 8-7 12-3-2 0-3 0-4 1 0 2-1 3-2 3 0-1 0-2-1-2-2 0-3 0-5 1z' },
+  { id: 'tile', name: 'Dolphin tile', note: 'It fell out of the floor. There’s a dolphin-shaped hole where it goes.', at: [1.9, 2.3], d: 'M4 4h16v16H4zM6 14c2-6 8-7 12-3-2 0-3 0-4 1 0 2-1 3-2 3 0-1 0-2-1-2-2 0-3 0-5 1z' },
   { id: 'lamp', name: 'Oil lamp', note: 'It was lying in the surf. Lit, somebody would have seen it a long way out.', at: [-38, 3.5], d: 'M3 13c3-3 13-3 15 0 2 0 3-1 4-2 0 5-4 8-9 8s-10-2-10-6zM21 8c1.500-1.500 0-3 0-4-1.500 1.500-1.500 3 0 4zM9 11c0-2 4-2 4 0' },
 ];
 

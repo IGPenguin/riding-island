@@ -11,8 +11,8 @@ const LOOT = [
   { w: 4, k: 'barrel', name: 'A barrel of oats', give: { grass: 14 }, note: 'Somebody on that ship had a horse. I hope it can swim.' },
   { w: 4, k: 'crate', name: 'Hunting supplies', give: { arrows: 10, fur: 3 }, note: 'Ten good arrows, wrapped in something soft.' },
   { w: 3, k: 'barrel', name: 'Dried apples', give: { treat: 0, banana: 4 }, meal: ['Dried apples', .4], n: 1, note: 'For the horses. Mostly for the horses.' },
-  { w: 3, k: 'crate', name: 'Somebody’s luggage', give: { fur: 5, cloth: 2 }, note: 'Two blankets, one shoe. I will look out for the other shoe.' },
-  { w: 1.6, k: 'chest', name: 'The captain’s chest', give: { cloth: 4, boards: 6, arrows: 12, fur: 4 }, meal: ['Captain’s fruitcake', .9], n: 1, note: 'And a letter, still dry, for a lady in Lisbon. I will keep it that way.' },
+  { w: 3, k: 'crate', name: 'Somebody’s luggage', give: { fur: 5, cloth: 2 }, note: 'Two blankets, one shoe. I’ll look out for the other shoe.' },
+  { w: 1.6, k: 'chest', name: 'The captain’s chest', give: { cloth: 4, boards: 6, arrows: 12, fur: 4 }, meal: ['Captain’s fruitcake', .9], n: 1, note: 'And a letter, still dry, for a lady in Lisbon. I’ll keep it that way.' },
 ].map(l => { delete l.give.treat; return l; });
 export class Tide {
   constructor(s, woodMat, mat) {

@@ -245,7 +245,7 @@ export function makeRoom(store) {
     const s = JSON.parse(store.get('save', 'null')); if (!s) return; let n = 0, boards = 0; const all = s.builds || [], put = [];
     for (const b of all) { const x = toX(b[1], b[2]), z = toZ(b[1], b[2]), r = ROOM[b[0]] ?? 1.2; if (hyp(x, z) > 18 || gap(x, z) > r * .62) continue; let best = null; for (let i = 0; i < 90 && !best; i++) { const X = (i % 2 ? 1 : -1) * (i % 9) * 1.1, Z = 13.5 + Math.floor(i / 9) * 1.6; if (gap(X, Z) > r + .3 && ![...all, ...put].some(q => q !== b && hyp(toX(q[1], q[2]) - X, toZ(q[1], q[2]) - Z) < r + (ROOM[q[0]] ?? 1.2))) best = [X, Z]; } if (!best) continue; b[1] = +outX(...best).toFixed(2); b[2] = +outZ(...best).toFixed(2); put.push(b); n++; }
     if (s.ranch?.seg) s.ranch.seg = s.ranch.seg.filter(q => { for (let t = 0; t <= 1; t += .25) { const X = lerp(q[0], q[2], t), Z = lerp(q[1], q[3], t), x = toX(X, Z), z = toZ(X, Z); if (hyp(x, z) < 18 && gap(x, z) < .1) { boards++; return false; } } return true; }); if (boards) { s.items ??= {}; s.items.boards = (s.items.boards || 0) + boards; }
-    if (n || boards) { store.set('save', JSON.stringify(s)); makeRoom.said = (n ? `The rocks have moved in. ${n > 1 ? 'Your things wait' : 'Your camp waits'} in front of the cave.` : 'The rocks have moved in.') + (boards ? ` ${boards} ${boards > 1 ? 'boards are' : 'board is'} back in your bag.` : ''); }
+    if (n || boards) { store.set('save', JSON.stringify(s)); makeRoom.said = (n ? `The rocks moved in. ${n > 1 ? 'Your things wait' : 'Your camp waits'} in front of the cave.` : 'The rocks have moved in.') + (boards ? ` ${boards} ${boards > 1 ? 'boards are' : 'board is'} back in your bag.` : ''); }
   } catch (e) { console.warn('cave: save left as it was', e); }
 }
 

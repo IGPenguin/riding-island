@@ -13,11 +13,11 @@ import { Temple, inTemple } from './temple.js';
 import { rockHorse } from './rockhorse.js';
 const V = THREE.Vector3, UP = new V(0, 1, 0), v = (x, y, z) => new V(x, y, z);
 export const SIGHTS = [
-  { id: 'home', name: 'The Homestead', note: 'Somebody lived here once. They left in good order: the chairs are pushed in.' }, { id: 'arch', name: 'Red Arch', note: 'A doorway in the rock, big enough for a horse and a half. The crag beside it has a face, and somebody painted an eye on it.' },
-  { id: 'stones', name: 'The Old Stones', note: 'A ring of standing stones, and on every one a single line, wound up to the middle. They glow a little after dark, or I am very tired.' },
-  { id: 'bones', name: 'The Bones', note: 'A whale, a long time ago. When the wind is right the ribs hum, and it is very nearly a tune.' },
-  { id: 'temple', name: 'Temple of Poseidon', note: 'The sea, the earthquakes and the horses: he had all three. What is left of him is two feet and one hand. The hand has not let go.' },
-  { id: 'cave', name: 'Painted Cave', note: 'Dry, and out of the wind. Somebody painted horses in here, long before me. The legs are wrong. The feeling is right.' },
+  { id: 'home', name: 'The Homestead', note: 'Somebody lived here once. The chairs are pushed in.' }, { id: 'arch', name: 'Red Arch', note: 'A doorway in the rock, big enough for a horse. The crag beside it has a face.' },
+  { id: 'stones', name: 'The Old Stones', note: 'Standing stones, and on every one a single line, wound up to the middle.' },
+  { id: 'bones', name: 'The Bones', note: 'A whale, a long time ago. In the wind the ribs hum, nearly a tune.' },
+  { id: 'temple', name: 'Temple of Poseidon', note: 'The sea, the earthquakes, the horses: all his. What is left of him is two feet and one hand.' },
+  { id: 'cave', name: 'Painted Cave', note: 'Dry, and out of the wind. Somebody painted horses in here, long before me.' },
 ];
 /** saddle blankets: name, cloth, stripe */
 export const CLOTHS = [['Sea teal', '#0c5a66', '#0c5a66'], ['Homestead red', '#8e2c20', '#e6cfa0'], ['Desert mustard', '#c08a26', '#5a2a18'], ['Evening blue', '#28507e', '#d9dfe0'], ['Moss green', '#4a5a2a', '#c9b77e'], ['Bone and black', '#e2d8c2', '#231c18'], ['Royal plum', '#4d1f45', '#d9a940'], ['Deep water', '#14405e', '#d9c58c'], ['Winner’s blue', '#1c4c8c', '#f2c14a']];

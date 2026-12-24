@@ -11,15 +11,15 @@ const V = THREE.Vector3, hyp = Math.hypot, rr = (a, b) => a + Math.random() * (b
 export const KIT = ['axe', 'journal', 'lasso', 'hat', 'cloth', 'pot', 'bow', 'compass', 'stores'];
 const ART = { pot: '<path d="M4 10h16M5 10c0 6 2 9 7 9s7-3 7-9M7 10c0-6 10-6 10 0M8 19l-1 2M16 19l1 2"/>', cloth: '<path d="M4 9h14a3 3 0 0 1 0 6H4a3 3 0 0 1 0-6zM18 9a3 3 0 0 0 0 6M8 9v6M13 9v6"/>', journal: '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6M9 11h4"/>', compass: '<circle cx="12" cy="13" r="8"/><path d="M12 5V2M10 2h4M15.500 9.500l-2 5-5 2 2-5z"/>', hat: '<path d="M2 16c3 3 17 3 20 0-2-2-4-2-5-2 0-5-1-8-5-8s-5 3-5 8c-1 0-3 0-5 2zM7 12.500c3 1.500 7 1.500 10 0"/>', stores: '<path d="M6 8h12v12H6zM6 8l2-4h8l2 4M9 13h6"/>' };
 const CARD = {
-  axe: ['The ship’s axe', 'It came loose on the third pull. Good for wood, for rope, and for crates that are nailed shut.'],
-  journal: ['My diary!', 'Wet at the edges and dry in the middle. If I write things down they will feel manageable.'],
-  lasso: ['A good long rope', 'With a loop at one end it is a lasso. I have seen it done. I have not seen it done by me.'],
-  hat: ['My hat', 'It waited for me. With the brim down I am not staring at anybody, and horses mind that less.'],
-  cloth: ['A rolled-up sail', 'Good heavy canvas, enough for a tent. It has kept worse weather out than I will meet here. I hope.'],
-  pot: ['The cook’s pot', 'One dent, no lid, and empty, which is a pity. It will hang over a campfire.'],
+  axe: ['The ship’s axe', 'For wood, for rope, and for crates that are nailed shut.'],
+  journal: ['My diary!', 'Wet at the edges, dry in the middle. Now I can keep a list.'],
+  lasso: ['A good long rope', 'With a loop at one end it is a lasso. How hard can it be?'],
+  hat: ['My hat', 'Horses mind me less when I wear it.'],
+  cloth: ['A rolled-up sail', 'Good heavy canvas, enough for a tent.'],
+  pot: ['The cook’s pot', 'One dent, no lid, empty. It hangs over a campfire.'],
   bow: ['A bow, and twelve arrows', 'Packed in straw as if it were china.'],
-  compass: ['The captain’s compass', 'It still points north. Now I know where I am going, if not where I am.'],
-  stores: ['Ship’s stores', 'Three sound boards and two tins of biscuits. The biscuits will outlive us all.'],
+  compass: ['The captain’s compass', 'It still points north. That makes one of us.'],
+  stores: ['Ship’s stores', 'Three boards and two tins of biscuits. The biscuits will outlive us all.'],
 };
 export class Castaway {
   constructor(s, mat) { this.s = s; this.mat = mat; this.idle = 0; this.boxes = []; }
@@ -60,14 +60,14 @@ export class Castaway {
   old() { for (const k of ['journal', 'hat', 'compass', 'stores']) this.s.done['got_' + k] = true; for (const k of ['axe', 'lasso', 'bow']) if (this.s.items[k]) this.s.done['got_' + k] = true; if (this.has('cloth')) this.s.done.got_pot = true; }
   actions(near) {
     const s = this.s, say = t => s.c.think(t, 3600); if (!this.has('axe')) near(...this.axeAt, 2.1, 'Pull the axe free', () => { s.busy = 1.1; this.tug = 1.0; s.c.sound.creak(); }); if (!this.has('journal')) near(...this.bookAt, 1.9, 'Pick up the book', () => this.get('journal')); if (!this.has('hat')) near(...this.hatAt, 1.9, 'Take my hat', () => this.get('hat'));
-    if (this.rope && !this.has('lasso')) { const [x, y, z] = this.knot; if (!this.cut) near(x, z, 2.0, s.items.axe ? 'Cut the rope' : 'Look at the rope', () => s.items.axe ? s.chop({ x, z, hit: () => this.fall() }, y) : say('Too tight to untie, too high to climb. I need something sharp.')); else if (this.down) near(...this.ropeXZ, 2.0, 'Take the rope', () => this.get('lasso')); }
+    if (this.rope && !this.has('lasso')) { const [x, y, z] = this.knot; if (!this.cut) near(x, z, 2.0, s.items.axe ? 'Cut the rope' : 'Look at the rope', () => s.items.axe ? s.chop({ x, z, hit: () => this.fall() }, y) : say('Too tight to untie. I need something sharp.')); else if (this.down) near(...this.ropeXZ, 2.0, 'Take the rope', () => this.get('lasso')); }
     for (const b of this.boxes) near(b.x, b.z, 2.1, s.items.axe ? 'Chop the crate open' : 'Look at the crate', () => s.items.axe ? s.chop({ x: b.x, z: b.z, hit: () => s.crack.blow(b) }, b.y + .5) : say('Nailed shut. I need an axe, or a much worse temper.'));
     // the one that came to look at her
-    for (const H of s.c.herd()) if (H.first && H.wild && !H.greet && !H.trot && !(H.calmed > 0) && !(H.bolt > 0)) near(H.pos.x, H.pos.z, 3.0, 'Hold out your hand', () => { s.busy = 1.2; s.hands.take(H.pos.x, H.pos.y + 1.3, H.pos.z, () => { H.calmed = 75; H.nerve = 0; H.speed = 0; s.flag('hand'); s.flag('calm'); s.hearts(H); s.c.sound.snort(); s.c.think('It has been touched before. Somebody was kind to it. Shall I climb on?', 5200); }, 'give'); });
+    for (const H of s.c.herd()) if (H.first && H.wild && !H.greet && !H.trot && !(H.calmed > 0) && !(H.bolt > 0)) near(H.pos.x, H.pos.z, 3.0, 'Hold out your hand', () => { s.busy = 1.2; s.hands.take(H.pos.x, H.pos.y + 1.3, H.pos.z, () => { H.calmed = 75; H.nerve = 0; H.speed = 0; s.flag('hand'); s.flag('calm'); s.hearts(H); s.c.sound.snort(); s.c.think('Somebody was kind to it once. Shall I climb on?', 5200); }, 'give'); });
   }
   fall() { this.cut = true; this.vy = 0; this.s.c.sound.swish(); this.s.c.sound.burst(1800, .12, .2, 'bandpass', 1.5, 600); this.line.visible = false; }
   /** she is on her feet */
-  begin() { const s = this.s; this.up = 1; s.c.weather.tod = .31; this.idle = 0; const H = s.c.herd().find(h => h.first); setTimeout(() => s.c.think('Alive. Soaked, but alive.', 1700), 500); if (H) setTimeout(() => { H.greet = 0; const [x, z] = this.meet; H.home.set(x, 0, z); H.goal = new V(x, 0, z); H.wait = 0; H.trot = 1; s.c.sound.snort(); s.c.think('Was that a horse? If I walk, it might let me come close. If I run, it will be gone.', 5600); }, 2600); }
+  begin() { const s = this.s; this.up = 1; s.c.weather.tod = .31; this.idle = 0; const H = s.c.herd().find(h => h.first); setTimeout(() => s.c.think('Alive. Soaked, but alive.', 1700), 500); if (H) setTimeout(() => { H.greet = 0; const [x, z] = this.meet; H.home.set(x, 0, z); H.goal = new V(x, 0, z); H.wait = 0; H.trot = 1; s.c.sound.snort(); s.c.think('A horse! If I walk, it might let me come close.', 5600); }, 2600); }
   /** the horse that stands over her when she opens her eyes */
   greet() { const s = this.s, [x, z] = s.wake0, y = Math.atan2(s.ship.position.x - x, s.ship.position.z - z) - .25, tall = innerHeight > innerWidth, f = tall ? 2.6 : 1.0, l = tall ? 1.5 : 2.7; /* where the camera will see it */ this.meet = this.spot(-.085, 33, 2.2); const H = s.c.first(x + Math.sin(y) * f + Math.cos(y) * l, z + Math.cos(y) * f - Math.sin(y) * l); if (H) { H.first = 1; H.greet = 1; H.graze = 0; H.yaw = Math.atan2(x - H.pos.x, z - H.pos.z); } }
   update(dt, t) {
@@ -77,8 +77,8 @@ export class Castaway {
     // things worth a look catch the sun
     if ((this.gl = (this.gl || 0) - dt) < 0) { this.gl = 1.0; const L = [], g = (id, x, y, z) => { if (!this.has(id) && hyp(x - me.x, z - me.z) < 60) L.push([x + rr(-.08, .08), y, z + rr(-.08, .08)]); }; g('axe', this.axeAt[0], this.log.position.y + .7, this.axeAt[1]); g('journal', this.bookAt[0], this.book.position.y + .1, this.bookAt[1]); g('hat', this.hatAt[0], height(...this.hatAt) + 1.5, this.hatAt[1]); if (this.rope) g('lasso', this.coil.position.x, this.coil.position.y - .3, this.coil.position.z); for (const b of this.boxes) if (this.has('axe')) g(b.id, b.x, b.y + .72, b.z); const q = L[Math.random() * L.length | 0]; if (q) { this.star.position.set(...q); this.st = .62; } }
     { const k = this.st > 0 ? Math.sin((this.st -= dt) / .62 * Math.PI) : 0; this.star.visible = k > .02; this.star.scale.setScalar(.02 + .34 * Math.max(0, k)); this.star.material.rotation = .5 - k * .5; }
-    if (!this.up || s.rest || s.panel || s.open || c.combo()) return; const n = this.count, at = p => hyp(p[0] - me.x, p[1] - me.z) < 15; if (this.rope && !this.has('lasso') && !this.cut && at([this.palm.x, this.palm.z])) this.say('rope', this.has('axe') ? 'There is a good rope stuck in that palm. One blow at the knot should do it.' : 'A rope, up in that palm! I will need something to cut it with.'); if (!this.has('journal') && at(this.bookAt)) this.say('book', 'Is that my diary? Please let it be my diary.'); if (!this.has('hat') && at(this.hatAt)) this.say('hat', 'There it is. My hat found itself a hatstand.');
-    if (this.idle > (this.hint === n ? 55 : n ? 7 : 14)) { this.hint = n; this.idle = 0; const h = !this.has('axe') ? 'There is an axe stuck in that timber, right by the wreck.' : !this.has('lasso') && !this.cut ? 'I saw a rope hanging in one of the palms behind the wreck.' : !this.has('journal') ? 'My diary was in my coat. The sea must have dropped it close to the water.' : !this.has('hat') ? 'My hat will have blown inland, up towards the grass.' : this.boxes.length ? `The tide has strewn our crates along the beach, both ways. ${this.boxes.length === 1 ? 'One more' : ['', '', 'Two', 'Three', 'Four'][this.boxes.length] + ' of them'} to find.` : ''; if (h) c.think(h, 4800); }
+    if (!this.up || s.rest || s.panel || s.open || c.combo()) return; const n = this.count, at = p => hyp(p[0] - me.x, p[1] - me.z) < 15; if (this.rope && !this.has('lasso') && !this.cut && at([this.palm.x, this.palm.z])) this.say('rope', this.has('axe') ? 'A rope, up in that palm. One blow at the knot.' : 'A rope, up in that palm! I need something to cut it.'); if (!this.has('journal') && at(this.bookAt)) this.say('book', 'Is that my diary? Please let it be my diary.'); if (!this.has('hat') && at(this.hatAt)) this.say('hat', 'There it is. My hat found itself a hatstand.');
+    if (this.idle > (this.hint === n ? 55 : n ? 7 : 14)) { this.hint = n; this.idle = 0; const h = !this.has('axe') ? 'There’s an axe stuck in that timber, right by the wreck.' : !this.has('lasso') && !this.cut ? 'I saw a rope hanging in one of the palms behind the wreck.' : !this.has('journal') ? 'My diary was in my coat. The sea must have dropped it close to the water.' : !this.has('hat') ? 'My hat will have blown inland, up towards the grass.' : this.boxes.length ? `The tide has strewn our crates along the beach, both ways. ${this.boxes.length === 1 ? 'One more' : ['', '', 'Two', 'Three', 'Four'][this.boxes.length] + ' of them'} to find.` : ''; if (h) c.think(h, 4800); }
   }
   /** the first evening: the weather that took the ship comes back for the rest of it */
   storm() {

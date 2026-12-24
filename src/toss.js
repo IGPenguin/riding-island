@@ -61,7 +61,7 @@ export class Toss {
     for (let i = 0; i < N; i++) {
       const S = c.surface(p.x, p.z), wet = S.water - S.h > .12; q.v.y -= G * h; p.x += v.x * h; p.y += v.y * h; p.z += v.z * h; const r = hyp(p.x, p.z);
       // down his throat
-      if (r < 13 && p.y < c.volcano.crater.y + .1 && c.volcano.crater.y > 40) { if (q.k === 'stone') { c.volcano.crater.gulp(p.x, p.z); c.sound.burst(700, .4, .25, 'lowpass', .7, 140); if (!this.plop) { this.plop = 1; c.toast('A stone. It did not even notice.', 2400); } } else this.gulp(p.x, p.z); return this.gone(q); }
+      if (r < 13 && p.y < c.volcano.crater.y + .1 && c.volcano.crater.y > 40) { if (q.k === 'stone') { c.volcano.crater.gulp(p.x, p.z); c.sound.burst(700, .4, .25, 'lowpass', .7, 140); if (!this.plop) { this.plop = 1; c.toast('A stone. It didn’t even notice.', 2400); } } else this.gulp(p.x, p.z); return this.gone(q); }
       if (r > 12 && r < 90 && p.y < S.h + .3 && c.volcano.tooHot(p.x, p.z)) { for (let k = 0; k < 14; k++) c.fx.emit(p.x, S.h + .2, p.z, rr(-1, 1), rr(1.5, 4), rr(-1, 1), .06, .9, [4, 1.4, .25], 1, 5); c.sound.burst(1800, .7, .22, 'bandpass', .6, 500); return this.gone(q); }
       if (wet && p.y < S.water && q.k === 'stone') { // a flat, fast stone skips; a slow or steep one is gone
         const f = hyp(v.x, v.z); q.t0 ??= q.t; if (f > 5.5 && -v.y < f * .55) { q.skip = (q.skip || 0) + 1; p.y = S.water + .02; v.y = Math.min(2.6, -v.y * .42 + .75); const a = rr(-.06, .06), x = v.x, k_ = rr(.70, .86); v.x = (v.x * Math.cos(a) - v.z * Math.sin(a)) * k_; v.z = (x * Math.sin(a) + v.z * Math.cos(a)) * k_; c.fx.splash(p.x, S.water, p.z, { x: v.x / f, z: v.z / f }, 2.4, .45); c.sound.burst(1500 + q.skip * 130, .09, .20, 'bandpass', 1.4, 900); if (q.skip === 5) s.deeds.hit('skip'); continue; }
@@ -82,7 +82,7 @@ export class Toss {
   landed(q) { q.land = 1; const d = hyp(q.p.x - q.x0, q.p.z - q.z0); if (d > (q.k === 'stone' ? 45 : 30)) { if (q.k === 'coconut') this.s.deeds.hit('arm'); this.s.c.toast(`${Math.round(d)} metres!`, 1800); } }
   bonk(q) {
     const s = this.s, c = s.c, p = q.p; for (const g of c.animals().goats) if (!g.dead && Math.abs(g.pos.x - p.x) < .7 && hyp(g.pos.x - p.x, g.pos.z - p.z) < .55 * (g.kid ? .7 : 1) && p.y - g.pos.y < 1.05) { q.bonk = 1; q.v.multiplyScalar(-.3); q.v.y = 2.5; c.sound.thud(); c.sound.bleat(g.kid, 1); g.scare = 4; g.flee?.(p); if (q.k === 'coconut') s.deeds.hit('bonk'); c.toast('Sorry! Sorry!', 1600); return; }
-    for (const H of c.herd()) if (H !== c.ridden() && Math.abs(H.pos.x - p.x) < 1.3 && hyp(H.pos.x - p.x, H.pos.z - p.z) < .75 && p.y - H.pos.y < 1.9) { q.bonk = 1; q.v.multiplyScalar(-.3); c.sound.thud(); H.wild ? H.scare = 5 : c.sound.snort(); if (!H.wild) c.toast(`${H.name} is not impressed.`, 1800); return; }
+    for (const H of c.herd()) if (H !== c.ridden() && Math.abs(H.pos.x - p.x) < 1.3 && hyp(H.pos.x - p.x, H.pos.z - p.z) < .75 && p.y - H.pos.y < 1.9) { q.bonk = 1; q.v.multiplyScalar(-.3); c.sound.thud(); H.wild ? H.scare = 5 : c.sound.snort(); if (!H.wild) c.toast(`${H.name} isn’t impressed.`, 1800); return; }
     for (const k of c.wild.snakes) if (!k.dead && !k.gone && hyp(k.p.x - p.x, k.p.z - p.z) < 1.3 && p.y - k.p.y < .8) { k.want = 0; k.coil = Math.min(k.coil, .3); k.hit = 9; k.dir = Math.atan2(k.p.x - c.me().x, k.p.z - c.me().z); k.t = 12; k.v = 1.6; q.bonk = 1; c.sound.hiss_(false, .8); c.toast('Off it goes.', 1500); return; }
     for (const k of c.wild.crabs) if (!k.off && hyp(k.p.x - p.x, k.p.z - p.z) < 2 && p.y - k.p.y < 1) k.dig = Math.max(k.dig, .06);
   }
