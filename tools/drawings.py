@@ -3,7 +3,7 @@
 import os, sys; ROOT = os.path.abspath(os.path.dirname(__file__) + '/..'); sys.path.insert(0, ROOT + '/tools/test'); os.chdir(ROOT + '/tools/test/out')
 from play import *
 import math, base64
-P={ 'oasis':((108,4),(127,22),11), 'home':((-109,25.5),(-92,48),11), 'lagoon':((178,-108),(140,-90),11), 'rockhorse':((-240,120),(-225,100),14), 'bones':((-309,-88),(-296,-70),12), 'temple':((-387,35.6),(-368,46),13) }
+P={ 'oasis':((119,4),(138,22),11), 'home':((-101,77),(-84,99),11), 'lagoon':((252,-153),(213,-133),11), 'rockhorse':((-298,203),(-280,170),14), 'bones':((-434,-124),(-421,-106),12), 'temple':((-540,50),(-521,60),13) }
 def fn(g):
     tour(g,.40); ev=g.evaluate; ev("()=>{const G=__game;G.surv.busy=9;for(const h of G.herd)h.root.visible=false}")
     for k,((lx,lz),(x,z),D) in P.items():

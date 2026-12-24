@@ -34,6 +34,8 @@ export class Weather {
     this.pour = new Rain(); this.drops = this.pour.drops; this.off = this.pour.off; scene.add(this.pour.group);
   }
   set(kind) { this.kind = kind; this.left = (kind === 'sun' ? 280 : kind === 'grey' ? 130 : 220) + Math.random() * 160; }
+  /** a night has gone by: the sky is swept clean */
+  fair() { this.set('sun'); this.rain = this.fall = this.fog = this.wet = 0; this.cloud = this.base = .08; this.lid = undefined; }
   /** settings menu: hold one kind of weather, or let it drift again */
   pin(k) { this.auto = k === 'auto'; if (!this.auto) { this.set(k); this.hurry = 12; } else this.left = 30; }
   goto(t) { this.skip = (t - this.tod + 1) % 1; }

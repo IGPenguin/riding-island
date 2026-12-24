@@ -10,9 +10,9 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 | Action | Touch | Keyboard | Gamepad |
 | --- | --- | --- | --- |
-| Move | left thumb | WASD / arrows | left stick |
+| Move: a little to walk (on a horse walk and trot), to the edge to run (canter) | left thumb | WASD / arrows, Z switches between walk and run | left stick |
 | Look | right thumb | drag | right stick |
-| Gallop / run | Gallop (toggle) | Shift | RT or LT |
+| Sprint / gallop, ends when you let go | Sprint, Gallop (toggle) | Shift | RT or LT |
 | Jump; standing still on a horse, rear up | Jump / Rear up | Space | A |
 | Pet a horse or goat, on foot or from the saddle | Pet | H | D-pad up |
 | Action: whatever makes sense here (take, chop, cook, feed, sleep), otherwise the tool in hand (throw, shoot, swing) | big button | E, F or click | X or RB |
@@ -29,7 +29,9 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | Pack up one thing (tap) or the whole camp (hold) | Pack, beside what you built | P | bag, under Make |
 | Photo mode | camera | camera button | |
 
-**The first day** (`src/castaway.js`, `src/boxes.js`). Nine things lie along the beach: the axe is stuck in a timber by the wreck, a rope hangs in a palm and has to be cut down, the diary, the hat and the compass have to be found, and crates are broken open with a few blows of the axe. The diary, the goals and the map appear once the book is found, the compass once it is out of its crate. With the hat on, horses are less shy. Wild horses judge how you come: walk and they let you, run and they bolt thirty or forty metres, then turn, look, and come a few steps closer if you stand still. Hints are her own thoughts in a small cloud (`src/think.js`); the paper note is only for the machine's own messages. In the evening a storm comes in, and the painted cave is the place to be: with four tufts of goat fur she sleeps warm, without them on bare rock.
+**The first day** (`src/castaway.js`, `src/wreckage.js`, `src/boxes.js`). Six things lie near the wreck: the axe is stuck in a timber, a rope hangs in a palm and has to be cut down, the diary lies at the water's edge, the hat hangs on a torn-off piece of the ship, and a crate with the sail and the cook's pot stands under a broken mast 170 metres down the beach. Three more were carried far off and are only on the list from the third chapter: a crate half sunk in the south beach, one between the rocks of the north beach with gulls over it, and the captain's compass in a bird's nest at Heron Lagoon. Crates are broken with the axe. Horses judge how you come: walk and they let you, run and they bolt thirty or forty metres, then turn, look, and come a few steps closer if you stand still. Hints are her own thoughts in a bubble.
+
+**The island** is about 850 metres across, and the cape reaches 540 metres from the middle. It was smaller once: fixed places are written down where they used to be and pass through `wide()` in `src/island.js`; `src/migrate.js` moves old saves the same way. Weather never jumps: clouds take a good minute to close, then come single drops, then rain.
 
 **A day** lasts thirty minutes from dawn to dusk, and the night another fifteen for those who stay up (`rate` in `src/weather.js`).
 

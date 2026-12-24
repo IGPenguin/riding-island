@@ -1,7 +1,7 @@
 // Ida's rides. She and the white mare had three favourite ways round the island, and she timed them, with a kitchen clock and a lot of shouting.
 // Ride past the old post and it begins; get off or wander away and it ends. The mare runs beside you, and later your own best does.
 import * as THREE from 'three';
-import { height, offshore, fresh, shoreR, noise } from './island.js';
+import { wide, height, offshore, fresh, shoreR, noise } from './island.js';
 import { TRAILS } from './shade.js';
 import { wind } from './world.js';
 import { oldStart, wands, ragMat, greywood } from './marks.js';
@@ -10,9 +10,9 @@ const V = THREE.Vector3, hyp = Math.hypot, $ = id => document.getElementById(id)
 const rev = l => [...l].reverse(), T = TRAILS;
 /** pts: roughly where it goes. gap: metres between gates. pace: Ida's, metres a second. jumps: which gates stand behind a jump */
 export const RIDES = [
-  { id: 'surf', name: 'The Tide Line', say: 'Ida and the mare, low water, both of us soaked. Stay where the sand is dark.', pace: 11.3, gap: 44, pts: () => Array.from({ length: 13 }, (_, i) => { const a = .50 + i * .130, r = shoreR(a) - 7; return [Math.cos(a) * r, Math.sin(a) * r]; }), sym: 'M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0' },
-  { id: 'round', name: 'The Flower Round', say: 'Five fences and a lot of daisies. The mare never touched one. I touched several.', pace: 10.5, gap: 36, loop: 1, jumps: [2, 3, 5, 6, 8], pts: () => Array.from({ length: 12 }, (_, i) => { const a = -1.9 + i / 12 * 6.283; return [40 + Math.cos(a) * 58, 176 + Math.sin(a) * 40]; }), sym: 'M4 20V9M20 20V9M4 12h16M4 16h16M8 6c2-4 6-4 8 0' },
-  { id: 'long', name: 'The Long Way Home', say: 'From the god’s front door to my own beach, and not one stop. She was not even tired. I slept for a day.', pace: 10.9, gap: 52, pts: () => [...rev(T[9]).slice(0, -1), ...rev(T[2]).slice(0, -2), [48, 112], [64, 138], ...T[7]], sym: 'M4 20c0-6 6-4 6-9S6 5 6 5M14 20c4 0 6-2 6-5s-4-3-4-6 2-4 4-4' },
+  { id: 'surf', name: 'The Tide Line', say: 'Low water, both of us soaked. Stay where the sand is dark.', pace: 11.3, gap: 44, pts: () => Array.from({ length: 13 }, (_, i) => { const a = .50 + i * .130, r = shoreR(a) - 7; return [Math.cos(a) * r, Math.sin(a) * r]; }), sym: 'M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0' },
+  { id: 'round', name: 'The Flower Round', say: 'Five fences. The mare never touched one. I touched several.', pace: 10.5, gap: 36, loop: 1, jumps: [2, 3, 5, 6, 8], pts: () => Array.from({ length: 12 }, (_, i) => { const a = -1.9 + i / 12 * 6.283; return wide(40 + Math.cos(a) * 58, 176 + Math.sin(a) * 40); }), sym: 'M4 20V9M20 20V9M4 12h16M4 16h16M8 6c2-4 6-4 8 0' },
+  { id: 'long', name: 'The Long Way Home', say: 'From the god’s front door to my own beach, and not one stop.', pace: 10.9, gap: 52, pts: () => [...rev(T[9]).slice(0, -1), ...rev(T[2]).slice(0, -2), wide(48, 112), wide(64, 138), ...T[7]], sym: 'M4 20c0-6 6-4 6-9S6 5 6 5M14 20c4 0 6-2 6-5s-4-3-4-6 2-4 4-4' },
 ];
 const RIB = [['Finished', '#7a5a38', '#c9a878'], ['Close behind Ida', '#7d8790', '#e4e8ea'], ['Faster than Ida', '#c8921f', '#ffe08a']];
 export const ribbon = (k, s = 62) => `<svg viewBox="0 0 48 60" width="${s}" style="stroke:#3a2918;stroke-width:1.4;stroke-linejoin:round"><path d="M16 30 9 57l9-5 4 7 4-24M32 30l7 27-9-5-4 7-4-24" fill="${RIB[k][1]}"/><circle cx="24" cy="20" r="17" fill="${RIB[k][1]}"/><path d="${Array.from({ length: 14 }, (_, i) => { const a = i / 14 * 6.283; return `M${(24 + Math.cos(a) * 11).toFixed(1)} ${(20 + Math.sin(a) * 11).toFixed(1)}L${(24 + Math.cos(a) * 17).toFixed(1)} ${(20 + Math.sin(a) * 17).toFixed(1)}`; }).join('')}" fill="none" opacity=".5"/><circle cx="24" cy="20" r="11" fill="${RIB[k][2]}"/><path d="M18 25c.5-6 2-9 7-10l-1-2 3 1 4 5-2 2-3-1c0 2 1 3 1 5z" fill="${RIB[k][1]}" stroke="none"/></svg>`;
@@ -53,14 +53,14 @@ export class Rides {
   marks(add) { const r = this.run; if (r) { const g = r.R.g[r.i]; add('goal', g.x, g.z, 'Next gate', '#ffd27a', 5); } else for (const R of this.R) if (this.s.seen['r_' + R.id]) add('flag', R.g[0].x, R.g[0].z, R.name, '#ffe6b0', 1); }
   update(dt, t) {
     const c = this.c, s = this.s, me = c.me(), ride = c.mode() === 'ride', H = ride ? c.horse() : null, cam = c.camera.position; this.px ??= me.x; this.pz ??= me.z; const ox = this.px, oz = this.pz; this.px = me.x; this.pz = me.z; this.group.visible = true;
-    for (const R of this.R) { const g = R.g[0], d = hyp(g.x - me.x, g.z - me.z); R.gate.visible = hyp(g.x - cam.x, g.z - cam.z) < 190; if (d < 22 && c.friend() && !s.seen['r_' + R.id] && c.playing() && !s.rest && document.getElementById('card').hidden) { s.seen['r_' + R.id] = 1; s.dirty = true; c.sound.chime(.12); s.card(`<svg viewBox="0 0 24 24" width="64" style="fill:none;stroke:#7a3a20;stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round"><path d="${R.sym}"/></svg>`, R.name, `“${R.say}” Ride past the old post and follow the rags. Ida needed ${clock(R.par)}.`, 'One of Ida’s rides', 7600); s.diary.news = true; if (!this.sp) setTimeout(() => this.ghost(), 1200); }
+    for (const R of this.R) { const g = R.g[0], d = hyp(g.x - me.x, g.z - me.z); R.gate.visible = hyp(g.x - cam.x, g.z - cam.z) < 190; if (d < 22 && c.friend() && !s.seen['r_' + R.id] && c.playing() && !s.rest && document.getElementById('card').hidden) { s.seen['r_' + R.id] = 1; s.dirty = true; c.sound.chime(.12); s.card(`<svg viewBox="0 0 24 24" width="64" style="fill:none;stroke:#7a3a20;stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round"><path d="${R.sym}"/></svg>`, R.name, `“${R.say}” Ida needed ${clock(R.par)}.`, 'One of Ida’s rides', 7600); s.diary.news = true; if (!this.sp) setTimeout(() => this.ghost(), 1200); }
       if (H && !this.run && !c.combo() && d < 9 && this.cross(g, ox, oz, me) > 0) this.begin(R); }
     if (this.run) this.go(dt, t, me, H, ox, oz); this.show(dt, t);
   }
   /** through the gate this step: 1 the right way, -1 backwards, 0 not */
   cross(g, ox, oz, me) { const a = Math.sin(g.yaw), b = Math.cos(g.yaw), p = (ox - g.x) * a + (oz - g.z) * b, q = (me.x - g.x) * a + (me.z - g.z) * b; if (p < 0 === q < 0 || Math.abs((me.x - g.x) * b - (me.z - g.z) * a) > HALF + .6) return 0; return q >= 0 ? 1 : -1; }
   ghost() { if (this.sp) return this.sp; const H = this.c.spirit?.(); if (!H) return null; this.sp = spirit(H, '#9fd8ff'); H.root.visible = false; return H; }
-  begin(R) {
+  begin(R) { this.s.hush();
     const s = this.s, c = this.c, own = this.trace(R.id), b = this.best[R.id]; this.run = { R, i: 1, t: 0, pen: 0, rec: [], recT: 0, tr: own && b && b.t < R.par ? own : R.ida, who: own && b && b.t < R.par ? 'your best' : 'Ida', split: 0, miss: 0 }; this.run.goal = this.run.who === 'Ida' ? R.par : b.t; document.body.classList.add('racing'); $('ride').hidden = false; c.sound.whinny(.5); c.sound.tone(784, 784, .5, .07, 'triangle'); c.sound.tone(1175, 1175, .7, .05, 'triangle', .12); c.input.rumble(.5, 200); this.burst(R.g[0]); this.ghost(); this.hud(true); if (!s.flags.ride) { s.flag('ride'); c.toast('That light beside us. Is that Ida’s white mare?', 3800); }
   }
   trace(id) { try { const a = JSON.parse(this.c.store.get('ghost_' + id, 'null')); return Array.isArray(a) && a.length > 9 ? a.map(q => [q[0] / 10, q[1] / 10, q[2] / 10]) : null; } catch { return null; } }

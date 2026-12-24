@@ -65,7 +65,7 @@ if(vr<104.){vec2 cu=p/${f1(VSPAN)}+.5;vec4 cn=texture2D(uCone,cu),sn=texture2D(u
     lavaE+=(1.-in0)*smoothstep(15.5,12.4,vr)*vec3(.55,.12,.02)*(.10+.5*uAnger)*(.4+.6*s3);}
 }
 // ---- the banks and beds of the two still waters: mud, stones washed clean, green slime
-if(vK.z>.001||(vW.y<${(POND_Y + .9).toFixed(2)}&&vK.x<.98&&min(distance(p,vec2(${f1(OASIS.x)},${f1(OASIS.z)})),distance(p,vec2(${f1(LAGOON.x)},${f1(LAGOON.z)})))<58.)){float hb=vW.y-${POND_Y.toFixed(2)},wl=smoothstep(.42,.05,hb+(n2-.5)*.20)*step(vr,262.)*smoothstep(0.,.02,vK.z+smoothstep(.5,.2,hb)*.5);
+if(vK.z>.001||(vW.y<${(POND_Y + .9).toFixed(2)}&&vK.x<.98&&min(distance(p,vec2(${f1(OASIS.x)},${f1(OASIS.z)})),distance(p,vec2(${f1(LAGOON.x)},${f1(LAGOON.z)})))<58.)){float hb=vW.y-${POND_Y.toFixed(2)},wl=smoothstep(.42,.05,hb+(n2-.5)*.20)*step(vr,367.)*smoothstep(0.,.02,vK.z+smoothstep(.5,.2,hb)*.5);
   if(wl>.01&&vK.z+vK.x>=0.){vec4 s=mt(${f1(SCREE)},p,.55),d=mr(${f1(DIRT)},p,.33);vec3 mud=mix(vec3(.105,.078,.050),vec3(.255,.195,.125),d.a*.7+n1*.3)*(.62+.6*d.b);float st=smoothstep(.40,.66,vn(p*.27+13.)*.6+s.b*.7);vec3 pb=mix(vec3(.20,.175,.140),vec3(.55,.50,.42),s.a)*(.45+.8*s.b);mud=mix(mud,pb,st*.85);float dp=smoothstep(-.05,-.7,hb);mud=mix(mud,mix(vec3(.040,.052,.020),vec3(.125,.150,.050),n2*.5+d.a*.5),dp*.80+.35*smoothstep(.0,-.08,hb)*smoothstep(.5,.7,vn(p*1.7)));{float sub=smoothstep(.0,-.12,hb)*(1.-smoothstep(12.,40.,dst));if(sub>0.){float ca=min(texture(uMat,vec3(p*.21+uTime*vec2(.010,.007),${f1(FOAM)})).r,texture(uMat,vec3(p.yx*.26-uTime*vec2(.008,.011),${f1(FOAM)})).r);mud*=1.+1.9*sub*smoothstep(.42,.78,ca)*clamp(uSunC.g,0.,1.);}}col=mix(col,mud,wl);nd=mix(nd,mix(sl(d)*1.0,sl(s)*1.1,st),wl);}}
 diffuseColor.rgb=col;
 if(near>0.)diffuseColor.rgb*=1.-.14*near*(vn(p*26.)-.5)*2.;
@@ -79,7 +79,7 @@ diffuseColor.rgb*=ao;
 // bright ground lights itself: the far side of a dune gets the glow of the next one, and never goes dark
 diffuseColor.rgb*=1.+vec3(1.05,.92,.72)*max(sk*(1.-.6*pk),rk*vB.z*.55)*smoothstep(.62,.05,dot(gN,uSun))*clamp(uSunC.g*1.4,0.,1.);
 wetK=0.;
-if(vr>205.){float a=atan(p.y,p.x);float lv=soaked(a,uTime),sh=runup(a,uTime);
+if(vr>287.){float a=atan(p.y,p.x);float lv=soaked(a,uTime),sh=runup(a,uTime);
   // the wrack line: weed, twigs and broken shell where the highest wave turned back, and a fainter one from last night
   {float w1=vn(p*.17+5.)*.16+vn(p*.9)*.05,b1=smoothstep(.085,.01,abs(vW.y-.50-w1)),b2=smoothstep(.04,.0,abs(vW.y-.86-w1*1.4))*.5,fb=smoothstep(.50,.64,vn(p*4.3)*.42+vn(p*12.)*.36+vn(p*29.)*.22),pt=smoothstep(.25,.6,vn(p*.45+21.));float wk=(b1+b2)*fb*pt*(1.-smoothstep(25.,70.,dst)*.6);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.13,.095,.05),vec3(.27,.20,.10),t2.r),wk*.85);}
   float damp=smoothstep(.62,.12,vW.y+(n2-.5)*.18)*.55;float film=smoothstep(.05,-.01,vW.y-max(lv,sh));wetK=max(damp,film);mirror=film*(1.-smoothstep(.02,.0,vW.y-sh));

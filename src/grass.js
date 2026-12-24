@@ -21,7 +21,7 @@ const sward = () => leafTex(1024, 256, (c, W, H) => {
 const HEAD = /* glsl */`attribute vec4 seed;uniform sampler2D uMap,uShade,uBio;uniform vec2 uMid;uniform vec3 uSun,uSunC;uniform vec4 uMe;uniform vec3 uClear[8];varying vec3 vG;${GLSL_WIND}${GLSL_TURF}
 float shadeAt(vec2 w){vec4 L=texture2D(uShade,w/${SPAN}.+.5);vec2 thr=uSun.xz/max(uSun.y,.16)*6.5;float thrown=texture2D(uShade,(w+thr*min(1.,16./length(thr)))/${SPAN}.+.5).r;return (1.-.34*L.r)*(1.-.6*smoothstep(.10,.55,thrown)*smoothstep(17.,25.,distance(w,uMid))*clamp(uSunC.g*1.4,0.,1.));}`;
 export function makeGrass(n) {
-  const N = 720, W = SPAN, d = new Uint16Array(N * N * 2), hf = THREE.DataUtils.toHalfFloat, H = new Float32Array(N * N), at = i => ((i + .5) / N - .5) * W; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = offshore(at(i), at(j)) < 6 ? height(at(i), at(j)) : -5;
+  const N = 912, W = SPAN, d = new Uint16Array(N * N * 2), hf = THREE.DataUtils.toHalfFloat, H = new Float32Array(N * N), at = i => ((i + .5) / N - .5) * W; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = offshore(at(i), at(j)) < 6 ? height(at(i), at(j)) : -5;
   for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i, e = 2 * W / N; d[o * 2] = hf(H[o]); d[o * 2 + 1] = hf(H[o] < .8 ? 0 : grassAt(at(i), at(j), Math.hypot(H[o + 1] - H[o - 1], H[o + N] - H[o - N]) / e)); }
   const map = new THREE.DataTexture(d, N, N, THREE.RGFormat, THREE.HalfFloatType); map.minFilter = map.magFilter = THREE.LinearFilter; map.needsUpdate = true;
   // a clump: seven blades and two stalks. uv: which blade, how far up; z of the normal: 1 on stalks

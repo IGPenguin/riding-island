@@ -35,6 +35,12 @@ On a machine without a graphics card set `SOFT=1`.
 | `auto_ride.py` | R, and what she does while waiting |
 | `tour.py`, `places.py` | the island in all weathers |
 
+| `finds.py`, `hat.py` | everything the sea left, near and far, with distances |
+| `from_above.py`, `wide_tour.py` | the island from the air; eighteen places on foot |
+| `curious_horse.py`, `stick_speeds.py`, `storm.py`, `cards.py` | running at a wild horse and waiting for it to come back; how fast each stick position is; a storm coming up; every kind of card at the size of a phone |
+| `save_from_smaller_island.py look` | a save from before the island grew (`save_v3.json`) |
+| `drawing_work.py new` | calls and triangles at seven places |
+
 ## How a script works
 
 - `?test` in the address stops the game's own loop. `sim(g, seconds)` steps it, `shot(g, name)` draws one frame and saves it.
@@ -44,6 +50,7 @@ On a machine without a graphics card set `SOFT=1`.
 ## Rules of thumb
 
 - The coast formula exists twice, in `src/island.js` (`shoreR`) and in `GLSL_WAVES` just below it. Change both.
+- After anything that moves plants or hills: `python3 tools/drawings.py`, because Ida's pictures show real places. `picture_spot.py` finds a new one for the rock horse.
 - `SPAN` in `src/shade.js` is the size of every picture of the island. Anything outside it has no paths, shade or grass.
 - New save fields must be optional: old saves are opened by the newest code. `src/migrate.js` is only for moved terrain.
 - `Survival` is one big class. Check that a method name is free before adding one.

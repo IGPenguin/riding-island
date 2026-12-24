@@ -29,8 +29,8 @@ def run(fn,w=844,h=390,touch=True,url='http://localhost:8124/index.html?test',sc
         finally:
             for e in dict.fromkeys(errs): print('ERR',e)
         b.close()
-def tour(g,tod=.42,kind='sun'):
-    g.evaluate("([tod,kind])=>{const G=__game;G.surv.cast.old();G.surv.cast.begin=()=>{};for(const h of G.herd)h.greet=0;G.surv.cast.look();G.surv.intro=()=>{};G.surv.rest=null;G.surv.busy=0;G.rider.hat.visible=true;G.weather.auto=false;G.weather.set(kind);{const W=G.weather;W.base=W.cloud=kind==='rain'?1:kind==='fog'?.35:kind==='grey'?.62:.09;W.fall=kind==='rain'?1:0;W.rain=W.fall*.9;W.fog=kind==='fog'?1:0;W.wet=W.fall}G.weather.tod=tod;G.weather.bake();G.begin()}",[tod,kind]); g.wait_for_timeout(150)
+def tour(g,tod=.42,kind='sun',old=True):
+    g.evaluate("([tod,kind,old])=>{const G=__game;if(old)G.surv.cast.old();G.surv.cast.begin=()=>{};for(const h of G.herd)h.greet=0;G.surv.cast.look();G.surv.intro=()=>{};G.surv.rest=null;G.surv.busy=0;G.rider.hat.visible=true;G.weather.auto=false;G.weather.set(kind);{const W=G.weather;W.base=W.cloud=kind==='rain'?1:kind==='fog'?.35:kind==='grey'?.62:.09;W.fall=kind==='rain'?1:0;W.rain=W.fall*.9;W.fog=kind==='fog'?1:0;W.wet=W.fall}G.weather.tod=tod;G.weather.bake();G.begin()}",[tod,kind,old]); g.wait_for_timeout(150)
 def ride(g):
     g.evaluate("""()=>{const G=__game;for(const h of G.pool.splice(0)){G.herd.push(h);G.scene.add(h.root)}
     const h=G.herd.find(x=>x.id===1);if(h.wild!==false){h.wild=false;h.tame=true;h.name='Luna';h.fed=.9;h.tack();G.scene.add(h.reins);h.wild=false}window.LU=h}""")

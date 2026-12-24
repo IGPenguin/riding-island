@@ -30,9 +30,28 @@ function rib(x, y0, y1, q, z = -.075) {
 /** the nails that stayed: dark heads with a run of rust below */
 const nail = (x, y, z) => paint(new THREE.CylinderGeometry(.0085, .0085, .012, 7).rotateX(PI / 2).translate(x, y, curve(y) + z), () => [.30, .17, .10]);
 /** a piece of the side with a hat's worth of broken boards. The planks look towards +z */
-export function hullPiece(seed = 7) {
+export function hullPiece(seed = 7, hat = 1) {
   const q = dice(seed), L = [rib(-.78, -.45, .92, q), rib(-.06, -.45, 1.42, q), rib(.66, -.45, 1.12, q)], rows = [[-1.22, 1.05], [-1.05, .98], [-1.30, .80], [-.52, 1.18], [-.34, .52]];
   rows.forEach(([a, b], i) => { const y = .02 + i * .215; L.push(board(a, b, y, .205, q)); for (const x of [-.78, -.06, .66]) if (x > a + .15 && x < b - .15) L.push(nail(x - .02, y + .05, .020), nail(x + .02, y - .05, .020)); });
-  L.push(board(-.02, .98, .97, .155, q, { z: .062, tilt: -.36, torn: [.6, 1] }), nail(.02, 1.13, .085)); // one hangs on by a single nail
+  if (hat) L.push(board(-.02, .98, .97, .155, q, { z: .062, tilt: -.36, torn: [.6, 1] }), nail(.02, 1.13, .085)); // one hangs on by a single nail
   return mergeGeometries(L.map(g => { const o = g.index ? g.toNonIndexed() : g; for (const n of Object.keys(o.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(n)) o.deleteAttribute(n); return o; }));
+}
+/** what is left of a sail: a sheet hung by its upper edge, eaten away from below and from one side. y runs from 0 (the yard) down */
+export function tornSail(W = 2.7, H = 2.1, seed = 5) {
+  const nx = 30, ny = 24, P = [], C = [], I = [], q = dice(seed), hole = Array.from({ length: 5 }, () => [(q() - .5) * W * .8, -H * (.25 + .6 * q()), .05 + .13 * q()]), edge = Array.from({ length: nx + 1 }, (_, i) => H * (.50 + .30 * sin(i * .35 + seed) + .20 * q() + .10 * sin(i * 1.7))), n = (x, y) => .5 + .5 * sin(x * 3.1 + seed) * sin(y * 4.3 + x * 1.7);
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = (i / nx - .5) * W, l = edge[i] * j / ny, scallop = .10 * abs(sin(i / nx * PI * 5)) * (1 - j / ny); P.push(x * (1 - .10 * j / ny), -l - scallop, .10 * sin(i * .9) * (j / ny) * .6); const k = .58 + .34 * n(x, -l) + .10 * q(), wet = j / ny; C.push(k * (1 - .10 * wet), k * (.955 - .13 * wet), k * (.86 - .20 * wet)); }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, x = P[a * 3], y = P[a * 3 + 1]; if (hole.some(h => Math.hypot(x - h[0], (y - h[1]) * .7) < h[2]) || j > ny - 3 && q() < .45) continue; I.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
+/** a broken spar: round timber, its lower end in the sand, the upper one snapped into long splinters */
+export function spar(L, r0, r1, seed = 3) {
+  const S = 14, R = 22, g = new THREE.CylinderGeometry(1, 1, 1, S, R, true), p = g.attributes.position, u = g.attributes.uv, q = dice(seed), t = Array.from({ length: S + 1 }, () => .05 + .30 * q() ** 2); t[S] = t[0];
+  for (let i = 0; i < p.count; i++) { const k = i % (S + 1), v = p.getY(i) + .5, a = Math.atan2(p.getZ(i), p.getX(i)), up = max(0, v - .90) / .10, r = (r0 + (r1 - r0) * v) * (1 - .55 * up) * (1 + .03 * sin(a * 3 + v * 9)); p.setXYZ(i, cos(a) * r, v * L - up * t[k] * L * .16, sin(a) * r); u.setXY(i, v * L * .5, k / S * r0 * 6.3 * 1.3); }
+  g.computeVertexNormals(); return paint(g, (x, y) => (y > L * .88 ? 1.25 : .78) * (y < .3 ? .6 + y * 1.3 : 1));
+}
+/** a bird's nest: sticks laid round and round, a hollow in the middle */
+export function stickNest(R = .42, seed = 8) {
+  const q = dice(seed), L = []; for (let i = 0; i < 190; i++) { const a = q() * 6.283, h = q(), r = R * (.62 + .42 * h) * (.9 + .2 * q()), len = .16 + .26 * q(), w = .0035 + .006 * q() * q(), k = .22 + .70 * q() * q(), g = new THREE.CylinderGeometry(w * .6, w, len, 4, 1).rotateZ(PI / 2).rotateZ((q() - .5) * .55).rotateY(PI / 2 + (q() - .5) * .8).translate(r, .02 + .17 * h * (.7 + .5 * q()), 0).rotateY(a); L.push(tint(g.toNonIndexed(), () => [k * .62, k * .50, k * .36])); }
+  for (let i = 0; i < 60; i++) { const a = q() * 6.283, r = R * .6 * Math.sqrt(q()), k = .7 + .5 * q(), g = new THREE.BoxGeometry(.10 + .1 * q(), .004, .006).rotateY(q() * 6).translate(cos(a) * r, .035 + .02 * q(), sin(a) * r); L.push(tint(g.toNonIndexed(), () => [k * .72, k * .62, k * .40])); }
+  L.push(tint(new THREE.CylinderGeometry(R * .66, R * .5, .05, 16).translate(0, .012, 0).toNonIndexed(), () => [.16, .12, .08])); return mergeGeometries(L);
 }

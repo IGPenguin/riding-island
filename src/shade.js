@@ -1,9 +1,9 @@
 // One small picture of the whole island from above. Red: how much is overhead (tree crowns, rocks). Green: worn paths.
 // The ground and the grass read it, so far trees stand in their own shade and trails show without extra geometry.
 import * as THREE from 'three';
-import { noise, PLACES, share } from './island.js';
+import { wide, noise, PLACES, share } from './island.js';
 /** metres from edge to edge of every picture of the island: the cape has to fit */
-export const SPAN = 936, N = 1280;
+export const SPAN = 1212, N = 1536;
 const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d', { willReadFrequently: true }), px = v => (v / SPAN + .5) * N, K = N / SPAN;
 export const shadeMap = new THREE.CanvasTexture(cv); shadeMap.flipY = false; shadeMap.anisotropy = 2;
 export const uShade = { value: shadeMap }, uMid = { value: new THREE.Vector2(9999, 0) };
@@ -18,7 +18,7 @@ export const TRAILS = [
   [[-150, 112], [-204, 92], [-250, 66], [-300, 54], [-340, 44], [-366, 36]], // out along the cape, to the temple
   // switchbacks up the sunny side of the volcano, between two gullies
   [[78, 56], [82, 26], [62, 6], [40, 44], [20, 62], [16, 44], [42, 18], [36, 2], [18, 26], [6, 26], [12, 10]],
-];
+].map(T => T.map(([x, z]) => wide(x, z)));
 const discs = []; let data = null;
 function trails() {
   c.globalCompositeOperation = 'screen'; c.lineCap = c.lineJoin = 'round';
@@ -30,10 +30,17 @@ c.fillStyle = '#000'; c.fillRect(0, 0, N, N); trails(); data = c.getImageData(0,
 export const pathAt = (x, z) => { const X = Math.round(px(x)), Z = Math.round(px(z)); return X < 0 || Z < 0 || X >= N || Z >= N ? 0 : data[(Z * N + X) * 4 + 1] / 255; };
 /** places kept free of plants (landmarks), and floors where no grass grows */
 const kept = [], bare = []; export const reserve = (x, z, r) => { kept.push([x, z, r]); }, floor = (x, z, r) => { bare.push([x, z, r]); }, reserved = (x, z, r = 0) => kept.some(k => (k[0] - x) ** 2 + (k[1] - z) ** 2 < (k[2] + r) ** 2), isBare = (x, z) => bare.some(k => (k[0] - x) ** 2 + (k[1] - z) ** 2 < k[2] * k[2]);
-export const addShade = (x, z, r, k = .6, id) => { const d = { x, z, r, k, id }; discs.push(d); disc(d); shadeMap.needsUpdate = true; return d; };
+export const addShade = (x, z, r, k = .6, id) => { const d = { x, z, r, k, id }; discs.push(d); if (live) patch(d); else { disc(d); shadeMap.needsUpdate = true; } return d; };
+/** once the game runs, only the few dots that changed are painted and sent to the graphics card: the whole picture (nine megabytes) would stop the game for a moment */
+let live = null; const bit = document.createElement('canvas'), bc = bit.getContext('2d'); export const shadeLive = r => { live = r; };
+function patch(d) {
+  const m = d.r + 1, x0 = Math.max(0, Math.floor(px(d.x - m))), z0 = Math.max(0, Math.floor(px(d.z - m))), w = Math.min(N, Math.ceil(px(d.x + m))) - x0, h = Math.min(N, Math.ceil(px(d.z + m))) - z0; if (w < 1 || h < 1) return;
+  c.save(); c.beginPath(); c.rect(x0, z0, w, h); c.clip(); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(x0, z0, w, h); trails(); for (const q of discs) if (Math.abs(q.x - d.x) < q.r + m && Math.abs(q.z - d.z) < q.r + m) disc(q); c.restore();
+  bit.width = w; bit.height = h; bc.drawImage(cv, x0, z0, w, h, 0, 0, w, h); const t = new THREE.CanvasTexture(bit); t.flipY = false; live.copyTextureToTexture(new THREE.Vector2(x0, z0), t, shadeMap); t.dispose();
+}
 /** something came down: paint again without it */
-export function dropShade(d) { const i = discs.indexOf(d); if (i < 0) return; discs.splice(i, 1); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, N, N); trails(); discs.forEach(disc); shadeMap.needsUpdate = true; }
-export function putShade(d) { if (d && !discs.includes(d)) { discs.push(d); disc(d); shadeMap.needsUpdate = true; } }
+export function dropShade(d) { const i = discs.indexOf(d); if (i < 0) return; discs.splice(i, 1); if (live) return patch(d); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, N, N); trails(); discs.forEach(disc); shadeMap.needsUpdate = true; }
+export function putShade(d) { if (d && !discs.includes(d)) { discs.push(d); if (live) return patch(d); disc(d); shadeMap.needsUpdate = true; } }
 /** crisp grass thatch (red), sand grain (green) and fallen leaves (blue) for the ground underfoot; repeats every couple of metres */
 export function groundTile() {
   const S = 512, L = f => { const q = document.createElement('canvas'); q.width = q.height = S; const x = q.getContext('2d', { willReadFrequently: true }); f(x); return x.getImageData(0, 0, S, S).data; }, R = Math.random, wrap = (x, y, r, f) => { for (const a of [-S, 0, S]) for (const b of [-S, 0, S]) if (x + a > -r && x + a < S + r && y + b > -r && y + b < S + r) f(x + a, y + b); };
@@ -45,7 +52,7 @@ export function groundTile() {
 /** random numbers in a picture: smooth noise costs one look instead of four hashes, and the ground asks for it dozens of times per pixel */
 let noT; export const noiseTex = () => { if (noT) return noT; const n = 256, d = new Uint8Array(n * n); let s = 1234567; for (let i = 0; i < d.length; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = (s >> 15) & 255; } noT = new THREE.DataTexture(d, n, n, THREE.RedFormat); noT.wrapS = noT.wrapT = THREE.RepeatWrapping; noT.minFilter = noT.magFilter = THREE.LinearFilter; noT.needsUpdate = true; return noT; };
 /** which country a spot belongs to (jungle, meadow, highland, marsh), as a small picture for plants that grow on the graphics card */
-let bioT; export const uBio = { get value() { if (bioT) return bioT; const n = 176, d = new Uint8Array(n * n * 4), id = ['jungle', 'meadow', 'high', 'marsh']; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) d[(j * n + i) * 4 + k] = 255 * share(id[k], ((i + .5) / n - .5) * SPAN, ((j + .5) / n - .5) * SPAN); bioT = new THREE.DataTexture(d, n, n); bioT.minFilter = bioT.magFilter = THREE.LinearFilter; bioT.needsUpdate = true; return bioT; } };
+let bioT; export const uBio = { get value() { if (bioT) return bioT; const n = 224, d = new Uint8Array(n * n * 4), id = ['jungle', 'meadow', 'high', 'marsh']; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) d[(j * n + i) * 4 + k] = 255 * share(id[k], ((i + .5) / n - .5) * SPAN, ((j + .5) / n - .5) * SPAN); bioT = new THREE.DataTexture(d, n, n); bioT.minFilter = bioT.magFilter = THREE.LinearFilter; bioT.needsUpdate = true; return bioT; } };
 /** smooth noise from that picture, and the colour of the turf: the soil, the blades and the herbs all ask here, so near grass runs into far ground without a line. w: how dry */
 export const GLSL_TURF = /* glsl */`uniform sampler2D uNo;
 float vn(vec2 p){vec2 i=floor(p),f=p-i;return textureLod(uNo,(i+f*f*(3.-2.*f)+.5)/256.,0.).r;}

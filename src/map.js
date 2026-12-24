@@ -2,7 +2,7 @@
 import { shoreR, offshore, PLACES, share } from './island.js';
 import { TRAILS } from './shade.js';
 import { SYM } from './hud.js';
-const N = 56, CELL = 20, HALF = N * CELL / 2, INK = '#34405f', P2 = {}, hash = (i, a = 0) => { const s = Math.sin(i * 12.9898 + a * 78.233) * 43758.5453; return s - Math.floor(s); };
+const N = 56, CELL = 22, HALF = N * CELL / 2, INK = '#34405f', P2 = {}, hash = (i, a = 0) => { const s = Math.sin(i * 12.9898 + a * 78.233) * 43758.5453; return s - Math.floor(s); };
 /** which bits of the island she has looked at: a square is a bit */
 export class Seen {
   constructor(t) { this.b = new Uint8Array(N * N / 8); this.v = 0; if (t) try { const s = atob(t); for (let i = 0; i < this.b.length && i < s.length; i++) this.b[i] = s.charCodeAt(i); } catch { /* starts again */ } }

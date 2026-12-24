@@ -1,14 +1,14 @@
 // Her diary. A handwritten checklist for each day, and a recap she writes from what really happened. No markers, no quest log.
 import { PAGES } from './lore.js';
 import { DEEDS } from './deeds.js';
-import { KIT } from './castaway.js';
+import { KIT, FAR } from './castaway.js';
 import { level } from './bond.js';
 import { FISH, FINDS } from './fishing.js';
 import { SIGHTS, CLOTHS } from './sights.js';
 const $ = id => document.getElementById(id), n = (s, k) => s.items[k] || 0, mine = s => s.c.herd().filter(h => h.tame), camp = s => s.builds.filter(b => ['fire', 'bed', 'tent', 'shelter'].includes(b.id)), lit = (s, r) => s.builds.some(b => b.id === 'fire' && b.fuel > 0 && Math.hypot(b.x - s.c.me().x, b.z - s.c.me().z) < r);
 export const CHAPTERS = [
   { card: 'Washed ashore', note: 'The storm took the ship and left you a beach.', open: 'Alive. Soaked, sandy and alive. No sign of anyone else. Today:', doodle: 'palm', list: [
-    { id: 'loot', text: 'Find what the sea left me', side: 'along the beach, both ways', count: s => [s.cast.count, KIT.length] },
+    { id: 'loot', text: 'Find what the sea left me', side: 'along the beach, both ways', count: s => [s.cast.near, KIT.length - FAR.length] },
     { id: 'hello', text: 'Say hello to that horse', side: 'slowly. nobody likes to be run at', ok: s => mine(s).length || s.flags.hand },
     { id: 'climb', text: 'Climb on. Stay on', side: 'a banana first would be polite', ok: s => mine(s).length > 0 },
     { id: 'eat', text: 'Eat something. Anything', side: 'bananas? coconuts under the palms?', ok: s => s.flags.ate },
@@ -28,6 +28,7 @@ export const CHAPTERS = [
     { id: 'home', text: 'Ride home to the fire', side: 'after a good name', ok: s => s.c.mode() === 'ride' && s.c.horse().tame && camp(s).some(b => Math.hypot(b.x - s.c.me().x, b.z - s.c.me().z) < 13) }, { id: 'sleep', text: 'Sleep well, for once', sleep: 1 } ] },
   { card: 'Making a home', note: 'One horse, one fire, and nobody in a hurry.', open: 'I didn’t check the horizon for ships until after breakfast. If I’m staying, I’m doing it properly:', doodle: 'tent', list: [
     { id: 'tent', text: 'Put up a real tent', side: 'sailcloth 2, logs 3, fur 2', ok: s => s.done.tent },
+    { id: 'far', text: 'Fetch what the tide carried off', side: s => s.cast.rumour, count: s => [s.cast.far, FAR.length] },
     { id: 'move', text: 'Carry the camp somewhere with a view', side: 'the backpack button, beside a bed or a fire. caves are only on loan', ok: s => s.flags.moved },
     { id: 'dish', text: 'Cook something with three ingredients', side: 'flowers are edible. probably', ok: s => s.flags.dish3 },
     { id: 'garland', text: 'Weave a garland for a horse', side: 'six flowers', ok: s => s.flags.garland },
@@ -116,7 +117,7 @@ export class Diary {
     { // put every line of handwriting on the ruled lines, whatever font this phone has
       const D = $('diary'), base = (px, lh) => { const e = document.createElement('div'), i = document.createElement('i'); e.style.cssText = `position:absolute;visibility:hidden;font-size:${px}px;line-height:${lh}px;height:${lh}px;padding:0;margin:0`; i.style.cssText = 'display:inline-block;width:1px;height:0'; e.append('x', i); D.append(e); const y = i.getBoundingClientRect().bottom - e.getBoundingClientRect().top; e.remove(); return y; }, b = base(18, 28); D.style.setProperty('--base', b + 'px'); D.style.setProperty('--up30', b - base(30, 28) + 'px'); D.style.setProperty('--up15', b - base(15, 28) + 'px'); }
     const P = this.pages[this.at], C = CHAPTERS[P.ch] || FREE, now = this.at === this.pages.length - 1, el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }; $('dDay').textContent = `Day ${P.n}`; $('dOpen').textContent = this.name(P.carry ? 'Didn’t get to everything. Nobody is counting. Still to do:' : C.open); $('dDoodle').innerHTML = DOODLE[C.doodle];
-    const items = this.items(P).filter(({ k }) => { const at = this.pages.findIndex(p => p.done.includes(k)); return at < 0 || at >= this.at; }); $('dList').replaceChildren(...items.map(({ k, q }) => { const done = P.done.includes(k), l = el('li', done ? 'did' : ''), c = !done && now && q.count?.(this.s); l.append(el('span', '', this.name(q.text) + (c ? ` (${c[0]} of ${c[1]})` : ''))); if (q.side && !done) l.append(el('small', '', q.side)); return l; }), ...(now && !C.list.length ? WILD(this.s).map(([a, b, t]) => el('li', a >= b ? 'did' : '', `${t} (${a} of ${b})`)) : []));
+    const items = this.items(P).filter(({ k }) => { const at = this.pages.findIndex(p => p.done.includes(k)); return at < 0 || at >= this.at; }); $('dList').replaceChildren(...items.map(({ k, q }) => { const done = P.done.includes(k), l = el('li', done ? 'did' : ''), c = !done && now && q.count?.(this.s); l.append(el('span', '', this.name(q.text) + (c ? ` (${c[0]} of ${c[1]})` : ''))); if (q.side && !done) l.append(el('small', '', typeof q.side === 'function' ? q.side(this.s) : q.side)); return l; }), ...(now && !C.list.length ? WILD(this.s).map(([a, b, t]) => el('li', a >= b ? 'did' : '', `${t} (${a} of ${b})`)) : []));
     const T = $('dText'), W = $('dWrite'); T.textContent = P.text || (now ? 'Nothing written yet. The day is still busy happening.' : 'Too tired to write.'); T.classList.toggle('dimmed', !P.text); W.hidden = !now || !!(P.text && !P.more); W.textContent = P.text ? 'Add the rest of the day' : 'Write about today'; $('dPrev').disabled = this.at === 0; $('dNext').disabled = now; $('dNum').textContent = now ? 'Today' : `Day ${P.n}`; this.tab(this.view || 'Do');
   }
   tab(k) { this.view = k; for (const q of ['Do', 'Day', 'Map', 'Herd', 'Finds', 'Deeds']) { $('dg' + q).hidden = q !== k; $('dt' + q).classList.toggle('on', q === k); } $('diary').querySelector('nav').hidden = k === 'Herd' || k === 'Map' || k === 'Finds' || k === 'Deeds'; if (k === 'Map') this.s.map(); if (k === 'Herd') { this.s.ranch.book($('dBook')); const e = $('dBook').querySelector(':scope > p'); if (e) e.textContent = 'Nobody yet. Whoever decides to stay with me, horse or goat, gets a line on this page.'; } if (k === 'Map') this.s.hunt.pin($('dgMap')); if (k === 'Finds') this.s.findsPage($('dgFinds')); if (k === 'Deeds') this.s.deeds.page($('dgDeeds')); }

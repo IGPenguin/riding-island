@@ -30,10 +30,11 @@ def s(g):
         if not b: break
         go(*b,1.2,.5); E('Chop the crate',1.5,3); sim(g,.6)
         for l in ev("()=>__game.surv.crack.loot.map(l=>[l.x,l.z])"): go(*l,.7,.2); E('Take the',.6)
+    go(*ev(C+'nestAt'),.9,.2); E('Reach into',1.2)
     g.wait_for_timeout(2500); sim(g,2); ev("()=>{const h=__game.herd.find(h=>h.id==1);h.greet=0;h.trot=0;h.nerve=0;h.speed=0}"); h=ev("(()=>{const h=__game.herd.find(h=>h.id==1);return [h.pos.x,h.pos.z]})()"); go(h[0],h[1],1.6,.5); E('Hold out',2); breakin(1); sim(g,.4); K.press('KeyG'); sim(g,3); ev("()=>{const [x,z]=__game.sights.cave.at(.5,2),r=__game.rider.pos;r.set(x,0,z)}"); sim(g,.6); ev("()=>{const h=__game.horse;h.pos.set(200,0,40);h.graze=1}"); print(' first horse',ev("JSON.stringify(__game.surv.flags)"))
     print(' got',ev("JSON.stringify(__game.surv.items)"),did())
-    b=ev("(()=>{const s=__game.surv.forage.spots.filter(p=>p.id=='banana'&&Math.hypot(p.x-230,p.z-60)<150)[0];return [s.x,s.z]})()"); go(*b); E('bananas'); ev("()=>__game.surv.eat('banana')"); sim(g,.4); print(' ate',did())
-    ev("()=>{__game.surv.tool='axe'}"); o=ev("(()=>{const o=__game.surv.c.solids.find(o=>o.tree&&o.tree.ms.length==3&&Math.hypot(o.x-262,o.z-60)<60&&!__game.surv.c.solids.some(q=>q!==o&&Math.hypot(q.x-o.x,q.z-o.z)<5));return [o.x,o.z]})()"); go(*o,1.1,0)
+    b=ev("(()=>{const s=__game.surv.forage.spots.filter(p=>p.id=='banana'&&Math.hypot(p.x-330,p.z-90)<190)[0];return [s.x,s.z]})()"); go(*b); E('bananas'); ev("()=>__game.surv.eat('banana')"); sim(g,.4); print(' ate',did())
+    ev("()=>{__game.surv.tool='axe'}"); o=ev("(()=>{const o=__game.surv.c.solids.find(o=>o.tree&&o.tree.ms.length==3&&Math.hypot(o.x-360,o.z-100)<70&&!__game.surv.c.solids.some(q=>q!==o&&Math.hypot(q.x-o.x,q.z-o.z)<5));return [o.x,o.z]})()"); go(*o,1.1,0)
     for i in range(4): E('Chop the palm')
     sim(g,4)
     for k in (3,2,1,0):
@@ -43,14 +44,14 @@ def s(g):
         if not p: break
         go(*p,.5,.1); E('Take',.6)
     print(' after the palm',ev("JSON.stringify(__game.surv.items)"))
-    ev("()=>{const s=__game.surv;s.items.wood+=3}"); go(268,70,0,0)
+    ev("()=>{const s=__game.surv;s.items.wood+=3}"); go(372,104,0,0)
     def craft(id):
         ev("()=>{__game.surv.toggle(true);__game.surv.page('Make')}"); sim(g,.1); ok=ev("""t=>{const b=[...document.querySelectorAll('.rec')].find(e=>e.querySelector('b').textContent.startsWith(t));const q=b?.querySelector('.do');q?.click();return !!q}""",id); ev("()=>{if(__game.surv.open)__game.surv.toggle(false)}"); sim(g,.4); print('  craft',id,ok,T()); return ok
     craft('Campfire'); f=ev("(()=>{const b=__game.surv.builds.find(b=>b.id=='fire');return [b.x,b.z]})()"); go(*f,1.4,.3); print(' ',lab())
     if E('Cook',.3): ev("()=>{document.querySelector('#cookList .it').click();document.getElementById('cookGo').click()}"); sim(g,5); ev("()=>document.getElementById('dishKeep').click()"); sim(g,.3)
     for i in range(5):
         q=ev("(()=>{const s=__game.surv.forage.spots.find(p=>p.id=='fur'&&!(p.back>0));return [s.x,s.z]})()"); go(*q,.6,.2); E('fur',.6)
-    go(273,78,0,0); craft('Sleeping bag'); bd=ev("(()=>{const b=__game.surv.builds.find(b=>b.id=='bed');return [b.x,b.z]})()"); go(*bd,.9,.3); print(' did',did()); sleep()
+    go(377,112,0,0); craft('Sleeping bag'); bd=ev("(()=>{const b=__game.surv.builds.find(b=>b.id=='bed');return [b.x,b.z]})()"); go(*bd,.9,.3); print(' did',did()); sleep()
     # ---- chapter 2: one of the wild ones
     W=ev("()=>window.W_=__game.herd.find(h=>h.wild&&h.age>=3).id"); ev("()=>{__game.surv.rides.best.surf={t:40,n:1};__game.surv.tool='lasso'}")
     h=ev("(()=>{const h=__game.herd.find(h=>h.id==window.W_);h.wait=40;h.goal=null;h.graze=1;return [h.pos.x,h.pos.z]})()"); ev("()=>{__game.surv.tool='lasso'}"); go(h[0],h[1],-11.5,0); ev("()=>{__game.camSet(1.57)}"); sim(g,.3); print(' prompt',g.inner_text('#prompt'),did())
@@ -66,7 +67,7 @@ def s(g):
     breakin(W)
     sim(g,.3); ev("([x,z])=>{__game.horse.pos.set(x+3,0,z)}",f); sim(g,1); print(' did',did()); K.press('KeyG'); sim(g,3.2); go(*bd,.9,.3); ev("()=>{__game.surv.eat('coconut');__game.surv.items.banana=5;__game.surv.eat('banana')}"); sim(g,.6); sleep()
     # ---- chapter 3
-    ev("()=>{const s=__game.surv;s.flag('moved');Object.assign(s.items,{wood:30,boards:3,fur:9,flower:12,cloth:4,fronds:9,meat:3,clam:2});}"); go(292,84,0,0); ev("()=>{__game.rider.yaw=2.4}"); 
+    ev("()=>{const s=__game.surv;s.flag('moved');Object.assign(s.items,{wood:30,boards:3,fur:9,flower:12,cloth:4,fronds:9,meat:3,clam:2});}"); go(404,116,0,0); ev("()=>{__game.rider.yaw=2.4}"); 
     for a in range(12):
         craft('Tent') 
         if ev("__game.surv.done.tent"): break
@@ -79,7 +80,7 @@ def s(g):
     E('Cook',.3); ev("()=>{const L=()=>[...document.querySelectorAll('#cookList .it')];L()[0].click();L()[1].click();L()[2].click();document.getElementById('cookGo').click()}"); sim(g,5); print('  dish',g.inner_text('#dishName')); ev("()=>document.getElementById('dishKeep').click()"); sim(g,.3)
     ev("()=>{const h=__game.friend();h.pos.set(__game.rider.pos.x+1.5,0,__game.rider.pos.z)}"); sim(g,.2); craft('Flower garland'); ev("()=>{__game.surv.flags.cleared=1;__game.surv.c.shells().slice(0,6).forEach((q,i)=>__game.surv.c.takeShell(i));__game.weather.tod=.72;for(const b of __game.surv.builds)if(b.id==='fire')b.fuel=Math.max(b.fuel,200)}"); sim(g,1); go(*f,1.4,.3); sim(g,1); t=ev("(()=>{const b=__game.surv.builds.find(b=>b.id=='tent');return b?[b.x,b.z,b.yaw]:null})()"); print(' tent',t,did()); go(t[0],t[1],2.2,.4); sleep()
     # ---- chapter 4: a pen in one tap, goats on the rope
-    ev("()=>{const s=__game.surv,F=s.farm;s.items.wood=40;s.items.shovel=1;s.items.carrot=4;for(let i=0;i<3;i++)F.P.push({x:215+i*2,z:52,y:s.c.surface(215+i*2,52).h,k:'carrot',g:.1,m:0,h:2,s:0});F.draw();const r=__game.rider;r.pos.set(232,0,40)}"); ev("()=>__game.surv.ranch.start('pen')"); 
+    ev("()=>{const s=__game.surv,F=s.farm;s.items.wood=40;s.items.shovel=1;s.items.carrot=4;for(let i=0;i<3;i++)F.P.push({x:300+i*2,z:72,y:s.c.surface(300+i*2,72).h,k:'carrot',g:.1,m:0,h:2,s:0});F.draw();const r=__game.rider;r.pos.set(322,0,56)}"); ev("()=>__game.surv.ranch.start('pen')"); 
     for a in range(12):
         if not ev("__game.surv.ranch.layout().why"): break
         ev("()=>{const r=__game.rider;r.yaw+=.6;r.pos.x-=1}"); 
@@ -101,6 +102,6 @@ def s(g):
         for a in range(3):
             K.press('KeyE'); sim(g,.6)
             if ev("!document.getElementById('page').hidden"): g.click('#pageOk'); sim(g,.2); break
-    ev("()=>{const s=__game.surv;s.rides.best.round={t:30,n:1};s.place('post',270,84,0);s.place('post',262,80,0)}"); sim(g,1); print(' did',[k for k in did().split(' ') if k.startswith('5:')],'left',left()); go(*bd,.9,.3); sleep(); print(' final chapters next: ch',ev("__game.surv.diary.ch"),left()); 
+    ev("()=>{const s=__game.surv;s.rides.best.round={t:30,n:1};s.place('post',374,118,0);s.place('post',366,114,0)}"); sim(g,1); print(' did',[k for k in did().split(' ') if k.startswith('5:')],'left',left()); go(*bd,.9,.3); sleep(); print(' final chapters next: ch',ev("__game.surv.diary.ch"),left()); 
     ev("()=>{__game.surv.toggleDiary();document.getElementById('dtDay').click();document.getElementById('dPrev').click()}"); sim(g,.1); shot(g,'x3'); ev("()=>{document.getElementById('dNext').click();document.getElementById('dWrite').click()}"); g.wait_for_timeout(3000); print(' recap:',g.inner_text('#dText')[:500])
 run(s,844,390,True)

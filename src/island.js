@@ -3,10 +3,22 @@
 import * as THREE from 'three';
 
 export const POND_Y = 2.15;
-const R = [[28, 2, .6], [18, 3, 2.1], [9, 5, 4], [4, 9, 1]];
+/** The island was once smaller. Everything that has a fixed place is still written down where it stood then, and `wide` says where that is now: the volcano has not moved,
+ * the shore is so much further out, and what lies between was drawn apart. Around each landmark the ground moved in one piece. */
+export const WIDE = 1.4; const R = [[28, 2, .6], [18, 3, 2.1], [9, 5, 4], [4, 9, 1]];
 /** the long cape at the far end, away from Wreck Beach: direction, how far it reaches out, how wide it is */
-export const CAPE = { a: 3.05, A: 150, w: .22 }, TEMPLE = { x: 389 * Math.cos(3.05), z: 389 * Math.sin(3.05), y: 5.2, r0: 16, r1: 38 };
-export const shoreR = a => { const d = Math.atan2(Math.sin(a - CAPE.a), Math.cos(a - CAPE.a)) / CAPE.w; let r = 290; for (let i = 0; i < R.length; i++) { const q = R[i]; r += q[0] * Math.sin(q[1] * a + q[2]); } return r + CAPE.A * Math.exp(-d * d); }; // asked thousands of times a frame: nothing here may leave garbage
+export const CAPE = { a: 3.05, A: 190, w: .22 };
+const coast = (a, k, A) => { const d = Math.atan2(Math.sin(a - CAPE.a), Math.cos(a - CAPE.a)) / CAPE.w; let r = 290; for (let i = 0; i < R.length; i++) { const q = R[i]; r += q[0] * Math.sin(q[1] * a + q[2]); } return r * k + A * Math.exp(-d * d); };
+/** the coast as it was before the island grew: old saves know no other */
+export const shoreWas = a => coast(a, 1, 150);
+export const shoreR = a => coast(a, WIDE, CAPE.A); // asked thousands of times a frame: nothing here may leave garbage
+const ANCHOR = [[-109, 25.5, 28, 48, 8, 51.5], [-153, -10, 20, 40], [389 * Math.cos(3.05), 389 * Math.sin(3.05), 42, 75], [178, -108, 42, 75], [108, 4, 34, 56]];
+export const wide = (() => {
+  const push = (x, z) => { const r = Math.hypot(x, z) || 1, a = Math.atan2(z, x), o = coast(a, 1, 150), k = Math.min(1, Math.max(0, (r - 92) / (o - 137))) * (shoreR(a) - o) / r; return [x * k, z * k]; }, A = ANCHOR.map(([x, z, i, o, dx, dz]) => [x, z, i, o, dx === undefined ? push(x, z) : [dx, dz]]);
+  return (x, z) => { let [a, b] = push(x, z); for (const [X, Z, i, o, d] of A) { const t = Math.min(1, Math.max(0, (o - Math.hypot(x - X, z - Z)) / (o - i))), w = t * t * (3 - 2 * t); a += (d[0] - a) * w; b += (d[1] - b) * w; } return [+(x + a).toFixed(1), +(z + b).toFixed(1)]; };
+})();
+const put = (o, x, z) => { [o.x, o.z] = wide(x, z).map(Math.round); return o; };
+export const TEMPLE = put({ y: 5.2, r0: 16, r1: 38 }, 389 * Math.cos(3.05), 389 * Math.sin(3.05));
 /** metres from the waterline: positive = out to sea, negative = inland */
 export const offshore = (x, z) => Math.hypot(x, z) - shoreR(Math.atan2(z, x));
 
@@ -22,22 +34,22 @@ export const fbm = (x, y) => noise(x, y) * .55 + noise(x * 2.1 + 9, y * 2.1) * .
 export const smooth = ss;
 export const pondEdge = a => 25 + 4 * Math.sin(2 * a + 1) + 2.2 * Math.sin(3 * a + 4) + Math.sin(7 * a);
 /** two fresh waters: the oasis at the foot of the volcano and a lagoon in the marsh. Distance to the nearest bank, negative = in the water */
-export const LAGOON = { x: 178, z: -108, k: 1.12, turn: 1.9 }, OASIS = { x: 108, z: 4, k: 1, turn: 0 };
+export const LAGOON = put({ k: 1.45, turn: 1.9 }, 178, -108), OASIS = put({ k: 1, turn: 0 }, 108, 4);
 export const fresh = (x, z) => { const X = x - LAGOON.x, Z = z - LAGOON.z; const x0 = x - OASIS.x, z0 = z - OASIS.z; return Math.min(Math.hypot(x0, z0) - pondEdge(Math.atan2(z0, x0)), Math.hypot(X, Z) - LAGOON.k * pondEdge(Math.atan2(Z, X) + LAGOON.turn)); };
 
 // ---- the lie of the land -----------------------------------------------------
 /** places with a character of their own: centre and reach in metres */
 export const PLACES = [
-  { id: 'high', name: 'The Lookout', x: -138, z: -108, r: 112 }, { id: 'dune', name: 'The Dunes', x: -160, z: 118, r: 92 }, { id: 'meadow', name: 'Flower Meadow', x: 62, z: 168, r: 98 },
-  { id: 'jungle', name: 'The Deep Green', x: 12, z: -176, r: 98 }, { id: 'marsh', name: 'Heron Lagoon', x: 178, z: -108, r: 66 }, { id: 'oasis', name: 'The Oasis', x: 108, z: 4, r: 52 }, { id: 'volcano', name: 'Volcano', x: 0, z: 0, r: 84 }, { id: 'camp', name: 'Wreck Beach', x: 262, z: 111, r: 58 },
-];
+  { id: 'high', name: 'The Lookout', x: -138, z: -108, r: 142 }, { id: 'dune', name: 'The Dunes', x: -160, z: 118, r: 122 }, { id: 'meadow', name: 'Flower Meadow', x: 62, z: 168, r: 124 },
+  { id: 'jungle', name: 'The Deep Green', x: 12, z: -176, r: 126 }, { id: 'marsh', name: 'Heron Lagoon', x: 178, z: -108, r: 86 }, { id: 'oasis', name: 'The Oasis', x: 108, z: 4, r: 52 }, { id: 'volcano', name: 'Volcano', x: 0, z: 0, r: 84 }, { id: 'camp', name: 'Wreck Beach', x: 262, z: 111, r: 66 },
+].map(p => put(p, p.x, p.z));
 const P = Object.fromEntries(PLACES.map(p => [p.id, p]));
 /** how much (0..1) a spot belongs to a place; edges wander so nothing looks drawn with a compass */
 export const share = (id, x, z) => { const p = P[id], d = Math.hypot(x - p.x, z - p.z) / p.r; return d > 1.35 ? 0 : ss(1.06, .74, d + (noise(x * .025 + 40, z * .025 + 9) - .5) * .42); };
 export const placeAt = (x, z) => { let b = null, m = .55; for (const p of PLACES) { const s = share(p.id, x, z); if (s > m) { m = s; b = p; } } return b; };
 
 /** where the cave stands: centre of the hollow, height of its floor, and which way the mouth looks (radians from +x towards +z). The land is level within r0 and back to itself at r1 */
-export const CAVE = { x: -153, z: -10, y: 10.6, a: .10, r0: 14, r1: 27 };
+export const CAVE = put({ y: 9.8, a: .10, r0: 14, r1: 30 }, -153, -10);
 let mesh = null;
 /** once the ground mesh exists, everything stands on that exact surface: feet never hover over or sink into a rib of rock */
 export const standOn = m => { mesh = m; };
@@ -71,9 +83,9 @@ export function height(x, z) {
   h += k * (1 - marsh * .8) * (fbm(x * .035 + 7, z * .035) * 3.4 - .6) + ss(18, 34, inl) * ss(60, 36, inl) * (.35 + .9 * noise(x * .06, z * .06));
   h += far * (1 - marsh) * (noise(x * .013 + 5, z * .013 + 2) * .65 + noise(x * .027, z * .027 + 8) * .35 - .30) * 15; // long rolling hills
   h = cone(x, z, h); const dx = x - P.high.x, dz = z - P.high.z;
-  if (Math.abs(dx) < 170 && Math.abs(dz) < 150) { // the highland: a broad mountain with a shoulder and rocky ribs
-    const m = Math.exp(-((dx / 60) ** 2 + (dz / 47) ** 2)), q = Math.exp(-(((dx - 62) / 34) ** 2 + ((dz + 34) / 30) ** 2)), rib = 1 - Math.abs(noise(x * .045 + 3, z * .045) * 2 - 1);
-    h += ss(8, 60, inl) * (m * 38 + q * 13 + ss(.12, .5, m) * (rib * rib * 7 - 2.5)); }
+  if (Math.abs(dx) < 220 && Math.abs(dz) < 190) { // the highland: a broad mountain with a shoulder and rocky ribs
+    const m = Math.exp(-((dx / 76) ** 2 + (dz / 60) ** 2)), q = Math.exp(-(((dx - 80) / 44) ** 2 + ((dz + 44) / 38) ** 2)), rib = 1 - Math.abs(noise(x * .045 + 3, z * .045) * 2 - 1);
+    h += ss(8, 60, inl) * (m * 43 + q * 15 + ss(.12, .5, m) * (rib * rib * 7 - 2.5)); }
   { const q = Math.hypot(x - CAVE.x, z - CAVE.z); if (q < CAVE.r1) h += (CAVE.y - h) * ss(CAVE.r1, CAVE.r0, q); } // level ground for the cave
   { const q = Math.hypot(x - TEMPLE.x, z - TEMPLE.z); if (q < TEMPLE.r1) h += (TEMPLE.y - h) * ss(TEMPLE.r1, TEMPLE.r0, q); } // and for the temple, with sand blown against it
   const dn = share('dune', x, z); if (dn > 0) { const u = (x * .55 + z * .84) * .185 + noise(x * .03, z * .03) * 5; h += dn * ss(16, 50, inl) * (1.4 + 2.5 * (.5 + .5 * Math.sin(u + .55 * Math.sin(u))) * (.5 + noise(x * .02 + 9, z * .02))); }
@@ -106,8 +118,8 @@ export function waterY(x, z, t) {
 
 export const GLSL_WAVES = /* glsl */`
 #define TAU 6.2831853
-float capeR(float a){float d=atan(sin(a-3.05),cos(a-3.05))/.22;return 150.*exp(-d*d);}
-float shoreR(float a){return 290.+28.*sin(2.*a+.6)+18.*sin(3.*a+2.1)+9.*sin(5.*a+4.)+4.*sin(9.*a+1.)+capeR(a);}
+float capeR(float a){float d=atan(sin(a-3.05),cos(a-3.05))/.22;return 190.*exp(-d*d);}
+float shoreR(float a){return 406.+39.2*sin(2.*a+.6)+25.2*sin(3.*a+2.1)+12.6*sin(5.*a+4.)+5.6*sin(9.*a+1.)+capeR(a);}
 float bedY(float s){return max(-7.,-.055*s);}
 float wob(float a){return .32*sin(3.*a)+.2*sin(7.*a+1.)+.1*sin(13.*a+2.);}
 float sig(float s){return s/34.+1.2*(1.-exp(-s/24.));}
