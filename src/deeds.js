@@ -52,6 +52,8 @@ export const DEEDS = [
   ['thief', 'That is my hat', 'Robbed by a horse. It gave everything back, wetter.', 'One of them has light fingers. Light teeth', P('M3 15c4 3.500 14 3.500 18 0M6 14.500C6 6 18 6 18 14.500M5 21l2-2M19 21l-2-2M12 21v-2')],
   ['know', 'I know you', 'What it loves, what it hates, where it itches, what scares it, and who it misses.', 'Every horse is somebody. Find out who', P('M4 5h12l4 4v10H4zM8 10h8M8 14h5') + '<circle cx="17" cy="15" r="2"/>'],
   ['trick', 'Old horse, new trick', 'Taught a horse something. It taught me to carry bananas.', 'A bit of food, three times', P('M6 20c0-7 3-12 8-14l4-2-1 4c1 2 0 4-2 5M12 13v7M15 13l2 7M4 9l2 1M3 13h2')],
+  ['plait', 'Over, under, over', 'Plaited a horse. It took a while. Neither of us minded.', 'Hair, on the horse’s page', P('M9 3l6 4-6 4 6 4-6 4M15 3 9 7l6 4-6 4 6 4')],
+  ['rainbow', 'Mixed media', 'Seven colours from one island. The horses have stopped asking.', 'Dye a mane in every colour', P('M4 18a8 8 0 0 1 16 0M7 18a5 5 0 0 1 10 0M10 18a2 2 0 0 1 4 0')],
   ['afar', 'Remote control', 'Asked for a trick from right across the meadow. Got it, and a small bow.', 'Hold the whistle', P('M9 11a4.500 4.500 0 1 0 4.500 4.500V13h7V9.500H10M9 15.500h.01M16 5l1.500-2M19.500 6l2-1.500M12.500 5.500 12 3')],
   ['circus', 'Run away with the circus', 'Six tricks, one horse. We bow to the crabs.', 'One horse can learn a lot', P('M3 20 12 5l9 15zM12 5V2l3 1.500-3 1M8 20l4-9 4 9')],
   ['pet', 'Good horse. Good goat.', 'Fifty pats, fairly distributed.', 'They like being petted', ICON.pet, s => s.deeds.n.pet >= 50, s => [s.deeds.n.pet || 0, 50]],

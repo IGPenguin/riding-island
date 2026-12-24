@@ -1,0 +1,24 @@
+// How a horse wears its hair: loose, in plaits, cut short, standing up, with flowers, and in colours the island has to offer.
+import * as THREE from 'three';
+import { horsePlaits, hairDepth } from './hair.js';
+/** name, root and tip colour (as light, not as paint), what it is made of, how much of it, where to find it */
+export const DYES = {
+  coal: ['Black', [.010, .0095, .011], [.026, .024, .028], 'coal', 2, 'Black takes two pieces of charcoal. A campfire leaves some.'], ash: ['Silver', [.50, .51, .54], [.80, .82, .87], 'ash', 2, 'Silver takes two handfuls of ash. A campfire leaves some.'], copper: ['Copper', [.27, .060, .012], [.52, .165, .040], 'carrot', 3, 'Copper takes three carrots, grated.'],
+  gold: ['Gold', [.46, .25, .050], [.86, .60, .190], 'corn', 3, 'Gold takes the silk of three corn cobs.'], pink: ['Pink', [.56, .12, .23], [.92, .40, .53], 'flower', 5, 'Pink takes five flowers, crushed.'], violet: ['Violet', [.110, .028, .21], [.33, .125, .50], 'clam', 3, 'Violet takes three clams. Kings used to wear it.'], green: ['Green', [.045, .15, .035], [.20, .42, .11], 'grass', 8, 'Green takes eight handfuls of grass. Of course it does.'], rainbow: ['Rainbow', null, null, 'flower', 6, 'First every other colour once.'],
+};
+export const MANES = [['Loose', 'as it grew'], ['Plaits', 'a row'], ['Short', 'tidy'], ['Mohawk', 'not tidy']], TAILS = [['Loose', 'as it grew'], ['Plait', 'just one'], ['Short', 'cut']];
+export const plain = () => ({ m: 0, t: 0, d: '', e: 0, ml: 1, tl: 1 });
+/** make what is seen fit what is written in H.hr */
+export function wearHair(H) {
+  const o = H.hr ??= plain(), U = H.uH, pm = o.m === 1, pt = o.t === 1; U.uCut.value.set(o.ml, o.tl, o.m === 3 ? 1 : 0, (pm ? 1 : 0) + (pt ? 2 : 0));
+  H.uMnK.value = o.m ? 0 : 1; H.plaits ??= [null, null]; [pm, pt].forEach((on, i) => { let m = H.plaits[i]; if (on && !m) { const g = horsePlaits(H.coat.geometry); m = H.plaits[i] = new THREE.SkinnedMesh(i ? g.tail : g.mane, H.hair.material); m.bind(H.sk, H.hair.bindMatrix); m.customDepthMaterial = H.hair.customDepthMaterial || hairDepth(U); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; H.hair.parent.add(m); } if (m) m.visible = on; });
+  const D = DYES[o.d], c = H.look; U.uBow.value = o.d === 'rainbow' ? 1 : 0; H.hairColour(c, 1); if (D?.[1]) { const [, r, t] = D; if (!o.e) { U.uRoot.value.setRGB(...r); U.uOdd.value.set(r[0] * .6, r[1] * .6, r[2] * .6, .16); } U.uTip.value.setRGB(...t); }
+  tailFlowers(H);
+}
+/** four blooms down the plait of the tail, when there are flowers in the mane as well */
+export function tailFlowers(H, bloom) {
+  if (bloom) H.bloomG = bloom; const on = H.mf && H.hr?.t === 1 && H.bloomG; if (!on) { H.tailF?.removeFromParent(); H.tailF = null; return; } if (H.tailF) return; const G = H.tailF = new THREE.Group(), col = ['#fff3d0', '#ff8fa8', '#ffb25a', '#ffd7e2']; col.forEach((k, i) => { const m = new THREE.Mesh(H.bloomG, new THREE.MeshStandardMaterial({ color: k, side: THREE.DoubleSide, roughness: .85 })); m.castShadow = true; m.scale.setScalar(.44 - i * .03); m.userData.s = 1.2 + i * 1.45; G.add(m); }); H.hair.add(G);
+}
+const a = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), back = new THREE.Vector3(0, .25, -1).normalize();
+/** they go where the tail goes */
+export function hangFlowers(H, inv) { for (const m of H.tailF.children) { const s = m.userData.s, i = Math.floor(s), P = H.strings.p; a.copy(P[i]).lerp(P[i + 1], s - i).applyMatrix4(inv); m.position.copy(a).addScaledVector(back, .034); m.quaternion.setFromUnitVectors(Y, back); } }

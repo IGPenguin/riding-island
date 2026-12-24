@@ -60,31 +60,55 @@ export function horseHair(coat) {
   // shuffled, so that the first ones are spread evenly over the whole horse
   const o = jobs.map((f, i) => [((i * .6180339) % 1), f]).sort((a, b) => a[0] - b[0]); o.forEach(([, f]) => f()); const g = L.geo(), few = L.ends[Math.floor(L.ends.length * .48)]; return GEO = { geo: g, lod: new Uint32Array(L.i.slice(0, few)) };
 }
+let PLAIT = null;
+/** three strands over and under. path(d) gives { p, n, t } at d metres from the top; the place on the tube goes to put(). rad(k): how thick, k 0..1 */
+function plait(G, len, period, rad, rings, sides, put) {
+  for (let q = 0; q < 3; q++) { const base = G.p.length / 3, id = (q * .37 + .13) % 1, at = (d, o) => { const k = d / len, r = rad(k), w = d / period * 6.283 + q * 2.0944, A = r * (k > .87 ? .62 * ss(.96, .87, k) : .62); return o.set(sin(w) * A, sin(2 * w) * A * .58, d); }, c = new V(), c2 = new V(), T = new V(), B = new V(), N = new V(), e = len / rings * .3;
+    for (let i = 0; i <= rings; i++) { const d = i / rings * len, k = i / rings, r = rad(k) * .60; at(d, c); at(min(len, d + e), c2).sub(at(max(0, d - e), T)); T.copy(c2).normalize(); B.set(0, 1, 0).cross(T).normalize(); N.crossVectors(T, B); for (let j = 0; j < sides; j++) { const a = j / sides * 6.283, n = B.clone().multiplyScalar(cos(a)).addScaledVector(N, sin(a)), x = c.x + n.x * r, y = c.y + n.y * r, z = c.z + n.z * r * .5, lift = min(1, max(0, .5 + y / (rad(k) * 2.2))), v2 = (d / period * .5) % 1; put(G, x, y, z, n, k, .46 + .54 * lift * (.6 + .4 * abs(sin(a * .5))), id); G.uv.push((q + .28 + .44 * abs(j / sides * 2 - 1)) / 4, .05 + .13 * abs(v2 * 2 - 1)); } }
+    for (let i = 0; i < rings; i++) for (let j = 0; j < sides; j++) { const a = base + i * sides + j, b = base + i * sides + (j + 1) % sides; G.i.push(a, b, a + sides, b, b + sides, a + sides); } }
+}
+/** a row of plaits down the neck, and one thick one for the tail. Made the first time somebody asks for it */
+export function horsePlaits(coat) {
+  if (PLAIT) return PLAIT; const S = new Skin(coat), P = coat.attributes.position, J = coat.attributes.skinIndex, W = coat.attributes.skinWeight, get = ['getX', 'getY', 'getZ', 'getW'], top = []; for (let i = 0; i < P.count; i++) { const z = P.getZ(i), y = P.getY(i); if (z < .25 || z > 1.32 || y < 1.5 || abs(P.getX(i)) > .035) continue; const k = Math.round(z / .03); if (!(top[k] > y)) top[k] = y; } const crest = z => { const f = z / .03, k = Math.floor(f), a = top[k] ?? top[k + 1] ?? top[k - 1], b = top[k + 1] ?? a; return a + (b - a) * (f - k); };
+  const tip = (a, b) => k => k < .87 ? a + (b - a) * k / .87 : k < .89 ? b * .62 : k < .95 ? b * (.62 + .48 * ss(.89, .94, k)) : b * 1.10 * (1 - .95 * ss(.95, 1, k)), M = new Locks(), T = new Locks(), n = new V(), q = new V(), d = new V(), COUNT = 13;
+  for (let b = 0; b < COUNT; b++) { const u = b / (COUNT - 1), z0 = .43 + u * .69, len = .235 + .035 * sin(u * PI) - .05 * ss(.75, 1, u), seg = 12, pts = [], st = len / seg; q.set(.006, crest(z0) + .004, z0); d.set(.9, .9, -.05).normalize(); for (let k = 0; k <= seg; k++) { const h = S.near(q, n), g = .0125; if (k && h < g) q.addScaledVector(n, g - h); const i = S.i; pts.push({ p: q.clone(), n: n.clone(), si: get.map(f => J[f](i)), sw: get.map(f => W[f](i)) }); d.multiplyScalar(.50).addScaledVector(new V(.16, -1, -.30), .50); d.addScaledVector(n, max(0, -d.dot(n)) * .9 - .10).normalize(); q.addScaledVector(d, st); }
+    const root = pts[0].p, tn = new V(), bn = new V(), nn = new V(), pp = new V(); plait(M, len, .040, tip(.0125, .0085), 40, 5, (G, x, y, z, m, k, ao, id) => { const f = min(seg - 1e-4, max(0, z / st)), i = Math.floor(f), a = pts[i], c = pts[i + 1], w = f - i; pp.lerpVectors(a.p, c.p, w); nn.lerpVectors(a.n, c.n, w).normalize(); tn.subVectors(pts[min(seg, i + 2)].p, pts[max(0, i - 1)].p).normalize(); bn.crossVectors(tn, nn).normalize(); nn.crossVectors(bn, tn).normalize(); pp.addScaledVector(bn, x).addScaledVector(nn, y); G.p.push(pp.x, pp.y, pp.z); G.n.push(bn.x * m.x + nn.x * m.y + tn.x * m.z, bn.y * m.x + nn.y * m.y + tn.y * m.z, bn.z * m.x + nn.z * m.y + tn.z * m.z); G.r.push(pp.x - root.x, pp.y - root.y, pp.z - root.z); G.h.push(ao, .15 + k * .85, id, 5); const s = w < .5 ? a : c; G.si.push(...s.si); G.sw.push(...s.sw); }); }
+  { const L = 1.30, s = z => .15 + z / L * 7.8; plait(T, L, .125, tip(.047, .028), 120, 7, (G, x, y, z, m, k, ao, id) => { G.p.push(0, 1.1, -1.1); G.n.push(m.x, m.y, m.z); G.r.push(x, y, max(0, min(8, s(z)))); G.h.push(ao, k, id, 4); G.si.push(0, 0, 0, 0); G.sw.push(1, 0, 0, 0); }); }
+  return PLAIT = { mane: M.geo(), tail: T.geo() };
+}
 /** a ponytail: the same locks, gathered */
 export function ponytail(n = 46) { const L = new Locks(); tailLocks(L, n, 9, .0085, rng(99), [0, 0, 0], undefined, .3); const g = L.geo(); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); return g; }
 
 const HEAD = `
-attribute vec4 aH;attribute vec3 aR;uniform vec3 uG[${KN * 3}];uniform vec4 uHair;uniform vec4 uShape;uniform vec3 uFall;
+attribute vec4 aH;attribute vec3 aR;uniform vec3 uG[${KN * 3}];uniform vec4 uHair;uniform vec4 uShape;uniform vec3 uFall;uniform vec4 uCut;
 vec3 gd(int g,float s){float f=floor(min(s,${KN - 2}.999));int i=int(f),b=g*${KN};float u=s-f;vec3 p0=uG[b+max(i-1,0)],p1=uG[b+i],p2=uG[b+i+1],p3=uG[b+min(i+2,${KN - 1})];return .5*(2.*p1+(p2-p0)*u+(2.*p0-5.*p1+4.*p2-p3)*u*u+(3.*p1-p0-3.*p2+p3)*u*u*u);}
 vec3 hairN,hairT;float hairA;
+/* uCut: how long the mane is (1: as it grew), how long the tail, standing up, put away (1 mane, 2 tail, 3 both: it hangs in plaits instead). Kinds: 0 mane, 1 forelock, 2.x tail, 4 plait of the tail, 5 plaits of the mane */
 /* uHair: wider when there are fewer locks, wet, time, stir. uShape: radius across, radius deep, how many weights belong to the dock, spare */
 vec3 hair(vec3 p,vec3 n,mat4 sk){
   float t=aH.y,id=aH.z,wet=uHair.y,tm=uHair.z,st=uHair.w;vec3 N,T,W;
-  if(aH.w>=2.){
-    float len=(aH.w-2.)/.99,s0=aR.z*uShape.z,s=s0+t*(${KN - 1}.-s0)*len,ax=abs(aR.x)*(1.-.45*wet);int g=aR.x<0.?1:2;
+  if(aH.w<.5&&mod(uCut.w,2.)>.5){hairN=vec3(0.,1.,0.);hairT=vec3(0.,0.,1.);hairA=1.;return vec3(0.,1.2,0.);}
+  if(aH.w>3.5&&aH.w<4.5){
+    float s=aR.z;vec3 a=gd(0,s),b=gd(0,min(s+.30,8.)),b0=gd(0,max(s-.30,0.));T=normalize(b-b0+vec3(0.,-1e-5,0.));vec3 S=gd(2,s)-gd(1,s);S=normalize(S-T*dot(S,T)+vec3(1e-5,0.,0.));vec3 O=cross(S,T);
+    p=a+S*aR.x+O*aR.y;N=normalize(S*normal.x+O*normal.y+T*normal.z);hairA=aH.x;
+  }else if(aH.w>=2.&&aH.w<3.5){
+    float len=(aH.w-2.)/.99,s0=aR.z*uShape.z,s=min(s0+t*(${KN - 1}.-s0)*len,uCut.w>1.5?1.55+.35*fract(id*5.3):uCut.y>.995?99.:${KN - 1}.*uCut.y*(.93+.14*fract(id*5.3))),ax=abs(aR.x)*(1.-.45*wet);int g=aR.x<0.?1:2;
     vec3 a=mix(gd(0,s),gd(g,s),ax),b=mix(gd(0,s+.30),gd(g,s+.30),ax);T=normalize(b-a+vec3(0.,-1e-5,0.));vec3 S=gd(2,s)-gd(1,s);S=normalize(S-T*dot(S,T)+vec3(1e-5,0.,0.));vec3 O=cross(S,T);
     /* narrow over the dock, full in the middle, thin at the end; in the wind the locks part and each takes its own way */
-    float k=s/${KN - 1}.,w1=id*41.,fan=uShape.w,k2=k*k,dk=smoothstep(.02,.30,k),R=mix(mix(.72,uShape.z>2.?.62:.9,1.-dk),1.55,dk)*mix(1.,.42,smoothstep(.50,1.,k))*(1.-.50*wet*smoothstep(.1,.5,k));
+    float k=s/${KN - 1}.,w1=id*41.,fan=uShape.w,k2=k*k,dk=smoothstep(.02,.30,k),R=mix(mix(.72,uShape.z>2.?.62:.9,1.-dk),1.55,dk)*mix(1.,.42,smoothstep(.50,1.,k))*(1.-.50*wet*smoothstep(.1,.5,k))*(uCut.w>1.5?mix(1.,.50,smoothstep(.6,1.7,s)):1.); /* above a plait it is gathered */
     float cu=sin(t*(3.+id*3.)+w1)*.013*smoothstep(.1,.6,t)*(1.-.5*wet),i2=fract(id*7.31)-.5,i3=fract(id*13.7)-.5;
     a+=S*(aR.x*uShape.x*R*.45+cu)+O*(aR.y*uShape.y*R*mix(.62,1.,dk)+cos(t*4.+w1*1.7)*.011*t);
     a+=(S*i2*(.10+fan*.42)+O*i3*(.05+fan*.40)-vec3(0.,1.,0.)*(id*.30)*fan)*k2*uShape.x*7.*(1.-.75*wet);
     a+=(S*sin(tm*8.3+w1-t*7.)+O*cos(tm*6.9+w1*1.9-t*6.))*st*t*t*.065+O*sin(tm*7.4-s*1.5+w1*.35)*st*k*uShape.x*.55;
-    N=normalize(S*aR.x*1.15+O*(aR.y+.12));W=normalize(cross(N,T));float cw=aH.x*uHair.x*(1.-.42*wet);p=a+W*cw-N*cw*cw*9.;N=normalize(N+W*sign(aH.x)*.50*step(1e-4,abs(aH.x)));
+    N=normalize(S*aR.x*1.15+O*(aR.y+.12));W=normalize(cross(N,T));float cw=aH.x*uHair.x*(1.-.42*wet);if(uCut.w>1.5)cw*=smoothstep(1.9,1.0,s);p=a+W*cw-N*cw*cw*9.;N=normalize(N+W*sign(aH.x)*.50*step(1e-4,abs(aH.x)));
     hairA=mix(.62,1.,smoothstep(-.75,.6,aR.y))*mix(.80,1.,smoothstep(0.,.25,t));
   }else{
-    vec3 r=(sk*vec4(aR,0.)).xyz;N=normalize(n);float L=length(r);T=L>1e-4?r/L:vec3(0.,1.,0.);float fr=t*(.45+.55*fract(id*7.3))*(aH.w>.5?.55:1.);
+    vec3 r=(sk*vec4(aR,0.)).xyz;N=normalize(n);
+    if(aH.w<4.5){float tc=(aH.w<.5?uCut.x:max(uCut.x,.55))*(.90+.20*fract(id*3.7));if(uCut.x>.995)tc=9.;if(t>tc){float q=1.-tc/t;p-=r*q;r*=1.-q;t=tc;}
+      if(aH.w<.5&&uCut.z>.01){vec3 rt=p-r,u=(sk*vec4((id-.5)*.55,1.,-.28+(fract(id*9.1)-.5)*.5,0.)).xyz;r=mix(r,normalize(u)*aH.y*.098*(.80+.4*fract(id*5.7)),uCut.z);p=rt+r;N=normalize(mix(N,(sk*vec4(id>.5?1.:-1.,.15,0.,0.)).xyz,uCut.z));}}
+    float L=length(r);T=L>1e-4?r/L:vec3(0.,1.,0.);float fr=t*(.45+.55*fract(id*7.3))*(aH.w>.5?aH.w>4.5?.42:.55:1.)*(1.-.8*uCut.z*step(aH.w,.5));
     vec3 want=T+uFall*fr*(1.-.35*wet);float zz=(p-r).z*6.5;want+=(N*(.55+.75*sin(tm*8.6+zz+id*1.6-t*2.6))+vec3(sin(tm*7.7+id*61.),cos(tm*8.9+id*23.),sin(tm*6.3+id*17.))*.50)*st*fr*1.05;vec3 d=normalize(want)*L-r;d-=N*min(0.,dot(d,N)+.004*t);
-    p+=d;T=normalize(normalize(want)+vec3(0.,1e-5,0.));W=normalize(cross(N,T));float cw=aH.x*uHair.x*(1.-.42*wet);p+=W*cw+N*(.002-cw*cw*14.);N=normalize(N+W*sign(aH.x)*.45*step(1e-4,abs(aH.x)));hairA=mix(.55,1.,smoothstep(0.,.45,t))*(.80+.20*fract(id*13.7));
+    p+=d;T=normalize(normalize(want)+vec3(0.,1e-5,0.));W=normalize(cross(N,T));if(aH.w>4.5){hairA=aH.x;}else{float cw=aH.x*uHair.x*(1.-.42*wet);p+=W*cw+N*(.002-cw*cw*14.);N=normalize(N+W*sign(aH.x)*.45*step(1e-4,abs(aH.x)));hairA=mix(.55,1.,smoothstep(0.,.45,t))*(.80+.20*fract(id*13.7));}
   }
   hairN=N;hairT=T;return p;}`;
 const SK = `
@@ -95,14 +119,14 @@ mat4 hs=mat4(1.);
 #endif
 transformed=hair(transformed,(hs*vec4(normal,0.)).xyz,hs);`;
 /** what a head of hair needs to know each frame. root, tip and odd are its colours: at the skin, sun-bleached at the end, and the few locks of another shade */
-export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, 2.2, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) } });
+export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, 2.2, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(1, 1, 0, 0) }, uBow: { value: 0 } });
 export function hairMaterial(U, key = '') {
   const m = new THREE.MeshStandardMaterial({ map: strands(), roughness: .72, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: .8 }); m.name = 'Hair';
   m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK + '\nvNormal=normalize(normalMatrix*hairN);vT=normalize(normalMatrix*hairT);vH=vec4(aH.y,aH.z,hairA,aH.w);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;float hSh,hTh;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow;float hSh,hTh;')
       .replace('#include <map_fragment>', `vec4 hx=texture2D(map,vMapUv);{float a=(hx.a-.42)/max(fwidth(hx.a),.02)+.5;if(a<=.02)discard;hTh=1.-smoothstep(.3,1.,hx.a)*.6;diffuseColor.a=min(a,1.);
-        vec3 c=mix(uRoot,uTip,smoothstep(.15,1.,vH.x+(hx.g-.5)*.3));float odd=smoothstep(-.06,.06,fract(vH.y*17.31)*.8+hx.g*.2-1.+uOdd.w);c=mix(c,uOdd.rgb,odd*.80);
+        vec3 c=mix(uRoot,uTip,smoothstep(.15,1.,vH.x+(hx.g-.5)*.3));float odd=smoothstep(-.06,.06,fract(vH.y*17.31)*.8+hx.g*.2-1.+uOdd.w);c=mix(c,uOdd.rgb,odd*.80);if(uBow>0.){float hu=fract(vH.y*.92+vH.x*.40);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);c=mix(c,mix(vec3(.20),rb*rb,.86)*.80,uBow);}
         diffuseColor.rgb=c*mix(.50,1.12,hx.r)*(.80+.34*fract(vH.y*5.77))*vH.z*mix(1.,.42,uHair.y);hSh=(hx.g-.5)*.34+(fract(vH.y*9.1)-.5)*.16;}`)
       .replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
