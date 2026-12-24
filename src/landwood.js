@@ -40,10 +40,10 @@ export function branch(seed = 1) {
   return mergeGeometries(G);
 }
 /** a trunk that came down years ago: half sunk, soft with moss, brackets on its side */
-export function rotten() {
-  const G = [timber([v(-1.35, .03, .05), v(-.5, .05, -.06), v(.45, .04, .05), v(1.35, .01, -.04)], t => .165 - .04 * t + .02 * sin(t * 13), { seg: 11, rings: 12, seed: 5, rough: .26, col: () => .68 })];
+export function rotten(far) {
+  const G = [timber([v(-1.35, .03, .05), v(-.5, .05, -.06), v(.45, .04, .05), v(1.35, .01, -.04)], t => .165 - .04 * t + .02 * sin(t * 13), { seg: far ? 6 : 11, rings: far ? 5 : 12, seed: 5, rough: .26, col: () => .68 })];
   const q = dice(77), shelf = (x, a, s) => { const g = new THREE.SphereGeometry(s, 9, 4, 0, PI, 0, PI * .5).scale(1, .30, .85), n = g.attributes.position.count, C = []; for (let i = 0; i < n; i++) { const r = hypot(g.attributes.position.getX(i), g.attributes.position.getZ(i) / .85) / s; const k = .78 + .22 * abs(sin(r * 9)); C.push(2.1 * k + (r > .85 ? .9 : 0), 1.45 * k + (r > .85 ? .9 : 0), .85 * k + (r > .85 ? .8 : 0)); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.push(g.rotateX(q.r(-.1, .2)).translate(x, .04 + .15 * sin(a), .125 * cos(a) + .01)); };
-  for (let i = 0; i < 6; i++) shelf(-.9 + q() * 1.1, q.r(-.1, .7), q.r(.035, .075)); return mergeGeometries(G.map(g => { g.deleteAttribute('uv'); return g.index ? g : mergeVertices(g); }));
+  for (let i = 0; i < (far ? 0 : 6); i++) shelf(-.9 + q() * 1.1, q.r(-.1, .7), q.r(.035, .075)); return mergeGeometries(G.map(g => { g.deleteAttribute('uv'); return g.index ? g : mergeVertices(g); }));
 }
 /** a ball of roots and earth, torn out with the palm; it stands across the foot of the trunk and looks towards -x */
 export function rootPlate(R = .44) {
