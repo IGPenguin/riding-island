@@ -5,7 +5,7 @@ import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { height, offshore, shoreR, fresh, share, noise, fbm, inGully, smooth as ss, PLACES, POND_Y, LAGOON, OASIS, pondEdge, LOOK } from './island.js';
 import { bake, FLOWS, VENTS } from './bake.js';
 import { boulder, rubble, stoneMat, dice } from './rock.js';
-import { addLOD, KIT } from './world.js';
+import { pack } from './landpack.js';
 import { pathAt, reserved, isBare, TRAILS, addShade } from './shade.js';
 const V = THREE.Vector3, at = Object.fromEntries(PLACES.map(p => [p.id, p]));
 export function dress(solids, q = 1, busy = () => false) {
@@ -13,8 +13,9 @@ export function dress(solids, q = 1, busy = () => false) {
   /** spots: { x, z, s, ry, sink, c, lie (0..1 how much it follows the slope) }. One drawing per cell, gone beyond `see` */
   const strew = (geo, mat, spots, { cell = 48, see = 60, cast = false, depth, off = 0 } = {}) => {
     const cells = new Map(); for (const p of spots) { const c = Math.floor((p.x + 600 + off) / cell) + '|' + Math.floor((p.z + 600 + off) / cell); (cells.get(c) || cells.set(c, []).get(c)).push(p); }
-    for (const l of cells.values()) { const m = new THREE.InstancedMesh(geo, mat, l.length); let X = 0, Z = 0, R = 0; l.forEach((p, i) => { X += p.x / l.length; Z += p.z / l.length; o.position.set(p.x, (p.y ?? height(p.x, p.z)) - (p.sink || 0) * p.s, p.z); o.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0); if (p.lie) { const e = .5, n = new V(height(p.x - e, p.z) - height(p.x + e, p.z), 2 * e, height(p.x, p.z - e) - height(p.x, p.z + e)).normalize().lerp(up, 1 - p.lie).normalize(); o.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(up, n)); } o.scale.set(p.s * (p.sx || 1), p.s * (p.sy || 1), p.s * (p.sz || 1)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (p.c) m.setColorAt(i, col.set(p.c)); }); for (const p of l) R = Math.max(R, Math.hypot(p.x - X, p.z - Z));
-      m.castShadow = cast; m.receiveShadow = true; if (depth) m.customDepthMaterial = depth; m.computeBoundingSphere(); group.add(m); addLOD({ x: X, z: Z, r: R, near: [m], d: see }); }
+    const B = []; for (const l of cells.values()) { const m = new THREE.InstancedMesh(geo, mat, l.length); let X = 0, Z = 0, R = 0; l.forEach((p, i) => { X += p.x / l.length; Z += p.z / l.length; o.position.set(p.x, (p.y ?? height(p.x, p.z)) - (p.sink || 0) * p.s, p.z); o.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0); if (p.lie) { const e = .5, n = new V(height(p.x - e, p.z) - height(p.x + e, p.z), 2 * e, height(p.x, p.z - e) - height(p.x, p.z + e)).normalize().lerp(up, 1 - p.lie).normalize(); o.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(up, n)); } o.scale.set(p.s * (p.sx || 1), p.s * (p.sy || 1), p.s * (p.sz || 1)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (p.c) m.setColorAt(i, col.set(p.c)); }); for (const p of l) R = Math.max(R, Math.hypot(p.x - X, p.z - Z));
+      B.push(m); }
+    pack(group, B, { to: see + 12, cast: cast && { depth } });
   };
   const clear = (x, z, r = .5) => pathAt(x, z) < .10 && !reserved(x, z, r) && !busy(x, z, r);
   // ---- the volcano: blocks along the old flows, clinker everywhere, stones pushed to the sides of the way up, a cairn at every bend
