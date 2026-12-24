@@ -30,5 +30,5 @@ export const leafDepth = (map, cut = .4) => new THREE.MeshDepthMaterial({ depthP
 
 /** a green leaf that has dried: the drawing stays, the green goes. What is left of it takes its colour from the shape */
 export function dried(mat, k = .92) {
-  const base = mat.onBeforeCompile, key = mat.customProgramCacheKey(); mat.onBeforeCompile = (s, r) => { base.call(mat, s, r); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `if(vMapUv.x>-.5){float l=sqrt(max(dot(diffuseColor.rgb,vec3(.30,.62,.08)),0.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.72,.42)*l*(.30+.75*l),${k.toFixed(2)});}\n#include <color_fragment>`); }; mat.customProgramCacheKey = () => key + 'dried' + k; return mat;
+  const base = mat.onBeforeCompile, key = mat.customProgramCacheKey(); mat.onBeforeCompile = (s, r) => { base.call(mat, s, r); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `if(vMapUv.x>-.5){float l=sqrt(max(dot(diffuseColor.rgb,vec3(.30,.62,.08)),0.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.77,.52)*l*(.30+.75*l),${k.toFixed(2)});}\n#include <color_fragment>`); }; mat.customProgramCacheKey = () => key + 'dried' + k; return mat;
 }

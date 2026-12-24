@@ -43,9 +43,9 @@ export function windy(mat, bend, { a = 1, b = 0, see = 0 } = {}) {
 }
 
 /** sunlight shining through leaves and grass when you look toward the sun */
-export function glow(mat, k = .55) {
+export function glow(mat, k = .55, all = .12) { /* all: how much comes through from any side */
   const base = mat.onBeforeCompile, key = mat.customProgramCacheKey(); mat.onBeforeCompile = s => { base(s); s.uniforms.uSun = sky.uSun; s.uniforms.uSunC = sky.uSunC; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSun,uSunC;')
-    .replace('#include <opaque_fragment>', `{vec3 vd=normalize((vec4(-normalize(vViewPosition),0.)*viewMatrix).xyz);float b=pow(max(dot(vd,uSun),0.),3.)*.8+.12;outgoingLight+=diffuseColor.rgb*uSunC*b*${k.toFixed(2)}*vec3(1.1,1.25,.5);}\n#include <opaque_fragment>`); }; mat.customProgramCacheKey = () => key + 'glow' + k; return mat;
+    .replace('#include <opaque_fragment>', `{vec3 vd=normalize((vec4(-normalize(vViewPosition),0.)*viewMatrix).xyz);float b=pow(max(dot(vd,uSun),0.),3.)*.8+${all.toFixed(2)};outgoingLight+=diffuseColor.rgb*uSunC*b*${k.toFixed(2)}*vec3(1.1,1.25,.5);}\n#include <opaque_fragment>`); }; mat.customProgramCacheKey = () => key + 'glow' + k + all; return mat;
 }
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 function tex(c, o = {}) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return Object.assign(t, o); }
