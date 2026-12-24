@@ -14,7 +14,7 @@ let TEX = null;
 function strands() {
   if (TEX) return TEX; const W = 256, H = 512, C = 64, r = rng(77), D = new Uint8Array(W * H * 4), L = new Float32Array(W * H), A = new Float32Array(W * H), I = new Float32Array(W * H);
   for (let c = 0; c < 4; c++) { const clumps = [[.5], [.3, .68], [.22, .52, .80], [.40, .70]][c];
-    for (let y = 0; y < H; y++) { const t = y / H; for (let x = 2; x < C - 2; x++) { const u = x / C, e = ss(0, .12, u) * ss(1, .88, u), i = y * W + c * C + x; A[i] = e * ss(.66, .30, t + .10 * sin(u * 31 + c)); L[i] = .30; I[i] = .5; } }
+    for (let y = 0; y < H; y++) { const t = y / H; for (let x = 2; x < C - 2; x++) { const u = x / C, e = ss(0, .12, u) * ss(1, .88, u), i = y * W + c * C + x; A[i] = e * ss(.46, .10, t + .10 * sin(u * 31 + c)); L[i] = .34; I[i] = .5; } }
     for (let s = 0; s < 34; s++) { const x0 = .05 + r() * .90, q = clumps.reduce((a, b) => abs(b - x0) < abs(a - x0) ? b : a), end = .66 + r() * .34, w = (1.5 + r() * 1.9), li = .52 + r() * .48, id = r(), wa = (r() - .5) * .05, wf = 5 + r() * 7, wp = r() * 6;
       for (let y = 0; y < H; y++) { const t = y / H; if (t > end) break; const k = t / end, X = (x0 + (q - x0) * k ** 1.7 * .82 + wa * sin(t * wf + wp) * t) * C, hw = w * (1 - .72 * k * k), a = max(1, Math.floor(X - hw - 1)), b = min(C - 2, Math.ceil(X + hw + 1)); for (let x = a; x <= b; x++) { const d = abs(x - X) / hw, cov = min(1, max(0, (hw - abs(x - X)) + .5)); if (!cov) continue; const i = y * W + c * C + x; A[i] = max(A[i], cov); L[i] += (li * (1 - .55 * d * d) - L[i]) * cov * .92; I[i] += (id - I[i]) * cov; } } } }
   for (let i = 0; i < W * H; i++) { D[i * 4] = min(255, L[i] * 255); D[i * 4 + 1] = I[i] * 255; D[i * 4 + 2] = 0; D[i * 4 + 3] = A[i] * 255; }
@@ -28,10 +28,10 @@ class Locks {
   add(seg, kind, rnd, col, at, w) { const b = this.p.length / 3; for (let k = 0; k <= seg; k++) { const t = k / seg, q = at(t), hw = w(t); for (const c of [-1, 0, 1]) { this.p.push(...q.p); this.n.push(...q.n); this.r.push(...q.r); this.uv.push((col + .5 + c * .47) / 4, t * .985 + .005); this.h.push(c * hw, t, rnd, kind); this.si.push(...(q.si || [0, 0, 0, 0])); this.sw.push(...(q.sw || [1, 0, 0, 0])); } } for (let k = 0; k < seg; k++) for (const c of [0, 1]) { const a = b + k * 3 + c; this.i.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } this.ends.push(this.i.length); }
   geo() { const g = new THREE.BufferGeometry(), F = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); F('position', this.p, 3); F('normal', this.n, 3); F('uv', this.uv, 2); F('aH', this.h, 4); F('aR', this.r, 3); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); F('skinWeight', this.sw, 4); g.setIndex(this.i); return g; }
 }
-/** the locks of a tail. Each has a place in the bundle (x across, y in or out) and a place on the dock where it starts */
+/** the locks of a tail. Each has a place in the bundle (x across, y in or out) and a place on the dock where it starts. Every third one is short, so the end thins out; every seventh is a loose wisp */
 function tailLocks(L, n, seg, wide, r, at, si, thin = 0, i0 = 0) {
-  for (let i = i0; i < i0 + n; i++) { const out = i % 5 < 3, a = r() * 2 - 1, x = out ? a * .98 : a * .85, y = out ? sqrt(max(0, 1 - x * x)) * (.75 + .3 * r()) : -.75 + r() * 1.1, d = r() ** 1.15, len = .80 + .20 * r() ** .6 - (r() < .16 ? .20 * r() : 0), w = wide * (.75 + .6 * r()), rnd = r(), col = (r() * 4) | 0; // the lengths are uneven, so the end is ragged and not cut
-    L.add(seg, 2 + min(.99, len * .99), rnd, col, () => ({ p: at, n: [0, 0, -1], r: [x, y, d], si }), t => w * (.60 + .55 * sin(min(1, t * 1.5) * PI * .5)) * (1 - .55 * t * t) * (1 - thin * t)); }
+  for (let i = i0; i < i0 + n; i++) { const wisp = i % 7 === 3, short = !wisp && i % 3 === 1, out = wisp || short || i % 5 < 3, a = r() * 2 - 1, x = (out ? a * .98 : a * .80) * (wisp ? 1.35 : 1), y = out ? sqrt(max(0, 1 - min(1, x * x))) * (.70 + .3 * r()) * (wisp ? 1.3 : 1) : -.75 + r() * 1.1, d = r() ** 1.15, len = short ? .38 + .38 * r() : wisp ? .62 + .38 * r() : .74 + .26 * r() ** .7, w = wide * (wisp ? .34 + .25 * r() : .62 + .55 * r()), rnd = r(), col = (r() * 4) | 0;
+    L.add(seg, 2 + min(.99, len * .99), rnd, col, () => ({ p: at, n: [0, 0, -1], r: [x, y, d], si }), t => w * (.55 + .60 * sin(min(1, t * 1.5) * PI * .5)) * (1 - .68 * t * t) * (1 - thin * t)); }
 }
 
 /** the skin of the neck, to lay hair on: the nearest points of the coat, their direction and their bones */
@@ -45,14 +45,15 @@ let GEO = null;
 /** mane, forelock and tail of a horse, laid over its coat. Shared by all of them; the second list has fewer locks for horses further away */
 export function horseHair(coat) {
   if (GEO) return GEO; const L = new Locks(), r = rng(4242), S = new Skin(coat), P = coat.attributes.position, J = coat.attributes.skinIndex, W = coat.attributes.skinWeight, get = ['getX', 'getY', 'getZ', 'getW'], n = new V(), q = new V(), d = new V(), top = []; for (let i = 0; i < P.count; i++) { const z = P.getZ(i), y = P.getY(i); if (z < .25 || z > 1.32 || y < 1.5 || abs(P.getX(i)) > .035) continue; const k = Math.round(z / .03); if (!(top[k] > y)) top[k] = y; } const crest = z => { const f = z / .03, k = Math.floor(f), a = top[k] ?? top[k + 1] ?? top[k - 1], b = top[k + 1] ?? a; return a + (b - a) * (f - k); };
+  { const M = new Float32Array(P.count); for (let i = 0; i < P.count; i++) { const z = P.getZ(i), y = P.getY(i); if (z < .33 || z > 1.20 || y < 1.4) continue; const d = crest(z) - y, x = P.getX(i); M[i] = ss(x > 0 ? .17 : .11, .02, d) * ss(.33, .42, z) * ss(1.20, 1.14, z); } coat.setAttribute('mn', new THREE.BufferAttribute(M, 1)); } // the skin under the mane is in its shade and full of short hair of its colour
   const lay = (x, z, side, len, gap, seg, kind, w, d0, pull) => { // one lock: out of the crest, over, and down along the skin
     q.set(x, crest(z) + .002, z); d.set(...d0).normalize(); const pts = [], st = len / seg, root = q.clone(); for (let k = 0; k <= seg; k++) { const h = S.near(q, n), t = k / seg, g = gap * ss(0, .3, t) + .003; if (h < g) q.addScaledVector(n, g - h); const i = S.i; pts.push({ p: q.clone(), n: n.clone(), si: get.map(f => J[f](i)), sw: get.map(f => W[f](i)) }); d.multiplyScalar(.52).addScaledVector(pull, .48); d.addScaledVector(n, max(0, -d.dot(n)) * .9 - .10).normalize(); q.addScaledVector(d, st); }
     const f = t => { const k = min(seg, Math.round(t * seg)), o = pts[k]; return { p: o.p.toArray(), n: o.n.toArray(), r: o.p.clone().sub(root).toArray(), si: o.si, sw: o.sw }; }; L.add(seg, kind, r(), (r() * 4) | 0, f, t => w * (.70 + .45 * sin(min(1, t * 1.6) * PI * .5)) * (1 - .60 * t * t)); };
-  const jobs = []; { const M = 236; for (let i = 0; i < M; i++) { const u = (i + r()) / M, z = .37 + u * .79, lay2 = i % 3, left = r() < .86, side = left ? 1 : -1, l = (.17 + .23 * ss(0, .35, u) - .08 * ss(.75, 1, u)) * (.80 + .4 * r()) * (left ? 1 : .55); jobs.push(() => lay((r() - .5) * .022 + side * .004, z, side, l, .004 + lay2 * .008 + r() * .006, 7, 0, .0135 + r() * .008, [side * (.5 + r() * .5), 1.0 - lay2 * .15, -.15 + r() * .1], new V(side * .16, -1, -.20 + (r() - .5) * .30))); }
-    for (let i = 0; i < 34; i++) { const u = r(), s = r() * 2 - 1; jobs.push(() => lay(s * .030, 1.150 + u * .055, 1, .27 * (.70 + .5 * r()), .005 + (i % 3) * .007, 7, 1, .0115 + r() * .006, [s * .3 + .12, .55, 1], new V(.10 + s * .28, -.80, .42))); }
-    for (let i = 0; i < 190; i++) jobs.push(() => tailLocks(L, 1, 12, .0165, r, [0, 1.1, -1.1], [0, 0, 0, 0], 0, i)); }
+  const jobs = []; { const M = 270, C = 15, tips = Array.from({ length: C + 2 }, () => [(r() - .5) * .5, .80 + .4 * r()]); for (let i = 0; i < M; i++) { const u = (i + r()) / M, z = .37 + u * .79, lay2 = i % 4, left = r() < .84, side = left ? 1 : -1, cl = u * C + (r() - .5) * .5, ci = min(C, max(0, Math.round(cl))), to = (ci - cl) / C * .79, [lean, long] = tips[ci], l = (.24 + .25 * ss(0, .30, u) - .15 * ss(.72, 1, u)) * long * (.72 + .40 * r()) * (left ? 1 : .52); jobs.push(() => lay((r() - .5) * .024 + side * .004, z, side, l, .004 + lay2 * .0075 + r() * .008, 8, 0, .0092 + r() * .0075, [side * (.55 + r() * .5), 1.0 - lay2 * .15, -.15 + r() * .1], new V(side * .16, -1, -.22 + lean * .55 + to / l * 1.25 + (r() - .5) * .10))); }
+    for (let i = 0; i < 40; i++) { const u = r(), s = r() * 2 - 1; jobs.push(() => lay(s * .030, 1.150 + u * .055, 1, .30 * (.66 + .5 * r()), .005 + (i % 3) * .007, 7, 1, .0085 + r() * .006, [s * .3 + .12, .55, 1], new V(.10 + s * .28, -.80, .42))); }
+    for (let i = 0; i < 196; i++) jobs.push(() => tailLocks(L, 1, 12, .0170, r, [0, 1.1, -1.1], [0, 0, 0, 0], 0, i)); }
   // shuffled, so that the first ones are spread evenly over the whole horse
-  const o = jobs.map((f, i) => [((i * .6180339) % 1), f]).sort((a, b) => a[0] - b[0]); o.forEach(([, f]) => f()); const g = L.geo(), few = L.ends[Math.floor(L.ends.length * .42)]; return GEO = { geo: g, lod: new Uint32Array(L.i.slice(0, few)) };
+  const o = jobs.map((f, i) => [((i * .6180339) % 1), f]).sort((a, b) => a[0] - b[0]); o.forEach(([, f]) => f()); const g = L.geo(), few = L.ends[Math.floor(L.ends.length * .48)]; return GEO = { geo: g, lod: new Uint32Array(L.i.slice(0, few)) };
 }
 /** a ponytail: the same locks, gathered */
 export function ponytail(n = 46) { const L = new Locks(); tailLocks(L, n, 9, .0085, rng(99), [0, 0, 0], undefined, .3); const g = L.geo(); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); return g; }
@@ -67,15 +68,17 @@ vec3 hair(vec3 p,vec3 n,mat4 sk){
   if(aH.w>=2.){
     float len=(aH.w-2.)/.99,s0=aR.z*uShape.z,s=s0+t*(${KN - 1}.-s0)*len,ax=abs(aR.x)*(1.-.45*wet);int g=aR.x<0.?1:2;
     vec3 a=mix(gd(0,s),gd(g,s),ax),b=mix(gd(0,s+.30),gd(g,s+.30),ax);T=normalize(b-a+vec3(0.,-1e-5,0.));vec3 S=gd(2,s)-gd(1,s);S=normalize(S-T*dot(S,T)+vec3(1e-5,0.,0.));vec3 O=cross(S,T);
-    float k=s/${KN - 1}.,R=mix(1.,mix(1.75,1.15,k),smoothstep(0.,.35,k))*(1.-.50*wet*smoothstep(.1,.5,k))*(1.-.35*t*t);
-    float w1=id*41.,cu=sin(t*(3.+id*3.)+w1)*.011*smoothstep(.1,.6,t)*(1.-.5*wet);
-    a+=S*(aR.x*uShape.x*R*.45+cu)+O*(aR.y*uShape.y*R+cos(t*4.+w1*1.7)*.009*t);
-    a+=(S*sin(tm*8.3+w1-t*7.)+O*cos(tm*6.9+w1*1.9-t*6.)+T*.0)*st*t*t*.055;
+    /* narrow over the dock, full in the middle, thin at the end; in the wind the locks part and each takes its own way */
+    float k=s/${KN - 1}.,w1=id*41.,fan=uShape.w,k2=k*k,dk=smoothstep(.02,.30,k),R=mix(mix(.72,uShape.z>2.?.62:.9,1.-dk),1.55,dk)*mix(1.,.42,smoothstep(.50,1.,k))*(1.-.50*wet*smoothstep(.1,.5,k));
+    float cu=sin(t*(3.+id*3.)+w1)*.013*smoothstep(.1,.6,t)*(1.-.5*wet),i2=fract(id*7.31)-.5,i3=fract(id*13.7)-.5;
+    a+=S*(aR.x*uShape.x*R*.45+cu)+O*(aR.y*uShape.y*R*mix(.62,1.,dk)+cos(t*4.+w1*1.7)*.011*t);
+    a+=(S*i2*(.10+fan*.42)+O*i3*(.05+fan*.40)-vec3(0.,1.,0.)*(id*.30)*fan)*k2*uShape.x*7.*(1.-.75*wet);
+    a+=(S*sin(tm*8.3+w1-t*7.)+O*cos(tm*6.9+w1*1.9-t*6.))*st*t*t*.065+O*sin(tm*7.4-s*1.5+w1*.35)*st*k*uShape.x*.55;
     N=normalize(S*aR.x*1.15+O*(aR.y+.12));W=normalize(cross(N,T));float cw=aH.x*uHair.x*(1.-.42*wet);p=a+W*cw-N*cw*cw*9.;N=normalize(N+W*sign(aH.x)*.50*step(1e-4,abs(aH.x)));
     hairA=mix(.62,1.,smoothstep(-.75,.6,aR.y))*mix(.80,1.,smoothstep(0.,.25,t));
   }else{
     vec3 r=(sk*vec4(aR,0.)).xyz;N=normalize(n);float L=length(r);T=L>1e-4?r/L:vec3(0.,1.,0.);float fr=t*(.45+.55*fract(id*7.3))*(aH.w>.5?.55:1.);
-    vec3 want=T+uFall*fr*(1.-.35*wet);want+=(N*(.45+.55*sin(tm*9.1+id*39.-t*4.))+vec3(sin(tm*7.7+id*61.),cos(tm*8.9+id*23.),sin(tm*6.3+id*17.))*.55)*st*fr*.85;vec3 d=normalize(want)*L-r;d-=N*min(0.,dot(d,N)+.004*t);
+    vec3 want=T+uFall*fr*(1.-.35*wet);float zz=(p-r).z*6.5;want+=(N*(.55+.75*sin(tm*8.6+zz+id*1.6-t*2.6))+vec3(sin(tm*7.7+id*61.),cos(tm*8.9+id*23.),sin(tm*6.3+id*17.))*.50)*st*fr*1.05;vec3 d=normalize(want)*L-r;d-=N*min(0.,dot(d,N)+.004*t);
     p+=d;T=normalize(normalize(want)+vec3(0.,1e-5,0.));W=normalize(cross(N,T));float cw=aH.x*uHair.x*(1.-.42*wet);p+=W*cw+N*(.002-cw*cw*14.);N=normalize(N+W*sign(aH.x)*.45*step(1e-4,abs(aH.x)));hairA=mix(.55,1.,smoothstep(0.,.45,t))*(.80+.20*fract(id*13.7));
   }
   hairN=N;hairT=T;return p;}`;
@@ -104,7 +107,7 @@ export function hairMaterial(U, key = '') {
           float b=clamp(dot(-E,dl.direction),0.,1.);b*=b;r.directDiffuse+=dl.color*m.diffuseColor*b*b*hTh*.30;}
         #undef RE_Direct
         #define RE_Direct RE_Hair`)
-      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=diffuseColor.a;');
+      .replace('#include <opaque_fragment>', '{float fair=dot(diffuseColor.rgb,vec3(.33));outgoingLight+=(reflectedLight.indirectDiffuse*.75+reflectedLight.directDiffuse*.12)*fair;}\n#include <opaque_fragment>').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=diffuseColor.a;');
   }; m.customProgramCacheKey = () => 'hair' + key; return m;
 }
 /** the same movement for the shadow */
@@ -120,10 +123,10 @@ export class Strings {
     if (!this.on || far) { this.on = true; for (let g = 0; g < 3; g++) for (let i = this.pins; i < KN; i++) { const q = P[g * KN + i].copy(P[g * KN + i - 1]); q.y -= L; O[g * KN + i].copy(q); } }
     this.left = min(.1, this.left + dt); const H = 1 / 60; while (this.left >= H * .75) { const h = min(H, this.left); this.left -= h; this.n += h; const N = this.n;
       for (let g = 0; g < 3; g++) for (let i = this.pins; i < KN; i++) { const q = P[g * KN + i], o = O[g * KN + i], e = (i - this.pins + 1) / (KN - this.pins); a.subVectors(q, o).divideScalar(h).clampLength(0, 24); b.subVectors(air, a); const sp = b.length(), c = (this.drag * (1 - .45 * wet) * sp + .35) * (.75 + .5 * e); // the air takes hold of the thin end first
-          a.addScaledVector(b, 1 - exp(-c * h)); { const u = P[g * KN + i - 1], uo = O[g * KN + i - 1]; b.subVectors(u, uo).divideScalar(i === this.pins ? this.h0 : h).clampLength(0, 24).sub(a); a.addScaledVector(b, 1 - exp(-(11 - 5 * e) * h)); } // hair rubs on hair: it follows what it hangs from and soon stops swinging
+          a.addScaledVector(b, 1 - exp(-c * h)); { const u = P[g * KN + i - 1], uo = O[g * KN + i - 1]; b.subVectors(u, uo).divideScalar(i === this.pins ? this.h0 : h).clampLength(0, 24).sub(a); a.addScaledVector(b, 1 - exp(-(17 - 8 * e) * h)); } // hair rubs on hair: it follows what it hangs from and soon stops swinging
           a.y -= 9.8 * h * (1 - .10 * min(1, stir)); const w = stir * h * 9 * e; a.addScaledVector(across, w * (sin(N * 11.3 + i * 1.1 + g * 2.1) * .8 + sin(N * 6.1 + i * .7) * .7) + kick * h * (1.25 - .5 * e)); a.y += w * .6 * sin(N * 7.2 - i * .6 + g * 1.4); o.copy(q); q.addScaledVector(a, h); }
       for (let it = 0; it < 4; it++) for (let g = 0; g < 3; g++) for (let i = this.pins; i < KN; i++) { const q = P[g * KN + i], u = P[g * KN + i - 1], uu = P[g * KN + max(0, i - 2)]; // straight on is easier than round the corner, more so near the root
-          const st = this.stiff * (1 - .75 * (i - this.pins) / (KN - this.pins)); a.subVectors(u, uu).setLength(L).add(u); q.lerp(a, st * (.05 + .10 * min(1, stir))); if (g) { b.copy(P[i]).addScaledVector(across, (g === 1 ? -1 : 1) * this.half[i] * k * fan); q.lerp(b, .06); } push(q, i); a.subVectors(q, u); const l = a.length() || 1; q.copy(u).addScaledVector(a, L / l); } }
+          const st = this.stiff * (1 - .75 * (i - this.pins) / (KN - this.pins)); a.subVectors(u, uu).setLength(L).add(u); q.lerp(a, st * (.10 + .34 * min(1, stir))); if (q.y > u.y + L * .30) q.y += (u.y + L * .30 - q.y) * .5; /* the end never turns up into a hook */ if (g) { b.copy(P[i]).addScaledVector(across, (g === 1 ? -1 : 1) * this.half[i] * k * fan); q.lerp(b, .06); } push(q, i); a.subVectors(q, u); const l = a.length() || 1; q.copy(u).addScaledVector(a, L / l); } }
   }
   /** into the space of the mesh that draws it */
   write(U, inv) { const u = U.uG.value; for (let i = 0; i < u.length; i++) u[i].copy(this.p[i]).applyMatrix4(inv); }
