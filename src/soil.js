@@ -39,10 +39,10 @@ if(gk>.004){float th=mix(t1.r,t2.r,.42),lum=mix(.16+1.15*th,.92,smoothstep(10.,6
     float hump=(c1*.6+c2*.4-.5)*f1*.62+(b1-.5)*f2*.46+(tl-.5)*.34,side=(d1*.9+d2*.8)*f1+d3*.75*f2;g*=1.+tk*.84*(hump+side*(.55+.75*clamp(uSunC.g,0.,1.)));g=mix(g,g*vec3(1.28,1.10,.80),tk*smoothstep(.56,.78,c1*f1*.5+b1*.5+tl*.12)*.55);nd-=sd*(d1*f1+d3*.6*f2)*.5*tk*gk;}
   col+=g*gk*(1.-rk)*(1.-vo*(1.-gk));}
 // ---- rock: grey-brown on the steep banks, red layered sandstone on the Lookout
-if(rk>.004){vec4 a=mt(${f1(SLAB)},p,.23),b=mr(${f1(SLAB)},p,.062);vec3 r=mix(vec3(.29,.215,.155),vec3(.53,.415,.31),n2*.5+a.a*.5)*(.55+.62*a.b);vec2 q=sl(a)*1.0*mid+slr(b)*1.1;
-  if(vB.z>.01){float w=(vn(p*.045)-.5)*2.6+(vn(p*.27+9.)-.5)*.7+(b.a-.5)*1.15+(a.a-.5)*.42*mid,y=(vW.y+w)*.74,i=floor(y),f=y-i,id=fract(sin(i*12.9)*437.5),id2=fract(sin(i*7.7+2.)*917.3);float st=smoothstep(.04,.20,slope),big=.35+.65*step(.42,id2),up=smoothstep(.0,.035,f)*smoothstep(.30*big,.10*big,f)*big,lip=smoothstep(.16*big,.26*big,f)*smoothstep(.62,.30,f),bed=vn(vec2((vW.y+w*.55)*5.5,n1*2.)),thin=vn(vec2((vW.y+w*.4)*19.,n2*1.5));
+if(rk>.004){vec4 a=mt(${f1(SLAB)},p,.23),b=mr(${f1(SLAB)},p,.062);vec3 r=mix(vec3(.29,.215,.155),vec3(.53,.415,.31),n2*.5+a.a*.5)*(.55+.62*a.b);vec2 q=sl(a)*mid*(1.-.35*vB.z)+slr(b)*1.1*(1.-.80*vB.z);
+  if(vB.z>.01){float w=(vn(p*.045)-.5)*2.6+(vn(p*.27+9.)-.5)*.7+(b.a-.5)*.28+(a.a-.5)*.30*mid,y=(vW.y+w)*.74,i=floor(y),f=y-i,id=fract(sin(i*12.9)*437.5),id2=fract(sin(i*7.7+2.)*917.3);float st=smoothstep(.04,.20,slope),big=.35+.65*step(.42,id2),up=smoothstep(.0,.035,f)*smoothstep(.30*big,.10*big,f)*big,lip=smoothstep(.16*big,.26*big,f)*smoothstep(.62,.30,f),bed=vn(vec2((vW.y+w*.55)*5.5,n1*2.)),thin=vn(vec2((vW.y+w*.4)*19.,n2*1.5));
     vec3 h=mix(vec3(.420,.205,.118),vec3(.640,.395,.240),id*.55+bed*.45);h=mix(h,vec3(.725,.560,.400),smoothstep(.66,.80,bed)*.65);h=mix(h,vec3(.300,.135,.088),smoothstep(.30,.16,bed)*.60);h=mix(vec3(.55,.325,.200),h,.40+.60*st);h*=1.+(thin-.5)*.34*st*mid;h*=.52+.42*a.a+.42*a.b;h*=1.-.34*up*st*(1.-.35*a.b);h+=vec3(.105,.070,.045)*lip*st*(.6+.6*a.b);
-    h*=.84+.32*b.a;h=mix(h,h*vec3(.36,.32,.33),smoothstep(.60,.78,vn(p*.33+70.)*.55+a.a*.45)*.16); // dark varnish
+    h*=.93+.14*b.a;h=mix(h,h*vec3(.36,.32,.33),smoothstep(.60,.78,vn(p*.33+70.)*.55+a.a*.45)*.16); // dark varnish
     vec2 dn=gN.xz/max(length(gN.xz),.05);q+=dn*(up*.70-lip*min(slope,.6)*.8)*st+sl(a)*.7*near;
     // sand blown into the hollows and against the ledges
     float sd=smoothstep(.40,.60,vn(p*.085+33.)*.62+n2*.22+clamp(vH,0.,1.)*.30-slope*.50+lip*.16*st+(.5-a.b)*.26);vec4 c=mt(${f1(SAND)},p,.40);vec3 rp=ripples(p*1.35),sc=vec3(.690,.500,.320)*(.80+.40*c.a)*(1.+rp.x*.10*mid)*(.93+.14*n1);h=mix(h,sc,sd);q=mix(q,sl(c)*.5*near+rp.yz*.34*mid,sd);r=mix(r,h,vB.z);}
