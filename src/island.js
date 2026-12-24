@@ -6,7 +6,7 @@ export const POND_Y = 2.15;
 const R = [[28, 2, .6], [18, 3, 2.1], [9, 5, 4], [4, 9, 1]];
 /** the long cape at the far end, away from Wreck Beach: direction, how far it reaches out, how wide it is */
 export const CAPE = { a: 3.05, A: 150, w: .22 }, TEMPLE = { x: 389 * Math.cos(3.05), z: 389 * Math.sin(3.05), y: 5.2, r0: 16, r1: 38 };
-export const shoreR = a => { const d = Math.atan2(Math.sin(a - CAPE.a), Math.cos(a - CAPE.a)) / CAPE.w; return R.reduce((r, [k, n, p]) => r + k * Math.sin(n * a + p), 290) + CAPE.A * Math.exp(-d * d); };
+export const shoreR = a => { const d = Math.atan2(Math.sin(a - CAPE.a), Math.cos(a - CAPE.a)) / CAPE.w; let r = 290; for (let i = 0; i < R.length; i++) { const q = R[i]; r += q[0] * Math.sin(q[1] * a + q[2]); } return r + CAPE.A * Math.exp(-d * d); }; // asked thousands of times a frame: nothing here may leave garbage
 /** metres from the waterline: positive = out to sea, negative = inland */
 export const offshore = (x, z) => Math.hypot(x, z) - shoreR(Math.atan2(z, x));
 
