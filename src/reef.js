@@ -57,7 +57,7 @@ export class Reef {
   takeBell() { const f = this.f, B = this.bell.position; f.b = 1; this.bell.visible = false; this.reach = { x: B.x + REEF.x, y: B.y, z: B.z + REEF.z, t: .9 }; this.ring(.5); this.s.items.bell = 1; this.c.toast('The ship\'s bell. At camp everybody would hear it.', 3600); this.s.log?.('bell'); this.s.dirty = true; this.burst(14, .3, B); }
   /** a ship's bell: a few tones that do not quite agree, dying slowly */
   ring(v = 1) { const S = this.c.sound, c = S.ctx; if (!c) return; const t = c.currentTime; for (const [f, a, d] of [[523, .30, 3.4], [1046 * 1.003, .22, 2.4], [1254, .16, 1.9], [1568 * 1.01, .10, 1.3], [2093 * 1.02, .07, .9], [2794, .04, .5]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(a * v * .5, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(S.master); o.start(t); o.stop(t + d + .05); } }
-  grab() { this.tow = { t: 0, from: this.p.clone() }; this.c.sound.rustle?.(); this.say('tow', 'She does not mind me.', 2400); this.s.log?.('turtle'); }
+  grab() { this.f.t = 1; this.tow = { t: 0, from: this.p.clone() }; this.c.sound.rustle?.(); this.say('tow', 'She does not mind me.', 2400); this.s.log?.('turtle'); }
   release() { if (!this.tow) return; this.tow = null; this.rest = 3; }
   // ---- every frame ----
   /** before the island is drawn: is the camera under water? then its own light, haze and layer */
