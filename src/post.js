@@ -1,4 +1,5 @@
 // Final image: HDR scene, soft bloom, sun shafts through the palms, colour grade.
+// A single dot of "less than no light" (some shader overshoots) used to be blurred into a dark disc at night: nothing below zero gets in.
 import * as THREE from 'three';
 import { sky } from './island.js';
 /** the look of the hour, set by the weather: tint of shade, tint of light; colour, contrast, vignette, bloom */
@@ -10,10 +11,10 @@ export class Post {
     this.k = 1; this.rich = true; this.dark = new THREE.DataTexture(new Uint8Array(4), 1, 1); this.dark.needsUpdate = true;
     this.main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.q = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(4, 4, H)); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new THREE.Scene(); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.scene.add(this.quad); this.sv = new THREE.Vector3(); this.sz = new THREE.Vector2();
     const M = (u, f) => new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v;' + f });
-    this.bright = M({ t: { value: null }, px: { value: new THREE.Vector2() } }, 'uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);c+=min(texture2D(t,v+o*px).rgb,vec3(6.));}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.95,2.2,l),1.);}');
+    this.bright = M({ t: { value: null }, px: { value: new THREE.Vector2() } }, 'uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);c+=clamp(texture2D(t,v+o*px).rgb,0.,6.);}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.95,2.2,l),1.);}');
     this.blur = M({ t: { value: null }, d: { value: new THREE.Vector2() } }, 'uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.19;float w[5];w[0]=.17;w[1]=.115;w[2]=.07;w[3]=.035;w[4]=.015;for(int i=0;i<5;i++){vec2 o=d*(float(i)*1.6+1.);c+=(texture2D(t,v+o).rgb+texture2D(t,v-o).rgb)*w[i];}gl_FragColor=vec4(c,1.);}');
     this.rays = M({ t: { value: null }, s: { value: new THREE.Vector2() }, k: { value: 0 } }, 'uniform sampler2D t;uniform vec2 s;uniform float k;void main(){vec2 d=(s-v)*.80/20.;vec2 p=v+d*fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5);vec3 c=vec3(0.);float w=1.;for(int i=0;i<20;i++){vec2 e=step(abs(p-.5),vec2(.5));c+=min(texture2D(t,p).rgb,vec3(2.5))*w*e.x*e.y;w*=.94;p+=d;}gl_FragColor=vec4(c/20.*k,1.);}');
-    this.final = M({ t: { value: null }, b: { value: null }, r: { value: null }, uNight: sky.uNight, uTime: sky.uTime, ...grade }, `uniform sampler2D t,b,r;uniform float uNight,uTime;uniform vec3 uSh,uLi;uniform vec4 uK;void main(){vec3 c=texture2D(t,v).rgb+texture2D(b,v).rgb*uK.w+texture2D(r,v).rgb;
+    this.final = M({ t: { value: null }, b: { value: null }, r: { value: null }, uNight: sky.uNight, uTime: sky.uTime, ...grade }, `uniform sampler2D t,b,r;uniform float uNight,uTime;uniform vec3 uSh,uLi;uniform vec4 uK;void main(){vec3 c=max(texture2D(t,v).rgb,0.)+texture2D(b,v).rgb*uK.w+texture2D(r,v).rgb;
       const vec3 W=vec3(.25,.6,.15);float l=dot(c,W);
       // colour: dull things gain most, what is already strong stays as it is
       float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),has=(mx-mn)/(mx+.02);c=max(vec3(0.),mix(vec3(l),c,1.+(uK.x-1.)*(1.6-1.3*has)));

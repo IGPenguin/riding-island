@@ -41,7 +41,7 @@ const touch = matchMedia('(pointer:coarse)').matches;
 
 // ---- renderer & light --------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST });
-renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); surv?.save(); note('The picture was lost. Reloading…', 9000); setTimeout(() => location.reload(), 1200); });
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!document.hidden) store.set('pace', 3); /* most likely too little memory: come back lighter */ surv?.save(); note('The picture was lost. Reloading…', 9000); setTimeout(() => location.reload(), 1200); });
 let dpr = Math.min(devicePixelRatio, touch ? 1.75 : 2);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.debug.checkShaderErrors = TEST; /* asking makes the phone wait for every single shader */ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, .12, 3500);
