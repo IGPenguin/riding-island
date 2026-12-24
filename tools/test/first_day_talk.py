@@ -17,7 +17,7 @@ def fn(g):
         ev("()=>{G.input.stick=null}"); ev("()=>go(12)")
     def act(n=1,w=1.6):
         for _ in range(n): ev("()=>{G.input.tap.act=1}"); ev("()=>go(3)"); run_(w)
-    J=lambda: json.dump(ev('()=>LOG'),open('/tmp/t/talk.json','w'))
+    J=lambda: json.dump(ev('()=>LOG'),open(OUT+'/talk.json','w'))
     run_(16); C="S.cast."
     walk(*ev(C+"axeAt"),1.5); act(1,3); run_(6)
     p=ev("()=>[S.cast.palm.x,S.cast.palm.z]"); walk(*p,1.5); act(2,2); walk(*ev(C+"ropeXZ"),1.3); act(1,2); run_(5)
@@ -43,6 +43,6 @@ def fn(g):
         if ev("()=>S.rest"): break
     while ev("()=>G.weather.tod<.72") and ev("()=>CK<2400"): run_(20)
     J()
-    print('minutes',ev("()=>CK/60"),'tod',ev("()=>G.weather.tod")); L=ev("()=>LOG"); json.dump(L,open('/tmp/t/talk.json','w'))
+    print('minutes',ev("()=>CK/60"),'tod',ev("()=>G.weather.tod")); L=ev("()=>LOG"); json.dump(L,open(OUT+'/talk.json','w'))
     for a in L: print(*a)
 if __name__=='__main__': run(fn,w=725,h=331)

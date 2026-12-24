@@ -60,3 +60,7 @@ On a machine without a graphics card set `SOFT=1`.
 - `node --check` misses syntax errors in modules. Use `node --input-type=module --check < file`, and `eslint -c tools/eslint.config.mjs src` for names that do not exist.
 - Look at a picture after every visual change.
 - Before publishing: `story_1_6.py`, `story_7_8.py`, `endings.py`, `monkey.py 91`, `broken.py` (damaged saves, parts that fail, a wedged player), `hunt.py`, then `python3 tools/stamp.py`.
+
+**Several people at once.** `PORT` picks the local server, `OUT` the folder for pictures, and only two browsers run at a time (the third waits its turn):
+`(cd /path/to/copy && python3 -m http.server 8131 &)` then `PORT=8131 OUT=/tmp/out1 python3 tools/test/ride_with_jumps.py`.
+`tools/check.sh` checks syntax and unknown names in two seconds; silence means fine.

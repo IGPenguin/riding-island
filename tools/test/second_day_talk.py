@@ -17,7 +17,7 @@ def fn(g):
         ev("()=>{G.input.stick=null}"); ev("()=>go(12)")
     def act(n=1,w=1.6):
         for _ in range(n): ev("()=>{G.input.tap.act=1}"); ev("()=>go(3)"); run_(w)
-    J=lambda: json.dump(ev('()=>LOG'),open('/tmp/t/talk2.json','w'))
+    J=lambda: json.dump(ev('()=>LOG'),open(OUT+'/talk2.json','w'))
     # the first day is over: she has everything near, the first horse is hers, and it is late
     ev('''()=>{S.cast.up=1;for(const k of ['axe','journal','lasso','hat','cloth','pot'])S.done['got_'+k]=true;S.items.axe=1;S.items.lasso=1;S.items.cloth=4;S.cast.look();const h=G.herd.find(h=>h.first);h.greet=0;h.wild=false;h.tame=true;h.name='Luna';h.tack();S.c.setFriend&&S.c.setFriend(h);S.flags.ate=1;S.flags.calm=1;S.seen.s_cave=1;
       for(const i of ['loot','hello','climb','cave','eat','chop','fire','cook','fur','bed'])S.diary.did['0:'+i]=1;G.weather.tod=.80;G.rider.pos.set(-176,0,-10);h.pos.set(-168,0,-9)}'''); run_(4)

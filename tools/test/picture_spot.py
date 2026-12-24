@@ -1,5 +1,5 @@
 import json,math
-P=json.load(open('/tmp/t/plants.json')); arch=(-303,195); aim=(-298,203)
+P=json.load(open(OUT+'/plants.json')); arch=(-303,195); aim=(-298,203)
 best=[]
 for x in range(-300,-215,2):
   for z in range(120,215,2):

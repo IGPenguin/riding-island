@@ -1,14 +1,25 @@
-import sys,time,json
+import sys,time,json,os,fcntl,base64
 from playwright.sync_api import sync_playwright
+HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.environ.get('OUT',HERE+'/out'); os.makedirs(OUT,exist_ok=True)
+URL=f"http://localhost:{os.environ.get('PORT','8124')}/index.html?test"
+def turn():
+    """one of two places in front of the machine: more than two browsers without a graphics card only slow each other down"""
+    t=time.time()
+    while True:
+        for i in (1,2):
+            f=open(f'/tmp/island-browser-{i}.lock','w')
+            try: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB); w=time.time()-t; w>3 and print('waited',round(w),'s for a free browser'); return f
+            except OSError: f.close()
+        time.sleep(.5)
 def sim(g,s,dt=1/30):
     g.evaluate("([n,dt])=>{for(let i=0;i<n;i++)__game.step(dt)}",[max(1,int(s/dt)),dt])
 def shot(g,name,ui=True):
     g.evaluate("()=>{__game.render()}")
-    if ui: g.screenshot(path=f'/tmp/t/{name}.jpg',type='jpeg',quality=88)
+    if ui: g.screenshot(path=f'{OUT}/{name}.jpg',type='jpeg',quality=88)
     else:
-        import base64
-        d=g.evaluate("()=>{__game.render();return document.getElementById('view').toDataURL('image/jpeg',.9)}"); open(f'/tmp/t/{name}.jpg','wb').write(base64.b64decode(d.split(',')[1]))
-def run(fn,w=844,h=390,touch=True,url='http://localhost:8124/index.html?test',scale=1,storage=None):
+        d=g.evaluate("()=>{__game.render();return document.getElementById('view').toDataURL('image/jpeg',.9)}"); open(f'{OUT}/{name}.jpg','wb').write(base64.b64decode(d.split(',')[1]))
+def run(fn,w=844,h=390,touch=True,url=None,scale=1,storage=None):
+    url=url or URL; held=turn()
     with sync_playwright() as p:
         b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'])
         c=b.new_context(viewport={'width':w,'height':h},has_touch=touch,is_mobile=touch,device_scale_factor=scale)
@@ -36,3 +47,8 @@ def ride(g):
     const h=G.herd.find(x=>x.id===1);if(h.wild!==false){h.wild=false;h.tame=true;h.name='Luna';h.fed=.9;h.tack();G.scene.add(h.reins);h.wild=false}window.LU=h}""")
 def put(g,x,z,yaw,onhorse=True):
     g.evaluate("""([x,z,yaw,on])=>{const G=__game;G.rider.pos.set(x,0,z);G.rider.yaw=yaw;if(on){LU.pos.set(x+.9,0,z);LU.yaw=yaw;LU.graze=0}}""",[x,z,yaw,onhorse])
+
+CAM="""([x,y,z,tx,ty,tz,f])=>{const C=__game.camera;C.position.set(x,y,z);C.fov=f||40;C.updateProjectionMatrix();C.lookAt(tx,ty,tz);C.updateMatrixWorld(true)}"""
+def close(g,n,at,frm,f=38):
+    """one picture with a free camera: looks from frm at at"""
+    g.evaluate(CAM,[*frm,*at,f]); shot(g,n,False)
