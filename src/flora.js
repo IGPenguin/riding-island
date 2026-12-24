@@ -8,6 +8,7 @@ import { windy, glow, addLOD } from './world.js';
 import { addShade, pathAt, reserved } from './shade.js';
 import { loft } from './rider.js';
 import { dress } from './dressing.js';
+import { lying } from './land.js';
 const V = THREE.Vector3, at = Object.fromEntries(PLACES.map(p => [p.id, p])), CELL = 88;
 let sd = 4711; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a);
 const rgb = (r, g, b, a = 1) => `rgba(${r | 0},${g | 0},${b | 0},${a})`;
@@ -106,5 +107,5 @@ export function makeFlora(solids, q = 1, busy = () => false) {
     const l = [], fl = []; for (let g = 0; g < 26; g++) { const lag = g < 17, a = rr(0, 6.283), e = lag ? LAGOON.k * pondEdge(a + LAGOON.turn) : pondEdge(a), r = e - rr(2.6, 9), O_ = lag ? LAGOON : OASIS, cx = O_.x + Math.cos(a) * r, cz = O_.z + Math.sin(a) * r; for (let i = 0; i < 9; i++) { const x = cx + rr(-2, 2), z = cz + rr(-2, 2); if (fresh(x, z) > -1 || l.some(p => Math.hypot(p.x - x, p.z - z) < .62)) continue; const p = { x, z, y: POND_Y + .025, s: rr(.6, 1.25) }; l.push(p); if (rnd() < .28) fl.push({ x: x + .2, z, y: POND_Y + .03, s: rr(.9, 1.4) }); } } plant(l, [[pad, plain({ side: THREE.DoubleSide, roughness: .35 })]], null, { see: 110, cast: false }); plant(fl, [[mergeGeometries(f), plain({ side: THREE.DoubleSide, roughness: .5 })]], null, { see: 90, cast: false }); }
   // mushrooms that light the jungle floor at night
   { const g = []; for (let i = 0; i < 7; i++) { const a = i * 2.4, r = .05 + .05 * i, h = .07 + .05 * ((i * 5) % 7) / 7, s = .035 + .012 * ((i * 3) % 5), x = Math.cos(a) * r, z = Math.sin(a) * r, st = tint(new THREE.CylinderGeometry(s * .22, s * .3, h, 6).translate(x, h / 2, z), '#d9cfb4'), cap = tint(new THREE.SphereGeometry(s, 10, 5, 0, 6.283, 0, 1.6).scale(1, .72, 1).translate(x, h - s * .1, z), '#b7d8c8'); st.deleteAttribute('uv'); cap.deleteAttribute('uv'); g.push(st, cap); } const m = plain({ side: THREE.DoubleSide, roughness: .5 }); m.onBeforeCompile = s => { s.uniforms.uNight = sky.uNight; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <opaque_fragment>', 'outgoingLight+=vColor*vec3(.15,1.5,1.0)*uNight*1.1;\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'shroom'; const l = find(96 * q | 0, .4, () => rnd() < .8 ? about('jungle', 1) : about('oasis', .95)); for (const p of l) p.s = rr(.8, 2.0); plant(l, [[mergeGeometries(g), m]], null, { see: 60, cast: false }); }
-  group.add(dress(solids, q, busy)); group.traverse(m => { m.matrixAutoUpdate = false; }); group.userData.still = 1; return group;
+  group.add(dress(solids, q, busy), lying(solids, q, busy)); group.traverse(m => { m.matrixAutoUpdate = false; }); group.userData.still = 1; return group;
 }

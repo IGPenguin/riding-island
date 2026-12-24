@@ -2,12 +2,12 @@
 // Every surface is a picture from bake.js with real bumps; here they are only coloured, mixed and wetted.
 import * as THREE from 'three';
 import { sky, GLSL_WAVES, POND_Y, LAGOON, OASIS } from './island.js';
-import { uShade, uMid, SPAN, noiseTex, GLSL_TURF } from './shade.js';
+import { uShade, uMid, SPAN, noiseTex, GLSL_TURF, GLSL_WRACK } from './shade.js';
 import { SCREE, CRUST, SLAB, DIRT, HERB, LITTER, SAND, FOAM, VSPAN } from './bake.js';
 const f1 = x => (+x).toFixed(1);
 const HEAD = /* glsl */`varying vec3 vK,vW;varying vec4 vB;varying float vH;uniform float uWet,uRain,uAnger,uNight;uniform vec3 uSun,uSunC,uTop,uHor;uniform vec2 uMid;uniform sampler2D uShade,uTile,uCone,uStain;uniform sampler2DArray uMat;
 float wetK,mirror;vec3 lavaE;vec2 nd,dpx,dpy;
-${GLSL_WAVES}${GLSL_TURF}
+${GLSL_WAVES}${GLSL_TURF}${GLSL_WRACK}
 // one of the baked surfaces: l which, s how many per metre. The second kind is turned, so that two sizes laid over each other never line up
 vec4 mt(float l,vec2 p,float s){return textureGrad(uMat,vec3(p*s,l),dpx*s,dpy*s);}
 vec4 mr(float l,vec2 p,float s){const mat2 R=mat2(.8,-.6,.6,.8);return textureGrad(uMat,vec3(R*p*s,l),R*dpx*s,R*dpy*s);}
@@ -80,8 +80,9 @@ diffuseColor.rgb*=ao;
 diffuseColor.rgb*=1.+vec3(1.05,.92,.72)*max(sk*(1.-.6*pk),rk*vB.z*.55)*smoothstep(.62,.05,dot(gN,uSun))*clamp(uSunC.g*1.4,0.,1.);
 wetK=0.;
 if(vr>287.){float a=atan(p.y,p.x);float lv=soaked(a,uTime),sh=runup(a,uTime);
-  // the wrack line: weed, twigs and broken shell where the highest wave turned back, and a fainter one from last night
-  {float w1=vn(p*.17+5.)*.16+vn(p*.9)*.05,b1=smoothstep(.085,.01,abs(vW.y-.50-w1)),b2=smoothstep(.04,.0,abs(vW.y-.86-w1*1.4))*.5,fb=smoothstep(.50,.64,vn(p*4.3)*.42+vn(p*12.)*.36+vn(p*29.)*.22),pt=smoothstep(.25,.6,vn(p*.45+21.));float wk=(b1+b2)*fb*pt*(1.-smoothstep(25.,70.,dst)*.6);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.13,.095,.05),vec3(.27,.20,.10),t2.r),wk*.85);}
+  // the wrack line: crumbs of weed and shell between the pieces that land.js lays there, thick along the curve and soon gone on either side; the sand under them stays a little darker
+  if(dst<90.){float il=shoreR(a)-vr,w1=il-wrack1(a),w2=il-wrack2(a),b1=exp(-w1*w1*2.6)*smoothstep(.25,.6,vn(vec2(a*46.*1.3+7.,2.))*.6+n1*.4),b2=exp(-w2*w2*1.8)*.45,cr=vn(p*9.)*.5+vn(p*23.)*.3+t1.g*.35,fd=1.-smoothstep(12.,60.,dst)*.55;float wk=(b1+b2);
+    diffuseColor.rgb*=1.-.16*wk*smoothstep(.2,.7,n2)*fd;float on=smoothstep(.80-.24*wk,.92-.20*wk,cr)*min(1.,wk*1.6)*fd;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.175,.125,.070),vec3(.56,.47,.36),smoothstep(.45,.75,vn(p*31.))),on*.72);}
   float damp=smoothstep(.62,.12,vW.y+(n2-.5)*.18)*.55;float film=smoothstep(.05,-.01,vW.y-max(lv,sh));wetK=max(damp,film);mirror=film*(1.-smoothstep(.02,.0,vW.y-sh));
   float ln=smoothstep(.03,.0,abs(vW.y-lv-.004))*smoothstep(.45,.7,vn(p*6.))*step(sh,lv)*smoothstep(.02,.10,vW.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95),ln*.55);
   // moving light through the shallows
