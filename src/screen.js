@@ -1,5 +1,6 @@
 // The edges of the screen: notches, browser bars and full screen.
 const $ = id => document.getElementById(id), root = document.documentElement.style;
+/* without a listener for touches Safari never shows a button as pressed */ document.addEventListener('touchstart', () => { }, { passive: true });
 export const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
 /** Chrome, Firefox and Edge on the iPhone already keep the page clear of the notch, but still report it: without this, everything moves in twice */
 export function edges() {
