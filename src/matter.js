@@ -22,3 +22,5 @@ export const cloth = color => matter('cloth', { color, side: THREE.DoubleSide, r
 export const straw = () => matter('straw', { side: THREE.DoubleSide, roughness: .85 }, 'q*=.72+.30*b+.22*d;', 0, 1);
 export const wool = () => matter('wool', { color: '#ddcfb4', side: THREE.DoubleSide, roughness: 1 }, 'q*=.84+.16*b+.10*d;', 0, 1);
 export const char = () => matter('char', { roughness: .95 }, 'q*=.60+.4*c+.35*d;', .7, 16);
+/** sailcloth for a tent: panels sewn side by side, a dirty hem, stains where the rain ran down */
+export const sailcloth = () => matter('sail', { color: '#b3a582', vertexColors: false, side: THREE.DoubleSide, roughness: .97 }, 'float sm=abs(fract(vL.z/.52+.5)-.5)*.52,nr=1.-smoothstep(2.,9.,length(vViewPosition));q*=.74+.22*a+.20*b+.06*c;q=mix(q,q*vec3(.74,.66,.52),smoothstep(.50,.78,m3(vec3(vR.x*2.6,vR.y*.55,vR.z*2.6)+9.)*.7+c*.3)*.6);q*=mix(.72,1.,smoothstep(.004,.016,sm));q*=1.-.22*nr*step(sm,.030)*step(.5,fract(vL.y*26.));q=mix(q,vec3(.23,.18,.11),(1.-smoothstep(.02,.42,vL.y+(b-.5)*.35))*.62);q*=.86;', .32, 9);

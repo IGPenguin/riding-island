@@ -73,7 +73,7 @@ export class Rope {
 export class Contact {
   constructor(n = 64) {
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.n = n; this.i = 0; this.o = new THREE.Object3D(); this.up = new V(0, 1, 0); this.q = new THREE.Quaternion();
-    this.mesh = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, vertexShader: 'varying vec2 v;void main(){v=uv-.5;gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;void main(){float d=length(v)*2.;gl_FragColor=vec4(.02,.015,.01,.50*pow(max(0.,1.-d),1.6));}' }), n); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0;
+    this.mesh = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, vertexShader: 'varying vec2 v;void main(){v=uv-.5;gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;void main(){float d=length(v)*2.;gl_FragColor=vec4(.02,.015,.01,.64*pow(max(0.,1.-d),1.3));}' }), n); this.mesh.frustumCulled = false; this.mesh.renderOrder = 0;
   }
   begin() { this.i = 0; }
   put(x, z, h, yaw, w, l) { if (this.i >= this.n) return; const e = .6, o = this.o, N = new V(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize(); o.position.set(x, h(x, z) + .02, z); o.quaternion.setFromUnitVectors(this.up, N).multiply(this.q.setFromAxisAngle(this.up, yaw)); o.scale.set(w, 1, l); o.updateMatrix(); this.mesh.setMatrixAt(this.i++, o.matrix); }

@@ -1,4 +1,5 @@
 from play import *
+def cam(g,x,y,z,tx,ty,tz,f=45): g.evaluate(CAM,[x,y,z,tx,ty,tz,f])
 def s(g):
     ev=g.evaluate; tour(g,.42); ride(g); K=g.keyboard; T=lambda: ev("()=>document.getElementById('think').textContent+' / '+document.getElementById('toast').textContent"); goal=lambda: ev("document.getElementById('goal').innerText.replace(/\\n/g,' | ')")
     ev("""()=>{const G=__game,s=G.surv,D=s.diary;D.ch=6;D.page.ch=6;D.page.n=9;Object.assign(s.items,{lasso:1,axe:1,wood:10,torch:1,cloth:1});s.done.got_cloth=1;for(const h of G.herd)if(h!==LU&&h.tame)h.tame=false;s.dirty=true}""")
