@@ -4,7 +4,7 @@ import { clone as cloneSkinned } from '../lib/utils/SkeletonUtils.js';
 import { smooth as ss } from './island.js';
 import { horseCoat } from './genes.js';
 import { CLOTHS } from './sights.js';
-import { skins, saddle } from './tack.js';
+import { skins, saddle, ropeMat } from './tack.js';
 import { Motion } from './gait.js';
 import { wearHair, hangFlowers } from './mane.js';
 import { cutMouth, mouthMaterial, LIPS } from './mouth.js';
@@ -12,7 +12,7 @@ import { furNoise, lamp, horseHair, hairUniforms, hairMaterial, hairDepth, Strin
 
 const V = THREE.Vector3, tmp = new V(), tmpM = new THREE.Matrix4();
 let BLANK = null; const spotless = () => BLANK ??= (() => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; })();
-const REIN = 18, lerp = THREE.MathUtils.lerp; // pieces in a rein
+const REIN = 18, ROUND = 8, lerp = THREE.MathUtils.lerp; // pieces in a rein
 
 /** the clip artist let the neck pull at the skull; with the head right down the eyes left their sockets. Bone does not bend: everything ahead of the poll belongs to the head alone */
 function stiffSkull(gltf) {
@@ -149,18 +149,18 @@ export class Horse {
   /** blanket, skirts, straps and bridle move with her skin; the saddle sits on her back and its stirrups swing */
   tack(T) {
     this.tame = true; const K = this.tk = { c: -1, b: 0, s: 0, k: 0, ...this.tk, ...T }; this.gear(); this.uTk.value.set(K.c >= 0 ? 1 : 0, K.s ? 1 : 0, K.b ? 2 : 1, K.k ? 1 : 0); if (K.c >= 0) this.setCloth(K.c);
-    this.saddle = K.s ? this.saddleG : null; this.hang = K.s ? this.hangG : null; this.stirrups = K.s ? this.stirG : null; this.saddleG.visible = !!K.s; this.bits.visible = !!K.b; this.knot.visible = !K.b; this.reins.material = K.b ? this.leather : this.hemp; this.reinR = K.b ? [.0035, .0085] : [.0062, .0062];
+    this.saddle = K.s ? this.saddleG : null; this.hang = K.s ? this.hangG : null; this.stirrups = K.s ? this.stirG : null; this.saddleG.visible = !!K.s; this.bits.visible = !!K.b; this.knot.visible = !K.b; this.reins.material = K.b ? this.leather : this.hemp; this.reinR = K.b ? [.0035, .0085] : [.0088, .0088];
   }
   /** built once, shown as she earns it: all she has at first is her lasso, tied into a halter */
   gear() {
-    if (this.skins) return; const src = this.coat; this.uTk = { value: new THREE.Vector4() }; src.parent.add(this.skins = skins(src, this.lods[0][1], this.uCa, this.uCb, this.uWet, this.uTk)); this.leather = new THREE.MeshStandardMaterial({ color: '#4a2413', roughness: .55, side: THREE.DoubleSide }); this.hemp = new THREE.MeshStandardMaterial({ color: '#a98452', roughness: .95, side: THREE.DoubleSide });
-    this.knot = new THREE.Group(); this.knot.matrixAutoUpdate = false; for (const s of [-1, 1]) { const q = new THREE.Mesh(new THREE.TorusKnotGeometry(.0125, .0062, 40, 7, 2, 3), this.hemp); face(q.position.set(s * .090, 1.750, 1.332)); q.rotation.y = s * 1.3; this.knot.add(q); } this.model.add(this.knot);
+    if (this.skins) return; const src = this.coat; this.uTk = { value: new THREE.Vector4() }; src.parent.add(this.skins = skins(src, this.lods[0][1], this.uCa, this.uCb, this.uWet, this.uTk)); this.leather = new THREE.MeshStandardMaterial({ color: '#4a2413', roughness: .55, side: THREE.DoubleSide }); this.hemp = ropeMat();
+    this.knot = new THREE.Group(); this.knot.matrixAutoUpdate = false; for (const s of [-1, 1]) { const g = new THREE.TorusKnotGeometry(.0150, .0082, 48, 8, 2, 3), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i) * .30); const q = new THREE.Mesh(g, this.hemp); face(q.position.set(s * .090, 1.750, 1.332)); q.rotation.y = s * 1.3; this.knot.add(q); } this.model.add(this.knot);
     this.backG = new THREE.Group(); this.backG.matrixAutoUpdate = false; this.model.add(this.backG);
     this.bits = new THREE.Group(); this.bits.matrixAutoUpdate = false; for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.031, .0042, 7, 20), new THREE.MeshStandardMaterial({ color: '#d6d8da', metalness: .9, roughness: .22 })); face(r.position.set(s * .103, 1.592, 1.424)); r.rotation.y = Math.PI / 2 - s * .22; this.bits.add(r); } this.model.add(this.bits);
     const S = saddle(); this.saddleG = S.group; this.hangG = S.hang; this.stirG = S.stirrups; this.backG.add(this.saddleG);
-    this.reinGeo = new THREE.BufferGeometry(); this.reinGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * (REIN + 1) * 4 * 3), 3)); const I = [];
-    for (let r = 0; r < 3; r++) for (let k = 0; k < REIN; k++) for (let c = 0; c < 4; c++) { const o = r * (REIN + 1) * 4, a = o + k * 4 + c, b = o + k * 4 + (c + 1) % 4; I.push(a, b, a + 4, b, b + 4, a + 4); }
-    this.reinGeo.setIndex(I); this.reins = new THREE.Mesh(this.reinGeo, this.leather); this.reins.frustumCulled = false;
+    { const n = 3 * (REIN + 1) * (ROUND + 1), G = this.reinGeo = new THREE.BufferGeometry(); for (const [k, c] of [['position', 3], ['normal', 3], ['uv', 2]]) G.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * c), c).setUsage(THREE.DynamicDrawUsage)); } const I = [];
+    for (let r = 0; r < 3; r++) for (let k = 0; k < REIN; k++) for (let c = 0; c < ROUND; c++) { const W = ROUND + 1, a = (r * (REIN + 1) + k) * W + c, b = a + 1; I.push(a, a + W, b, b, a + W, b + W); }
+    this.reinGeo.setIndex(I); this.reins = new THREE.Mesh(this.reinGeo, this.leather); this.reins.frustumCulled = false; this.reins.castShadow = this.reins.receiveShadow = true;
   }
   /** a clean coat throws the light back */
   sheen() { const k = 1 + 1.5 * (this.shine || 0), c = this.sh0 ??= this.uC.sheen.value.clone(); this.uC.sheen.value.copy(c).multiplyScalar(k); }
@@ -177,6 +177,8 @@ export class Horse {
   /** matrix that carries a bind-pose point on the back to where it is now (world) */
   backMatrix(out) { return out.multiplyMatrices(this.spine.matrixWorld, this.spineInv); }
   bit(side, out) { return face(this.tk && !this.tk.b ? out.set(side * .096, 1.742, 1.330) /* the knots of the halter */ : out.set(side * .106, 1.575, 1.405)).applyMatrix4(tmpM.multiplyMatrices(this.head.matrixWorld, this.headInv)); }
+  /** under the jaw, where a lead rope is tied to the halter or the bridle */
+  chin(out) { return face(this.tk.b ? out.set(0, 1.560, 1.330) : out.set(0, 1.655, 1.262)).applyMatrix4(tmpM.multiplyMatrices(this.head.matrixWorld, this.headInv)); }
   /** points of her own coat that the reins stay clear of: neck, throat and shoulder, a list for each side, with a point a little further out for the direction */
   sides() {
     if (!this.sp) { const G = this.lods ? this.lods[0][1] : this.coat.geometry, P = G.attributes.position, N = G.attributes.normal, C = [new Map(), new Map()]; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = N.getX(i); if (z < .22 || y < .98 || Math.abs(x) < .025 || n * Math.sign(x) < .42 || Math.hypot(y - 1.58, z - 1.41) < .17) continue; const M = C[x > 0 ? 0 : 1], k = Math.round(y / .065) + '|' + Math.round(z / .065), o = M.get(k); if (!o || Math.abs(P.getX(o.i)) < Math.abs(x)) M.set(k, { i, x: Math.abs(x), P, N, m: this.coat, p: new V(), n: new V() }); }
@@ -199,8 +201,9 @@ export class Horse {
     }
     // the end of the reins: a short loop from one hand to the other
     { const l = J[2], two = L && R && L.distanceTo(R) > .03; for (let k = 0; k <= REIN; k++) { const t = k / REIN; two ? l[k].lerpVectors(L, R, t) : l[k].copy(L || J[0][REIN]); if (two) { const e = Math.sin(t * Math.PI); l[k].y -= e * .085; l[k].x -= sz * -e * .03; l[k].z -= sx * e * .03; } } }
-    for (let r = 0; r < 3; r++) for (let k = 0; k <= REIN; k++) { const M = J[r][k], o = r === 2 && !(L && R) ? 0 : 1; for (let c = 0; c < 4; c++) { const [rw, rh] = this.reinR, x = (c === 1 || c === 2 ? rw : -rw) * o; a.setXYZ(r * (REIN + 1) * 4 + k * 4 + c, M.x + sx * x, M.y + (c & 2 ? rh : -rh) * o, M.z + sz * x); } }
-    a.needsUpdate = true; this.reinGeo.computeVertexNormals();
+    // a round rope or a flat strap: rings across the line, so that it is as thick going down as going along
+    const N = this.reinGeo.attributes.normal, U = this.reinGeo.attributes.uv, D = this.rd ??= new V(), X = this.rx ??= new V(), Y = this.ry ??= new V(), [rw, rh] = this.reinR; for (let r = 0, i = 0; r < 3; r++) { let len = 0; const l = J[r], o = r === 2 && !(L && R) ? 0 : 1; for (let k = 0; k <= REIN; k++) { const M = l[k]; if (k) len += M.distanceTo(l[k - 1]); D.copy(l[Math.min(REIN, k + 1)]).sub(l[Math.max(0, k - 1)]).normalize(); X.set(sx, 0, sz).addScaledVector(D, -(sx * D.x + sz * D.z)).normalize(); Y.crossVectors(D, X); for (let c = 0; c <= ROUND; c++, i++) { const w = c / ROUND * 6.2832, x = Math.cos(w), y = Math.sin(w); T.set(X.x * x + Y.x * y, X.y * x + Y.y * y, X.z * x + Y.z * y); N.setXYZ(i, T.x, T.y, T.z); a.setXYZ(i, M.x + (X.x * x * rw + Y.x * y * rh) * o, M.y + (X.y * x * rw + Y.y * y * rh) * o, M.z + (X.z * x * rw + Y.z * y * rh) * o); U.setXY(i, c / ROUND, len); } } }
+    a.needsUpdate = N.needsUpdate = U.needsUpdate = true;
   }
   rear() { if (this.rearT < 0 && !this.air && this.speed < 1) this.rearT = 0; }
   animate(dt, t, windL) {

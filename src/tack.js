@@ -48,6 +48,11 @@ export function skins(src, geo, uCa, uCb, uWet, uTk) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(ro,ro*.7,uWet.w);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=ro<.31?.85:0.;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);');
   }; m.customProgramCacheKey = () => 'tack3'; const q = new THREE.SkinnedMesh(cut(geo), m); q.bind(src.skeleton, src.bindMatrix); q.frustumCulled = false; q.castShadow = false; q.receiveShadow = true; return q;
 }
+/** the same rope the halter is tied from, for anything with a round body. uv.x: once around, uv.y: metres along */
+export function ropeMat() {
+  const m = new THREE.MeshStandardMaterial({ roughness: .96, side: THREE.DoubleSide }); m.onBeforeCompile = s => { lamp(s); s.uniforms.uFur = { value: furNoise() }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=vec3(cos(uv.x*6.2832)*.0085,uv.y,uv.x*6.2832);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vR;uniform highp sampler3D uFur;' + BUMP).replace('#include <color_fragment>', 'float tw=sin(vR.y*520.+vR.z*2.)*.5+.5;diffuseColor.rgb=vec3(.50,.36,.19)*.82*(.62+.55*tw)*(.80+.35*cn(vec3(vR.x,vR.y,vR.x)*160.).r);').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,tw*.0013);'); }; m.customProgramCacheKey = () => 'rope2'; return m;
+}
 // ---- the saddle: sheets of (u, v) with a colour, all in one ----
 class Sheets {
   constructor() { this.p = []; this.c = []; this.i = []; }

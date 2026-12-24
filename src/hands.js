@@ -1,6 +1,7 @@
 // What her hands do: every tool lies in a palm frame that comes from the skeleton itself, both hands on it where it needs two,
 // and every movement winds up, lands on its sound and eases back. pose() asks the body for it, hang() puts the things in the hands.
 import * as THREE from 'three';
+import { ropeMat } from './tack.js';
 import { frame, palm, keys } from './rider.js';
 import { flush } from './face.js';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
@@ -18,7 +19,7 @@ export class Hands {
     this.s = s; this.R = s.c.rider; this.tool = null; this.sw = 0; this.edge = new V(); this.bowK = 0; this.aimT = 0; this.loose = 0; this.slide = 0; this.wh = 0; this.eatT = 0; this.n = 0; this.reach = null; this.t = 0;
     // a coil of rope with a loose end, for walking about with the lasso
     const pts = []; for (let i = 0; i <= 120; i++) { const a = i / 120 * 6.283 * 4, k = i / 120; pts.push(v(Math.cos(a) * .018 + (k - .5) * .028, -.135 + Math.cos(a) * -.135 * (1 + .10 * Math.sin(k * 9)), Math.sin(a) * (.082 + .012 * Math.sin(k * 14)))); } pts.push(v(.02, -.16, .10), v(.02, -.30, .085), v(.015, -.36, .07));
-    this.coil = s.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 260, .0085, 5), new THREE.MeshStandardMaterial({ color: '#d2b27c', roughness: .9 })); this.paper = s.mesh(new THREE.PlaneGeometry(.21, .28, 4, 4), new THREE.MeshStandardMaterial({ color: '#d8c79c', roughness: .95, side: THREE.DoubleSide })); { const p = this.paper.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, .10 * p.getX(i) ** 2 * 4 - .012 * Math.sin(p.getY(i) * 14)); this.paper.geometry.computeVertexNormals(); }
+    { const L = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(L, 260, .0085, 7), u = g.attributes.uv, l = L.getLength(); for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i), u.getX(i) * l); this.coil = s.mesh(g, ropeMat()); } this.paper = s.mesh(new THREE.PlaneGeometry(.21, .28, 4, 4), new THREE.MeshStandardMaterial({ color: '#d8c79c', roughness: .95, side: THREE.DoubleSide })); { const p = this.paper.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, .10 * p.getX(i) ** 2 * 4 - .012 * Math.sin(p.getY(i) * 14)); this.paper.geometry.computeVertexNormals(); }
     this.bite = s.mesh(new THREE.SphereGeometry(.034, 12, 9).scale(1, .8, 1.25), new THREE.MeshStandardMaterial({ color: '#f2d06a', roughness: .7 })); this.coil.visible = this.paper.visible = this.bite.visible = false;
   }
   /** a leather quiver on a strap across her chest. The arrows in it are the ones she shoots, up to nine of them, feathers up */

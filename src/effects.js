@@ -1,3 +1,4 @@
+import { ropeMat } from './tack.js';
 import * as THREE from 'three';
 import { sky, GLSL_WAVES, offshore, height, POND_Y } from './island.js';
 import { wind } from './world.js';
@@ -56,16 +57,18 @@ const height_ = (surf, p) => surf(p.x, p.z).h;
 
 export class Rope {
   constructor() {
-    this.N = 36; this.M = 44; this.group = new THREE.Group(); const mat = new THREE.MeshStandardMaterial({ color: '#d2b27c', roughness: .9, side: THREE.DoubleSide }); this.a = this.tube(this.N, mat); this.b = this.tube(this.M, mat); this.c = this.tube(14, mat); this.group.add(this.a.mesh, this.b.mesh, this.c.mesh); this.hide();
+    this.N = 36; this.M = 44; this.group = new THREE.Group(); const mat = Rope.mat ??= ropeMat(); this.a = this.tube(this.N, mat); this.b = this.tube(this.M, mat); this.c = this.tube(14, mat); this.group.add(this.a.mesh, this.b.mesh, this.c.mesh); this.hide();
   }
-  tube(n, mat) { const g = new THREE.BufferGeometry(), I = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 1) * 12), 3)); for (let k = 0; k < n; k++) for (let c = 0; c < 4; c++) { const a = k * 4 + c, b = k * 4 + (c + 1) % 4; I.push(a, b, a + 4, b, b + 4, a + 4); } g.setIndex(I); const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = true; return { mesh, n, g }; }
-  set(T, f) { const a = T.g.attributes.position, p = new V(), q = new V(), d = new V(), s = new V(), u = new V(); for (let k = 0; k <= T.n; k++) { f(k / T.n, p); f(k / T.n + .01, q); d.copy(q).sub(p).normalize(); s.set(-d.z, 0, d.x); if (s.lengthSq() < .001) s.set(1, 0, 0); s.normalize(); u.crossVectors(d, s); for (let c = 0; c < 4; c++) { const x = (c === 0 || c === 3 ? 1 : -1) * .011, y = (c < 2 ? 1 : -1) * .011; a.setXYZ(k * 4 + c, p.x + s.x * x + u.x * y, p.y + s.y * x + u.y * y, p.z + s.z * x + u.z * y); } } a.needsUpdate = true; T.g.computeVertexNormals(); T.mesh.visible = true; }
+  tube(n, mat) { const g = new THREE.BufferGeometry(), I = [], W = 9; for (const [k, c] of [['position', 3], ['normal', 3], ['uv', 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array((n + 1) * W * c), c).setUsage(THREE.DynamicDrawUsage)); for (let k = 0; k < n; k++) for (let c = 0; c < W - 1; c++) { const a = k * W + c, b = a + 1; I.push(a, a + W, b, b, a + W, b + W); } g.setIndex(I); const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; return { mesh, n, g }; }
+  set(T, f) { const { position: a, normal: N, uv: U } = T.g.attributes, p = new V(), q = new V(), d = new V(), s = new V(), u = new V(), o = new V(); let len = 0; for (let k = 0, i = 0; k <= T.n; k++) { f(k / T.n, p); if (k) len += p.distanceTo(o); o.copy(p); f(k / T.n + .01, q); d.copy(q).sub(p).normalize(); s.set(-d.z, 0, d.x); if (s.lengthSq() < .001) s.set(1, 0, 0); s.normalize(); u.crossVectors(d, s); for (let c = 0; c < 9; c++, i++) { const w = c / 8 * 6.2832, x = Math.cos(w), y = Math.sin(w), X = s.x * x + u.x * y, Y = s.y * x + u.y * y, Z = s.z * x + u.z * y; N.setXYZ(i, X, Y, Z); a.setXYZ(i, p.x + X * .0105, p.y + Y * .0105, p.z + Z * .0105); U.setXY(i, c / 8, len); } } a.needsUpdate = N.needsUpdate = U.needsUpdate = true; T.mesh.visible = true; }
   hide() { this.a.mesh.visible = this.b.mesh.visible = this.c.mesh.visible = false; }
   /** the part between her two hands */
   tail(A, B, sag) { if (!B) { this.c.mesh.visible = false; return; } this.set(this.c, (t, o) => { const k = Math.sin(t * Math.PI); o.lerpVectors(A, B, t); o.y -= k * sag; if (B.push) o.addScaledVector(B.push, k); }); }
   line(A, B, sag) { this.set(this.a, (t, o) => { o.lerpVectors(A, B, t); o.y -= Math.sin(t * Math.PI) * sag; }); }
   swing(c, hand, t, coil) { this.tail(hand, coil, .16); const w = t * 14, R = .42 + Math.min(.38, t * .45); this.set(this.b, (k, o) => o.set(c.x + Math.cos(w + k * 6.283) * R + Math.cos(w) * .2, c.y + Math.sin(k * 6.283 + w) * .10, c.z + Math.sin(w + k * 6.283) * R + Math.sin(w) * .2)); this.line(hand, new V(c.x + Math.cos(w) * (.2 - R), c.y, c.z + Math.sin(w) * (.2 - R)), -.04); }
   loop(hand, p, R, t, coil) { this.tail(hand, coil, .20); this.set(this.b, (k, o) => o.set(p.x + Math.cos(k * 6.283 + t * 9) * R, p.y + Math.sin(k * 6.283 + t * 5) * .12, p.z + Math.sin(k * 6.283 + t * 9) * R)); this.line(hand, p, .25); }
+  /** tied to a halter: from the hand to the ring under the chin, with a knot */
+  clip(hand, n, sag, d) { this.c.mesh.visible = false; this.line(hand, n, sag); this.set(this.b, (k, o) => { const w = k * 12.566; o.copy(n).addScaledVector(d, Math.cos(w) * .017 + .004); o.y += Math.sin(w) * .020 - .010; o.x += Math.cos(w * .5) * .010 * -d.z; o.z += Math.cos(w * .5) * .010 * d.x; }); }
   taut(hand, n, sag, yaw, k0 = 1, rear) { this.tail(hand, rear, .004); const f = new V(Math.sin(yaw), 0, Math.cos(yaw)), s = new V(f.z, 0, -f.x); this.set(this.b, (k, o) => { const a = k * 6.283; o.copy(n).addScaledVector(s, Math.cos(a) * .20 * k0); o.y += Math.sin(a) * .29 * k0; o.addScaledVector(f, Math.sin(a) * -.20 * k0); }); this.line(hand, new V(n.x, n.y - .27 * k0, n.z).addScaledVector(f, .16 * k0), sag); }
 }
 

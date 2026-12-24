@@ -41,7 +41,7 @@ export class Leads {
           }
   }
   /** after everyone has moved, so the rope starts in the palm and ends on the neck */
-  draw() { if (!this.list.length) return; this.c.hand(this.hand); for (const l of this.list) { const A = l.A, horse = !!A.neck, size = horse ? A.size : A.root.scale.x, from = l.tie ? this.tmp ??= new V() : this.hand; if (l.tie) from.set(l.tie.x, l.tie.y, l.tie.z); const n = this.neck(A, this.n2 ??= new V()), gap = from.distanceTo(n); l.rope.taut(from, n, Math.max(.05, Math.min(.75, 1.0 - gap * .16)), A.yaw, horse ? size : .42 * size); } }
+  draw() { if (!this.list.length) return; this.c.hand(this.hand); for (const l of this.list) { const A = l.A, horse = !!A.neck, size = horse ? A.size : A.root.scale.x, from = l.tie ? this.tmp ??= new V() : this.hand; if (l.tie) from.set(l.tie.x, l.tie.y, l.tie.z); const n = this.neck(A, this.n2 ??= new V()); if (horse && A.tk && A.bit) { A.chin(n); const g = from.distanceTo(n), d = (this.n3 ??= new V()).copy(from).sub(n).setY(0).normalize(); l.rope.clip(from, n, Math.max(.05, Math.min(.75, 1.0 - g * .16)), d); continue; } const gap = from.distanceTo(n); l.rope.taut(from, n, Math.max(.05, Math.min(.75, 1.0 - gap * .16)), A.yaw, horse ? size : .42 * size); } }
   /** what the action button offers while someone is on the rope */
   actions(near, R) {
     const c = this.c; for (const l of this.list) if (l.tie) near(l.A.pos.x, l.A.pos.z, 2.6, `Untie ${this.name(l.A)}`, () => this.untie(l)); if (!this.active.length) return; const p = c.post(R); if (p) near(p.x, p.z, 2.4, 'Tie up here', () => this.tieTo(p));
