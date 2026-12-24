@@ -45,5 +45,5 @@ export function makeSky() {
       #include <colorspace_fragment>
     }`,
   }));
-  m.frustumCulled = false; m.renderOrder = -1; return m;
+  m.frustumCulled = false; m.renderOrder = 9; return m;
 }

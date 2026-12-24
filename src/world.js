@@ -80,7 +80,7 @@ export function makeGround(renderer) {
     if (Q.getY(3) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]]; g.setIndex(idx); for (let i = 0; i < Q.count; i++) Q.setXYZ(i, -Q.getX(i), -Q.getY(i), -Q.getZ(i)); }
     const mk = new Float32Array(p.length), hl = new Float32Array(p.length / 3), bi = new Float32Array(p.length / 3 * 4); for (let i = 0; i < hl.length; i++) { const r = RR[i % W]; hl[i] = r < 12.5 ? .15 : 0; } g.setAttribute('mixk', new THREE.BufferAttribute(mk, 3)); g.setAttribute('biome', new THREE.BufferAttribute(bi, 4)); g.setAttribute('hollow', new THREE.BufferAttribute(hl, 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = m.castShadow = true; group.add(m);
   }
-  group.userData.still = 1; return group;
+  for (const m of group.children) m.renderOrder = 5; group.userData.still = 1; return group; // the dearest surface of all comes after everything that may stand in front of it, so what is hidden is never worked out; the sky comes last
 }
 /** things made here that others plant too */
 export const KIT = {};

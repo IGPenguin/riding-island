@@ -33,7 +33,7 @@ if(gk>.004){float th=mix(t1.r,t2.r,.42),lum=mix(.16+1.15*th,.92,smoothstep(10.,6
   if(nk>.01){vec4 h=mt(${f1(HERB)},p,.62),h2=mr(${f1(HERB)},p,.41);float cv=smoothstep(.40,.60,vn(p*.31+61.)*.7+n2*.3+(1.-tf.a)*.12-.10*vB.z)*nk;vec4 c=h2.a>h.a?h2:h;vec3 lf=mix(vec3(.070,.125,.028),vec3(.215,.265,.075),c.a);lf=mix(lf,tf.rgb*(.5+1.1*c.a),.35+.5*tf.a);float m=smoothstep(.12,.30,c.a)*cv;g=mix(g*(1.-.35*cv),lf*(.62+.55*c.b),m);nd+=(h2.a>h.a?slr(h2):sl(h))*.75*m*gk;}
   float jl=vB.x*smoothstep(.20,.62,vn(p*.17+3.)*.6+n2*.4),lt=clamp(max(smoothstep(.10,.50,under)*.95,jl)+.25*smoothstep(.62,.75,vn(p*3.1+4.))*smoothstep(.45,.7,n1),0.,1.)*(1.-smoothstep(28.,70.,dst)*.55);
   if(lt>.02){vec4 l=mt(${f1(LITTER)},p,.46),q=mr(${f1(LITTER)},p,.31);if(q.b+.06*q.a>l.b)l=vec4(slr(q)*.5+.5,q.ba);float on=smoothstep(.05,.2,l.a)*smoothstep(1.05-lt*1.15,1.25-lt*1.15,vn(p*1.9+8.)*.5+l.a*.5+.25);vec3 lc=mix(vec3(.090,.052,.028),vec3(.345,.215,.098),l.a);lc=mix(lc,lc*vec3(.62,.60,.62),vB.x*.55);lc=mix(lc,vec3(.27,.27,.075),step(.72,fract(l.a*7.3))*.6);vec3 hum=mix(g,vec3(.078,.056,.034)*(.55+.9*th),lt*.72);g=mix(hum,lc*(.66+.6*l.b),on*lt*mix(1.,.6,smoothstep(10.,40.,dst)));nd+=sl(l)*.8*on*lt*gk*mid;}
-  nd+=vec2(texture2D(uTile,(p+vec2(.004,0.))*.52).r-t1.r,texture2D(uTile,(p+vec2(0.,.004))*.52).r-t1.r)*-1.3*gk*(1.-smoothstep(5.,18.,dst));
+  if(dst<18.)nd+=vec2(textureGrad(uTile,(p+vec2(.004,0.))*.52,dpx*.52,dpy*.52).r-t1.r,textureGrad(uTile,(p+vec2(0.,.004))*.52,dpx*.52,dpy*.52).r-t1.r)*-1.3*gk*(1.-smoothstep(5.,18.,dst));
   col+=g*gk*(1.-rk)*(1.-vo*(1.-gk));}
 // ---- rock: grey-brown on the steep banks, red layered sandstone on the Lookout
 if(rk>.004){vec4 a=mt(${f1(SLAB)},p,.23),b=mr(${f1(SLAB)},p,.062);vec3 r=mix(vec3(.29,.215,.155),vec3(.53,.415,.31),n2*.5+a.a*.5)*(.55+.62*a.b);vec2 q=sl(a)*1.0*mid+slr(b)*1.1;
@@ -68,7 +68,7 @@ if(vr<104.){vec2 cu=p/${f1(VSPAN)}+.5;vec4 cn=texture2D(uCone,cu),sn=texture2D(u
 if(vK.z>.001||(vW.y<${(POND_Y + .9).toFixed(2)}&&vK.x<.98&&min(distance(p,vec2(${f1(OASIS.x)},${f1(OASIS.z)})),distance(p,vec2(${f1(LAGOON.x)},${f1(LAGOON.z)})))<58.)){float hb=vW.y-${POND_Y.toFixed(2)},wl=smoothstep(.42,.05,hb+(n2-.5)*.20)*step(vr,262.)*smoothstep(0.,.02,vK.z+smoothstep(.5,.2,hb)*.5);
   if(wl>.01&&vK.z+vK.x>=0.){vec4 s=mt(${f1(SCREE)},p,.55),d=mr(${f1(DIRT)},p,.33);vec3 mud=mix(vec3(.105,.078,.050),vec3(.255,.195,.125),d.a*.7+n1*.3)*(.62+.6*d.b);float st=smoothstep(.40,.66,vn(p*.27+13.)*.6+s.b*.7);vec3 pb=mix(vec3(.20,.175,.140),vec3(.55,.50,.42),s.a)*(.45+.8*s.b);mud=mix(mud,pb,st*.85);float dp=smoothstep(-.05,-.7,hb);mud=mix(mud,mix(vec3(.040,.052,.020),vec3(.125,.150,.050),n2*.5+d.a*.5),dp*.80+.35*smoothstep(.0,-.08,hb)*smoothstep(.5,.7,vn(p*1.7)));{float sub=smoothstep(.0,-.12,hb)*(1.-smoothstep(12.,40.,dst));if(sub>0.){float ca=min(texture(uMat,vec3(p*.21+uTime*vec2(.010,.007),${f1(FOAM)})).r,texture(uMat,vec3(p.yx*.26-uTime*vec2(.008,.011),${f1(FOAM)})).r);mud*=1.+1.9*sub*smoothstep(.42,.78,ca)*clamp(uSunC.g,0.,1.);}}col=mix(col,mud,wl);nd=mix(nd,mix(sl(d)*1.0,sl(s)*1.1,st),wl);}}
 diffuseColor.rgb=col;
-diffuseColor.rgb*=1.-.14*near*(vn(p*26.)-.5)*2.;
+if(near>0.)diffuseColor.rgb*=1.-.14*near*(vn(p*26.)-.5)*2.;
 float cs=smoothstep(.42,.66,vn(p*.014+uTime*.012)*.65+vn(p*.037+uTime*.02)*.35);diffuseColor.rgb*=1.-.24*cs;
 // gusts running over the grass: bent blades show their pale side
 float gw=gk*(1.-rk)*smoothstep(8.,40.,dst);if(gw>.01)diffuseColor.rgb*=1.+(gust(p)-.55)*.30*gw;
