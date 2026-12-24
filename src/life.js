@@ -18,6 +18,8 @@ export class Life {
     }
     { const Q = g.rider; let at = null, bd = 99; if (this.near) { at = this.eye ??= this.near.head.getWorldPosition(g.cam.clone()); this.near.head.getWorldPosition(at); bd = hypot(at.x - Q.pos.x, at.z - Q.pos.z); } if (g.goats) for (const q of g.goats) { if (q.dead || !q.root.visible) continue; const d = hypot(q.pos.x - Q.pos.x, q.pos.z - Q.pos.z); if (d < 6 && d < bd - 1) { bd = d; at = this.eye ??= g.cam.clone(); at.set(q.pos.x + sin(q.yaw) * .4, q.pos.y + .8 * q.root.scale.x, q.pos.z + cos(q.yaw) * .4); } }
       if (at && abs(wrap(atan2(at.x - Q.pos.x, at.z - Q.pos.z) - Q.root.rotation.y)) > 1.9) at = null; Q.eyeAt = at; }
+    // a horse at work looks at what she passes, too: other horses, goats
+    if ((this.poiT = (this.poiT || 0) - dt) < 0) { this.poiT = .7; for (const H of herd) { if (!H.ridden) continue; let b = null, bd = 28; for (const o of herd) if (o !== H) { const d = hypot(o.pos.x - H.pos.x, o.pos.z - H.pos.z); if (d < bd) { bd = d; b = o.pos; } } if (g.goats) for (const q of g.goats) { const d = hypot(q.pos.x - H.pos.x, q.pos.z - H.pos.z) * 1.7; if (!q.dead && d < bd) { bd = d; b = q.pos; } } if (b !== H.motion.life.poi) H.motion.life.lt = .1; H.motion.life.poi = b; } }
     if (!g.playing) return;
     if (!this.met) { this.met = 1; for (const [a, b] of PAIRS) { const A = herd.find(h => h.id === a && h.wild), B = herd.find(h => h.id === b && h.wild); if (A && B && !B.first && hypot(A.pos.x - B.pos.x, A.pos.z - B.pos.z) < 420) { B.home = A.home.clone(); B.home.x += 9; B.home.z -= 7; B.goal = null; B.wait = 0; } } }
     if (herd.length !== this.count) { this.count = herd.length; this.met = 0; }

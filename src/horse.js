@@ -48,7 +48,7 @@ export class Horse {
   }
   /** foals are smaller, longer in the leg and rounder in the head; greys are born dark and turn white */
   grow(age) {
-    this.age = Math.min(3, Math.max(0, age)); this.size = [.52, .70, .86, 1][Math.floor(this.age)]; this.root.scale.setScalar(this.size); const c = this.look = horseCoat(this.g, this.age); this.uC.body.value.setRGB(...c.body); this.uC.pts.value.setRGB(...c.pts); this.uC.lid.value.copy(this.uC.body.value).lerp(new THREE.Color(1, 1, 1), c.grey * .55).multiplyScalar(.42); this.uC.k.value.set(c.points, c.dun, c.tob, c.grey); this.hairColour(c); { const [r, g, b] = c.body, l = Math.max(r, g, b), k = c.grey; this.uC.sheen.value.setRGB(...[r, g, b].map(q => lerp(.030 + q / (l + .02) * .055 + (l < .05 ? .035 : 0), .030, k))); } this.headK = 1 + (3 - this.age) * .055;
+    this.age = Math.min(3, Math.max(0, age)); this.size = [.52, .70, .86, 1][Math.floor(this.age)]; this.root.scale.setScalar(this.size); const c = this.look = horseCoat(this.g, this.age); this.uC.body.value.setRGB(...c.body); this.uC.pts.value.setRGB(...c.pts); this.uC.lid.value.copy(this.uC.body.value).multiplyScalar(.30).lerp(new THREE.Color(.085, .078, .074), c.grey); this.uC.k.value.set(c.points, c.dun, c.tob, c.grey); this.hairColour(c); { const [r, g, b] = c.body, l = Math.max(r, g, b), k = c.grey; this.uC.sheen.value.setRGB(...[r, g, b].map(q => lerp(.030 + q / (l + .02) * .055 + (l < .05 ? .035 : 0), .030, k))); } this.headK = 1 + (3 - this.age) * .055;
     const f = this.uFoal.value = [1, .6, .25, 0][Math.floor(this.age)], B = this.sk.bones, W = this.bind.map(p => foal(p.x, p.y, p.z, f, new V())); B.forEach((b, i) => { const u = B.indexOf(b.parent); b.position.copy(W[i]); if (u >= 0) b.position.sub(W[u]); this.sk.boneInverses[i].makeTranslation(-W[i].x, -W[i].y, -W[i].z); }); for (const [m, b] of [[this.spineInv, this.spine], [this.headInv, this.head], [this.neckInv, this.neck[0]]]) { const p = W[B.indexOf(b)]; m.makeTranslation(-p.x, -p.y, -p.z); } this.bone('Tail1').scale.setScalar(1 - .42 * f); this.motion.measure(f);
   }
   /** black hair burns brown at the ends, fair hair bleaches, and a grey keeps some dark strands from her youth */
@@ -95,7 +95,7 @@ export class Horse {
           c=mix(c,uTail*(.38+.30*q2.g),smoothstep(.25,.75,vMn+(w-.5)*.5)*.88); // under the mane
           // single hairs, seen from close by: they lie back along the trunk, down the legs and the neck, up from the nose
           coatH=0.;{float e=(w-.5)*.16;vec2 D=b.y+e<.98?vec2(-.10,-1.):b.z+e>1.17?vec2(.62,-.75):b.z+e>.66?vec2(-.52,-.85):vec2(-.95,-.32);vec2 yz=b.zy;float al=dot(yz,D),cr=D.x*yz.y-D.y*yz.x,fw=fwidth(cr+b.x)*300.,near=1.-smoothstep(.35,1.5,fw);
-            if(near>0.){vec4 h1=texture(uFur,vec3(cr*300.+b.x*210.,al*26.,b.x*300.-cr*60.)/32.);float hs=h1.r*.65+h1.g*.35-.5;c*=1.+hs*.34*near;coatH+=hs*.00055*near*(1.-uK.w*.3);}
+            if(near>0.){vec4 h1=texture(uFur,vec3(cr*300.+b.x*210.,al*26.,b.x*300.-cr*60.)/32.);float hs=h1.r*.65+h1.g*.35-.5;c*=1.+hs*(.36-.17*c.r)*near;coatH+=hs*.00055*near*(1.-uK.w*.3);}
             // a vein here and there when the blood runs hot: along the shoulder, inside the legs, under the cheek
             if(uHot.y>.04){vec4 v1=fur(vec3(b.x*11.,b.y*9.+q1.r*.8,b.z*13.+q1.b*.8)+uSeed);float vn=1.-abs(2.*v1.g-1.);vn=smoothstep(.72,1.,vn)*smoothstep(.45,.75,v1.b);float vz=max(smoothstep(1.20,1.28,b.z)*smoothstep(1.60,1.72,b.y)*smoothstep(.055,.075,ax)*.6,smoothstep(.60,.72,b.y)*smoothstep(1.30,1.10,b.y)*(smoothstep(.30,.42,b.z)*smoothstep(.75,.6,b.z)+smoothstep(-.34,-.46,b.z)*.7));coatH+=vn*vz*.0026*uHot.y;}}
           float sc=.5+.5*q2.g,dust=smoothstep(.66,.06,b.y+(w-.5)*.34)*(.30+.55*sc)+uWet.z*smoothstep(1.25,.55,b.y+(w-.5)*.5)*smoothstep(.55,.75,q2.b)*.8;c=mix(c,vec3(.50,.385,.255)*(.55+.45*max(c.r,.4)),clamp(dust*(.34+.40*uWet.z),0.,.75)*(1.-uWet.x));
@@ -118,7 +118,7 @@ export class Horse {
   eyes(mat) {
     mat.map = null; mat.clearcoat = 0; mat.envMapIntensity = .25; mat.roughness = .10; mat.color.set('#fff'); this.uBlink = { value: 0 }; this.uSoft = { value: 0 };
     mat.onBeforeCompile = s => { s.uniforms.uBlink = this.uBlink; s.uniforms.uSoft = this.uSoft; s.uniforms.uSkin = this.uC.lid; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=vec2(1.268-position.z,position.y-1.954)*26.;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;uniform float uBlink,uSoft;uniform vec3 uSkin;float lidK;').replace('#include <color_fragment>', `{vec2 p=vec2(vE.x*.97+vE.y*.24,vE.y*.97-vE.x*.24),w=vec2(vE.x+vE.y,vE.y-vE.x)*.7071;float r=length(p),a=atan(p.y,p.x);float fib=.5+.5*sin(a*46.+sin(a*17.)*2.),fb2=.5+.5*sin(a*19.+r*5.);
-        vec3 c=mix(vec3(.060,.022,.008),vec3(.225,.098,.034),smoothstep(.18,.62,r)*smoothstep(.95,.70,r))*(.70+.42*fib*smoothstep(.2,.45,r)+.22*fb2); // amber towards the edge, almost black in the middle
+        vec3 c=mix(vec3(.045,.017,.007),vec3(.150,.068,.026),smoothstep(.18,.62,r)*smoothstep(.95,.70,r))*(.70+.42*fib*smoothstep(.2,.45,r)+.22*fb2); // amber towards the edge, almost black in the middle
         vec2 q=vec2(p.x/.46,p.y/.185);q.y+=q.x*q.x*.18;float pu=smoothstep(1.18,.84,length(q));c=mix(c,vec3(.0030,.0034,.0055),pu);c+=vec3(.010,.016,.026)*pu*smoothstep(.9,.0,length(q-vec2(.1,.2))); // a breath of blue deep in the pupil
         c=mix(c,vec3(.006,.004,.004),smoothstep(.74,.90,r));
         c*=mix(.26,1.,smoothstep(.80,-.10,w.y)); // in the shade of the lid and its lashes
@@ -128,7 +128,7 @@ export class Horse {
         #ifdef USE_ENVMAP
         sky=textureCubeUV(envMap,normalize(vec3(Rv.x,max(Rv.y,.12),Rv.z)),.0).rgb;
         #endif
-        float up=smoothstep(.06,.16,hz),gd=smoothstep(-.02,-.25,hz);outgoingLight+=(sky*mix(vec3(.0),vec3(1.),up)*(1.1*fr+.055*smoothstep(.25,.75,Rv.y))+sky*vec3(.30,.26,.16)*gd*fr*.6)*(1.-lidK);
+        float up=smoothstep(.06,.16,hz),gd=smoothstep(-.02,-.25,hz);outgoingLight+=(sky*mix(vec3(.0),vec3(1.),up)*(1.25*fr+.085*smoothstep(.25,.75,Rv.y))+sky*vec3(.30,.26,.16)*gd*fr*.6)*(1.-lidK);
         #if NUM_DIR_LIGHTS>0
         {vec3 H=normalize(directionalLights[0].direction+E);float g=max(0.,dot(e,H));outgoingLight+=directionalLights[0].color*(smoothstep(.9955,.9985,g)*.9+pow(g,60.)*.012)*(1.-lidK);}
         #endif

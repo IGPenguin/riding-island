@@ -21,8 +21,8 @@ function skin(m, key, face) {
         eyeK=step(.5,vEye);irisK=0.;vec3 P=vP;vec4 nz=texture(uFur,P*7.),np=texture(uFur,P*23.);float X=abs(P.x);
         ${face ? `if(eyeK>.5){vec2 q=(vMapUv-vec2(.2628,.9310))/.0185;float r=length(q),an=atan(q.y,q.x);irisK=smoothstep(1.08,.92,r);
           // grey-green, darker at its edge, lighter towards the light; the pupil is black. The painted highlight of the picture goes
-          vec3 ir=mix(vec3(.155,.150,.085),vec3(.060,.085,.075),smoothstep(.45,.95,r))*(.72+.45*(.5+.5*sin(an*31.+sin(an*13.)*2.)))*(1.+.55*smoothstep(.3,-.8,q.y*-1.));ir=mix(ir,vec3(.012,.016,.016),smoothstep(.80,1.02,r));ir=mix(ir,vec3(.002),smoothstep(.47,.38,r));
-          vec3 wh=mix(diffuseColor.rgb,vec3(.62,.575,.54),.55);wh=mix(wh,vec3(.50,.27,.22),smoothstep(1.9,3.3,r)*.45);diffuseColor.rgb=mix(wh,ir,irisK);
+          vec3 ir=mix(vec3(.082,.078,.044),vec3(.030,.044,.039),smoothstep(.45,.95,r))*(.72+.45*(.5+.5*sin(an*31.+sin(an*13.)*2.)))*(1.+.55*smoothstep(.3,-.8,q.y*-1.));ir=mix(ir,vec3(.012,.016,.016),smoothstep(.80,1.02,r));ir=mix(ir,vec3(.002),smoothstep(.47,.38,r));
+          vec3 wh=mix(diffuseColor.rgb,vec3(.46,.425,.40),.70);wh=mix(wh,vec3(.50,.27,.22),smoothstep(1.9,3.3,r)*.45);diffuseColor.rgb=mix(wh,ir,irisK);
           float dy=P.y-1.6127;diffuseColor.rgb*=mix(.40,1.,smoothstep(.0085,.0005,dy)); // in the shade of lid and lashes
         }else{
           float cheek=exp(-(pow((X-.040)/.020,2.)+pow((P.y-1.575)/.020,2.)))*step(.0,P.z),nose=exp(-(pow(X/.014,2.)+pow((P.y-1.582)/.014,2.)))*step(.05,P.z),lip=smoothstep(.10,.22,diffuseColor.r-diffuseColor.g*1.35)*smoothstep(.030,.022,X)*step(1.530,P.y)*step(P.y,1.566);
