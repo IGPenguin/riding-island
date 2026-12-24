@@ -42,6 +42,7 @@ On a machine without a graphics card set `SOFT=1`.
 | `first_day_talk.py` | a careful player's first day: everything the game says, with the minute it says it. Read it after changing any hint |
 | `second_day_talk.py`, `gaits.py`, `play_layout.py [p]` | the second day's remarks; every gait of rider and horse frame by frame; the screen during play (`p`: phone upright) |
 | `stumps.py`, `old_places.py`, `puddles.py`, `sea.py` | a felled palm and tree; homestead, stones and temple up close; ground and sea in the rain |
+| `living.py` | what she does while waiting, what horses do by themselves (paw, yawn, roll) and together, firelight at three distances. `strips.py` has the helpers: frames in a row, a camera that rides along |
 | `drawing_work.py new` | calls and triangles at seven places |
 
 ## How a script works

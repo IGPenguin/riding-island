@@ -28,7 +28,7 @@ export class Life {
     const watched = herd.some(o => o.task?.k === 'watch'); if (M.length && !watched && r < .30) return this.give(H, { k: 'watch', T: 14 + R() * 16 });
     if (M.length && r < .55 && !H.saddle) { const B = M.find(o => !o.saddle && o.age > 0) || null; if (B && this.flat(B)) { const side = R() < .5 ? -1 : 1, T = 15 + R() * 14; this.give(H, { k: 'groom', o: B, side, T, a: 1 }); this.give(B, { k: 'groom', o: H, side, T, a: 0 }); return; } }
     if (M.length && H.wild && M[0].wild && g.rain < .5 && r < .70 && (H.sex === 'm' || H.age < 3 || R() < .3)) { const B = M[0]; this.give(H, { k: 'play', o: B, T: 7 + R() * 4, a: 1, s: R() < .5 ? -1 : 1 }); this.give(B, { k: 'play', o: H, T: 7 + R() * 4, a: 0 }); return; }
-    if (flat && !H.saddle && !(H.rollW > t) && g.rain < .4 && r < .84) { H.rollW = t + 200; return this.give(H, { k: 'roll', T: 17 }); }
+    if (flat && !H.saddle && !(H.rollW > t) && !(this.rollW > t) && g.rain < .4 && r < .84) { H.rollW = t + 260; this.rollW = t + 70; return this.give(H, { k: 'roll', T: 17 }); }
     if (flat && !(H.saddle && (g.night < .4 || hypot(H.pos.x - me.x, H.pos.z - me.z) < 18)) && r > (g.night > .4 ? .55 : .93)) return this.give(H, { k: 'lie', T: 30 + R() * (g.night > .4 ? 90 : 30) });
   }
   flat(H) { const h = H.pos.y; for (let i = 0; i < 4; i++) if (abs(height(H.pos.x + cos(i * 1.57) * 1.3, H.pos.z + sin(i * 1.57) * 1.3) - h) > .22) return false; return offshore(H.pos.x, H.pos.z) < -3; }
