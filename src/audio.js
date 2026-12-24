@@ -23,7 +23,7 @@ export class Sound {
   ambient(shore, surge, wind, speed, rain = 0, night = 0) { // shore 0..1 closeness, surge 0..1 swash
     if (this.hush) { const k = this.hush; shore *= 1 - .6 * k; wind *= 1 - .65 * k; rain *= 1 - .62 * k; speed *= 1 - .5 * k; }
     if (!this.ctx) return; const t = this.ctx.currentTime, s = (g, v) => g.gain.setTargetAtTime(v, t, .25);
-    s(this.sea.g, .05 + shore * .30); s(this.surf.g, shore * (.03 + surge * .16)); s(this.hiss.g, shore * surge * .035); s(this.wind.g, .02 + wind * .05 + speed * .012); this.wind.fl.frequency.setTargetAtTime(300 + wind * 260 + speed * 30, t, .3);
+    const r = this.rough || 0; /* a storm at sea: deeper, louder, and it never quite falls silent between two waves */ s(this.sea.g, .05 + .05 * r + shore * (.30 + .34 * r)); this.sea.fl.frequency.setTargetAtTime(500 - 190 * r, t, 1); s(this.surf.g, shore * (.03 + .07 * r + surge * (.16 + .16 * r))); s(this.hiss.g, shore * surge * (.035 + .04 * r)); s(this.wind.g, .02 + wind * .05 + speed * .012); this.wind.fl.frequency.setTargetAtTime(300 + wind * 260 + speed * 30, t, .3);
     s(this.rainBed.g, rain * .11); 
   }
   burst(f, dur, vol, type = 'lowpass', q = .8, f2) {
@@ -82,6 +82,9 @@ export class Sound {
   crackle(v) { this.burst(1600 + Math.random() * 2400, .03, .10 * v, 'bandpass', 2.5); }
   twang() { this.tone(240, 120, .22, .13, 'triangle'); this.burst(2400, .16, .10, 'bandpass', 1.2, 900); }
   tick() { this.burst(1500, .06, .16, 'bandpass', 1.5, 500); }
-  thunder(v) { this.burst(150, 3.2, .55 * v, 'lowpass', .5, 45); this.burst(420, .9, .16 * v, 'lowpass', .6, 90); }
+  /** thunder: the near part of the bolt first, then the rest of it from further and further away */
+  thunder(v) { if (!this.ctx) return; this.burst(150, 3.4, .55 * v, 'lowpass', .5, 42); this.burst(420, 1.1, .18 * v, 'lowpass', .6, 90); for (let i = 0, t = .35; i < 4; i++, t += .35 + Math.random() * .7) { const k = v * (.42 - .08 * i) * (.6 + Math.random() * .7); setTimeout(() => { this.burst(110 + Math.random() * 60, 1.5 + Math.random(), k, 'lowpass', .7, 38); this.burst(300, .5, k * .22, 'lowpass', .6, 90); }, t * 1000); } }
+  /** a bolt close by: cloth torn across the whole sky, and a blow at the end */
+  crack(v) { if (!this.ctx || !(v > .02)) return; v = Math.min(1, v); for (let i = 0; i < 7; i++) setTimeout(() => this.burst(2600 - i * 260 + Math.random() * 900, .05 + Math.random() * .07, v * (.16 + .05 * i) * (.5 + Math.random() * .6), 'bandpass', .8, 900), i * 26 + Math.random() * 30); setTimeout(() => { this.burst(5200, .22, v * .34, 'highpass', .4, 900); this.burst(190, .9, v * .85, 'lowpass', .6, 45); }, 190); }
   bird() { const f = 2200 + Math.random() * 1500; for (let i = 0; i < 3 + Math.random() * 3; i++) this.tone(f, f * 1.25, .09, .012, 'sine', i * .14); }
 }
