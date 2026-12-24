@@ -9,7 +9,7 @@ def fn(g):
     ev("""()=>{window.steer=()=>{const B=S.bunch(T0),c=G.camera,d=B.clone().sub(c.position).normalize(),f=c.getWorldDirection(new c.position.constructor());const ay=Math.atan2(d.x,d.z)-Math.atan2(f.x,f.z),ap=Math.asin(d.y)-Math.asin(f.y);G.input.lx-=ay*.25;G.input.ly-=ap*.25;return [ay,ap,Math.asin(f.y)]}}""")
     for i in range(60): e=ev("()=>steer()"); sim(g,1/30)
     print('off by',e, 'ring gold',ev("()=>document.getElementById('aim').classList.contains('hot')")); shot(g,'k1')
-    ev("()=>{G.input.lasso=false}"); sim(g,.15); shot(g,'k3'); sim(g,.25); shot(g,'k4'); sim(g,.3); shot(g,'k5'); sim(g,2); shot(g,'k6'); print('nuts on the ground',ev("()=>(S.nuts||[]).length"),'hits',ev("()=>T0.hits"),'arrows',ev("()=>S.arrows.map(a=>[a.stuck|0,+(a.m.position.y-G.land.height(a.m.position.x,a.m.position.z)).toFixed(2)])"))
+    ev("()=>{G.input.lasso=false}"); sim(g,.15); shot(g,'k3'); sim(g,.25); shot(g,'k4'); sim(g,.3); shot(g,'k5'); sim(g,2); shot(g,'k6'); print('nuts on the ground',ev("()=>(S.nuts||[]).length"),'hits',ev("()=>6-(T0.left??6)"),'arrows',ev("()=>S.arrows.map(a=>[a.stuck|0,+(a.m.position.y-G.land.height(a.m.position.x,a.m.position.z)).toFixed(2)])"))
     p=ev("()=>[G.rider.pos.x,G.rider.pos.y,G.rider.pos.z,G.rider.yaw]")
     ev("()=>{const n=S.nuts[0];if(n)G.rider.pos.set(n.x+.6,0,n.z)}"); sim(g,.4); print('button',ev("()=>S.action()?.label")); ev("p=>G.rider.pos.set(p[0],p[1],p[2])",p)
     # into the leaning trunk, at three heights
