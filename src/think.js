@@ -10,7 +10,7 @@ export class Think {
   }
   /** through the spyglass there is no head to hang a cloud on: the words stand in the dark beside the picture, or below it */
   get far() { return document.body.classList.contains('glass'); }
-  room() { return innerWidth > innerHeight ? Math.max(150, (innerWidth - innerHeight * .94) / 2 + 24 - this.notch()) : Math.min(300, innerWidth * .8); }
+  room() { return innerWidth > innerHeight ? Math.max(140, (innerWidth - innerHeight * .944) / 2 - 16 - this.notch()) : Math.min(300, innerWidth * .8); }
   notch() { return Math.max(0, (this.lf ??= document.querySelector('#hud .left')).getBoundingClientRect().left - 12); }
   /** below whatever hangs from the top of the screen in the same place */
   under() { const now = performance.now(); if (now > (this.ck || 0)) { this.ck = now + 300; let c = $('card'); if (c.hidden || c.classList.contains('off') || !c.classList.contains('ach')) c = [$('build'), $('meter'), $('ride')].find(q => !q.hidden) || $('compass'); this.cb = c.getBoundingClientRect().bottom + 8; } return this.cb; }

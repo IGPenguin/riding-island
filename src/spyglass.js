@@ -116,7 +116,7 @@ export class Glass {
   }
   /** what is in the middle of the picture, if anything */
   scan(first) {
-    this.aimAt(); if (first) return; const e = this.eye; let best = null, bk = 1; for (const q of this.things()) { const x = q.x - e.x, y = q.y - e.y, z = q.z - e.z, d = hyp(x, y, z); if (d < 32) continue; const yaw = atan2(x, z), pitch = Math.asin(y / d), off = hyp(wrap(yaw - this.yaw) * cos(pitch), pitch - this.pitch), w = Math.atan(q.r / d) + 1.05 * DEG, k = off / w; if (k > 1.9 || k > bk * 1.9) continue; const done = this.known(q); if (k * (done ? 2.2 : 1) >= bk * 1.9) continue; if (!q.sky && d > 90 && !this.clear(q.x, q.y + q.r * .3, q.z)) continue; bk = k * (done ? 2.2 : 1) / 1.9; best = { ...q, yaw, pitch, off, w, d, done, in: k < 1 }; }
+    this.aimAt(); if (first) return; const e = this.eye; let best = null, bk = 1; for (const q of this.things()) { const x = q.x - e.x, y = q.y - e.y, z = q.z - e.z, d = hyp(x, y, z); if (d < 32) continue; const yaw = atan2(x, z), pitch = Math.asin(y / d), off = hyp(wrap(yaw - this.yaw) * cos(pitch), pitch - this.pitch), w = Math.atan(q.r / d) + 1.05 * DEG, k = off / w; if (k > 1.9 || k > bk * 1.9) continue; const done = this.known(q); if (k * (done ? 2.2 : 1) >= bk * 1.9) continue; if (!q.sky && !this.clear(q.x, q.y + q.r * .3, q.z)) continue; bk = k * (done ? 2.2 : 1) / 1.9; best = { ...q, yaw, pitch, off, w, d, done, in: k < 1 }; }
     if (best && this.what && best.id === this.what.id) best.held = this.what.held; else this.look = 0; this.what = best;
   }
   /** has she named this one before? Crates and bottles are each a find of their own */
