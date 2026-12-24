@@ -119,6 +119,10 @@ export function waterY(x, z, t) {
   return y;
 }
 
+/** which wave stands over a place: the whole number goes up by one the moment a crest gets there. Close to the beach it is the moment the water arrives */
+export const crestAt = (x, z, t) => { const a = Math.atan2(z, x), s = Math.hypot(x, z) - shoreR(a), p = wavePhase(a, t); return s > 1 ? sig(s) + p : p - .16; };
+export const crestSize = (x, z, t) => { const a = Math.atan2(z, x); return setAmp(Math.floor(crestAt(x, z, t) + .5), a); };
+
 export const GLSL_WAVES = /* glsl */`
 #define TAU 6.2831853
 uniform float uSea;

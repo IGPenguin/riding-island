@@ -49,7 +49,7 @@ class Wake {
         // foam: thick where the legs stirred the water, thinner and wider with time; and a line along the crest of the spreading wave
         float ed=x+(t2.a-.5)*.55+(t1.b-.5)*.5,cov=run*exp(-age*.80)*smoothstep(.46+age*.26,-.12,ed)*1.08+arms*exp(-age*1.2)*exp(-pow((x-W)/(.10+.06*age),2.))*.86;float fo=smoothstep(1.03-cov,1.30-cov,lace)*smoothstep(.03,.2,cov)*smoothstep(0.,.10,age+.04);
         // the two waves, and small ones between them: one side of a crest shows the bright sky, the other the dark water
-        float k=arms*exp(-age*.62),s=0.;{float e=(x-W)/(.16+.07*age);s+=-e*exp(-e*e)*1.5;float r=(x-W*.62)/(.13+.05*age);s+=-r*exp(-r*r)*.8;float m=x*7.-age*5.;s+=sin(m)*.22*smoothstep(W,W*.3,x);}s*=k*sign(vK.x);
+        float k=arms*exp(-age*.55)*1.7,s=0.;{float e=(x-W)/(.16+.07*age);s+=-e*exp(-e*e)*1.5;float r=(x-W*.62)/(.13+.05*age);s+=-r*exp(-r*r)*.8;float m=x*7.-age*5.;s+=sin(m)*.22*smoothstep(W,W*.3,x);}s*=k*sign(vK.x);
         vec3 n=normalize(vec3(vS.x*s*.6,1.,vS.y*s*.6));float tilt=dot(n.xz,toEye.xz)-.8*dot(n.xz,uSun.xz),sun=pow(max(dot(reflect(-toEye,n),uSun),0.),60.)*k;
         float da=clamp(tilt*1.1,0.,.42),li=clamp(-tilt*1.2,0.,.5);vec3 c=uHor*(.55+.45*uAmb)*li;float a=max(da,li*.6);
         vec3 foam=mix(uHor*.5,(uSunC*.42+.62)*uAmb*vec3(1.),.75)*(.78+.34*lace);c=mix(c,foam,fo);a=mix(a,1.,fo*.92);c*=mix(1.,.92,fo);c+=uSunC*sun*.7;c+=vec3(.006,.20,.23)*uPlank*(run*exp(-age*1.1)*smoothstep(.55+age*.2,.0,ed)*(.25+.9*fo)+arms*exp(-age*1.3)*exp(-pow((x-W)/.14,2.))*.5)*(.2+t2.r*t2.r*1.3);
@@ -71,12 +71,12 @@ export class Fx extends Particles {
   }
   /** a hoof or a boot in water. d: which way it goes (nothing for something that drops straight in), v: how fast, k: how deep it bites, 0..1 */
   splash(x, y, z, d, v, k) {
-    const l = Math.hypot(d.x, d.z); if (l < .5) return this.crown(x, y, z, .35 + v * .22 * (.5 + k), k); const dx = d.x / l, dz = d.z / l, near = 1;
+    const l = Math.hypot(d.x, d.z); if (l < .5) return this.crown(x, y, z, .35 + v * .22 * (.5 + k), k); const dx = d.x / l, dz = d.z / l;
     if (v < 2.6) { this.sheets.add(x, y, z, dx, dz, 4.2, .75 + v * .30, .45 + v * .18, .07, .05, .5, .55, dx * v * .2, dz * v * .2); for (let i = 0; i < 4 + v * 2; i++) { const a = R() * PI2, o = .3 + R() * .5; this.drop(x + Math.cos(a) * .06, y + .02, z + Math.sin(a) * .06, Math.cos(a) * o + dx * v * .3, .8 + R() * (.8 + v * .4), Math.sin(a) * o + dz * v * .3, .006 + R() ** 2 * .012, .6); } return; }
     // trot and faster: a fan to either side, and at a gallop one more thrown ahead
-    const fast = Math.min(1, (v - 2.6) / 8), up = (1.5 + v * .24) * (.55 + .45 * k), out = 1.0 + v * .17, c = Math.cos(1.15 - .25 * fast), s = Math.sin(1.15 - .25 * fast);
-    for (const q of [-1, 1]) this.sheets.add(x, y, z, dx * c - dz * s * q, dx * s * q + dz * c, 1.7, up * (.75 + R() * .5), out * (.8 + R() * .5), .10 + .05 * fast, .07, .62 + fast * .22, .72 + .2 * fast, dx * v * .30, dz * v * .30); if (v > 6.5 && R() < .7) this.sheets.add(x, y, z, dx, dz, 1.5, up * (.55 + R() * .5), out * 1.5, .10, .08, .7, .7, dx * v * .35, dz * v * .35);
-    const n = 8 + v * 1.5 * near; for (let i = 0; i < n; i++) { const a = R() * PI2, o = (.4 + R() * 1.1) * (.7 + v * .13), f = R() < .5 ? v * (.25 + R() * .45) : v * .1; this.drop(x + Math.cos(a) * .1, y + .03, z + Math.sin(a) * .1, dx * f + Math.cos(a) * o, up * (.45 + R() * 1.0), dz * f + Math.sin(a) * o, .006 + R() ** 3 * .020, .55 + R() * .55); }
+    const fast = Math.min(1, (v - 2.6) / 8), up = (1.7 + v * .29) * (.55 + .45 * k), out = 1.1 + v * .20, c = Math.cos(1.15 - .25 * fast), s = Math.sin(1.15 - .25 * fast);
+    for (const q of [-1, 1]) this.sheets.add(x, y, z, dx * c - dz * s * q, dx * s * q + dz * c, 1.9, up * (.72 + R() * .56), out * (.8 + R() * .5), .11 + .06 * fast, .08, .66 + fast * .30, .78 + .2 * fast, dx * v * .30, dz * v * .30); if (v > 6.5 && R() < .7) this.sheets.add(x, y, z, dx, dz, 1.5, up * (.55 + R() * .5), out * 1.5, .10, .08, .7, .7, dx * v * .35, dz * v * .35);
+    const n = 9 + v * 2.2; for (let i = 0; i < n; i++) { const a = R() * PI2, o = (.4 + R() * 1.1) * (.7 + v * .13), f = R() < .5 ? v * (.25 + R() * .45) : v * .1; this.drop(x + Math.cos(a) * .1, y + .03, z + Math.sin(a) * .1, dx * f + Math.cos(a) * o, up * (.45 + R() * 1.0), dz * f + Math.sin(a) * o, .006 + R() ** 3 * .020, .55 + R() * .55); }
     if (v > 5) this.emit(x + r_() * .3, y + .14, z + r_() * .3, dx * v * .22 + r_() * .8, .7 + R() * .6, dz * v * .22 + r_() * .8, .20, .75 + R() * .4, WHITE, .15 + fast * .13, .9, 1.05, SPRAY, y, 1.6, .9);
   }
   /** something falls in: a crown, and a moment later the column that shoots up in its middle. s: how hard, 1 is a coconut from a palm */

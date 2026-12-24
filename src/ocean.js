@@ -6,15 +6,15 @@ import { thin, addLOD, wind } from './world.js';
 wind.uSea = sky.uSea; // the ground draws the wet edge of the same waves, and takes its numbers from here
 
 const FRAG_COMMON = GLSL_SKY + /* glsl */`
-uniform sampler2D uN;uniform float uTime;uniform vec4 uLamp;
+uniform sampler2D uN;uniform float uTime;uniform vec4 uLamp;float roughSea=0.;
 vec3 ripple(vec2 p,float k){vec2 t=uTime*vec2(.018,.013);
   vec3 a=texture2D(uN,p*.045+t).xyz+texture2D(uN,p*.13-t*1.7).xyz+texture2D(uN,vec2(-p.y,p.x)*.31+t*2.5).xyz-1.5;
   if(uRain>.02)a.xy+=(texture2D(uN,p*.83+uTime*vec2(.9,-.7)).xy+texture2D(uN,p.yx*1.37-uTime*vec2(1.1,.8)).xy-1.)*uRain*.55;return normalize(vec3(a.x*k,1.,a.y*k));}
 vec3 shade(vec3 N,vec3 V,vec3 body,float rough){
   float F=.02+.98*pow(clamp(1.-dot(N,V),0.,1.),5.);F=min(F,.75);
-  vec3 R=reflect(-V,N);R.y=abs(R.y)+.02;
+  vec3 R=reflect(-V,N);R.y=abs(R.y)+.02+roughSea;
   vec3 H=normalize(V+uSun);float sp=pow(max(dot(N,H),1e-4),rough)*rough*.012;
-  vec3 L=uLamp.xyz-vP;float ld=dot(L,L),lk=uLamp.w/(1.+ld*.05);L/=sqrt(ld)+1e-3;return mix(body,skyCol(R),F)+uSunC*sp+vec3(1.,.42,.12)*lk*(.05+pow(max(dot(N,normalize(L+V)),1e-4),60.)*2.2);}`;
+  vec3 L=uLamp.xyz-vP;float ld=dot(L,L),lk=uLamp.w/(1.+ld*.05);L/=sqrt(ld)+1e-3;return mix(body,skyCol(R),F)+uSunC*sp*(1.-.9*smoothstep(.25,.75,uCloud))+vec3(1.,.42,.12)*lk*(.05+pow(max(dot(N,normalize(L+V)),1e-4),60.)*2.2);}`;
 
 /** rings that open where a fish rose or a drop fell: one per cell at its own time */
 const RINGS = `vec2 ringsAt(vec2 p,float cell,float rate,float share,float R){vec2 q=p/cell,i=floor(q);float t=uTime*rate+h21(i)*7.,n=floor(t),f=t-n;vec2 r=vec2(h21(i+n*.37),h21(i.yx+n*.61+3.));if(h21(i+n*1.3+9.)>share)return vec2(0.);vec2 d=(q-i-.22-r*.56)*cell;float l=length(d),w=(l-f*R)/(R*.16);return d/max(l,.01)*sin(w*3.2)*exp(-w*w)*(1.-f)*(1.-f);}`;
@@ -51,7 +51,7 @@ export function makeOcean(normals) {
       ${GLSL_WAVES}
       void main(){
         float depth=mix(runup(vW.z,uTime),vP.y,smoothstep(.5,5.,vS))-bedY(vS);if(depth<.002)discard;
-        vec3 V=cameraPosition-vP;float D=length(V);V/=D;
+        vec3 V=cameraPosition-vP;float D=length(V);V/=D;roughSea=.42*uSea; // a rough sea mirrors the dark sky higher up, not the pale edge of it
         vec3 rp=ripple(vP.xz,mix(.42,.10,smoothstep(20.,500.,D))*(1.+.7*uSea)*mix(.35,1.,smoothstep(0.,1.2,depth)));
         if(uRain>.02&&D<16.){vec2 rg=(ringsAt(vP.xz,.55,1.7,.8,.30)+ringsAt(vP.xz+7.3,.83,1.3,.8,.42))*.32*uRain*smoothstep(16.,7.,D);rp=vec3(rp.x+rg.x,rp.y,rp.z+rg.y);}
         vec3 N=normalize(vN+vec3(rp.x,0.,rp.z));
@@ -84,7 +84,7 @@ export function makeOcean(normals) {
         cov=max(cov,smoothstep(12.,22.,vS)*smoothstep(60.,32.,vS)*.26*smoothstep(.45,.75,big)); // yesterday's foam, still drifting outside the surf
         // whitecaps, and in a storm long streaks drawn out by the wind
         {float fr_=1.-smoothstep(500.,1400.,D);float w=smoothstep(.97-.62*uSea,1.02-.22*uSea,cap+(big-.5)*.30)*(.35+.95*uSea);cov=max(cov,w*fr_);
-          if(uSea>.05&&vS>18.){float st=foamAt(vec2(dot(q,vec2(.92,.39))*.011,dot(q,vec2(-.39,.92))*.085)).a;cov=max(cov,uSea*.62*smoothstep(.50,.78,st)*smoothstep(18.,40.,vS)*fr_);}}
+          if(uSea>.05&&vS>18.){float st=foamAt(vec2(dot(q,vec2(.92,.39))*.011,dot(q,vec2(-.39,.92))*.085)).a;cov=max(cov,uSea*.70*smoothstep(.48,.74,st)*smoothstep(18.,40.,vS)*fr_);}}
         if(vS<90.)for(int i=0;i<12;i++){float rl=length(q-uRocks[i].xy)-uRocks[i].z;if(rl<8.){float sz=(.45+uRocks[i].z*.34)*(1.+uSea),w=sz*(1.+(big-.5)*1.1+.28*sin(uTime*1.25+float(i)*2.3));cov=max(cov,1.15*(1.-smoothstep(0.,w,rl)));}}
         float fo=smoothstep(1.02-cov,1.30-cov,lace)*smoothstep(.05,.22,cov);
         float lit=.55+.5*max(dot(normalize(N+vec3(0.,.6,0.)),uSun),0.);
@@ -92,11 +92,11 @@ export function makeOcean(normals) {
         if(D<70.&&fo>.01){float r1=foamAt(vec2(-q.y,q.x)*.52+vec2(t0.b*.4,-uTime*.012)+vec2(-uSun.z,uSun.x)*.022).r;lit*=1.+(t2.r-r1)*1.1*smoothstep(70.,30.,D);}
         lit*=mix(1.,.55+.45*smoothstep(-.15,-.055,f),front);
         // tiny sun glitter, and on a clear night the road of the moon
-        float gl=pow(max(dot(reflect(-V,normalize(N+vec3(rp.z,0.,rp.x)*.8)),uSun),0.),mix(420.,90.,uNight))*smoothstep(mix(300.,1500.,uNight),20.,D);col+=uSunC*gl*mix(3.,7.,uNight);
-        vec3 foam=mix(uHor*.5,vec3(1.)*(uSunC*.35+.62)*uAmb,.75)*lit*(.70+.36*smoothstep(.35,.95,lace));
+        float gl=pow(max(dot(reflect(-V,normalize(N+vec3(rp.z,0.,rp.x)*.8)),uSun),0.),mix(420.,150.,uNight))*smoothstep(mix(300.,900.,uNight),20.,D);col+=uSunC*gl*mix(3.,1.9,uNight)*(1.-.95*smoothstep(.25,.75,uCloud));
+        vec3 foam=mix(uHor*.5,vec3(1.)*(uSunC*.35+.62)*min(uAmb,1.),.75)*(1.+.28*uSea)*lit*(.70+.36*smoothstep(.35,.95,lace));
         col=mix(col,foam,fo);
         // plankton: what the water does to it, it answers with light
-        if(uPlank>.01){float gw=max(front*(.35+.65*lace),max(edge*.45,trail*trail*.22))*(.15+.85*fo)+.8*smoothstep(.80,.97,t2.g*t1.r)*max(front,smoothstep(14.,2.,vS)*.30);col+=vec3(.005,.150,.185)*gw*uPlank*smoothstep(150.,20.,D);}
+        if(uPlank>.01){float gw=max(front*(.35+.65*lace),max(edge*.45,trail*trail*.22))*(.15+.85*fo)+.8*smoothstep(.80,.97,t2.g*t1.r)*max(front,smoothstep(14.,2.,vS)*.30);col+=vec3(.007,.235,.285)*gw*uPlank*smoothstep(150.,20.,D);}
         float alpha=1.-exp(-depth*2.1);alpha=max(alpha,.16*smoothstep(0.,.03,depth));
         alpha=max(alpha,fo);alpha=max(alpha,smoothstep(.55,.95,1.-max(dot(N,V),0.))*.7*smoothstep(0.,.08,depth));
         vec3 vd=-V;vd.y=max(vd.y,0.);

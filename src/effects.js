@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { sky, GLSL_WAVES, offshore, POND_Y } from './island.js';
+import { sky, GLSL_WAVES, offshore, height, POND_Y } from './island.js';
 import { wind } from './world.js';
 import { GLSL_SPRAY, PREMUL } from './fxparts.js';
 export { Fx as Particles } from './fxwater.js';
@@ -82,15 +82,15 @@ export class Contact {
 /** Rain in three depths: real streaks around the camera, long and soft up close and fine further off, that slant with the wind and with the speed of the ride; behind
  *  them veils that blow past; and on the ground every drop that lands throws up a small crown and leaves a ring. */
 export class Rain {
-  constructor(n = 4400, m = 170) {
+  constructor(n = 4400, m = 220) {
     this.group = new THREE.Group(); this.off = { value: new THREE.Vector2() }; this.uGo = { value: new V() }; this.at = new V(); this.dt = 0; const own = { ...sky, uWind: wind.uWind, uOff: this.off, uGo: this.uGo };
     const q = new Float32Array(n * 4).map(Math.random), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('seed', new THREE.InstancedBufferAttribute(q, 4)); g.instanceCount = n;
     // near ones live in a box of 6 m, the others in one of 20 m; both wrap around the camera, so a small number fills the view
     this.drops = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: own, vertexShader: `attribute vec4 seed;uniform float uTime,uRain;uniform vec3 uWind,uGo;uniform vec2 uOff;varying float vA;varying vec2 vQ;void main(){vQ=position.xy;float nr=step(seed.w,.24),S=mix(20.,6.,nr),H=mix(13.,7.,nr),fall=15.+5.*fract(seed.x*37.);
       vec3 B=vec3(S,H,S),w=seed.xyz*B+vec3(uOff.x,-mod(fall*uTime,H*64.),uOff.y);w=mod(w-cameraPosition+B*.5,B)-B*.5+cameraPosition;float dc=length(w-cameraPosition);
       vec3 v=vec3(uWind.x*3.2,-fall,uWind.z*3.2)-uGo,e=normalize(v),s=normalize(cross(e,w-cameraPosition));float wd=max(.0016+.0016*fract(seed.y*91.),dc*.00068);
-      vA=smoothstep(S*.5,S*.32,dc)*smoothstep(.5,1.5,dc)*(.35+.65*fract(seed.z*53.))*step(fract(seed.w*77.),.15+uRain);
-      w+=s*position.x*wd-v*(position.y-.5)*.034;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+      vA=smoothstep(S*.5,S*.32,dc)*smoothstep(.8,2.4,dc)*(.35+.65*fract(seed.z*53.))*(1.-.45*nr)*step(fract(seed.w*77.),.15+uRain);
+      w+=s*position.x*wd-v*(position.y-.5)*mix(.030,.017,nr);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
       fragmentShader: `uniform float uRain,uAmb;uniform vec3 uHor;uniform vec4 uFlash;varying float vA;varying vec2 vQ;void main(){float a=max(0.,1.-vQ.x*vQ.x)*smoothstep(0.,.35,vQ.y)*smoothstep(1.,.55,vQ.y);gl_FragColor=vec4(uHor*1.05+vec3(.20,.23,.26)*(.20+uAmb)+uFlash.w*.7,a*vA*uRain*.50);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -103,14 +103,14 @@ export class Rain {
 #include <colorspace_fragment>
 }` })); this.veil.frustumCulled = false; this.veil.renderOrder = 5;
     // where drops land: an upright crown that faces the camera and a ring that lies flat, both in one draw
-    const P = [], U = [], I = []; for (let k = 0; k < 2; k++) { P.push(-1, 0, k, 1, 0, k, 1, 1, k, -1, 1, k); U.push(0, 0, 1, 0, 1, 1, 0, 1); I.push(0 + k * 4, 1 + k * 4, 2 + k * 4, 0 + k * 4, 2 + k * 4, 3 + k * 4); } const h = new THREE.InstancedBufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); h.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); h.setIndex(I); this.hit = new THREE.InstancedBufferAttribute(new Float32Array(m * 4).fill(-99), 4); this.hit.setUsage(THREE.DynamicDrawUsage); h.setAttribute('hit', this.hit); h.instanceCount = m; this.m = m; this.i = 0;
-    this.crowns = new THREE.Mesh(h, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...own }, vertexShader: `attribute vec4 hit;uniform float uTime;varying vec2 vQ;varying vec3 vK;void main(){float r=fract(hit.x*7.31+hit.z*3.17),t=(uTime-hit.w)/(.30+.16*r);vQ=uv*2.-1.;vK=vec3(t,position.z,r);if(t<0.||t>1.){gl_Position=vec4(2.,2.,2.,1.);return;}
-      vec3 c=hit.xyz,to=normalize(vec3(cameraPosition.x-c.x,0.,cameraPosition.z-c.z)),s=vec3(to.z,0.,-to.x);float z=.026+.040*r;c+=position.z<.5?s*position.x*z*(.7+.6*t)+vec3(0.,position.y*z*1.35,0.):(s*position.x+to*(position.y*2.-1.))*z*2.2+vec3(0.,.012,0.);gl_Position=projectionMatrix*viewMatrix*vec4(c,1.);}`,
+    const P = [], U = [], I = []; for (let k = 0; k < 2; k++) { P.push(-1, 0, k, 1, 0, k, 1, 1, k, -1, 1, k); U.push(0, 0, 1, 0, 1, 1, 0, 1); I.push(0 + k * 4, 1 + k * 4, 2 + k * 4, 0 + k * 4, 2 + k * 4, 3 + k * 4); } const h = new THREE.InstancedBufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); h.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); h.setIndex(I); this.hit = new THREE.InstancedBufferAttribute(new Float32Array(m * 4).fill(1e9), 4); this.hit.setUsage(THREE.DynamicDrawUsage); h.setAttribute('hit', this.hit); h.instanceCount = m; this.m = m; this.i = 0;
+    this.crowns = new THREE.Mesh(h, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...own }, vertexShader: `attribute vec4 hit;uniform float uTime;varying vec2 vQ;varying vec3 vK;void main(){float r=fract(hit.x*7.31+hit.z*3.17),wet=step(0.,hit.w),t=(uTime-abs(hit.w))/((.13+.11*r)*(1.+1.4*wet*position.z));vQ=uv*2.-1.;vK=vec3(t,position.z,r);if(t<0.||t>1.||position.z*(1.-wet)>.5){gl_Position=vec4(2.,2.,2.,1.);return;}
+      vec3 c=hit.xyz,to=normalize(vec3(cameraPosition.x-c.x,0.,cameraPosition.z-c.z)),s=vec3(to.z,0.,-to.x);float z=(.010+.022*r*r)*(1.+.5*wet)*(1.+.05*distance(c,cameraPosition));c+=position.z<.5?s*position.x*z*(.7+.6*t)+vec3(0.,position.y*z*1.35,0.):(s*position.x+to*(position.y*2.-1.))*z*2.2+vec3(0.,.012,0.);gl_Position=projectionMatrix*viewMatrix*vec4(c,1.);}`,
       fragmentShader: `uniform float uAmb;uniform vec3 uHor;uniform vec4 uFlash;varying vec2 vQ;varying vec3 vK;void main(){float t=vK.x,a;if(vK.y<.5){vec2 q=vec2(abs(vQ.x),vQ.y*.5+.5);float rim=.25+.95*t,h=4.*t*(1.-t)*(.55+.45*vK.z);float w=exp(-pow((q.x-rim*(.35+.65*q.y/max(h,.05)))*7.,2.))*smoothstep(h+.10,h-.05,q.y);float drop=smoothstep(.17,.05,length((vec2(q.x,q.y)-vec2(rim*.95,h*1.02))*vec2(1.,.8)))+smoothstep(.13,.03,length(q-vec2(0.,h*.85)));a=(w*.75+drop)*(1.-t);}
-      else{float d=length(vQ),r=.12+.85*sqrt(t);a=(exp(-pow((d-r)*11.,2.))+.5*exp(-pow((d-r*.55)*11.,2.)))*(1.-t)*.55;}if(a<.01)discard;gl_FragColor=vec4(uHor*.8+vec3(.42,.46,.50)*(.15+uAmb)+uFlash.w*.5,a*.55);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); this.crowns.frustumCulled = false; this.crowns.renderOrder = 4; this.group.add(this.drops, this.veil, this.crowns);
+      else{float d=length(vQ),r=.12+.85*sqrt(t);a=(exp(-pow((d-r)*11.,2.))+.5*exp(-pow((d-r*.55)*11.,2.)))*(1.-t)*.55;}if(a<.01)discard;gl_FragColor=vec4(uHor*.8+vec3(.42,.46,.50)*(.15+uAmb)+uFlash.w*.5,a*.62);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); this.crowns.frustumCulled = false; this.crowns.renderOrder = 4; this.group.add(this.drops, this.veil, this.crowns);
   }
   /** a drop lands here */
-  land(x, y, z) { this.i = (this.i + 1) % this.m; this.hit.setXYZW(this.i, x, y, z, sky.uTime.value + Math.random() * .03); this.hit.needsUpdate = true; }
+  land(x, y, z) { this.i = (this.i + 1) % this.m; const t = sky.uTime.value + Math.random() * .03; this.hit.setXYZW(this.i, x, y, z, y > height(x, z) + .04 ? t : -t); /* minus: on land, where there is no ring */ this.hit.needsUpdate = true; }
   /** drift is added up, so a change of wind never makes the rain jump */
   update(dt, k) { const W = wind.uWind.value, o = this.off.value; o.x = (o.x + W.x * 3.2 * dt) % 60; o.y = (o.y + W.z * 3.2 * dt) % 60; this.group.visible = k > .02; this.dt += dt; }
   /** how fast the camera itself moves through the rain, smoothed; a jump of the camera does not count */

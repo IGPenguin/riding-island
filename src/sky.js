@@ -34,9 +34,8 @@ export function makeSky() {
       c=mix(c,uCloS*(.42+.6*m*m)+uCloC,k.b*.62*smoothstep(.0,.14,y));
       vec3 cc=k.r*uCloS*(1.+1.5*pow(m,9.)*open*(1.-uCloud))+k.g*uCloC;
       if(uFlash.w>.002){vec3 fd=vec3(uFlash.x,0.,uFlash.z);float fa=dot(d.xz,fd.xz)/(length(d.xz)+1e-4),lobe=pow(fa*.5+.5,20.)*exp(-pow((y-.24)*3.4,2.));cc+=vec3(.72,.80,1.15)*uFlash.w*(lobe*3.2*(.25+k.g*1.5)+.22)*k.a; // the cloud is lit from within
-        if(uFlash.y>0.&&fa>.8&&d.y>0.){float x=(d.x*fd.z-d.z*fd.x)*3.,p=(texture2D(uAirN,vec2(y*.42,uFlash.y),0.).g-.5)*.55+(texture2D(uAirN,vec2(y*1.7,uFlash.y+.3),0.).b-.5)*.11,g=abs(x-p*(1.-exp(-(.42-y)*6.))),br=abs(x-p-max(0.,.20-y)*(.9*fract(uFlash.y*7.)-.1)+.006*sin(y*160.));hz+=vec3(1.,1.05,1.3)*uFlash.w*(smoothstep(.0120,.003,g)*8.+.013/(g+.012)+smoothstep(.0075,.001,br)*step(y,.20)*3.)*smoothstep(.40,.30,y);c+=hz*0.;}}
+        }
       c=c*open+mix(hz*k.a,cc,far);
-      if(uFlash.w>.002&&uFlash.y>0.)c=max(c,(hz-skyCol(d))*(1.-.6*k.a));
       if(uRain>.02){float az=atan(d.z,d.x)*.159155,cu=texture2D(uAirN,vec2(az*2.+uTime*.0015,.2),0.).g*.65+texture2D(uAirN,vec2(az*13.+y*.9,y*.10+.5),0.).b*.35;float v=smoothstep(.30,.0,y)*smoothstep(.40,.72,cu);c=mix(c,uHor*mix(.95,.62,smoothstep(.3,.75,cu)),uRain*v*.72);} // rain hanging from the clouds out at sea
       {float t=uAirG.w*exp(-max(cameraPosition.y-uAirM.w,-2.)*uAirS.w)/(uAirS.w*max(d.y,.004)),a=dot(d.xz,uAirS.xz)/(length(d.xz)+1e-3)*.5+.5;c=mix(c,uAirM.rgb+uAirG.rgb*a*a*a*.8*exp(-y*5.),1.-exp(-t));c=mix(c,uFogC,smoothstep(.0026,.012,uFogD)*exp(-y*3.));} // the same mist that lies over the land
       if(uBake>.5)c=mix(c,uGround*(uAmb*.42+uSunC*.62*max(uSun.y,0.)*(1.-uNight)),smoothstep(.03,-.10,d.y));
