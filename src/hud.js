@@ -10,7 +10,7 @@ import { makePin } from './think.js';
 const DARK = 'rgba(30,19,9,.62)', $ = id => document.getElementById(id), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
 export class Hud {
   constructor(s, m) { // s: the survival layer, m: { camera, V, toast, K, canvas, render, size, dpr }
-    this.s = s; this.m = m; this.at = null; this.pin = makePin(); this.pin.layers.set(1); m.camera.layers.enable(1); s.group.add(this.pin); this.t = 0; this.cv = $('compass'); addEventListener('resize', () => { this.cw = this.ch = 0; }); addEventListener('orientationchange', () => setTimeout(() => { this.cw = this.ch = 0; }, 300)); this.photo = null; $('goal').onclick = () => s.toggleDiary(); $('bPhoto').onclick = () => this.shoot(true); $('pX').onclick = () => this.shoot(false);
+    this.s = s; this.m = m; this.at = null; this.pin = makePin(); this.pin.layers.set(1); m.camera.layers.enable(1); s.group.add(this.pin); this.t = 0; this.cv = $('compass'); addEventListener('resize', () => { this.cw = this.ch = 0; }); addEventListener('orientationchange', () => setTimeout(() => { this.cw = this.ch = 0; }, 300)); this.photo = null; $('goal').onclick = () => s.toggleDiary(); $('oPhoto').onclick = () => { s.closePanel(); this.shoot(true); }; $('pX').onclick = () => this.shoot(false);
     $('pIn').onclick = () => { this.photo.d = Math.max(1.2, this.photo.d * .8); }; $('pOut').onclick = () => { this.photo.d = Math.min(14, this.photo.d * 1.25); }; $('pPose').onclick = () => { this.photo.look = !this.photo.look; }; $('pSnap').onclick = () => this.snap();
   }
   // ---- compass ----

@@ -42,7 +42,7 @@ SC={
  'menu':("()=>{S.menu()}",500,0),
  'menu2':("()=>{S.menu();document.querySelectorAll('#menu details').forEach(d=>d.open=true);document.querySelector('#menu .sheet').scrollTop=9999}",500,0),
  'code':("()=>{S.menu(1)}",500,0),
- 'photo':("()=>{$('bPhoto').click()}",500,1),
+ 'photo':("()=>{$('oPhoto').click()}",500,1),
  'end':("()=>{ENDING()}",2000,0),
  'choice':("()=>{S.story.ask()}",500,0),
  'fade':("()=>{S.diary.card();$('fade').classList.add('on','now')}",500,0),
