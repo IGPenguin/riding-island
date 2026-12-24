@@ -48,6 +48,9 @@ export const DEEDS = [
   ['pic', 'Nobody will believe this', 'Took a picture at sunset. It does not do it justice.', 'Golden hour, camera ready', P('M3 8h4l2-3h6l2 3h4v11H3z') + '<circle cx="12" cy="13" r="3.500"/>'],
   ['pet', 'Good horse. Good goat.', 'Fifty pats, fairly distributed.', 'They like being petted', ICON.pet, s => s.deeds.n.pet >= 50, s => [s.deeds.n.pet || 0, 50]],
   ['box', 'Return to sender', 'Five crates from the sea, and not one with an address.', 'The sea brings things, mostly at night', P('M4 7h16v13H4zM4 11.300h16M4 15.700h16M7 7v13M17 7v13M9 3c1 1.500 5 1.500 6 0'), s => s.tide.n >= 5, s => [s.tide.n, 5]],
+  ['green', 'Green fingers', 'Twenty things grew because I put them there. Well, some of them were carrots.', 'Dig, plant, wait', P('M12 21v-9M12 12c0-5 4-7 8-7 0 5-3 7-8 7zM12 15c0-4-3-6-7-6 0 4 2 6 7 6zM6 21h12'), s => s.farm.n >= 20, s => [s.farm.n, 20]],
+  ['muck', 'Frontier gold', 'Shovelled ten heaps of it. I have stopped noticing the smell. Others have not.', 'Horses give more than rides', P('M4 19c0-2.500 2-3.500 3.500-3.500C7 13 8.500 11.500 10.500 11.500 10 9 11.500 7 13 6.500c-.3 2 1.500 2.500 1.500 5 2 0 3.200 1.800 2.500 4 2 0 3 1.300 3 3.500z'), s => s.deeds.n.dung >= 10, s => [s.deeds.n.dung || 0, 10]],
+  ['shade', 'Somebody else’s shade', 'Three palms that I planted. One day somebody will sit under them and not know.', 'A coconut is also a seed', P('M12 21c0-6 .5-9 2-12M14 9c-3-3-7-2-9 1M14 9c-1-4-4-5-7-5M14 9c1-4 4-5 7-4M14 9c3-2 6 0 7 3M8 21h8'), s => s.farm.palms >= 3, s => [s.farm.palms, 3]],
   ['whale', 'Company', 'A whale, far out. It breathed, I waved. Good talk.', 'Watch the horizon', P('M2 13c2 6 14 6 17-1 2 0 3-2 3-4-2 0-3 1-4 1.500C17 7 15 7 14 7M2 13c0-3 3-6 8-6M6 13h.01M8 4c0-1.500-2-2-3-1M8 4c0-1.500 2-2 3-1M8 4v2')],
   ['end', 'What stays, stays', 'The ship came. I know where home is.', 'See the story through', P('M4 20V6M20 20V6M4 9h16M4 15h16M4 6l3-2M20 6l-3-2'), s => s.end],
 ].map(([id, name, text, hint, icon, ok, of]) => ({ id, name, text, hint, icon, ok, of }));
@@ -57,7 +60,7 @@ export class Deeds {
   constructor(s) { this.s = s; this.got = {}; this.n = {}; this.dish = []; this.q = []; this.t = 2; this.wait = 0; }
   get count() { return DEEDS.filter(d => this.got[d.id]).length; }
   on(k, v) { // everything the diary hears about, counted for good
-    if (k === 'dish') { if (!this.dish.includes(v)) this.dish.push(v); return; } if (['jump', 'pet', 'crab', 'foal', 'bite', 'thrown'].includes(k)) this.n[k] = (this.n[k] || 0) + 1;
+    if (k === 'dish') { if (!this.dish.includes(v)) this.dish.push(v); return; } if (['jump', 'pet', 'crab', 'foal', 'bite', 'thrown', 'dung'].includes(k)) this.n[k] = (this.n[k] || 0) + 1;
   }
   hit(id) { if (this.got[id] || !DEEDS.some(d => d.id === id)) return; this.got[id] = this.s.diary.page.n; this.q.push(id); this.s.dirty = true; }
   update(dt) {

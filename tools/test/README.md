@@ -29,6 +29,7 @@ On a machine without a graphics card set `SOFT=1`.
 | `opening.py [p]`, `opening_props.py` | the first beach: axe, rope, diary, hat, crates (`p`: phone held upright); everything there is to find, up close |
 | `first_horse.py [run]` | walking up to the first horse, or running and losing it |
 | `first_night.py [b]` | how long a day is, the storm, a night on bare rock (`b`: in a bed by a fire) |
+| `garden.py`, `garden_palm.py`, `garden_views.py`, `dig_frames.py` | a season in the garden; planting a palm and felling it; every plant at every age; the spade frame by frame |
 | `painted_wall.py` | the missing horse, the way to the two stones, digging |
 | `rides.py`, `bond.py`, `moments.py` | Ida's three rides with an automatic rider; getting to know a horse; wild herd and dolphins |
 | `auto_ride.py` | R, and what she does while waiting |
@@ -48,3 +49,4 @@ On a machine without a graphics card set `SOFT=1`.
 - `Survival` is one big class. Check that a method name is free before adding one.
 - `node --check` misses syntax errors in modules. Use `node --input-type=module --check < file`.
 - Look at a picture after every visual change.
+- Before publishing: `story_1_6.py`, `story_7_8.py`, `endings.py`, `monkey.py 91`, `broken.py` (damaged saves, parts that fail, a wedged player), `hunt.py`, then `python3 tools/stamp.py`.

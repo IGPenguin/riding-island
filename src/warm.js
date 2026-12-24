@@ -29,9 +29,12 @@ export async function warm(r, scene, cam, post, more, say) {
   tick('shaders');
   // ---- everything is drawn once, a handful at a time, into a target of the same make but only a few dots wide; shadows too. One triangle of each will do: what takes time is handing things over
   const rt = post.on ? new THREE.WebGLRenderTarget(32, 32, { type: post.main.texture.type, samples: post.main.samples }) : null, eye = cam.clone(), auto = r.shadowMap.autoUpdate; eye.position.set(0, 900, 0); eye.layers.set(LAYER); eye.updateMatrixWorld();
+  try {
   for (const o of off) o.visible = true; for (const o of lights) o.layers.enable(LAYER); r.shadowMap.autoUpdate = true; scene.matrixWorldAutoUpdate = false;
   for (let i = 0; i < all.length; i += 60) { const part = all.slice(i, i + 60); for (const o of part) { const g = o.geometry, d = g.drawRange; o.layers.enable(LAYER); if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } if (o.customDepthMaterial && !o.castShadow) { few.push([o, 'castShadow', false]); o.castShadow = true; } if (o.isInstancedMesh && o.instanceMatrix.count) { few.push([o, 'count', o.count]); o.count = 1; } if (g.instanceCount > 1) { few.push([g, 'instanceCount', g.instanceCount]); g.instanceCount = 1; } if (d.count > 3) { few.push([d, 'count', d.count]); d.count = 3; } } r.setRenderTarget(rt); r.render(scene, eye); r.setRenderTarget(null); for (const o of part) o.layers.disable(LAYER); await rest(); say(.5 + .4 * i / all.length); }
-  for (const o of cull) o.frustumCulled = true; for (const [o, k, v] of few.reverse()) o[k] = v; for (const o of off) o.visible = false; for (const o of lights) o.layers.disable(LAYER); r.shadowMap.autoUpdate = auto; scene.matrixWorldAutoUpdate = true; rt?.dispose(); for (const o of more) scene.remove(o);
+  } finally { // whatever happens, the scene goes back to how it was
+  for (const o of cull) o.frustumCulled = true; for (const [o, k, v] of few.reverse()) o[k] = v; for (const o of off) o.visible = false; for (const o of lights) o.layers.disable(LAYER); r.shadowMap.autoUpdate = auto; scene.matrixWorldAutoUpdate = true; rt?.dispose(); for (const o of more) scene.remove(o); r.setRenderTarget(null);
+  }
   tick('drawn');
   // ---- what stands around the ponds, for their mirrors
   for (const o of ponds) for (let i = 0; i < 5; i++) { o.userData.paint(r, scene, cam); await rest(); } tick('ponds'); say(.97); post.render(scene, cam); await rest(); tick('frame');

@@ -62,6 +62,10 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Throwing:** coconuts bounce, roll, float and shake more coconuts out of palms. Flat stones skip over the water.
 
+**The garden** (`src/farm.js`). A spade stands in Ida's garden behind the homestead, among carrots and corn that went on growing without her. Dig a bed anywhere (two strokes), put in a carrot, corn, a coconut, a banana or flowers, and wait: nothing needs watering, rain makes everything grow more than twice as fast, and so does horse muck, which you shovel up and spread. In sand only a palm takes, unless there is muck on it. Coconuts become real palms, to shake and to chop. Horses would do anything for a carrot.
+
+**Ida's drawings** (`src/hunt.js`). From the third day bottles come ashore, one at a time, each with a pencil drawing of a real place on the island and a red cross in it. Find the view, stand where she stood, dig. Six drawings, six things that go on being useful: spurs, a whetstone, a saddle lantern, a mouth organ that brings the animals closer, a garden book and a ring. The drawings are made from the game itself by `tools/drawings.py`.
+
 **From the sea:** crates, barrels and, rarely, a chest wash up overnight, more often after a storm. Dolphins pass close to the beach, whales far out.
 
 **Wildlife:** goats, gulls, parrots, crabs, snakes (they only strike if you crowd them; food helps), flamingos, turtles, butterflies, vultures.
@@ -74,6 +78,8 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Coat genetics:** Extension, Agouti, Cream, Dun, Grey and Tobiano, each inherited as two copies (`src/genes.js`). The white mare is a grey who was born bay, so she can have coloured foals. The herd page in the diary shows parents and hidden genes.
 
+**Character:** every horse has one thing it is known for (fast, springy, fond of water, brave, long-winded, always hungry). You find out once it knows you, and a foal often has it from one of its parents.
+
 **Taming:** get within about 15 m of a wild horse, face it and throw. Hold to pull while it is calm, let go when it bolts. Then climb on and keep your balance until it settles.
 
 On iPhone, use Share → Add to Home Screen for full screen.
@@ -83,6 +89,8 @@ On iPhone, use Share → Add to Home Screen for full screen.
 `python3 -m http.server` in this folder, then open http://localhost:8000.
 
 ## Deploy
+
+Run `python3 tools/stamp.py` first: it writes a version number behind every script, so that no phone mixes old files with new ones.
 
 GitHub Pages serves the `main` branch from the root folder (Settings → Pages → Deploy from a branch).
 
@@ -107,6 +115,8 @@ GitHub Pages serves the `main` branch from the root folder (Settings → Pages �
 - `src/animals.js`, `src/wildlife.js` goats, gulls and parrots; everything smaller, and the whales
 - `src/music.js`, `src/audio.js` generated music that follows the time of day; synthesised sounds
 - `src/map.js`, `src/icons.js`, `src/savecode.js` hand-drawn map, icons, save codes
+- `src/hunt.js`, `src/farm.js`, `src/bond.js` buried things, the garden, what grows between her and a horse
+- `src/safe.js`, `src/migrate.js` carrying on after an error; reading old and damaged saves
 - `src/main.js` game rules, herd, lasso, camera
 - `tools/test/` scripts that play the game and take pictures of it ([how to use them](tools/test/README.md))
 - `tools/` scripts that made the horse (coat, head shape, forelock), the lighter herd mesh and the rider
