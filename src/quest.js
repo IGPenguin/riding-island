@@ -13,7 +13,7 @@ export const CHAPTERS = [
     { id: 'climb', text: 'Climb on. Stay on', side: 'a banana first would be polite', ok: s => mine(s).length > 0 },
     { id: 'eat', text: 'Eat something. Anything', side: 'bananas? coconuts under the palms?', ok: s => s.flags.ate },
     { id: 'chop', text: 'Cut down a tree', side: 'any palm will do. Four good swings', ok: s => s.done.chop },
-    { id: 'fur', text: 'Find fur for a bed', side: 'white tufts, where the goats graze. or it will be bare rock', ok: s => s.done.bed || n(s, 'fur') >= 4, count: s => [Math.min(4, n(s, 'fur')), 4] },
+    { id: 'fur', text: 'Find fur for a bed', side: 'white tufts, where the goats graze, or it will be bare rock', ok: s => s.done.bed || n(s, 'fur') >= 4, count: s => [Math.min(4, n(s, 'fur')), 4] },
     { id: 'cave', text: 'Find a dry place before dark', side: 'a gap in the red hill, west of the volcano?', ok: s => { const p = s.c.me(); return s.c.sights.cave.inside(p.x, p.z); } },
     { id: 'fire', text: 'Make a fire in there', side: 'three logs. bag, make, campfire', ok: s => s.done.fire },
     { id: 'cook', text: 'Cook a proper supper', side: 'one of the crates has a pot in it', ok: s => s.flags.cooked },

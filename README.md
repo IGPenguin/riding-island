@@ -68,7 +68,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **From the sea:** crates, barrels and, rarely, a chest wash up overnight, more often after a storm. Dolphins pass close to the beach, whales far out.
 
-**Wildlife:** goats, gulls, parrots, crabs, snakes (they only strike if you crowd them; food helps), flamingos, turtles, butterflies, vultures.
+**Wildlife:** goats that butt, scratch, lie down and nap; gulls, sanderlings that run from the waves, macaws in pairs, flamingos that take off when you gallop past, vultures; crabs, hermit crabs, lizards, turtles, butterflies, dragonflies; snakes (they only strike if you crowd them; food helps).
 
 **Achievements** are on the last page of the diary.
 
@@ -111,11 +111,12 @@ GitHub Pages serves the `main` branch from the root folder (Settings â†’ Pages â
 - `src/sights.js`, `src/cave.js`, `src/flora.js`, `src/leaf.js`, `src/shade.js` landmarks, the cave, trees and plants, leaf textures, tree shade and trails
 - `src/props.js`, `src/matter.js` shapes of bedding, thatch, chimney, bones and shells; the materials they are made of
 - `src/temple.js` the temple of Poseidon at the end of the cape
-- `src/gait.js`, `src/goat.js`, `src/hands.js` how horses and goats move; what her hands do with every tool
-- `src/animals.js`, `src/wildlife.js` goats, gulls and parrots; everything smaller, and the whales
+- `src/gait.js`, `src/hands.js` how horses and goats move; what her hands do with every tool
+- `src/animals.js`, `src/goatbody.js`, `src/goat.js` goats; `src/birds.js`, `src/flocks.js` birds; `src/smalls.js`, `src/wildlife.js` everything smaller, and the whales
 - `src/music.js`, `src/audio.js` generated music that follows the time of day; synthesised sounds
 - `src/map.js`, `src/icons.js`, `src/savecode.js` hand-drawn map, icons, save codes
 - `src/hunt.js`, `src/farm.js`, `src/bond.js` buried things, the garden, what grows between her and a horse
+- `src/warm.js`, `src/pace.js` shaders and pictures are made ready behind the loading bar; the picture gets lighter when a phone is slow
 - `src/safe.js`, `src/migrate.js` carrying on after an error; reading old and damaged saves
 - `src/main.js` game rules, herd, lasso, camera
 - `tools/test/` scripts that play the game and take pictures of it ([how to use them](tools/test/README.md))
