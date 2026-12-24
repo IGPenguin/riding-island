@@ -103,7 +103,7 @@ export class Reef {
       if (this.idle < 0 && mag > .1) { this.cy += turn(this.cy, this.yaw) * min(1, dt * .9) * (I.y > -.35 ? 1 : 0); if (this.duck <= 0 && !this.up) { const near = P.y - height(P.x, P.z); this.cp = damp(this.cp, near < 1.4 ? .10 : this.cp, .9, dt); } }
     }
     const wy = waterY(P.x, P.z, sky.uTime.value); if (P.y > wy - .42 && !(this.duck > .2)) { if (this.up || this.v.y > .25 || this.air < .5 || height(P.x, P.z) > -1.5) return this.surface(); P.y = wy - .42; } if (height(P.x, P.z) > -1.35) return this.surface();
-    this.st = (this.st + dt * lerp(lerp(.40, .62, this.k), 1.15, this.hard || 0)) % 1; const c = this.st; if (this.k > .5 && this.pst > .5 && c < .5) sound.burst(240, .10, .5, 'lowpass', .7, 120); this.pst = c; this.life(dt); this.pose(dt); R.pos.set(P.x, P.y - .95, P.z); R.yaw = this.yaw; R.speed = this.v.length(); R.deep = 2;
+    this.st = (this.st + dt * lerp(lerp(.40, .62, this.k), 1.15, this.hard || 0)) % 1; const c = this.st; if (this.k > .5 && this.pst > .5 && c < .5) sound.burst(240, .45, .10, 'lowpass', .7, 120); this.pst = c; this.life(dt); this.pose(dt); R.pos.set(P.x, P.y - .95, P.z); R.yaw = this.yaw; R.speed = this.v.length(); R.deep = 2;
     if (this.c.playing() && this.t > 2 && this.duck < 0) this.say('first', 'It is another island down here.', 2600);
   }
   mouthful(n) { const f = cos(this.tilt) * .62; for (let i = 0; i < n; i++) this.puff(this.p.x + sin(this.yaw) * f + (Math.random() - .5) * .06, this.p.y - sin(this.tilt) * .62 * this.k + (1 - this.k) * .6 + Math.random() * .05, this.p.z + cos(this.yaw) * f + (Math.random() - .5) * .06, .004 + .013 * Math.random() ** 2); }
