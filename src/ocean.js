@@ -3,6 +3,7 @@ import { GLSL_WAVES, GLSL_SKY, sky, shoreR, POND_Y, pondEdge, LAGOON, OASIS, REE
 import { bake } from './bake.js';
 import { uShade, onMap } from './shade.js';
 import { thin, addLOD, wind } from './world.js';
+import { slabs } from './see.js';
 wind.uSea = sky.uSea; // the ground draws the wet edge of the same waves, and takes its numbers from here
 
 const FRAG_COMMON = GLSL_SKY + /* glsl */`
@@ -120,10 +121,10 @@ export function makeOcean(normals) {
     for (let i = 0; i < PER; i++) for (let k = 0; k < n - 1; k++) { const a = i * n + k; idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('sa', new THREE.Float32BufferAttribute(sa, 2)); geo.setIndex(idx);
-    const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; group.add(m);
+    const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; group.add(m); const parts = []; for (const [off, r] of [[-6, 16], [22, 20], [60, 40], [140, 70], [300, 110], [620, 210], [1300, 420]]) for (let i = 0; i < 6; i++) { const a = -Math.PI + (g + (i + .5) / 6) / SEG * Math.PI * 2, R = shoreR(a) + off; parts.push([Math.cos(a) * R, 1.6, Math.sin(a) * R, Math.max(r, R * .035)]); } slabs(m, parts);
     // from further inland the same water with a quarter of the points: nobody can count the ripples behind a hill
     const near = rings.findIndex(s => s > 42), R = rings.map((_, k) => k).filter(k => k < near ? k % 3 === 0 : (k - near) % 2 === 0); if (R.at(-1) !== n - 1) R.push(n - 1); const id2 = []; for (let i = 0; i < PER; i += 2) for (let q = 0; q < R.length - 1; q++) { const a = i * n + R[q], b = i * n + R[q + 1], c = a + 2 * n, d = b + 2 * n; id2.push(a, c, b, b, c, d); }
-    const lo = new THREE.BufferGeometry(); lo.setAttribute('position', geo.attributes.position); lo.setAttribute('sa', geo.attributes.sa); lo.setIndex(id2); const f = new THREE.Mesh(lo, mat); f.renderOrder = 2; f.visible = false; group.add(f); const a = -Math.PI + (g + .5) / SEG * Math.PI * 2, r = shoreR(a); addLOD({ x: Math.cos(a) * r, z: Math.sin(a) * r, r: 80, near: [m], far: [f], d: 70, is: false });
+    const lo = new THREE.BufferGeometry(); lo.setAttribute('position', geo.attributes.position); lo.setAttribute('sa', geo.attributes.sa); lo.setIndex(id2); const f = new THREE.Mesh(lo, mat); f.renderOrder = 2; f.visible = false; group.add(f); slabs(f, parts); const a = -Math.PI + (g + .5) / SEG * Math.PI * 2, r = shoreR(a); addLOD({ x: Math.cos(a) * r, z: Math.sin(a) * r, r: 80, near: [m], far: [f], d: 70, is: false });
   }
   return group;
 }
@@ -169,7 +170,9 @@ function makePond(normals, { x, z, k, turn }, marsh) {
         vec3 light=vec3(uAmb)*.42+uSunC*(.12+.62*max(uSun.y,0.));vec2 fl=vP.xz+vec2(uTime*.012,uTime*.007);vec4 fm=texture(uMat,vec3(fl*.09,7.));float lee=smoothstep(9.,1.5,d);float skin=smoothstep(.52,.74,fm.a*.62+fbm2(fl*.16)*.5)*(.10+.32*lee)*(1.-paw*.8);
         c=mix(c,vec3(.36,.36,.20)*light,skin*.55);A=max(A,skin*.6);
         float wd=smoothstep(.50,.60,fbm2(fl*.21+${marsh ? '4.' : '31.'})*.8+lee*.20)*smoothstep(-.2,1.2,d)*smoothstep(${marsh ? '10.,4.' : '6.,2.'},d);if(wd>.01){vec4 dw=texture(uMat,vec3(fl*1.9,4.));float on=smoothstep(.10,.24,dw.a)*smoothstep(1.02-wd,1.14-wd,fm.r*.5+dw.a*.5);vec3 n2=normalize(vec3(dw.r-.5,1.1,dw.g-.5));c=mix(c,mix(vec3(.075,.120,.022),vec3(.225,.275,.060),dw.a)*light*(.55+.6*dw.b)*(.8+.4*max(dot(n2,uSun),0.)),on);A=max(A,on);}
-        {vec4 lf=texture(uMat,vec3(fl*.33,5.));float on=smoothstep(.72,.78,lf.a)*smoothstep(.1,.2,lf.b)*smoothstep(12.,3.,d)*step(.45,fm.b);c=mix(c,mix(vec3(.28,.17,.06),vec3(.40,.34,.11),fract(lf.a*9.))*light,on);A=max(A,on);}
+        if(d<14.)for(int k=0;k<2;k++){float sz=k==0?.62:.95;vec2 u=(fl+float(k)*3.7)/sz,i=floor(u),e=(u-i-.5)*sz;vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i,vec2(269.5,183.3)),dot(i,vec2(419.2,371.9)),dot(i,vec2(53.7,97.3)))+float(k)*9.)*43758.5453);if(h.x>.50*smoothstep(14.,2.,d))continue;
+          e-=(h.yz-.5)*(sz-.30);float a=h.w*39.;e=mat2(cos(a),-sin(a),sin(a),cos(a))*e;float l=mix(.075,.13,h.y),t=e.x/l;if(abs(t)>1.)continue;e.y+=(e.x*e.x-l*l*.3)*(h.z-.5)*5.;float w=l*.36*(1.-t*t)*(1.-.30*t)+.0004,q=abs(e.y)/w,px=length(fwidth(vP.xz))*.7/w,on=smoothstep(1.+px,1.-px,q)*min(1.,w/.004);
+          vec3 lc=mix(mix(vec3(.20,.11,.045),vec3(.44,.33,.09),h.z*h.z),vec3(.20,.25,.07),step(.84,h.w));lc*=(.80+.28*step(0.,e.y))*(1.-.35*smoothstep(.0035,.0,abs(e.y)));c=mix(c,lc*light,on);A=max(A,on);} // dead leaves: one for a cell at most, each with its own bend, length and colour
         A*=smoothstep(-.02,.035,depth);c=fogMix(c,D);gl_FragColor=vec4(c,A);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

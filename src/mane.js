@@ -11,7 +11,7 @@ export const plain = () => ({ m: 0, t: 0, d: '', e: 0, ml: 1, tl: 1 });
 /** make what is seen fit what is written in H.hr */
 export function wearHair(H) {
   const o = H.hr ??= plain(), U = H.uH, pm = o.m === 1, pt = o.t === 1; U.uCut.value.set(o.ml, o.tl, o.m === 3 ? 1 : 0, (pm ? 1 : 0) + (pt ? 2 : 0));
-  H.uMnK.value = o.m ? 0 : 1; H.plaits ??= [null, null]; [pm, pt].forEach((on, i) => { let m = H.plaits[i]; if (on && !m) { const g = horsePlaits(H.coat.geometry); m = H.plaits[i] = new THREE.SkinnedMesh(i ? g.tail : g.mane, H.hair.material); m.bind(H.sk, H.hair.bindMatrix); m.customDepthMaterial = H.hair.customDepthMaterial || hairDepth(U); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; H.hair.parent.add(m); } if (m) m.visible = on; });
+  H.uMnK.value = o.m ? 0 : 1; H.plaits ??= [null, null]; [pm, pt].forEach((on, i) => { let m = H.plaits[i]; if (on && !m) { const g = horsePlaits(H.coat.geometry); m = H.plaits[i] = new THREE.SkinnedMesh(i ? g.tail : g.mane, H.hair.material); m.bind(H.sk, H.hair.bindMatrix); m.customDepthMaterial = H.hair.customDepthMaterial || hairDepth(U); m.castShadow = m.receiveShadow = true; m.userData.ball = H.ball; H.hair.parent.add(m); } if (m) m.visible = on; });
   const D = DYES[o.d], c = H.look; U.uBow.value = o.d === 'rainbow' ? 1 : 0; H.hairColour(c, 1); if (D?.[1]) { const [, r, t] = D; if (!o.e) { U.uRoot.value.setRGB(...r); U.uOdd.value.set(r[0] * .6, r[1] * .6, r[2] * .6, .16); } U.uTip.value.setRGB(...t); }
   tailFlowers(H);
 }

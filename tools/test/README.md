@@ -19,6 +19,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `old_ending.py` | saves that had reached one of the two old endings go on into the last chapter; round pen and lessons after a reload |
 | `monkey.py SEED MINUTES` | presses random things for that many game minutes and reports errors, falls through the ground, stuck states |
 | `perf.py` | draw calls, triangles and script time at nine places |
+| `seen.py [seed] [places]` | is anything left out that could be seen: random places drawn normally and with everything; and does the light of the sky follow the clock |
 | `layout.py` | phone screen, upright and sideways: play, diary, bag |
 | `map.py` | the notebook map: empty, half known, everything found |
 | `trees.py`, `axe.py`, `hold_to_gather.py` | felling every kind of tree; the swing frame by frame; holding the button |

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { loft } from './rider.js';
+import { crowd } from './see.js';
 import { noise, smooth as ss } from './island.js';
 const { sin, cos, abs, min, max, PI, hypot } = Math, lerp = THREE.MathUtils.lerp, C = h => new THREE.Color(h);
 // bt: what a vertex belongs to. x: 0 body (y = how much it follows the head), 1 open wing (y side, z part of the hand, w bend of the feather), 2 folded wing, 3 leg (y side, z 0 hip .. 1 toes)
@@ -61,7 +62,7 @@ if(vF.x<8.){float e=abs(vF.x);if(vF.y>11.){ /* small feathers in rows, each tip 
 diffuseColor.rgb*=fc;
 #endif`); if (tint) { s.vertexShader = s.vertexShader.replace('varying vec3 vCb;', 'varying vec3 vCb;varying vec3 vTi;').replace('vCb=colb;', 'vCb=colb;vTi=vec3(1.);\n#ifdef USE_INSTANCING_COLOR\nvTi=instanceColor;\n#endif\n'); s.fragmentShader = s.fragmentShader.replace('varying vec3 vCb;', 'varying vec3 vCb;varying vec3 vTi;'); } }; m.customProgramCacheKey = () => 'bird4' + !!tint;
     const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); dm.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + POSE).replace('#include <begin_vertex>', 'vec3 transformed=position,nn=vec3(0.,1.,0.);pose(transformed,nn);'); }; dm.customProgramCacheKey = () => 'bird4d';
-    this.mesh = new THREE.InstancedMesh(geo, m, n); this.mesh.customDepthMaterial = dm; this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.mesh.castShadow = cast; this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ'; if (tint) { this.tint = tint; this.mesh.setColorAt(0, C('#fff')); }
+    this.mesh = new THREE.InstancedMesh(geo, m, n); this.mesh.customDepthMaterial = dm; this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.mesh.castShadow = cast; this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ'; if (tint) { this.tint = tint; this.mesh.setColorAt(0, C('#fff')); } crowd(this.mesh, () => this.k, [this.fly, this.act]);
   }
   begin() { this.k = 0; }
   /** ph, amp: wing beat. fold 0 open .. 1 closed. head: nod, turn. walk, stride: steps. legs 0 tucked .. 1 down; 1 + pitch: the legs stay upright while the body leans */

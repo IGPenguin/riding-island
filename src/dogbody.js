@@ -2,6 +2,7 @@
 // Sculpted with the same tools as the goats: tubes along bent lines, melted together where a leg meets the trunk; the coat is drawn in layers.
 import * as THREE from 'three';
 import { smooth as ss } from './island.js';
+import { furry } from './see.js';
 import { Skin, tube, normals, melt, skinMat, GLSL_STRAND, skinOf, almond, blob, rod, smin, pod, halves, seam, away, sideways, iron, fuse, dist } from './goatbody.js';
 const { sin, cos, abs, min, max, hypot, atan2, sqrt, floor, PI, sign, exp } = Math, lerp = THREE.MathUtils.lerp;
 /** joints in the pose the body is modelled in: [x, y, z, parent] */
@@ -65,7 +66,7 @@ function sculpt(pup, lo, kind) {
 const LAY = [1, 2, 5, 9, 13], CACHE = {};
 export function body(pup, level, kind = 0) {
   const lo = level ? 0 : 1, key = (pup ? 'p' : 'a') + kind + level; if (CACHE[key]) return CACHE[key]; const raw = CACHE[(pup ? 'p' : 'a') + kind + 'raw' + lo] ??= (() => { const { K, cut } = sculpt(pup, lo, kind), f = (a, n, T = Float32Array) => new THREE.BufferAttribute(new T(a), n); return { a: { position: f(K.P, 3), normal: f(K.N, 3), uv: f(K.U, 2), comb: f(K.C, 3), kind: f(K.K, 4), skinIndex: f(K.B, 4, Uint8Array), skinWeight: f(K.W, 4) }, i: new THREE.BufferAttribute(new Uint16Array(K.I), 1), far: new THREE.BufferAttribute(new Uint16Array(K.I.slice(0, cut)), 1) }; })();
-  const g = new THREE.InstancedBufferGeometry(); for (const k in raw.a) g.setAttribute(k, raw.a[k]); g.setIndex(level > 2 ? raw.i : raw.far); const n = LAY[level]; g.setAttribute('lay', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: n }, (_, i) => n > 1 ? i / (n - 1) : 0)), 1)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .4, 0), 1.0); g.boundingBox = new THREE.Box3(new THREE.Vector3(-.8, 0, -.8), new THREE.Vector3(.8, 1, .8)); return CACHE[key] = g;
+  const g = new THREE.InstancedBufferGeometry(); for (const k in raw.a) g.setAttribute(k, raw.a[k]); furry(g, (level > 2 ? raw.i : raw.far).array, level); const n = LAY[level]; g.setAttribute('lay', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: n }, (_, i) => n > 1 ? i / (n - 1) : 0)), 1)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .4, 0), 1.0); g.boundingBox = new THREE.Box3(new THREE.Vector3(-.8, 0, -.8), new THREE.Vector3(.8, 1, .8)); return CACHE[key] = g;
 }
 /** uK: its own number, patches, how much white, the mask. uP: saddle, pale underside, brindle, patches' size */
 const FRAG = `

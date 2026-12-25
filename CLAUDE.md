@@ -67,6 +67,8 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | thirst, heat, stiffness, stones | `tick()` and `riding()` in `src/body.js` (from day 3, not in races or on the night of the volcano) |
 | how fast a horse becomes a friend: what one day can bring, by riding, care, lessons | `DAY` and `KIND` in `src/bond.js` |
 | how much a horse puts up with before it throws her | `cross()` and `TEMPER` in `src/body.js` |
+| what each breed of dog or cat is good at | `src/knack.js` |
+| the page about a dog, a cat, a goat or a hen | `src/pals.js` |
 | which cats live where at the start | `START`, `SEX` and `lair()` in `src/cats.js` (add new ones at the end: old saves get them) |
 | how near a cat lets her come, how often it eats | `lim` and `D.ate` in `think()` of `src/cats.js` |
 | height and width of the volcano; where pines grow | `CONE` and `pines()` in `src/island.js` |
@@ -88,6 +90,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 - Two thoughts at once: `Think.say()` keeps the second (over 2600 ms) until the first can have been read; short ones come at once.
 - `act` on a line of a chapter's list: what the big button prefers while that line is next.
 - Numbers put into shaders need a decimal point. A new material needs compiling: have it in the scene while loading, or in `src/warm.js`, or the game stutters when it first shows.
+- `src/see.js` and `src/ridge.js` leave out what is too small, out of view or behind a hill. Something that must always be drawn gets `frustumCulled = false`. `tools/test/seen.py` finds what is missing by mistake.
 - Do not cut CSS out of `index.html` with a regular expression.
 - Heads of dogs, goats, hens and cats are rounded masses melted together (`blob`, `rod`, `smin`, `pod` in `src/goatbody.js`), after real animals. `iron()` takes folds out of a back that bends, `fuse()` joins head and neck without an edge: use both after changing a body, and look from behind too.
 - Markings of dogs, cats and goats are drawn on a position that has run like ink (`vInk`, `INK` in `src/goatbody.js`, its own for every animal). Draw new ones the same way: no straight edges, no circles, nothing the same on both sides. Faces stay exact.
@@ -101,7 +104,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 
 A new game never deletes the old island: `keepOld()` puts it aside as `save.before`, `save.before2`, `save.before3`, and Load offers them.
 
-**Speed.** The phone is close to its limit. Cog → Speed (`src/bench.js`) measures on the phone which part of the picture costs how much: ask for a screenshot. Now 175 to 300 draw calls and 0.6 to 1.2 million triangles (`tools/test/perf.py`). Merge or instance shapes, hide what is far, allocate nothing per frame, no new full-screen passes.
+**Speed.** The phone is close to its limit. Cog → Speed (`src/bench.js`) measures on the phone which part of the picture costs how much: ask for a screenshot. Now 150 to 200 draw calls and 0.4 to 0.55 million triangles (`tools/test/perf.py`). Merge or instance shapes, hide what is far, allocate nothing per frame, no new full-screen passes.
 
 ## Testing
 
@@ -113,7 +116,7 @@ If the deploy fails with "No artifacts named github-pages", run it again: `gh ru
 
 ## Still open
 
-- **Frame rate on the real iPhone is not known.** Cog → Frame rate shows it. Ask for a screenshot on the beach and one at the stable or round pen before adding anything heavy.
+- **iPhone 16, before the work of 25 Dec 2026: 54 fps at the lightest step**, 10 to 12 ms a picture, not limited by its dots but by shapes and draw calls. Not measured since. The iPhone 14 gets hot. Ask for a new screenshot of the speed test before adding anything heavy.
 - The later chapters (volcano, ship, last chapter) have been played by scripts, hardly by people. Expect remarks about pace and texts.
 - Round pen, stable, dogs and foal lessons are new (25 Dec 2026) and not yet tuned on a phone.
 - Two arm actions right after each other can look odd for a split second (`JOINTS=1` in `monkey.py` lists them).

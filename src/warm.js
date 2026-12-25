@@ -24,12 +24,14 @@ export function kit(H) {
   const G = new THREE.Group(), S = THREE.MeshStandardMaterial, ball = new THREE.SphereGeometry(.1, 4, 3), n = ball.attributes.position.count; ball.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3)); const put = (m, inst) => { const o = inst ? new THREE.InstancedMesh(ball, m, 1) : new THREE.Mesh(ball, m); o.castShadow = o.receiveShadow = true; o.userData.asIs = 1; G.add(o); return o; };
   for (const m of [cloth('#fff'), wool(), new S({ vertexColors: true }), new S({ vertexColors: true, side: 2 }), new S({ vertexColors: true, transparent: true, alphaMap: noiseTex() }), new S({ side: 2 }), new S({ map: noiseTex() })]) put(m); put(new S({ vertexColors: true }), 1);
   tentShape(); hearth(); firewood(); /* sculpted now, not when she puts them up */
+  { const r = new THREE.PlaneGeometry(.1, .1); r.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(16).fill(1), 4)); const o = new THREE.Mesh(r, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: 2, forceSinglePass: true, depthWrite: false, fog: false })); o.userData.asIs = 1; G.add(o); } /* the ring that shows where a bed would go */
   put(campWood()); put(thatchMat()); put(tentCloth()).customDepthMaterial = tentDepth(); /* what she builds with */
   G.add(flame(.3, .5, 1), embers(.4)); if (H) G.add(saddle().group, skins(H.coat, H.lods[0][1], H.uCa, H.uCb, H.uWet, { value: new THREE.Vector4(1, 1, 2, 1) })); return G;
 }
 /** scene as it stands, plus `more`: things that will join it later. say(0..1) moves the bar */
 export async function warm(r, scene, cam, post, more, say) {
   const T = globalThis.__warm = [], tick = n => T.push([n, Math.round(performance.now())]); tick('start');
+  /* what one can see through from both sides three draws twice, and puts its shader together anew each time, in every picture. Once is enough for leaves of light, rain and glass */ for (const g of [scene, ...more]) g.traverse(o => { for (const m of [].concat(o.material || [])) if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true; });
   for (const o of more) scene.add(o); casters(scene); twins(scene); scene.updateMatrixWorld(true);
   const all = [], off = [], cull = [], few = [], ponds = [], lights = []; scene.traverse(o => { if (!o.visible) off.push(o); if (o.isLight) lights.push(o); if (o.userData.paint) ponds.push(o); if (o.material && o.geometry) all.push(o); });
   // ---- shaders: one of each kind is asked for; the phone works on several side by side while the bar moves

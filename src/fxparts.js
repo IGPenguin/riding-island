@@ -45,7 +45,7 @@ export class Particles {
   }
   /** one particle. kind, ground (it fades towards that height instead of being cut off by it), drag (how soon the air stops it) and wind (how far it goes along) may be left out */
   emit(x, y, z, vx, vy, vz, size, life, col, alpha, grav, grow = 0, kind = col[0] > 1.5 || col[1] > 1.5 ? GLOW : size > .095 ? PUFF : LUMP, ground = -99, drag = grav < 1 ? .9 : .25, blow = grav < 1 ? 1.5 : .3) {
-    const i = this.i = (this.i + 1) % this.n, d = this.d, t = sky.uTime.value; let o = i * S; d[o++] = x; d[o++] = y; d[o++] = z; d[o++] = t; d[o++] = vx; d[o++] = vy; d[o++] = vz; d[o++] = life; d[o++] = col[0]; d[o++] = col[1]; d[o++] = col[2]; d[o++] = alpha; d[o++] = size; d[o++] = grow; d[o++] = grav; d[o++] = ground; d[o++] = kind; d[o++] = R(); d[o++] = drag; d[o] = blow; if (t + life > this.end) this.end = t + life;
+    const i = this.i = (this.i + 1) % this.n, d = this.d, t = sky.uTime.value; if (!i && this.top) this.top = this.n; let o = i * S; d[o++] = x; d[o++] = y; d[o++] = z; d[o++] = t; d[o++] = vx; d[o++] = vy; d[o++] = vz; d[o++] = life; d[o++] = col[0]; d[o++] = col[1]; d[o++] = col[2]; d[o++] = alpha; d[o++] = size; d[o++] = grow; d[o++] = grav; d[o++] = ground; d[o++] = kind; d[o++] = R(); d[o++] = drag; d[o] = blow; if (t + life > this.end) this.end = t + life;
     // only what is new goes to the graphics card: one stretch, or two when the list starts again from the top
     const L = this.buf.updateRanges, A = this.r0, C = this.r1; if (!L.length) { A.start = i * S; A.count = S; L.push(A); } else if (i) { const Q = L[L.length - 1]; Q.count = Math.min(this.d.length - Q.start, Q.count + S); } else if (L.length < 2) { C.start = 0; C.count = S; L.push(C); } else { A.start = 0; A.count = this.d.length; L.length = 1; } this.buf.version++;
   }
@@ -57,6 +57,7 @@ export class Particles {
   /** dry ground: a cloud that hangs in the air behind the horse and drifts off with the wind */
   dust(x, y, z, d, v) { for (let i = 0; i < (v > 7 ? 5 : v > 3.5 ? 3 : 1); i++) { const k = .9 + R() * .2; DUSTY[0] = .92 * k; DUSTY[1] = .74 * k; DUSTY[2] = .50 * k; this.emit(x + r_() * .3, y + .10, z + r_() * .3, d.x * v * (R() * .34 - .12) + r_() * 1.3, .30 + R() * .9, d.z * v * (R() * .34 - .12) + r_() * 1.3, .16 + R() * .12, 1.4 + R() * 1.9, DUSTY, Math.min(.66, .14 + v * .052), .10, .60 + v * .095, PUFF, y - .02, 1.3, .8); } if (v > 4) for (let i = 0; i < 4; i++) { const k = .8 + R() * .4; EARTH[0] = .50 * k; EARTH[1] = .39 * k; EARTH[2] = .26 * k; this.emit(x + r_() * .1, y + .03, z + r_() * .1, -d.x * v * R() * .22 + r_() * 1.4, .8 + R() * v * .25, -d.z * v * R() * .22 + r_() * 1.4, .009 + R() ** 3 * .030, .7, EARTH, 1, 9.8, 0, LUMP); } }
   drift(x, y, z, w) { this.emit(x, y + .04, z, w.x * 3.4, .04, w.z * 3.4, .16, 1.3, SANDY_AIR, .13, 0, .35, PUFF, y - .03, .3, 3.2); }
-  update() { this.mesh.visible = sky.uTime.value < this.end; }
+  /** once the air is clear the list starts from the top again, and only as much of it is drawn as has been written since */
+  update() { const on = this.mesh.visible = sky.uTime.value < this.end; if (!on) { this.i = -1; this.top = 0; } else this.mesh.geometry.instanceCount = this.top = Math.max(this.top || 0, this.i + 1); }
 }
 const WHITE = [1, 1, 1], MUD = [.7, .65, .55], SANDY = [.66, .52, .345], SANDY_AIR = [.86, .74, .555], EARTH = [.2, .13, .07], DUSTY = [.8, .67, .5];

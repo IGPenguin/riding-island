@@ -59,7 +59,8 @@ export function horseHair(coat, HEAD_ = -1) {
     for (let i = 0; i < 40; i++) { const u = r(), s = r() * 2 - 1; jobs.push(() => lay(s * .030, 1.150 + u * .055, 1, .30 * (.66 + .5 * r()), .005 + (i % 3) * .007, 7, 1, .0085 + r() * .006, [s * .3 + .12, .55, 1], new V(.10 + s * .28, -.80, .42))); }
     for (let i = 0; i < 196; i++) jobs.push(() => tailLocks(L, 1, 12, .0170, r, [0, 1.1, -1.1], [0, 0, 0, 0], 0, i)); }
   // shuffled, so that the first ones are spread evenly over the whole horse
-  const o = jobs.map((f, i) => [((i * .6180339) % 1), f]).sort((a, b) => a[0] - b[0]); o.forEach(([, f]) => f()); const g = L.geo(), few = L.ends[Math.floor(L.ends.length * .48)]; return GEO = { geo: g, lod: new Uint32Array(L.i.slice(0, few)) };
+  const o = jobs.map((f, i) => [((i * .6180339) % 1), f]).sort((a, b) => a[0] - b[0]); o.forEach(([, f]) => f()); const g = L.geo(), few = L.ends[Math.floor(L.ends.length * .48)]; /* from where one rides, every second bend of a lock is enough: the same locks, half the triangles */ const mid = []; for (let e = 0, from = 0; e < L.ends.length; from = L.ends[e++]) { const seg = (L.ends[e] - from) / 12, base = L.i[from], R = Array.from({ length: seg + 1 }, (_, i) => i).filter(i => i % 2 === 0 || i === seg || i === 1); for (let i = 1; i < R.length; i++) for (const c of [0, 1]) { const a = base + R[i - 1] * 3 + c, d = base + R[i] * 3 + c; mid.push(a, a + 1, d, a + 1, d + 1, d); } }
+  return GEO = { geo: g, lod: new Uint32Array(L.i.slice(0, few)), mid: new Uint32Array(mid), dark: new Uint32Array(mid.slice(0, Math.floor(mid.length * .48 / 6) * 6)) };
 }
 let PLAIT = null;
 /** three strands over and under. path(d) gives { p, n, t } at d metres from the top; the place on the tube goes to put(). rad(k): how thick, k 0..1 */

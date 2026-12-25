@@ -33,8 +33,8 @@ class Sheets {
       }` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.mesh.visible = false;
   }
   /** x, y, z: where it leaves the water. dx, dz: which way the middle of the fan goes; arc: how wide it is (a full turn is a crown); up, out: speeds; T: how long water keeps coming; vx, vz: how fast that place itself moves */
-  add(x, y, z, dx, dz, arc, up, out, T, r0, life, alpha, vx = 0, vz = 0, wait = 0) { const i = this.i = (this.i + 1) % this.n, d = this.d, t = sky.uTime.value + wait; let o = i * S; d[o++] = x; d[o++] = y; d[o++] = z; d[o++] = t; d[o++] = dx; d[o++] = dz; d[o++] = up; d[o++] = out; d[o++] = arc; d[o++] = T; d[o++] = r0; d[o++] = R(); d[o++] = vx; d[o++] = vz; d[o++] = alpha; d[o] = life; if (t + life > this.end) this.end = t + life; this.buf.needsUpdate = true; }
-  update() { this.mesh.visible = sky.uTime.value < this.end; }
+  add(x, y, z, dx, dz, arc, up, out, T, r0, life, alpha, vx = 0, vz = 0, wait = 0) { if (this.i + 1 >= this.n) this.top = this.n; const i = this.i = (this.i + 1) % this.n, d = this.d, t = sky.uTime.value + wait; let o = i * S; d[o++] = x; d[o++] = y; d[o++] = z; d[o++] = t; d[o++] = dx; d[o++] = dz; d[o++] = up; d[o++] = out; d[o++] = arc; d[o++] = T; d[o++] = r0; d[o++] = R(); d[o++] = vx; d[o++] = vz; d[o++] = alpha; d[o] = life; if (t + life > this.end) this.end = t + life; this.buf.needsUpdate = true; }
+  update() { const on = this.mesh.visible = sky.uTime.value < this.end; if (!on) { this.i = -1; this.top = 0; } else this.mesh.geometry.instanceCount = this.top = Math.max(this.top || 0, this.i + 1); }
 }
 /** the wake: a ribbon along the way she came, its foam and the two waves that spread from the chest */
 class Wake {

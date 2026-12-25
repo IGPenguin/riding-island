@@ -74,8 +74,8 @@ export class Clouds {
   stale(sun, cover, d = .90, c = .30) { return this.last.dot(sun) < d || Math.abs(this.lc - cover) > c; }
   slide() { const o = sky.uCloO.value, g = this.gone, d = this.drift; o.set(d.x - g[0].x, d.y - g[0].y, d.x - g[1].x, d.y - g[1].y); sky.uCloK.value = Math.max(0, this.k) / H; }
   /** once per frame: a few more rows, and the finished ones move on */
-  tick(dt, sun, cover, wx, wz) {
+  tick(dt, sun, cover, wx, wz) { // two rows every other picture; each strip means two targets to be fetched and put away again, and nobody sees whether a cloud takes three seconds or five to change
     this.drift.x -= wx * 20 * dt; this.drift.y -= wz * 20 * dt; if (!this.can) return; if (this.k < 0) this.begin(sun, cover);
-    if (this.rush === 1) { this.rush = 2; this.begin(sun, cover); } const n = Math.min(H - this.k, this.rush ? 16 : this.stale(sun, cover, .97, .08) ? 5 : 2); this.strip(this.k, n); this.k += n; if (this.k >= H) { this.turn(); this.k = 0; this.slide(); this.k = -1; this.rush = 0; } else this.slide();
+    if (this.rush === 1) { this.rush = 2; this.begin(sun, cover); } this.odd = !this.odd; const n = Math.min(H - this.k, this.rush ? 16 : this.stale(sun, cover, .97, .08) ? 5 : this.odd ? 0 : 2); if (!n) return this.slide(); this.strip(this.k, n); this.k += n; if (this.k >= H) { this.turn(); this.k = 0; this.slide(); this.k = -1; this.rush = 0; } else this.slide();
   }
 }
