@@ -31,7 +31,7 @@ export class Input {
     const dn = e => { e.preventDefault(); e.stopPropagation(); el.classList.add('hit'); if (name === 'gallop') { this.toggleGallop = !this.toggleGallop; } else this.tap[name] = 1; if (name === 'jump') this.legB = true; if (name === 'act') { this.lasso = true; try { el.setPointerCapture(e.pointerId); } catch { } this.bx = e.clientX; this.by = e.clientY; } };
     if (name === 'act') el.addEventListener('pointermove', e => { if (!this.lasso || !(e.clientX || e.clientY)) return; this.lx += (e.clientX - this.bx) * .0048; this.ly += (e.clientY - this.by) * .0048; this.bx = e.clientX; this.by = e.clientY; }); // hold the tool button and slide to aim
     const up = () => { el.classList.remove('hit'); if (name === 'jump') this.legB = false; if (name === 'act') this.lasso = false; };
-    el.addEventListener('pointerdown', dn); for (const e of name === 'act' ? ['pointerup', 'pointercancel', 'lostpointercapture'] : ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(e, up);
+    el.dataset.now = 1; el.addEventListener('pointerdown', dn); for (const e of name === 'act' ? ['pointerup', 'pointercancel', 'lostpointercapture'] : ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(e, up);
     el.addEventListener('click', e => { if (e.detail === 0) { dn(e); up(); } }); // keyboard / switch control
   }
   poll(dt) {
