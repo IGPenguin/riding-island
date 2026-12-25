@@ -74,6 +74,7 @@ export class Hands {
     if (walk && !hug && !action && !this.reach && !lead && !s.tiny.busy && this.eatT <= 0 && this.wh <= 0 && s.panel !== 'page' && R.speed < .05 && !s.torchOn && !bowL && !(s.busy > 0)) this.wait(dt, !T); else { this.ge = null; this.geT = 4; }
     // ---- small things for a free hand
     { const on = s.hunt?.tune > 0 && walk; if (on) this.organ(s.hunt.tune); if (this.mo) this.mo.visible = !!on; }
+    if (s.dogs?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.dogs.pose(R, v, palm); R.act += '|dog'; R.settle = .30; }
     if (s.bucket?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.bucket.pose(R, v, palm); R.act += '|bucket'; R.settle = .30; }
     if (s.drink?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.drink.pose(R, v, palm); R.act += '|drink'; R.settle = .30; }
     else if (this.wh > 0 && !action && mode !== 'trans') this.lips(torch || bowL || lead && s.ropeSide === 1 && !ride ? 0 : 1);

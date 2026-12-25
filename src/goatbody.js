@@ -17,9 +17,9 @@ const cr = (P, t, q) => { const n = P.length - 1, i = min(n - 1, floor(t)), f = 
 // kinds of surface, for the shader
 const FUR = 0, LEGS = 1, FACE = 2, EAR = 3, CARD = 4, HORN = 5, HOOF = 6, SKIN = 7, EYE = 8;
 class Skin { // collects vertices of every part: position, normal, hair coordinates, how the hair is combed, what it is, bones
-  constructor() { this.P = []; this.N = []; this.U = []; this.C = []; this.K = []; this.B = []; this.W = []; this.I = []; }
+  constructor(ids = id) { this.id = ids; this.P = []; this.N = []; this.U = []; this.C = []; this.K = []; this.B = []; this.W = []; this.I = []; }
   get n() { return this.P.length / 3; }
-  v(p, n, u, c, k, w) { this.P.push(...p); this.N.push(...n); this.U.push(...u); this.C.push(...c); this.K.push(...k); const [a, b = a, t = 0] = w; this.B.push(id[a], id[b], 0, 0); this.W.push(1 - t, t, 0, 0); }
+  v(p, n, u, c, k, w) { this.P.push(...p); this.N.push(...n); this.U.push(...u); this.C.push(...c); this.K.push(...k); const [a, b = a, t = 0] = w; this.B.push(this.id[a], this.id[b], 0, 0); this.W.push(1 - t, t, 0, 0); }
 }
 /** a tube along stations [y, z, half width, half depth, x]. `wide(q)`: how wide it is at height q (-1 underside .. 1 top) */
 function tube(st, { seg = 16, sub = 3, wide = () => 1, r = .02 } = {}) {
@@ -120,14 +120,14 @@ else{ // eye: amber, a pupil lying on its side like a letter box, dark rim, a li
   vec2 e=vU;float cw=cos(uFur.w),sw=sin(uFur.w);vec2 pe=mat2(cw,sw,-sw,cw)*e;float r=length(e*vec2(1.,1.12)),a=atan(e.y,e.x);vec3 ir=mix(uE*.95,uE*.34,smoothstep(.20,.78,r))*(.80+.4*gn3(vec3(a*7.,r*3.,2.)));vec2 q=abs(pe)-vec2(.42,.12);float pu=length(max(q,0.))+min(max(q.x,q.y),0.);col=mix(vec3(.004),ir,smoothstep(.04,.075,pu));col=mix(col,vec3(.030,.020,.014),smoothstep(.74,.84,r));rough=.08;if(e.y>.98-2.*uFur2){col=mix(uA,uS,.5)*.55;rough=.9;}}
 diffuseColor.rgb=col*vK.w;`;
 /** one skin program for all goats; every goat has its own colours */
-export function skinMat() {
+export function skinMat(frag = FRAG, key = 'goat2') {
   const u = { uHair: { value: hairTex() }, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uC: { value: new THREE.Color() }, uD: { value: new THREE.Color() }, uS: { value: new THREE.Color() }, uE: { value: new THREE.Color() }, uW: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: new THREE.Vector4() }, uP: { value: new THREE.Vector4() }, uFur: { value: new THREE.Vector4(1, 1, 0, 0) }, uFur2: { value: 0 } }, m = new THREE.MeshStandardMaterial({ roughness: .92 }); m.userData.u = u; m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float lay;attribute vec3 comb;attribute vec4 kind;uniform vec4 uFur;varying vec3 vG,vN0,vCo;varying vec4 vK;varying vec2 vU;varying float vH;flat varying float vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCo=comb;' + VERT);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vG,vN0,vCo;varying vec4 vK;varying vec2 vU;varying float vH;flat varying float vT;uniform sampler2D uHair;uniform vec3 uA,uB,uC,uD,uS,uE,uW;uniform vec4 uK,uP,uFur;uniform float uFur2;float gh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}float gn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(gh(i),gh(i+vec3(1,0,0)),f.x),mix(gh(i+vec3(0,1,0)),gh(i+vec3(1,1,0)),f.x),f.y),mix(mix(gh(i+vec3(0,0,1)),gh(i+vec3(1,0,1)),f.x),mix(gh(i+vec3(0,1,1)),gh(i+1.),f.x),f.y),f.z);}')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + frag).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;')
       // hair catches the light along its edge: a rim, and light that creeps a little way round into the shade
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{float bh=vT<4.5?st*.0016*(1.-bare):vT<5.5?sin(vU.y*uP.w)*.0007:0.;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec2 dh=vec2(dFdx(bh),dFdy(bh));vec3 g=sign(dt)*(dh.x*r1+dh.y*r2);vec3 nn=normalize(abs(dt)*normal-g*clamp(1.6-length(vViewPosition)*.12,0.,1.));if(dt!=0.)normal=nn;}')
-      .replace('#include <opaque_fragment>', '{float nv=1.-saturate(dot(normalize(vNormal),normalize(vViewPosition)));if(vT<4.5)outgoingLight+=reflectedLight.indirectDiffuse*nv*nv*.55+reflectedLight.directDiffuse*nv*nv*.30;}\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'goat2'; return m;
+      .replace('#include <opaque_fragment>', '{float nv=1.-saturate(dot(normalize(vNormal),normalize(vViewPosition)));if(vT<4.5)outgoingLight+=reflectedLight.indirectDiffuse*nv*nv*.55+reflectedLight.directDiffuse*nv*nv*.30;}\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => key; return m;
 }
 const fr = x => x - floor(x), pick = (l, r) => l[min(l.length - 1, floor(r * l.length))];
 /** how this one goat looks: the genes say white, black, brown, spotted or horned; the rest is its own (drawn from its number, so it stays the same for life) */
@@ -140,3 +140,5 @@ export function dress(m, { g, sex, id: n, kid }) {
   if (kid) { u.uA.value.lerp(new THREE.Color('#c9b8a2'), .07); }
   let pat = 0, th = .52, blaze = 0; if (L.patch) { c('uB', W ? pick(['#8a5a36', '#4a3429', '#b07a4c'], r(6)) : '#cfc4b1'); const q = r(7); if (q < .55) { pat = 1; th = .47 + r(8) * .10; } else if (q < .78) { pat = 2; th = -.06 + r(8) * .10; } else { pat = 3; th = .66; } blaze = r(9); } u.uK.value.set(r(10) * 40, pat, th, blaze); u.uP.value.set(pts, face, bel, sex === 'm' ? 480 : 620); u.uW.value.set(...warm); u.uFur.value.set(kid ? 1.15 : .75 + shag * .35, shag, 0, 0); m.userData.fur = [u.uFur.value.x, shag]; return L;
 }
+/** what other animals are sculpted with */
+export { Skin, tube, normals, melt };

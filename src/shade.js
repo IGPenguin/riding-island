@@ -8,6 +8,8 @@ const cv = document.createElement('canvas'); cv.width = cv.height = N; const c =
 export const shadeMap = new THREE.CanvasTexture(cv); shadeMap.flipY = false; shadeMap.anisotropy = 2;
 export const uShade = { value: shadeMap }, uMid = { value: new THREE.Vector2(9999, 0) };
 /** round what she has built nothing grows and nothing lies about: x, z, radius */
+/** where somebody small stands in the tall grass: x, z, how wide it parts */
+export const uPaws = { value: Array.from({ length: 4 }, () => new THREE.Vector3(9999, 0, .01)) };
 export const uClear = { value: Array.from({ length: 8 }, () => new THREE.Vector3(9999, 0, .01)) };
 const P = Object.fromEntries(PLACES.map(p => [p.id, p]));
 /** where hooves have worn the grass away: rough lines between the places */
