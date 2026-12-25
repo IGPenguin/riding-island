@@ -9,12 +9,12 @@ import { paint, join } from './props.js';
 const hyp = Math.hypot, V = THREE.Vector3;
 /** hint: what to do there. name and gain: what she keeps. again: what the place goes on doing */
 export const BOONS = {
-  home: { hint: 'The wind pump has lost a blade. And it looks the wrong way.', name: 'Ida’s tin flask', gain: 'You get hungry much more slowly.', again: 'The trough is full. Water cures a snake bite, and horses that drink stay happy.' },
-  arch: { hint: 'That rock looks like a horse’s head. Where is the rest?', name: 'Wind in the mane', gain: 'Your horses gallop faster from now on.', again: 'Every gallop through the arch gives a burst of speed.' },
-  stones: { hint: 'One line, round and round to the middle. It never crosses itself.', name: 'Patience', gain: 'Wild horses and goats calm down sooner on your rope.', again: 'Lie on the flat stone to let the day or the night go by.' },
-  bones: { hint: 'The ribs hum. What if I knock on one?', name: 'Whalebone hook', gain: 'Fish tire sooner on your line, and treasure bites more often.', again: 'The tide leaves driftwood here every day.' },
+  home: { hint: 'The pump lost a blade, and faces the wrong way.', name: 'Ida’s tin flask', gain: 'I get hungry more slowly.', again: 'The trough is full. Water cures a snake bite, and horses that drink stay happy.' },
+  arch: { hint: 'A rock like a horse’s head. Where is the rest?', name: 'Wind in the mane', gain: 'My horses gallop faster.', again: 'Each gallop through it gives a burst of speed.' },
+  stones: { hint: 'One line to the middle. It never crosses itself.', name: 'Patience', gain: 'Wild ones calm down sooner.', again: 'Lie on the flat stone, and the hours go by.' },
+  bones: { hint: 'The ribs hum. What if I knock on one?', name: 'Whalebone hook', gain: 'Fish tire sooner, and treasure bites more often.', again: 'The tide leaves driftwood here every day.' },
   cave: { hint: 'One horse is missing from the painted herd.', next: 'From the volcano, under the arch, to two pale stones by the sea. And a hand, pressed down.', name: 'Somebody’s felt cloak', gain: 'It was buried in a jar, folded around a small clay horse. The cold bothers you much less.', again: '' },
-  temple: { hint: 'The altar has five lines on it, and nothing else.', name: 'Poseidon’s favour', gain: 'Fish bite sooner, and your horses swim faster.', again: '' },
+  temple: { hint: 'The altar has five lines on it, and nothing else.', name: 'Poseidon’s favour', gain: 'Fish bite sooner, horses swim faster.', again: '' },
 };
 export class Boons {
   constructor(s) { this.s = s; this.side = 0; this.cool = 0; this.puz = new Puzzles(this); }

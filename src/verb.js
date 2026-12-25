@@ -1,0 +1,16 @@
+// The big button says one or two words. The full sentence stays what the game works with.
+const SAY = [
+  [/^Sleep/, 'Sleep'], [/^Rest/, 'Rest'], [/^Water for/, 'Water'], [/^Water .* horses/, 'Water'], [/^Set up/, 'Set up'], [/^Yes, take/, 'Yes'], [/^Take .* down$/, 'Take down'], [/^Take it down/, 'Take down'], [/^Take in hand/, 'Take'],
+  [/^Build it/, 'Build'], [/^Start the f/, 'Start here'], [/^Finish/, 'Finish'], [/^P(ut|lace) a gate/, 'Add gate'], [/^Put it in my/, 'Keep it'], [/^Put it here/, 'Put here'], [/^Put it out|^Put out/, 'Put out'], [/^Put /, 'Put down'], [/^Pick up/, 'Pick up'], [/^Let it be/, 'Leave it'],
+  [/^Look/, 'Look'], [/^(Hold out|Let it sniff)/, 'Offer hand'], [/^Throw in/, 'Add coconut'], [/^Throw it/, 'Throw'], [/^Send it on/, 'Send on'], [/^Send it out/, 'Send out'], [/^Click/, 'Click'], [/^Enough/, 'Enough'], [/^Get up/, 'Get up'], [/^Set it on/, 'Burn'],
+  [/^(Read|Turn it|Knock|Talk|Write|Scrape|Offer|Ring|Mend)\b/, 0], [/^Say hello/, 'Say hello'], [/^Give (it|her|him)\b/, 'Give'], [/^Tie up/, 'Tie up'], [/^Dig under/, 'Dig'], [/^Dig in/, 'Dig'], [/^Dig up/, 'Dig up'], [/^Take what/, 'Take all'], [/^Take the meat/, 'Take meat'],
+  [/^Take the salt/, 'Take salt'], [/^Cut up/, 'Cut up'], [/^Cut off/, 'Cut leaves'], [/^Chop off/, 'Chop off'], [/^Chop .* open/, 'Chop open'], [/^Pull the axe/, 'Take axe'], [/^Pick a? ?prickly|^Pick the prickly/, 'Pick pear'], [/^Cut the prickly/, 'Cut pears'], [/^Light the signal/, 'Light fire'], [/^Let (\S+) out/, 'Let out'], [/^Call (\S+) in/, 'Call in'],
+];
+const seen = new Map();
+/** at most two words of what can be done here */
+export function terse(label) {
+  let r = seen.get(label); if (r) return r; const w = label.split(' '), q = SAY.find(e => e[0].test(label));
+  if (w.length < 3 && !/^(the|a|an|my)$/.test(w[1])) r = label; else if (q && q[1]) r = q[1]; else if (q) r = w[0];
+  else { const k = w.filter(x => !/^(the|a|an|my|some|this|that|it|its)$/i.test(x)), end = k.findIndex((x, i) => i && /^(in|on|at|to|for|from|with|and|until|of|out|onto|over)$/.test(x)), l = end > 0 ? k.slice(0, end) : k; r = l.length > 2 ? l[0] + ' ' + l[l.length - 1] : l.join(' '); }
+  if (seen.size > 300) seen.clear(); seen.set(label, r); return r;
+}

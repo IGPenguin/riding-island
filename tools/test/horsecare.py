@@ -33,7 +33,7 @@ def scrape(g):
 def salt(g):
     here(g); ev=g.evaluate; go(g,.6); print('lying along the shore',ev("()=>S.salt.L.map(q=>[Math.round(q.x),Math.round(q.z),+G.land.offshore(q.x,q.z).toFixed(1)])")); I=[]
     p=ev("()=>{const q=S.salt.L[0];R.pos.set(q.x+1.1,0,q.z);R.yaw=-1.57;return [q.x,q.m.position.y+.12,q.z]}"); go(g,.7); look(g,p,[p[0]+.8,p[1]+.6,p[2]+1.1],38); I.append(grab(g)); print('button',ev("()=>S.action()?.label")); T(g,"S.action().run()"); go(g,.8); print('in the bag',ev("()=>[S.items.salt,S.salt.here(S.salt.L[0]),JSON.stringify(S.salt.data())]"),ev(SAY))
-    T(g,"R.pos.set(P0[0]+7,0,P0[1]+5);R.yaw=.5;LU.wind=.2"); go(g,.6); print('button near a horse',ev("()=>S.action()?.label")); T(g,"S.action().run()"); go(g,.8); T(g,"window.SA=S.builds.find(b=>b.id==='salt')")
+    T(g,"R.pos.set(P0[0]+7,0,P0[1]+5);R.yaw=.5;LU.wind=.2"); go(g,.6); T(g,"S.ranch.start('salt')"); go(g,.6); print('from the bag',ev("()=>S.action()?.label")); T(g,"S.action().run()"); go(g,.8); T(g,"window.SA=S.builds.find(b=>b.id==='salt')")
     T(g,"R.pos.x+=5")
     for k in range(44):
         go(g,.6)

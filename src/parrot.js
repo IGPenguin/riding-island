@@ -124,7 +124,7 @@ export class Parrot {
   }
   christen() {
     const s = this.s, c = this.c; if (s.panel || s.open || s.rest || c.combo() || c.mode() !== 'walk') { this.asks = 1.5; return; } this.sex = Math.random() < .5 ? 'f' : 'm'; const H = { sex: this.sex, age: 9, bird: 1, look: { name: 'Macaw. Loud, orange, very sure of itself' }, name: '' };
-    s.nameHorse(H, 'It has decided whose shoulder this is', () => { this.name = H.name; this.next = 45; this.quiet = 20; s.log('parrotname', H.name); s.deeds.hit('bird'); s.diary.news = true; s.dirty = true; s.save(); this.sound(1, 2); c.toast(`${H.name}. If you see anything shiny, shout.`, 3800); setTimeout(() => this.squawk('Shiny!'), 5200); });
+    s.nameHorse(H, 'My shoulder it is, then', () => { this.name = H.name; this.next = 45; this.quiet = 20; s.log('parrotname', H.name); s.deeds.hit('bird'); s.diary.news = true; s.dirty = true; s.save(); this.sound(1, 2); c.toast(`${H.name}. If you see anything shiny, shout.`, 3800); setTimeout(() => this.squawk('Shiny!'), 5200); });
   }
   bubble(dt) { const e = this.say_; if (!(this.sayT > 0)) return; this.sayT -= dt; const on = this.sayT > 0 && this.st !== 'none' && !this.s.panel; e.classList.toggle('on', on); if (!on) return; const p = (this.sp ??= new V()).copy(this.b.p); p.y += .42; p.project(this.c.camera); if (p.z > 1) { this.sayT = 0; e.classList.remove('on'); return; } const W = innerWidth, H = innerHeight; e.style.transform = `translate(${clamp((p.x * .5 + .5) * W - 8, 6, W - 120).toFixed(0)}px,${clamp((-p.y * .5 + .5) * H - 34, 50, H - 40).toFixed(0)}px)`; }
   /** her line in the book of animals */

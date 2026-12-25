@@ -6,7 +6,7 @@ def turn():
     """one of two places in front of the machine: more than two browsers without a graphics card only slow each other down"""
     t=time.time()
     while True:
-        for i in (1,2):
+        for i in (1,2,3):
             f=open(os.path.join(tempfile.gettempdir(),f'island-browser-{i}.lock'),'w')
             try: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB); w=time.time()-t; w>3 and print('waited',round(w),'s for a free browser'); return f
             except OSError: f.close()

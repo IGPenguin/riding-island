@@ -37,7 +37,8 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 
 **Controls and screen**
 - A tool is taken in hand and used with the big action button (axe, spade, bucket…). The Make page is for what costs material.
-- Compass on top; the journal top right with the cog under it; bag top left, with the horse button on the second line. No empty gap while the compass is not found yet.
+- Compass on top; the journal top right with the cog under it, the meters top left on the same line as the task. Bag bottom left, the horse button beside it, only while a horse of hers is near. No empty gap while the compass is not found yet.
+- What she holds sits on the rim of the big button. The big button says one or two words (`terse()` in `src/verb.js`); no odd colours, nothing half see-through.
 - Map and compass show symbols, no names. Pins must not lag. Everything has to fit upright and sideways: check both.
 - Sprint is a button that is switched on; running is the stick at its edge. No walking by itself from the stick.
 

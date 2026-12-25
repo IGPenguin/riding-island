@@ -17,7 +17,7 @@ export function edges() {
 /** the button in the settings: a real switch where the browser has one, a short explanation on the iPhone */
 export function fullButton(toast) {
   const can = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), b = $('oFull'), on = () => !!(document.fullscreenElement || document.webkitFullscreenElement); if (standalone() && !can) { $('rFull').hidden = $('lFull').hidden = true; return; }
-  if (!can) { b.textContent = 'How to'; b.onclick = () => { const n = $('fullNote'); n.hidden = !n.hidden; if (!n.hidden) n.scrollIntoView({ block: 'nearest' }); }; return; }
-  const show = () => { b.textContent = on() ? 'Turn off' : 'Turn on'; b.classList.toggle('on', on()); }; document.addEventListener('fullscreenchange', show); document.addEventListener('webkitfullscreenchange', show); show();
+  if (!can) { b.textContent = 'How to fill it'; b.onclick = () => { const n = $('fullNote'); n.hidden = !n.hidden; if (!n.hidden) n.scrollIntoView({ block: 'nearest' }); }; return; }
+  const show = () => { b.textContent = 'Full'; b.classList.toggle('on', on()); }; document.addEventListener('fullscreenchange', show); document.addEventListener('webkitfullscreenchange', show); show();
   b.onclick = async () => { try { if (on()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const e = document.documentElement; await (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: 'hide' }); await window.screen.orientation?.lock?.('landscape').catch(() => { }); } } catch { toast('This browser doesn’t allow full screen'); } };
 }

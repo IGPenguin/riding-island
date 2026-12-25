@@ -55,6 +55,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `HORSE=1 monkey.py 7 6` | random play around horses: hooves, stones, buckets, poles, barrels, salt, being thrown off, all of it in the wrong order |
 | `JOINTS=1 monkey.py 5 9` | random play that writes down where an arm bends further than a real one does (`joints.py`) |
 | `title.py 0`, `title.py 1`, `title.py flow` | title and settings upright, sideways; new game, and the old island back again |
+| `any_screen.py TAG phone main`, `texts.py` | every screen photographed and measured: small targets, overlaps, cut text (`all all` for every size and state); every text in the menus, with those whose last line is only a word or two |
 | `salt_place.py`, `bond_pace.py` | putting the salt rock down; how many days until a horse is a friend |
 | `tiny.py`, `odds.py`, `small_game.py`, `hens.py`, `snakes.py` | butterfly, hermit crab and lizard on her hand; the odds and ends; hunting; hens; snakes |
 | `WHAT="legs poles barrel learn save" school.py` | schooling: stepping back and aside, ground poles, barrels, how fast a horse learns, and that it is kept |
