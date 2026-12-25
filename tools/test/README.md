@@ -65,6 +65,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `WHAT="legs poles barrel learn save" school.py` | schooling: stepping back and aside, ground poles, barrels, how fast a horse learns, and that it is kept |
 | `WHAT="tent fire goat crab bird puddle tied saddle ridden save" ground.py` | groundwork: each of the six fears from the first look to the last, standing tied, the first saddle, riding past the thing |
 | `WHAT="hooves stone water hot scrape salt burst temper food home save" horsecare.py` | hooves, a stone and the limp, the bucket, cooling down, salve, the salt rock from the shore to the last lick, being thrown off and every way of making up |
+| `home.py` | with loose reins from eight far corners the horse finds home; the ways on a map |
 | `fence.py` | a closed fence holds a running dog; her own dog crawls under it |
 | `pals.py` | the button and the page for a dog, a cat, a goat and a hen, upright and sideways |
 | `SIZE=390x664 horsebook.py` | a horse's page on the phone: diary, care with everything the matter, an offended horse, picking hooves |
