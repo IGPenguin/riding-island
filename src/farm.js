@@ -8,6 +8,7 @@ import { leafTex, soft, leafDepth } from './leaf.js';
 import { matter } from './matter.js';
 import { paint } from './props.js';
 import { SYM } from './hud.js';
+import { greens, shapeOf } from './wildfood.js';
 const V = THREE.Vector3, hyp = Math.hypot, rr = (a, b) => a + Math.random() * (b - a), ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, fr = x => x - Math.floor(x), N = 48, DAY = 1500;
 /** what can be sown. days: until it is ready, crop: what it gives, back: days until it gives again (without it the bed is empty afterwards) */
 export const SOW = {
@@ -16,6 +17,9 @@ export const SOW = {
   coconut: { days: 3.2, plant: 'Plant a coconut', n: 1 },
   banana: { days: 2.4, crop: 4, back: .9, plant: 'Plant a banana', pick: 'Pick bananas', n: 1 },
   flower: { days: .9, crop: 3, back: .8, plant: 'Plant flowers', pick: 'Pick the flowers', n: 5 },
+  tomato: { days: 1.7, crop: 4, back: .9, plant: 'Plant tomatoes', pick: 'Pick the tomatoes', n: 2 },
+  garlic: { days: 1.5, crop: 3, plant: 'Plant garlic', pick: 'Pull the garlic', n: 5 },
+  berry: { days: 2.6, crop: 4, back: 1, plant: 'Plant a bramble', pick: 'Pick the berries', n: 1 }, // new ones at the end: a save knows them by number
 };
 const KINDS = Object.keys(SOW), HUES = ['#ff5d73', '#ffd7e2', '#ffb03a', '#fff3d0', '#b58cf0', '#ff7fb0'];
 /** how many things she has put into the ground herself: what Ida left growing does not count */
@@ -49,6 +53,7 @@ export class Farm {
     const cob = (() => { const g = new THREE.LatheGeometry([[0, -.105], [.022, -.095], [.030, -.04], [.029, .03], [.018, .085], [0, .105]].map(q => new THREE.Vector2(...q)), 18, 0, 6.2832); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), m = 1 + .05 * Math.cos(a * 9) * Math.cos(p.getY(i) * 200); p.setXYZ(i, p.getX(i) * m, p.getY(i), p.getZ(i) * m); } g.computeVertexNormals(); g.deleteAttribute('uv'); const h = [0, 1, 2, 3].map(i => { const q = strap(.19, .034, 1.38, i % 2 ? .1 : .5, i * 1.571, -.115, 0, [.46, .55, .24], 5); q.deleteAttribute('uv'); return q.toNonIndexed(); }), silk = strap(.09, .010, 1.3, 1.6, .4, .095, 0, [.52, .27, .12], 4); silk.deleteAttribute('uv'); return mergeGeometries([paint(g, (x, y, z) => [1, .74 + .10 * fr(Math.sin(y * 900 + x * 700) * 9.7), .18]), ...h, silk.toNonIndexed()]); })(); this.cobG = cob; this.cob = inst(cob, green({ roughness: .5 }), N * 3);
     // borrowed from the wild ones
     const K = KIT, f0 = this.s.forage.bunch; this.fl = inst(K.flower, K.flowerM, N * 5, false); this.bT = inst(K.banana.g.trunk, K.banana.t, N); this.bF = inst(K.banana.g.fronds, K.banana.m, N, true, leafDepth(K.banana.leaf)); this.bB = inst(f0[0], f0[1], N); const p = K.palm; this.yT = inst(p.kinds[4].trunk, p.M[4].t, N); this.yF = inst(p.kinds[4].fronds, p.M[4].f, N, true, p.M[4].d); this.nut = inst(new THREE.SphereGeometry(.115, 12, 9).scale(1, .9, 1.2), new THREE.MeshStandardMaterial({ color: '#7a5a36', roughness: .9 }), N, false); this.trees = new Map();
+    for (const [k, c] of [['tomato', 'to'], ['garlic', 'ga'], ['berry', 'be']]) { const [b, f] = shapeOf(k), m = greens(); this[c] = inst(b, m.leaf, N * SOW[k].n); if (f) this[c + 'F'] = inst(f, m.fruit, N * SOW[k].n, false); }
   }
   /** put every plant where it stands, as tall as it is by now */
   draw() {
@@ -59,9 +64,9 @@ export class Farm {
       for (let j = 0; j < S.n; j++) { const a = j / S.n * 6.283 + r(1) * 6, d = S.n > 1 ? .27 + .06 * r(j + 3) : 0, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, u = Math.min(1.08, g * (.92 + .16 * r(j + 9))), b = y + (S.n > 1 ? .065 : .10), w = r(j + 20) * 6.28;
         if (p.k === 'coconut') { if (g < .30) { put('nut', x, y + .10, z, 1, w, .2); if (g > .08) { const k = .10 + .16 * ss(.08, .30, g); put('yF', x, y + .02, z, k * 1.25, w, 0, 0, k * .9); } } else if (!ripe) { const k = .24 + .76 * ss(.25, 1, g); put('yT', x, y - .05, z, k, w); put('yF', x, y - .05, z, k, w); } continue; }
         if (u < .16) { if (g > .03) put('first', x, b, z, .5 + u * 4, w); continue; }
-        if (p.k === 'carrot') { put('top', x, b, z, .35 + .85 * u, w); if (u > .72) put('root', x, b + .012 * ss(.7, 1, u), z, .8 + .5 * ss(.7, 1, u), w); } else if (p.k === 'corn') { const k = .22 + .82 * u; put('corn', x, b - .03, z, .5 + .5 * k, w, 0, 0, k); if (ripe) put('cob', x + Math.cos(w) * .055, b + .80 * k, z - Math.sin(w) * .055, 1.15, w, 0, -.38); } else if (p.k === 'banana') { const k = .24 + .74 * u; put('bT', x, y - .06, z, k, w); put('bF', x, y - .06, z, k, w); if (ripe) put('bB', x + Math.cos(w) * .2, y + 1.0, z - Math.sin(w) * .2, .95, w); } else if (p.k === 'flower') { const i = put('fl', x, b - .02, z, .45 + .75 * u, w); this.fl.setColorAt(i, col.set(ripe || u > .8 ? HUES[Math.floor(r(j + 40) * 5.99)] : '#9fb06a')); } }
+        if (p.k === 'carrot') { put('top', x, b, z, .35 + .85 * u, w); if (u > .72) put('root', x, b + .012 * ss(.7, 1, u), z, .8 + .5 * ss(.7, 1, u), w); } else if (p.k === 'corn') { const k = .22 + .82 * u; put('corn', x, b - .03, z, .5 + .5 * k, w, 0, 0, k); if (ripe) put('cob', x + Math.cos(w) * .055, b + .80 * k, z - Math.sin(w) * .055, 1.15, w, 0, -.38); } else if (p.k === 'tomato') { put('to', x, b - .02, z, .30 + .62 * u, w); if (u > .85) put('toF', x, b - .02, z, .30 + .62 * u, w); } else if (p.k === 'garlic') put('ga', x, b - .01, z, .35 + .60 * u, w); else if (p.k === 'berry') { put('be', x, y, z, .25 + .60 * u, w); if (ripe) put('beF', x, y, z, .25 + .60 * u, w); } else if (p.k === 'banana') { const k = .24 + .74 * u; put('bT', x, y - .06, z, k, w); put('bF', x, y - .06, z, k, w); if (ripe) put('bB', x + Math.cos(w) * .2, y + 1.0, z - Math.sin(w) * .2, .95, w); } else if (p.k === 'flower') { const i = put('fl', x, b - .02, z, .45 + .75 * u, w); this.fl.setColorAt(i, col.set(ripe || u > .8 ? HUES[Math.floor(r(j + 40) * 5.99)] : '#9fb06a')); } }
     }
-    for (const d of this.D) put('heap', d.x, d.y, d.z, d.s || 1, d.x * 9); for (const m of ['bed', 'rich', 'heap', 'first', 'top', 'root', 'corn', 'cob', 'fl', 'bT', 'bF', 'bB', 'yT', 'yF', 'nut']) { const q = this[m], n = M[m] || 0; q.count = n; q.visible = n > 0; if (n) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; } }
+    for (const d of this.D) put('heap', d.x, d.y, d.z, d.s || 1, d.x * 9); for (const m of ['bed', 'rich', 'heap', 'first', 'top', 'root', 'corn', 'cob', 'fl', 'bT', 'bF', 'bB', 'yT', 'yF', 'nut', 'to', 'toF', 'ga', 'be', 'beF']) { const q = this[m], n = M[m] || 0; q.count = n; q.visible = n > 0; if (n) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; } }
   }
   /** grown up: from now on it is a palm like any other, to shake and to chop */
   tree(p) {
@@ -134,7 +139,7 @@ export class Farm {
   /** a night goes by: roots work while everybody sleeps, and the paddock fills up */
   /** something with a beard was here: ripe or not, it eats what no fence keeps it from */
   nibble() {
-    const s = this.s, G = s.ranch.goats().filter(g => !g.pen && !g.lead), eat = this.P.filter(p => p.k && ['carrot', 'corn', 'flower', 'banana'].includes(p.k) && p.g > .25 && !s.ranch.pen({ x: p.x, z: p.z }) && !s.builds.some(b => ['tent', 'shelter', 'fire', 'post'].includes(b.id) && hyp(b.x - p.x, b.z - p.z) < 9) && G.some(g => hyp(g.pos.x - p.x, g.pos.z - p.z) < 85)); let n = 0; if (Math.random() < .55) for (const p of eat.sort(() => Math.random() - .5)) if (n < 2 && Math.random() < (n ? .15 : .4)) { n++; p.g = Math.min(p.g, .22); p.bit = 1; } this.ate = n;
+    const s = this.s, G = s.ranch.goats().filter(g => !g.pen && !g.lead), eat = this.P.filter(p => p.k && ['carrot', 'corn', 'flower', 'banana', 'tomato'].includes(p.k) && p.g > .25 && !s.ranch.pen({ x: p.x, z: p.z }) && !s.builds.some(b => ['tent', 'shelter', 'fire', 'post'].includes(b.id) && hyp(b.x - p.x, b.z - p.z) < 9) && G.some(g => hyp(g.pos.x - p.x, g.pos.z - p.z) < 85)); let n = 0; if (Math.random() < .55) for (const p of eat.sort(() => Math.random() - .5)) if (n < 2 && Math.random() < (n ? .15 : .4)) { n++; p.g = Math.min(p.g, .22); p.bit = 1; } this.ate = n;
   }
   /** and in the morning she sees it */
   nibbled() { const n = this.ate; this.ate = 0; if (!n) return; const s = this.s; s.log('nibble', n); setTimeout(() => this.c.toast(s.flags.nibbled ? `The goats had ${n > 1 ? 'two plants' : 'a plant'} last night.` : 'Something with a beard ate from my garden. A fence would stop that.', 5200), 3400); setTimeout(() => s.flag('nibbled'), 9000); }
