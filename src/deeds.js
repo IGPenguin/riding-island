@@ -26,6 +26,7 @@ export const DEEDS = [
   ['peak', 'She carried me, I helped', 'All the way up to the rim, on horseback.', 'Ride to the edge of the crater', P('M2 20 9 8h6l7 12zM9 8l1.500 2h3L15 8M12 5V2M8.500 5.500 7 3.500M15.500 5.500 17 3.500'), s => s.c.mode() === 'ride' && r(s) < 17],
   ['brow', 'Singed eyebrows', 'Stood one step from the lava. Took no further steps.', 'How close can you get?', ICON.fire],
   ['arm', 'Arm like a cannon', 'Threw a coconut more than thirty metres. Nobody saw.', 'Hold, aim high, let go', P('M3 18C6 8 12 5 18 6') + '<circle cx="19" cy="8" r="2.500"/>' + P('M3 21h6')],
+  ['domino', 'Dominoes', 'Three palms with one chop. I only meant the first.', 'Palms stand close together, and they fall in a straight line', P('M4 21V8l3-1v14M10 21l3-13 3 1-3 12M16 21l5-9 2 1.500-4 7.500')],
   ['two', 'Two for one', 'Hit a palm with a coconut. It paid me back double.', 'Palms do not like being hit either', P('M12 22c0-7 0-10-1-14M11 8c-4-4-8-2-8 1M11 8c4-4 8-2 9 1M11 8c0-4 3-5 5-5') + '<circle cx="8.500" cy="11.500" r="1.800"/><circle cx="14" cy="11.500" r="1.800"/>'],
   ['ring', 'Anybody home?', 'Rang the bell without getting up. Everybody came to see who it was.', 'The bell does not mind being hit', P('M6 17h12M8 17c0-7 1-10 4-10s4 3 4 10M12 7V4M11 19.500h2M3 6l2 1.500M21 6l-2 1.500')],
   ['blaze', 'Not in the manual', 'Shot an arrow through my own campfire. It came out the other side with ideas.', 'Bow, arrow, campfire. In that order', P('M4 20 16 8M4 20l1-4M4 20l4-1M14 5c2 0 1-2 3-3 0 2 3 3 3 6a3.500 3.500 0 0 1-7 0c0-1 .5-2 1-3')],
