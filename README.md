@@ -4,7 +4,7 @@ A 3D horse riding game on a tropical oasis island, built with three.js. No build
 
 You wake up beside a shipwreck with nothing, and a horse is standing over you. Find your things along the beach, walk up to the horse (the stick only part of the way), and reach the cave before the storm does. On the second morning there are hoofprints. Tame and name wild horses, ride the surf, build a camp and a paddock, herd goats, and breed foals with real coat genetics. In the middle of the island stands a volcano, a little angrier every day.
 
-**The story** has eight chapters and an end: get dry, catch a horse, make a home, fence a paddock, see the island, climb the volcano, light a signal, and decide what to do when somebody sees it. Somebody lived here before you; her eight pages are hidden around the island. After the end you can keep playing, and the diary lists what is still out there.
+**The story** has ten chapters: get dry, catch a horse, make a home, fence a paddock, see the island, climb the volcano, light a signal, and wait for the ship. It takes a letter home, not you: who would feed the horses? The last and longest chapter is an island that runs well, with names on the stable doors, a foal that has been to school, a dog that keeps watch, hens, a garden, and everybody fed and in by dusk (`src/story.js`). Now and then the ship brings post. Somebody lived here before you; her eight pages are hidden around the island. After the end you keep playing, and the diary lists what is still out there.
 
 ## Controls
 
@@ -19,8 +19,9 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | Spyglass: hold to look, slide or drag to aim, let go to lower it. A short tap keeps it up until the next tap | hold the big button | hold E, drag | hold X, right stick |
 | Bow, coconut, stone: hold to aim, let go. Lasso: hold to pull. Rod: hold to cast, tap on a bite, hold and release to reel | hold the big button, slide to aim | hold E | hold X |
 | Get on / down | Get on, Get down | G | B |
-| Whistle for the horse you rode last | Whistle | Q | Y |
-| Switch what is in your hand (lasso, bow, axe, rod, coconut, stone) | small button | X | LB |
+| Whistle for the horse you rode last. Hold it to choose who, and what for: come, wait, come along, a trick; and for dogs, stay and guard | Whistle | Q | Y |
+| A horse's own page: stroke, feed, brush, mane and tail, tack, tricks | horse button under the bag | B | |
+| Switch what is in your hand (lasso, bow, axe, spade, bucket, rod, coconut, stone) | small button | X | LB |
 | Torch on / off | flame button | T | click left stick |
 | Bag and crafting | Bag | I or Tab | D-pad down |
 | Diary and map | Diary | J | D-pad left |
@@ -28,7 +29,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | Settings: sound, camera, look speed, picture quality, save code, time and weather | gear | M or Esc | Back |
 | Keep going by yourself, steer by looking | | R | |
 | Pack up one thing (tap) or the whole camp (hold) | Pack, beside what you built | P | bag, under Make |
-| Photo mode | camera | camera button | |
+| Photo mode | gear, Photo mode | the same | |
 
 **The first day** (`src/castaway.js`, `src/wreckage.js`, `src/boxes.js`). Six things lie near the wreck: the axe is stuck in a timber, a rope hangs in a palm and has to be cut down, the diary lies at the water's edge, the hat hangs on a torn-off piece of the ship, and a crate with the sail and the cook's pot stands under a broken mast 170 metres down the beach. Three more were carried far off and are only on the list from the third chapter: a crate half sunk in the south beach, one between the rocks of the north beach with gulls over it, and the captain's compass in a bird's nest at Heron Lagoon. Crates are broken with the axe. Horses judge how you come: walk and they let you, run and they bolt thirty or forty metres, then turn, look, and come a few steps closer if you stand still. Hints are her own thoughts in a bubble.
 
@@ -71,7 +72,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Throwing:** coconuts bounce, roll, float and shake more coconuts out of palms. Flat stones skip over the water.
 
-**The garden** (`src/farm.js`). A spade stands in Ida's garden behind the homestead, among carrots and corn that went on growing without her. Dig a bed anywhere (two strokes), put in a carrot, corn, a coconut, a banana or flowers, and wait: nothing needs watering, rain makes everything grow more than twice as fast, and so does horse muck, which you shovel up and spread. In sand only a palm takes, unless there is muck on it. Coconuts become real palms, to shake and to chop. Horses would do anything for a carrot.
+**The garden** (`src/farm.js`). A spade stands in Ida's garden behind the homestead, among carrots and corn that went on growing without her. Take it in hand and a ring on the ground shows where a bed can go: green is good earth, yellow is sand, red is no. Two strokes make a bed, and beds side by side fall into a row. Put in a carrot, corn, a coconut, a banana or flowers, and wait: nothing needs watering, rain makes everything grow more than twice as fast, and so does horse muck, which you shovel up and spread. In sand only a palm takes, unless there is muck on it. Coconuts become real palms, to shake and to chop. Horses would do anything for a carrot.
 
 **Ida's drawings** (`src/hunt.js`). From the third day bottles come ashore, one at a time, each with a pencil drawing of a real place on the island and a red cross in it. Find the view, stand where she stood, dig. Six drawings, six things that go on being useful: spurs, a whetstone, a saddle lantern, a mouth organ that brings the animals closer, a garden book and a ring. The drawings are made from the game itself by `tools/drawings.py`.
 
@@ -89,6 +90,16 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Coat genetics:** Extension, Agouti, Cream, Dun, Grey and Tobiano, each inherited as two copies (`src/genes.js`). The white mare is a grey who was born bay, so she can have coloured foals. The herd page in the diary shows parents and hidden genes.
 
+**The stable** (`src/stable.js`). Eight logs and flat ground: raise the posts, lay the roof, board it up, hang the doors, each with the axe. Give a horse a stall and its name goes on the door. Hay, water from the bucket and mucking out keep it content; horses go home by themselves at dusk and in a storm, a foal beside its mother, and she can sleep in the hay.
+
+**The round pen** (`src/roundpen.js`). Twenty panels in a ring, sixteen metres across. The whip in the middle points and cracks, and never touches a horse. Step towards its tail and it goes on, towards its head and it slows and turns. It answers in four signs: an ear turns to her, it licks its lips, its neck drops, the circles get smaller. It wants to go both ways round, and noise sets it back. Then she lowers the whip, turns her back and stands still. If she waited for the signs, the horse comes up from behind by itself and follows without a rope. A wild horse can be won like this, with no bucking.
+
+**Foals go to school** there, one lesson a day: she sits in the sand until it dares to come; once round on a loose rope; and round the ring by voice alone. Grown up, it knows who taught it.
+
+**Wild dogs** (`src/dogs.js`) live near the whale bones. From the third day they may come at night, and what they take, a hen or a goat, is gone for good. A shut fence, a dog of her own or she herself keeps them off. Meat or fish, thrown gently three times, makes a friend, who can be told to guard. Two dogs that like each other have puppies, and the puppies grow into a pack that watches the farm.
+
+**Hens** (`src/hens.js`) scratch about behind the old house. Corn makes friends of them; carry one home and she lays there.
+
 **Character:** every horse has one thing it is known for (fast, springy, fond of water, brave, long-winded, always hungry). You find out once it knows you, and a foal often has it from one of its parents.
 
 **Taming:** get within about 15 m of a wild horse, face it and throw. Hold to pull while it is calm, let go when it bolts. Then climb on and keep your balance until it settles.
@@ -97,13 +108,13 @@ On iPhone, use Share → Add to Home Screen for full screen.
 
 ## Run it locally
 
-`python3 -m http.server` in this folder, then open http://localhost:8000.
+`python3 tools/serve.py`, then open http://localhost:8124. It also prints an address for a phone in the same Wi-Fi.
 
 ## Deploy
 
-Run `python3 tools/stamp.py` first: it writes a version number behind every script, so that no phone mixes old files with new ones.
+`tools/publish.sh "what changed"`. It checks the code, writes a version number behind every script (`tools/stamp.py`), so that no phone mixes old files with new ones, pushes, and waits until GitHub Pages has it (`.github/workflows/deploy.yml` serves `main`).
 
-GitHub Pages serves the `main` branch from the root folder (Settings → Pages → Deploy from a branch).
+How to work on the game is in [CLAUDE.md](CLAUDE.md).
 
 ## Code
 
@@ -115,7 +126,7 @@ GitHub Pages serves the `main` branch from the root folder (Settings → Pages �
 - `src/quest.js` the diary: checklists and recaps
 - `src/cook.js`, `src/forage.js` dishes and gathering
 - `src/survival.js` shipwreck, bag, crafting, archery, camp, saving
-- `src/story.js`, `src/lore.js`, `src/deeds.js` the last chapters and the endings, Ida's pages, achievements
+- `src/story.js`, `src/lore.js`, `src/deeds.js` the last chapters, the ship and its post, Ida's pages, achievements
 - `src/volcano.js`, `src/crater.js` the volcano's moods, smoke and eruption; the lava lake
 - `src/fishing.js`, `src/toss.js`, `src/tide.js` fishing, throwing, what washes ashore
 - `src/leads.js`, `src/lights.js`, `src/hud.js` leading animals on a rope, fire and torch light, compass and photo mode
@@ -129,6 +140,14 @@ GitHub Pages serves the `main` branch from the root folder (Settings → Pages �
 - `src/music.js`, `src/audio.js` generated music that follows the time of day; synthesised sounds
 - `src/map.js`, `src/icons.js`, `src/savecode.js` hand-drawn map, icons, save codes
 - `src/hunt.js`, `src/farm.js`, `src/bond.js` buried things, the garden, what grows between her and a horse
+- `src/nature.js`, `src/care.js`, `src/tack.js`, `src/mane.js`, `src/mouth.js`, `src/drink.js` who a horse is and what it does by itself; its page; saddle and bridle; mane and tail; jaws; drinking
+- `src/call.js`, `src/think.js`, `src/bang.js` the whistle and its menu; her thoughts and the pin; the "!" over a frightened horse
+- `src/stable.js` (built from `src/stablework.js`), `src/roundpen.js`, `src/whip.js`, `src/bucket.js` stable, round pen, whip, bucket; `src/landpack.js` nothing grows where she builds
+- `src/dogs.js`, `src/dog.js`, `src/dogbody.js` the pack, one dog, its body; `src/hens.js`, `src/henbody.js` hens; `src/snake.js` snakes; `src/tiny.js` butterfly, hermit crab and lizard on her hand
+- `src/timber.js`, `src/impact.js`, `src/odds.js` falling trees and what they hit; what flies meets what stands; the odds and ends a hand or a tool can do
+- `src/landcamp.js`, `src/landwood.js`, `src/rock.js`, `src/overgrown.js`, `src/dressing.js`, `src/marks.js` what she builds; driftwood; rock; creepers; loose stones; Ida's posts
+- `src/effects.js`, `src/fxparts.js`, `src/fxstage.js`, `src/fxwater.js`, `src/fxbolt.js`, `src/sky.js` particles, surf and spray, water, lightning, the sky
+- `src/input.js`, `src/screen.js` touch, keys and gamepad; notches and full screen
 - `src/spyglass.js`, `src/parrot.js`, `src/flow.js` the lookout's glass, the macaw, and what good riding does
 - `src/warm.js`, `src/pace.js` shaders and pictures are made ready behind the loading bar; the picture gets lighter when a phone is slow
 - `src/safe.js`, `src/migrate.js` carrying on after an error; reading old and damaged saves

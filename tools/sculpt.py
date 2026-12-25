@@ -134,7 +134,7 @@ def sew(idx):
         else: t = (A[i][1], B_[k + 1][1], B_[k][1]); k += 1
         out += [t, t[::-1]]
     out = vid[np.array(out)]; print('sewn with', len(out), 'triangles;', len(A) - 1, len(B_) - 1, 'points on the rims'); return np.concatenate([idx, out])
-exe = '/tmp/riding-lod'; subprocess.check_call(['g++', '-O2', '-w', '-o', exe, os.path.join(ROOT, 'tools/make_lod.cpp')]); r = subprocess.run([exe], input=struct.pack('<III', len(new), len(I), 7000) + new.astype('<f4').tobytes() + I.astype('<u4').tobytes(), capture_output=True).stdout
+exe = os.path.join(__import__("tempfile").gettempdir(), "riding-lod"); subprocess.check_call(['g++', '-O2', '-w', '-o', exe, os.path.join(ROOT, 'tools/make_lod.cpp')]); r = subprocess.run([exe], input=struct.pack('<III', len(new), len(I), 7000) + new.astype('<f4').tobytes() + I.astype('<u4').tobytes(), capture_output=True).stdout
 light = sew(np.frombuffer(r, '<u4').reshape(-1, 3).astype(int)); full = sew(I); LP = os.path.join(ROOT, 'assets/horse-lod.bin'); lb = open(LP, 'rb').read(); nc, nh = struct.unpack('<II', lb[:8]); hair = lb[8 + nc * 4:8 + (nc + nh) * 4]; open(LP, 'wb').write(struct.pack('<II', light.size, nh) + light.astype('<u4').tobytes() + hair); print('light version', len(light), 'triangles')
 ca = J['accessors'][coat['indices']]; bv = J['bufferViews'][ca['bufferView']]; o0 = bv.get('byteOffset', 0) + ca.get('byteOffset', 0); o1 = o0 + ca['count'] * 2; more = full.astype('<u2').tobytes(); more += b'\0' * ((o1 - o0 - len(more)) % 4); grow = len(more) - (o1 - o0); data = raw[OFF:OFF + J['buffers'][0]['byteLength']]; data = data[:o0] + more + data[o1:]  # the longer list goes where the old one was; everything behind it moves up
 for a in J['accessors']:

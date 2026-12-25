@@ -1,4 +1,4 @@
-import sys,time,json,os,fcntl,base64
+import sys,time,json,os,fcntl,base64,tempfile
 from playwright.sync_api import sync_playwright
 HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.environ.get('OUT',HERE+'/out'); os.makedirs(OUT,exist_ok=True)
 URL=f"http://localhost:{os.environ.get('PORT','8124')}/index.html?test"
@@ -7,7 +7,7 @@ def turn():
     t=time.time()
     while True:
         for i in (1,2):
-            f=open(f'/tmp/island-browser-{i}.lock','w')
+            f=open(os.path.join(tempfile.gettempdir(),f'island-browser-{i}.lock'),'w')
             try: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB); w=time.time()-t; w>3 and print('waited',round(w),'s for a free browser'); return f
             except OSError: f.close()
         time.sleep(.5)
@@ -18,10 +18,17 @@ def shot(g,name,ui=True):
     if ui: g.screenshot(path=f'{OUT}/{name}.jpg',type='jpeg',quality=88)
     else:
         d=g.evaluate("()=>{__game.render();return document.getElementById('view').toDataURL('image/jpeg',.9)}"); open(f'{OUT}/{name}.jpg','wb').write(base64.b64decode(d.split(',')[1]))
+CHROMES=['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',os.path.expanduser('~/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'),'/usr/bin/google-chrome','/usr/bin/chromium']
+# on Linux the picture is computed without a graphics card (slow, but the same everywhere); on a Mac the real one is used. SOFT=1 or SOFT=0 decides otherwise
+SOFT=os.environ.get('SOFT','1' if sys.platform.startswith('linux') else '0')=='1'
+def launch(p):
+    """the Chrome of this machine (CHROME=/path/to/it picks another), or else the one that came with Playwright"""
+    exe=os.environ.get('CHROME') or next((c for c in CHROMES if os.path.exists(c)),None)
+    return p.chromium.launch(executable_path=exe,args=['--ignore-gpu-blocklist']+(['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'] if SOFT else ['--use-angle=metal'] if sys.platform=='darwin' else []))
 def run(fn,w=844,h=390,touch=True,url=None,scale=1,storage=None):
     url=url or URL; held=turn()
     with sync_playwright() as p:
-        b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'])
+        b=launch(p)
         c=b.new_context(viewport={'width':w,'height':h},has_touch=touch,is_mobile=touch,device_scale_factor=scale)
         g=c.new_page(); errs=[]
         g.on('console',lambda m: errs.append(m.text[:600]) if m.type in('error','warning') and 'GPU stall' not in m.text and 'swiftshader' not in m.text.lower() else None); g.on('pageerror',lambda e: errs.append('PAGEERR '+str(e)[:900]))

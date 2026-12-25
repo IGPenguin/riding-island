@@ -14,4 +14,4 @@ def bad(raw,prev=None):
     def f(g):
         ev=g.evaluate; print(g.inner_text('#go')); ev("()=>{__game.begin()}"); sim(g,1); print(ev("()=>[__game.surv.diary.page.n,JSON.stringify(__game.surv.items),localStorage.getItem('riding-island.save.broken')?.length,__game.surv.builds.length]"))
     run(f,storage={'riding-island.save':raw,**({'riding-island.save.prev':prev} if prev else {})})
-good=open('old_save.json').read(); print('--- cut off'); bad(good[:900],good); d=json.loads(good); d['ranch']={'seg':[[1],None]}; d['diary']['pages'][0]=None; d['horses'][0]['g']=None; print('--- parts broken'); bad(json.dumps(d))
+good=open(HERE+'/old_save.json').read(); print('--- cut off'); bad(good[:900],good); d=json.loads(good); d['ranch']={'seg':[[1],None]}; d['diary']['pages'][0]=None; d['horses'][0]['g']=None; print('--- parts broken'); bad(json.dumps(d))

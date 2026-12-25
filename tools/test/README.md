@@ -3,20 +3,20 @@
 The game has no build step. Serve the repo root and drive it with these scripts.
 
 ```
-python3 -m http.server 8124          # in the repo root, leave it running
-cd tools/test
-pip install playwright opencv-python # uses the Chrome you already have
-python3 story_1_6.py                 # needs a few minutes
+python3 tools/serve.py               # in the repo root, leave it running
+python3 -m venv .venv && . .venv/bin/activate && pip install playwright opencv-python numpy   # once
+python3 tools/test/story_1_6.py      # needs a few minutes
 ```
 
-Pictures land in `tools/test/out/` (not in git). `python3 grid.py 3 600 name1 name2 ...` puts pictures side by side in `out/m.jpg`.
-On a machine without a graphics card set `SOFT=1`.
+The scripts use the Chrome that is installed (`CHROME=/path/to/it` picks another one; without any, run `playwright install chromium`).
+On a Mac the graphics card draws, on Linux the processor does. `SOFT=1` or `SOFT=0` decides otherwise.
+Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 grid.py 3 600 name1 name2 ...` puts pictures side by side in `m.jpg` there.
 
 | Script | What it checks |
 |---|---|
 | `story_1_6.py` | plays chapters 1 to 6 like a player would: loot, cook, tame, tent, pen, landmarks, volcano |
-| `story_7_8.py` | signal fire, eruption, ship |
-| `endings.py` | both endings, and what comes after |
+| `story_7_8.py` | signal fire, eruption, the ship and the letter, post from home, the last chapter and the morning after it |
+| `old_ending.py` | saves that had reached one of the two old endings go on into the last chapter; round pen and lessons after a reload |
 | `monkey.py SEED MINUTES` | presses random things for that many game minutes and reports errors, falls through the ground, stuck states |
 | `perf.py` | draw calls, triangles and script time at nine places |
 | `layout.py` | phone screen, upright and sideways: play, diary, bag |
@@ -43,7 +43,6 @@ On a machine without a graphics card set `SOFT=1`.
 | `spyglass.py`, `parrot.py`, `flow.py` | finding and raising the glass, far views, map and diary; the macaw's visits, its seat in every gait, scouting; wild logs, surf, turns, the sliding stop |
 | `auto_ride.py` | R, and what she does while waiting |
 | `tour.py`, `places.py` | the island in all weathers |
-
 | `finds.py`, `hat.py` | everything the sea left, near and far, with distances |
 | `from_above.py`, `wide_tour.py` | the island from the air; eighteen places on foot |
 | `curious_horse.py`, `stick_speeds.py`, `storm.py`, `cards.py` | running at a wild horse and waiting for it to come back; how fast each stick position is; a storm coming up; every kind of card at the size of a phone |
@@ -55,6 +54,11 @@ On a machine without a graphics card set `SOFT=1`.
 | `run_angles.py 2.6 4.4 5.9`, `poses.py [names]`, `horse_poses.py [names]` | the angles of her legs through a stride at these speeds; every arm pose with its angles and two pictures; the same with animals and in the saddle |
 | `JOINTS=1 monkey.py 5 9` | random play that writes down where an arm bends further than a real one does (`joints.py`) |
 | `tiny.py`, `odds.py`, `small_game.py`, `hens.py`, `snakes.py` | butterfly, hermit crab and lizard on her hand; the odds and ends; hunting; hens; snakes |
+| `WHAT="build pose signs turn session wild foal ui misc" roundpen.py` | the round pen: building it, the whip, the four signs, a whole session with a tame and with a wild horse, the three lessons, both phone sizes (`SIZE=390x664`), gaps and mending. Pick any of the words |
+| `stable_views.py`, `stable_life.py`, `stable_day.py`, `stable_night.py`, `stable_ride.py`, `bucket.py` | the stable from all sides and in stages; hay, water, muck; dusk, night, morning; riding in and out; the bucket |
+| `dogbody.py`, `dogmoves.py`, `WHAT="den feed raid guard pups" dogs.py` | a dog up close at every age; every movement; den, making friends, a raid with and without a guard, puppies |
+| `beds.py`, `timber.py`, `grazing.py`, `mouth.py`, `hair.py`, `drink.py`, `call.py` | digging beds and the ring on the ground; falling trees; grazing; jaws; mane and tail; drinking; the whistle menu |
+| `RING=1 DOGS=1 STABLE=1 monkey.py 91 7` | random play with everything built |
 | `drawing_work.py new` | calls and triangles at seven places |
 
 ## How a script works
@@ -70,9 +74,9 @@ On a machine without a graphics card set `SOFT=1`.
 - `SPAN` in `src/shade.js` is the size of every picture of the island. Anything outside it has no paths, shade or grass.
 - New save fields must be optional: old saves are opened by the newest code. `src/migrate.js` is only for moved terrain.
 - `Survival` is one big class. Check that a method name is free before adding one.
-- `node --check` misses syntax errors in modules. Use `node --input-type=module --check < file`, and `eslint -c tools/eslint.config.mjs src` for names that do not exist.
+- `tools/check.sh` after every edit: syntax of every module, and names that do not exist.
 - Look at a picture after every visual change.
-- Before publishing: `story_1_6.py`, `story_7_8.py`, `endings.py`, `monkey.py 91`, `broken.py` (damaged saves, parts that fail, a wedged player), `hunt.py`, then `python3 tools/stamp.py`.
+- Before publishing: `story_1_6.py`, `story_7_8.py`, `old_ending.py`, `monkey.py 91 7`, `broken.py` (damaged saves, parts that fail, a wedged player), `hunt.py`, then `tools/publish.sh`.
 
 **Several people at once.** `PORT` picks the local server, `OUT` the folder for pictures, and only two browsers run at a time (the third waits its turn):
 `(cd /path/to/copy && python3 -m http.server 8131 &)` then `PORT=8131 OUT=/tmp/out1 python3 tools/test/ride_with_jumps.py`.

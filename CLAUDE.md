@@ -1,0 +1,93 @@
+# Riding Island: how to work on it
+
+A horse riding and survival game in the browser: three.js r160, ES modules, **no build step, no dependencies to install for the game itself**. The repo is the site; GitHub Pages serves `main` at https://igpenguin.github.io/riding-island/. `README.md` tells what is in the game, `tools/test/README.md` lists every test script.
+
+## Every day
+
+```
+python3 tools/serve.py                 # http://localhost:8124, and an address for a phone in the same Wi-Fi
+tools/check.sh                         # after every edit. Two seconds, silence means fine
+python3 tools/test/<script>.py         # plays the game and takes pictures (tools/test/out/)
+tools/publish.sh "what changed"        # check, stamp the version, commit, push, wait until it is online
+```
+
+Once per machine: `python3 -m venv .venv && . .venv/bin/activate && pip install playwright opencv-python numpy`, `npm i -g eslint`, and `gh auth login`. The tests use the Chrome that is installed. On a Mac they use the graphics card, on Linux they draw without one (`SOFT=1`/`SOFT=0` decides otherwise, `CHROME=/path` picks a browser).
+
+**Never publish without `tools/stamp.py`** (`publish.sh` runs it): it puts a version behind every script, otherwise phones mix old files with new ones. The first screen shows the version.
+
+## What the owner wants
+
+He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664 upright, css px). They play while you work and send short remarks. Take every remark literally, then look for the same fault elsewhere.
+
+**Working together**
+- Short answers. Say what is going on while working, send pictures of unfinished things, publish when something is done and checked.
+- Polish counts more than quantity. He notices what clips, floats, flickers, stands in a silly place or makes no sense at that moment of the game.
+- A new feature has to look natural in motion: hands on the thing, no impossible joints, nothing through the body. Film it and look.
+
+**The world**
+- A deserted island. Anything man-made is old, broken or overgrown, unless she built it. No signs, no banners. Things lie far apart.
+- Realistic, in the direction of Red Dead Redemption 1. Weather changes slowly. A day is 30 minutes, a night 15.
+- Horses are the heart of it. They have personalities and answer like real ones. They do not run far when spooked and do not lie down often. Taming needs only a lasso; all other tack is found or made.
+- **Nobody leaves the island.** The ship takes a letter, she stays, and the last chapter is an island that runs well. After it one keeps playing.
+- Wild dogs really take hens and goats, for good. That is the one harsh thing, and it is wanted. Horses and foals are never taken. A fence, a tame dog or she herself stops them.
+
+**Texts**
+- Her own thoughts: first person, present tense, dry, short. One idea per bubble. Never before it makes sense, never an instruction manual.
+- No big or frequent popups. No achievement for things that happen in the first minutes by themselves.
+
+**Controls and screen**
+- A tool is taken in hand and used with the big action button (axe, spade, bucket…). The Make page is for what costs material.
+- Compass on top; the journal top right with the cog under it; bag top left, with the horse button on the second line. No empty gap while the compass is not found yet.
+- Map and compass show symbols, no names. Pins must not lag. Everything has to fit upright and sideways: check both.
+- Sprint is a button that is switched on; running is the stick at its edge. No walking by itself from the stick.
+
+## How it is built
+
+- `src/main.js` holds the loop, herd, camera, lasso and the buttons; `src/survival.js` (`Survival`, called `s` or `surv`) the bag, recipes, saving, and one object for each part of the game: `s.ranch`, `s.stable`, `s.ring`, `s.dogs`, `s.hens`, `s.farm`, `s.story`, `s.diary`…
+- A new part is a class in its own file with `constructor(s)`, `update(dt, t)`, `actions(near, R)` (what the big button may offer here), `data()` and `load(d)`. Hook it into `survival.js` next to its neighbours, inside `safely(...)`, so that an error in it does not stop the game. `s.c` is the bridge to `main.js` (rider, herd, camera, sound, fx, toast…).
+- What a horse does is `H.act = {k, …}`, given with `s.nature.give(H, …)`, driven in `Nature.drive`, which returns `[speed, yaw]`. Head, ears and mouth are asked for through `H.motion.life` (`at`, `ear`, `lowW`, `longW`, `lickW`, `hark`…) and drawn in `gait.js`.
+- Her arms are posed in `hands.js`: `R.hold(hand, position, frame|palm, shape, elbow)`.
+- Everything is made in code: shapes, textures, sounds. The only model files are the horse and the rider.
+
+**Knobs**
+
+| What | Where |
+| --- | --- |
+| length of day and night | `rate` in `src/weather.js` |
+| how often the dogs come | `roam` in `src/dogs.js` (from day 3, not while `NIGHT` and `SAIL` in `src/story.js` are on) |
+| how long a horse needs in the round pen, and when each sign shows | `T` in `start()`, `SIGN`, `PACE` in `src/roundpen.js` |
+| growing times and harvest | `SOW` in `src/farm.js` |
+| hunger and cold | `this.food`, `this.warm` in `update()` of `src/survival.js` |
+| chapters and their lists | `CHAPTERS` in `src/quest.js` |
+| letters from home, and when | `POST` in `src/story.js` |
+
+## Traps
+
+- Lines are long. A `//` inside a block on one line swallows the rest: use `/* */`.
+- `THREE.MathUtils.smoothstep(x, a, b)` needs `a < b` and has x first; `smooth` in `island.js` is `(a, b, x)`. Files use both under the name `ss`: look at the top of the file.
+- `Survival`, `Dog` and `Horse` are big. Check that a name is free before adding a field or a method.
+- Coast and waves exist twice, in JS and in GLSL (`src/island.js`). Change both.
+- Fixed places are written in old coordinates and pass through `wide()`. If hills or landmarks move, run `tools/drawings.py`, because Ida's drawings show real places.
+- Numbers put into shaders need a decimal point. A new material needs compiling: have it in the scene while loading, or in `src/warm.js`, or the game stutters when it first shows.
+- Do not cut CSS out of `index.html` with a regular expression.
+- Where she builds, nothing may grow: `wipe()` in `src/landpack.js`.
+
+**Saves** live in the browser under `riding-island.save`. Old ones must always load: never rename or drop a field, give new ones a default. `tools/test/old_ending.py` and `save_from_smaller_island.py look` open old saves.
+
+**Speed.** The phone is close to its limit. Now 175 to 300 draw calls and 0.6 to 1.2 million triangles (`tools/test/perf.py`). Merge or instance shapes, hide what is far, allocate nothing per frame, no new full-screen passes.
+
+## Testing
+
+`?test` in the address stops the loop; scripts step it. Everything is reachable through `window.__game` (`surv`, `herd`, `rider`, `weather`, `camSet`, `step`, `render`…). Look at a picture after every visual change, at film strips (`strips.py`) after every change of motion.
+
+Before publishing something big: `real_loop.py`, `story_1_6.py`, `story_7_8.py`, `old_ending.py`, `broken.py`, and random play with everything built: `RING=1 DOGS=1 STABLE=1 python3 tools/test/monkey.py 91 7` (seed, minutes; it must end with `problems []`).
+
+If the deploy fails with "No artifacts named github-pages", run it again: `gh run rerun <id>`.
+
+## Still open
+
+- **Frame rate on the real iPhone is not known.** Cog → Frame rate shows it. Ask for a screenshot on the beach and one at the stable or round pen before adding anything heavy.
+- The later chapters (volcano, ship, last chapter) have been played by scripts, hardly by people. Expect remarks about pace and texts.
+- Round pen, stable, dogs and foal lessons are new (25 Dec 2026) and not yet tuned on a phone.
+- Two arm actions right after each other can look odd for a split second (`JOINTS=1` in `monkey.py` lists them).
+- About 150 unused names in `src/` (eslint `no-unused-vars`): harmless, worth a quiet afternoon.
