@@ -18,10 +18,14 @@ def start(g):
     ev(g,"()=>{document.getElementById('go').click()}") if False else None
     ev(g,BOOT); g.click('#go'); wait(g,12)
 ME="const M=G.mode==='ride'?S.c.horse():R;const p=M.pos;"
+def stone(g):
+    """nobody rides on when the horse limps. The hand work itself is tested in horsecare.py"""
+    if ev(g,"()=>{const h=G.friend();if(G.mode!=='ride'||!h?.lame||!h.bo?.st)return false;h.bo.st=0;h.lame=0;return true}"): print('  a stone in the hoof: down, out with it, on we go'); wait(g,12)
 def walk(g,x,z,near=1.0,m=1.0,limit=200,sprint=False):
     """the stick, held towards a place; when something is in the way, round it"""
-    t=0; side=1; best=1e9; bad=0
+    t=0; side=1; best=1e9; bad=0; n=0
     while t<limit:
+        n+=1; n%20 or stone(g)
         d=ev(g,"([x,z,m,o,sp])=>{"+ME+"const d=Math.hypot(x-p.x,z-p.z);const a=Math.atan2(x-p.x,z-p.z)+o;G.camSet(a);G.input.toggleGallop=sp;G.input.stick={id:1,x:0,y:0,dx:0,dy:-m};for(let i=0;i<(d>9?15:4);i++){go(1);if(Math.hypot(x-p.x,z-p.z)<.9)break}watch();return Math.hypot(x-p.x,z-p.z)}",[x,z,m if best>4 else min(m,.55),side*1.1 if bad>2 else 0,sprint])
         t+=.5 if d>9 else .13
         if d<near: break
