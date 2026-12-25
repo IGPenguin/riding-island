@@ -22,7 +22,7 @@ export class Puzzles {
 
   // ---- the wind pump: a blade is missing, and it looks the wrong way ----
   pump() {
-    const S = this.c.sights, G = S.homeG, g = new THREE.BoxGeometry(.26, .92, .012), at = G.localToWorld(new V(-3.1, 0, 8.3)), m = this.blade = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#a79c90', roughness: .4, metalness: .6 })); at.y = height(at.x, at.z); m.position.copy(at).y += .07; m.rotation.set(-1.32, .7, .16); m.castShadow = true; this.s.group.add(m); this.bladeAt = at;
+    const S = this.c.sights, G = S.homeG, g = new THREE.BoxGeometry(.26, .92, .012), at = G.localToWorld(new V(-10.9, 0, -14.3)), m = this.blade = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#a79c90', roughness: .4, metalness: .6 })); at.y = height(at.x, at.z); m.position.copy(at).y += .07; m.rotation.set(-1.32, .7, .16); m.castShadow = true; this.s.group.add(m); this.bladeAt = at;
     // a red rag on the ridge of the house: it knows where the wind comes from
     const p = G.localToWorld(new V(-2.72, 3.9, 0)), pole = new THREE.Mesh(paint(this.s.cyl(.022, .016, new V(0, -.3, 0), new V(.03, 1.45, 0), 7), () => .8), new THREE.MeshStandardMaterial({ color: '#7a6650', vertexColors: true, roughness: 1 })); pole.position.copy(p); pole.castShadow = true; this.s.group.add(pole);
     const n = 14, r = new THREE.PlaneGeometry(1, 1, n, 2); this.rag = new THREE.Mesh(r, new THREE.MeshStandardMaterial({ color: '#b8321f', roughness: .95, side: THREE.DoubleSide })); this.rag.frustumCulled = false; this.rag.castShadow = true; this.ragUV = r.attributes.uv.array.slice(); this.rag.position.copy(p).y += 1.40; this.s.group.add(this.rag);

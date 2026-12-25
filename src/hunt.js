@@ -32,7 +32,7 @@ export class Hunt {
   }
   /** the sea brings the next one in, close to wherever she sleeps */
   wash() {
-    if (this.b || this.cur || this.count >= HUNTS.length) return; const s = this.s, near = s.builds.find(b => ['tent', 'shelter', 'bed', 'fire'].includes(b.id)) || s.c.me(), A = Math.atan2(near.z, near.x); let a = A + .2; for (let i = 0; i < 24; i++) { const d = (.07 + .012 * i) * (i % 2 ? 1 : -1), r = shoreR(A + d) - 1.4, x = Math.cos(A + d) * r, z = Math.sin(A + d) * r; if (!s.c.solids.some(o => hyp(o.x - x, o.z - z) < (o.r || .4) + 1.3)) { a = A + d; break; } } this.b = { a, o: 7 }; s.dirty = true;
+    if (this.b || this.cur || this.count >= HUNTS.length) return; const s = this.s, near = s.builds.find(b => ['tent', 'shelter', 'bed', 'fire'].includes(b.id)) || s.c.me(), A = Math.atan2(near.z, near.x); let a = A + .2; for (let i = 0; i < 24; i++) { const d = (.07 + .012 * i) * (i % 2 ? 1 : -1), r = shoreR(A + d) - 1.4, x = Math.cos(A + d) * r, z = Math.sin(A + d) * r; if (s.tide.room(x, z) > 45 && !s.c.solids.some(o => hyp(o.x - x, o.z - z) < (o.r || .4) + 1.3)) { a = A + d; break; } } this.b = { a, o: 7 }; s.dirty = true;
   }
   drift(dt, t) {
     const G = this.bottle(), b = this.b, me = this.c.me(); if (!b) { G.visible = false; return; } if (b.o > -1.2) b.o -= dt * .14; const r = shoreR(b.a) + b.o, x = b.x = Math.cos(b.a) * r, z = b.z = Math.sin(b.a) * r, d = hyp(x - me.x, z - me.z); G.visible = d < 120; if (!G.visible) return;

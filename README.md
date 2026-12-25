@@ -14,13 +14,14 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | Look | right thumb | drag | right stick |
 | Sprint / gallop, ends when you let go | Sprint, Gallop (toggle) | Shift | RT or LT |
 | Jump; standing still on a horse, rear up | Jump / Rear up | Space | A |
+| Standing still on a horse that knows you: step back, sideways, or forward with high knees | hold Rear up and lean the stick | hold Space and a direction | hold A, left stick |
 | Pet a horse or goat, on foot or from the saddle | Pet | H | D-pad up |
 | Action: whatever makes sense here (take, chop, cook, feed, sleep), otherwise the tool in hand (throw, shoot, swing) | big button | E, F or click | X or RB |
 | Spyglass: hold to look, slide or drag to aim, let go to lower it. A short tap keeps it up until the next tap | hold the big button | hold E, drag | hold X, right stick |
 | Bow, coconut, stone: hold to aim, let go. Lasso: hold to pull. Rod: hold to cast, tap on a bite, hold and release to reel | hold the big button, slide to aim | hold E | hold X |
 | Get on / down | Get on, Get down | G | B |
 | Whistle for the horse you rode last. Hold it to choose who, and what for: come, wait, come along, a trick; and for dogs, stay and guard | Whistle | Q | Y |
-| A horse's own page: stroke, feed, brush, mane and tail, tack, tricks | horse button under the bag | B | |
+| A horse's own page: stroke, feed, brush, hooves, water, mane and tail, tack, tricks, its diary | horse button under the bag | B | |
 | Switch what is in your hand (lasso, bow, axe, spade, bucket, rod, coconut, stone) | small button | X | LB |
 | Torch on / off | flame button | T | click left stick |
 | Bag and crafting | Bag | I or Tab | D-pad down |
@@ -52,7 +53,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | Painted Cave | a horse is missing from the herd on the wall: draw it in with charcoal from a fire. The picture turns out to be directions, to two pale stones on the shore beyond Red Arch. Dig under the red hand | cold bothers you half as much | a dry camp |
 | Temple of Poseidon | find five things in the sand; match each to its line on the altar | fish bite sooner, horses swim faster | |
 
-**The spyglass** (`src/spyglass.js`) lies in the ship's crow's nest, on the beach between the wreck and the broken mast. Held up, the picture goes through her own eyes: round, dark at the edge, swaying a little, wide while it is swung about and narrower when it is still. Whatever she looks at for about a second she names; landmarks go into the map in pencil until she has been there, crates and bottles get a mark on the compass. Fourteen sights are listed under Finds in the diary. High places are the best, and it works from the saddle of a standing horse. While it is up, trees, grass, animals and shadows are drawn around the far end of the look instead of around her (`eyeAt` in `src/main.js`).
+**The spyglass** (`src/spyglass.js`) lies in the ship's crow's nest, on the beach well past the broken mast, on the way to the farthest crate. Held up, the picture goes through her own eyes: round, dark at the edge, swaying a little, wide while it is swung about and narrower when it is still. Whatever she looks at for about a second she names; landmarks go into the map in pencil until she has been there, crates and bottles get a mark on the compass. Fourteen sights are listed under Finds in the diary. High places are the best, and it works from the saddle of a standing horse. While it is up, trees, grass, animals and shadows are drawn around the far end of the look instead of around her (`eyeAt` in `src/main.js`).
 
 **The parrot** (`src/parrot.js`). From the second day (or a late first one) a macaw comes to look at her. Stand still and offer it fruit, corn or coconut: four visits, each closer than the last, and then it wants a name. After that it rides on her left shoulder or behind the saddle, flies ahead and circles when there is something she has not found, shouts at snakes in time for the horse, leaves for swimming, caves, storms and the volcano's moods, and repeats a word or two of hers.
 
@@ -62,7 +63,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Sound** is made on the spot, without recordings: hooves change with the ground, every place has its own voices, the cave has its echo (`src/ambience.js`, `src/audio.js`).
 
-**Looks.** Ground, rock and sand are painted once by the graphics card when the game loads (`src/bake.js`, `src/soil.js`); clouds are marched as a volume into a panorama, a few rows per frame (`src/clouds.js`); distance and mist follow one model everywhere (`src/air.js`); mane and tail are strands (`src/hair.js`).
+**Looks.** Ground, rock and sand are painted once by the graphics card when the game loads (`src/bake.js`, `src/soil.js`); clouds are marched as a volume into a panorama, a few rows per frame, and smoothed right behind (`src/clouds.js`); distance and mist follow one model everywhere (`src/air.js`); mane and tail are strands (`src/hair.js`).
 
 **The volcano** starts out asleep. As the days pass it smokes, grumbles, glows at night and sends lava down its gullies. Climb the path to the rim and give it three flowers to calm it for a while. It also accepts coconuts.
 
@@ -94,7 +95,17 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **The round pen** (`src/roundpen.js`). Twenty panels in a ring, sixteen metres across. The whip in the middle points and cracks, and never touches a horse. Step towards its tail and it goes on, towards its head and it slows and turns. It answers in four signs: an ear turns to her, it licks its lips, its neck drops, the circles get smaller. It wants to go both ways round, and noise sets it back. Then she lowers the whip, turns her back and stands still. If she waited for the signs, the horse comes up from behind by itself and follows without a rope. A wild horse can be won like this, with no bucking.
 
-**Foals go to school** there, one lesson a day: she sits in the sand until it dares to come; once round on a loose rope; and round the ring by voice alone. Grown up, it knows who taught it.
+**Schooling in the saddle** (`src/school.js`). A horse gets better at what you do together: breath, jumping, turning, water, nerve, and knowing where its feet are. Only so much sinks in on one day. It is felt in the reins, and now and then she notices. Ground poles (four logs) and barrels can be built for practice; three barrels make a clover leaf.
+
+**Groundwork** (`src/ground.js`). Every horse is afraid of something: crabs, gulls, goats, canvas, sparks or puddles. Lead it there on the rope until it plants its feet, stand still or stroke it until it breathes out, then walk away again. Two looks a day, a little closer each time, and after a few days it puts its nose on the thing and is never afraid of it again. Pulling makes it worse. Horses also learn to stand tied, to give a hoof, and that a first saddle is only a saddle: lead them about with it before you get up, or hold on.
+
+**Care of the body** (`src/body.js`). From the third day: mud in the hooves, now and then a stone and a limp, thirst, a hot horse that wants to be walked or washed cool, stiffness if it was not, a scraped shoulder. It shows in how the horse moves, and the Care page says what helps. A hoof pick and a salve can be made. Somebody who keeps pushing a tired horse gets flat ears, then a small buck, then a full stop, and only then a fall. An offended horse runs off a short way and will not be ridden until it is fed, stroked, brushed or led home, or has slept on it.
+
+**Salt rocks** (`src/salt.js`) lie above the tide line, five round the whole island, far apart and none near the wreck, and the sea makes new ones. Put one down near the horses and they come to lick it. Nobody needs it, but for a whole day a horse that has had some gallops in longer, faster bursts, and is ready for the next one sooner. The rock gets smaller until it is gone; until then it can be taken along.
+
+**Every horse has a diary** (`src/horsebook.js`) on its own page: what the two of you are working on, with a tap on each line for how it goes, and what has happened so far, day by day.
+
+**Foals go to school** in the round pen, one lesson a day: she sits in the sand until it dares to come; once round on a loose rope; and round the ring by voice alone. Grown up, it knows who taught it.
 
 **Wild dogs** (`src/dogs.js`) live near the whale bones. From the third day they may come at night, and what they take, a hen or a goat, is gone for good. A shut fence, a dog of her own or she herself keeps them off. Meat or fish, thrown gently three times, makes a friend, who can be told to guard. Two dogs that like each other have puppies, and the puppies grow into a pack that watches the farm.
 
@@ -131,7 +142,8 @@ How to work on the game is in [CLAUDE.md](CLAUDE.md).
 - `src/fishing.js`, `src/toss.js`, `src/tide.js` fishing, throwing, what washes ashore
 - `src/leads.js`, `src/lights.js`, `src/hud.js` leading animals on a rope, fire and torch light, compass and photo mode
 - `src/sights.js`, `src/cave.js`, `src/flora.js`, `src/leaf.js`, `src/shade.js` landmarks, the cave, trees and plants, leaf textures, tree shade and trails
-- `src/props.js`, `src/matter.js` shapes of bedding, thatch, chimney, bones and shells; the materials they are made of
+- `src/props.js`, `src/matter.js`, `src/grain.js` shapes of bedding, thatch, chimney, bones and shells; the materials they are made of; the one picture of wood grain that everything wooden shares
+- `src/tent.js` her tent: a piece of the old sail over crooked poles, with flaps, patches, pegs and ropes. It follows the ground and moves in the wind
 - `src/temple.js` the temple of Poseidon at the end of the cape
 - `src/gait.js`, `src/hands.js` how horses and goats move; what her hands do with every tool
 - `src/life.js` what horses do among themselves: keep watch, groom, play, lie down, roll
@@ -142,6 +154,7 @@ How to work on the game is in [CLAUDE.md](CLAUDE.md).
 - `src/hunt.js`, `src/farm.js`, `src/bond.js` buried things, the garden, what grows between her and a horse
 - `src/nature.js`, `src/care.js`, `src/tack.js`, `src/mane.js`, `src/mouth.js`, `src/drink.js` who a horse is and what it does by itself; its page; saddle and bridle; mane and tail; jaws; drinking
 - `src/call.js`, `src/think.js`, `src/bang.js` the whistle and its menu; her thoughts and the pin; the "!" over a frightened horse
+- `src/school.js`, `src/ground.js`, `src/body.js`, `src/salt.js`, `src/horsebook.js` what a horse learns under her and beside her; hooves, thirst, heat and temper; salt rocks; its diary
 - `src/stable.js` (built from `src/stablework.js`), `src/roundpen.js`, `src/whip.js`, `src/bucket.js` stable, round pen, whip, bucket; `src/landpack.js` nothing grows where she builds
 - `src/dogs.js`, `src/dog.js`, `src/dogbody.js` the pack, one dog, its body; `src/hens.js`, `src/henbody.js` hens; `src/snake.js` snakes; `src/tiny.js` butterfly, hermit crab and lizard on her hand
 - `src/timber.js`, `src/impact.js`, `src/odds.js` falling trees and what they hit; what flies meets what stands; the odds and ends a hand or a tool can do

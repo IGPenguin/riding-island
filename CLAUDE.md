@@ -43,10 +43,11 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 
 ## How it is built
 
-- `src/main.js` holds the loop, herd, camera, lasso and the buttons; `src/survival.js` (`Survival`, called `s` or `surv`) the bag, recipes, saving, and one object for each part of the game: `s.ranch`, `s.stable`, `s.ring`, `s.dogs`, `s.hens`, `s.farm`, `s.story`, `s.diary`…
+- `src/main.js` holds the loop, herd, camera, lasso and the buttons; `src/survival.js` (`Survival`, called `s` or `surv`) the bag, recipes, saving, and one object for each part of the game: `s.ranch`, `s.stable`, `s.ring`, `s.school`, `s.ground`, `s.body`, `s.hbook`, `s.dogs`, `s.hens`, `s.farm`, `s.story`, `s.diary`…
 - A new part is a class in its own file with `constructor(s)`, `update(dt, t)`, `actions(near, R)` (what the big button may offer here), `data()` and `load(d)`. Hook it into `survival.js` next to its neighbours, inside `safely(...)`, so that an error in it does not stop the game. `s.c` is the bridge to `main.js` (rider, herd, camera, sound, fx, toast…).
 - What a horse does is `H.act = {k, …}`, given with `s.nature.give(H, …)`, driven in `Nature.drive`, which returns `[speed, yaw]`. Head, ears and mouth are asked for through `H.motion.life` (`at`, `ear`, `lowW`, `longW`, `lickW`, `hark`…) and drawn in `gait.js`.
 - Her arms are posed in `hands.js`: `R.hold(hand, position, frame|palm, shape, elbow)`.
+- Wood: `oldWood(color)` in `src/matter.js` for boards, `campWood()` in `src/landcamp.js` for poles made with `timber()`. Both use the grain in `src/grain.js` and need `uv`; `paint()` in `props.js` drops it.
 - Everything is made in code: shapes, textures, sounds. The only model files are the horse and the rider.
 
 **Knobs**
@@ -56,6 +57,10 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | length of day and night | `rate` in `src/weather.js` |
 | how often the dogs come | `roam` in `src/dogs.js` (from day 3, not while `NIGHT` and `SAIL` in `src/story.js` are on) |
 | how long a horse needs in the round pen, and when each sign shows | `T` in `start()`, `SIGN`, `PACE` in `src/roundpen.js` |
+| how fast a horse learns, and how much on one day | the numbers in `practise()`, and `DAY` in `src/school.js` |
+| how near a horse dares to go to what it fears; looks per day | `RING` and `H.eyed` in `src/ground.js` |
+| thirst, heat, stiffness, stones | `tick()` and `riding()` in `src/body.js` (from day 3, not in races or on the night of the volcano) |
+| how much a horse puts up with before it throws her | `cross()` and `TEMPER` in `src/body.js` |
 | growing times and harvest | `SOW` in `src/farm.js` |
 | hunger and cold | `this.food`, `this.warm` in `update()` of `src/survival.js` |
 | chapters and their lists | `CHAPTERS` in `src/quest.js` |
@@ -63,6 +68,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 
 ## Traps
 
+- `material.clone()` loses `onBeforeCompile`: a copy of anything from `matter.js` is a plain material.
 - Lines are long. A `//` inside a block on one line swallows the rest: use `/* */`.
 - `THREE.MathUtils.smoothstep(x, a, b)` needs `a < b` and has x first; `smooth` in `island.js` is `(a, b, x)`. Files use both under the name `ss`: look at the top of the file.
 - `Survival`, `Dog` and `Horse` are big. Check that a name is free before adding a field or a method.

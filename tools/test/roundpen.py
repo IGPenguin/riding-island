@@ -61,7 +61,7 @@ def foal(g):
         T(g,"G.input.stick=null"); go(g,1)
         for _ in range(4): g.wait_for_timeout(500); go(g,.6)
         I.append(ingame(g))
-    T(g,"S.ring.stop();K.act=null;K.age=3;K.grow(3);K.pos.set(R.pos.x+1.2,R.pos.y,R.pos.z);G.input.tap.mount=1"); go(g,3); g.wait_for_timeout(900); go(g,.5); print('first ride',ev("()=>[G.mode,K.ls,K.bond,SAY()]")); I.append(ingame(g)); sheet('foal',I,5)
+    go(g,2.5); T(g,"S.ring.stop();K.act=null;K.age=3;K.grow(3);K.pos.set(R.pos.x+1.2,R.pos.y,R.pos.z);G.input.tap.mount=1"); go(g,3); g.wait_for_timeout(900); go(g,.5); print('first ride',ev("()=>[G.mode,K.ls,K.bond,SAY()]")); I.append(ingame(g)); sheet('foal',I,5)
 def ui(g):
     # as it looks on her phone, both ways up, and walking in front of the shoulder
     ev=g.evaluate; start(g,"K.bond=40"); T(g,"document.body.classList.remove('photo');G.input.mode='touch';document.documentElement.dataset.input='touch';document.body.dataset.input='touch'"); n=os.environ.get('NAME','ui')

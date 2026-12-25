@@ -28,6 +28,8 @@ ${GLSL_DOME}
 #define BASE 760.
 #define TALL 2000.
 float lmp;
+// sixteen starting points in every block of four by four: SMOOTH below averages exactly such a block, so no grain is left
+float bay(vec2 p){vec2 a=mod(floor(p),4.),b=mod(a,2.),c=floor(a*.5);return (4.*(2.*mod(b.x+b.y,2.)+b.y)+2.*mod(c.x+c.y,2.)+c.y+.5)/16.;}
 float dens(vec3 p,float h,float fine){ // h: 0 at the flat base, 1 at the highest top
   float c=texture2D(uAirN,p.xz/${SPREAD.toFixed(1)},0.).r,fair=smoothstep(.60,1.12,c),lid=.30+.62*c;
   if(mix(pow(fair,.60)*1.12,lid,uCover)<=h)return -1.; // well clear of anything
@@ -37,7 +39,7 @@ float dens(vec3 p,float h,float fine){ // h: 0 at the flat base, 1 at the highes
 void main(){
   vec3 d=domeDir(v);float a=1./(2.*620000.),y=d.y;
   float s0=(-y+sqrt(y*y+4.*a*BASE))/(2.*a),s1=(-y+sqrt(y*y+4.*a*(BASE+TALL)))/(2.*a);
-  float T=1.,sun=0.,amb=0.,ds=max((s1-s0)/80.,60.),s=s0+ds*fract(sin(dot(gl_FragCoord.xy+uSeed,vec2(12.9898,78.233)))*43758.5453);
+  float T=1.,sun=0.,amb=0.,ds=max((s1-s0)/80.,60.),s=s0+ds*(bay(gl_FragCoord.xy)+fract(uSeed*.37)*.06);
   float cx=d.x*S.x+d.z*S.z;
   float fine=0.,dt=ds*.34; // long strides through clear air; where a cloud may be, one stride back and then short steps until it is behind us
   for(int i=0;i<170;i++){if(s>s1||T<.02)break;vec3 p=vec3(d.x*s+uGone.x,0.,d.z*s+uGone.y);float h=(s*y+s*s*a-BASE)/TALL;p.y=h*TALL;
@@ -51,15 +53,20 @@ void main(){
   float st=texture2D(uAirN,vec2(p.x*.0045,p.y*.017)+wq*.16,0.).g*.44+texture2D(uAirN,vec2(p.x*.0045,p.y*.034)+wq*.22,0.).b*.34+texture2D(uAirN,vec2(p.x*.0062,p.y*.05)+wq*.30,0.).a*.22,pa=smoothstep(.40,.86,texture2D(uAirN,p*.0042+.7,0.).g);
   float ci=pow(smoothstep(.30,.92,st),1.7)*pa*(1.-.7*uCover);
   gl_FragColor=vec4(sun,amb,ci,1.-T);}`;
+/** takes the steps of the march out again; an edge stays an edge */
+const SMOOTH = /* glsl */`varying vec2 v;uniform sampler2D t;void main(){const vec2 z=vec2(${W}.,${H}.);vec4 m=vec4(0.),q=m,o=texture2D(t,v);float s=0.;
+  for(int j=-2;j<3;j++)for(int i=-2;i<3;i++){float w=(i==-2||i==2?.5:1.)*(j==-2||j==2?.5:1.);m+=texture2D(t,vec2(v.x+float(i)/z.x,clamp(v.y+float(j)/z.y,.5/z.y,1.-.5/z.y)))*w;s+=w;}
+  gl_FragColor=m/s;}`;
 export class Clouds {
   constructor(renderer) {
     this.r = renderer; this.can = renderer.capabilities.isWebGL2; sky.uAirN.value = fields(); if (!this.can) return;
-    const rt = () => { const t = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, generateMipmaps: false }); t.texture.wrapS = THREE.RepeatWrapping; return t; }; this.t = [rt(), rt(), rt()]; this.gone = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()]; this.k = -1; this.drift = new THREE.Vector2(); this.last = new THREE.Vector3(9, 9, 9); this.lc = -9; this.sun = new THREE.Vector3();
-    this.m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uAirN: sky.uAirN, uLump: { value: lumps() }, S: { value: new THREE.Vector3(0, 1, 0) }, uGone: { value: new THREE.Vector2() }, uCover: { value: 0 }, uRise: { value: 0 }, uSeed: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: PAINT }); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new THREE.Scene(); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m); q.frustumCulled = false; this.scene.add(q);
+    const rt = () => { const t = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, generateMipmaps: false }); t.texture.wrapS = THREE.RepeatWrapping; return t; }; this.t = [rt(), rt(), rt()]; this.raw = rt(); this.gone = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()]; this.k = -1; this.drift = new THREE.Vector2(); this.last = new THREE.Vector3(9, 9, 9); this.lc = -9; this.sun = new THREE.Vector3();
+    this.m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uAirN: sky.uAirN, uLump: { value: lumps() }, S: { value: new THREE.Vector3(0, 1, 0) }, uGone: { value: new THREE.Vector2() }, uCover: { value: 0 }, uRise: { value: 0 }, uSeed: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: PAINT }); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new THREE.Scene(); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m); q.frustumCulled = false; this.scene.add(q); this.quad = q; this.f = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.raw.texture } }, vertexShader: this.m.vertexShader, fragmentShader: SMOOTH });
   }
   /** a panorama begins: the light and the wind it is painted for */
   begin(sun, cover) { const u = this.m.uniforms; u.S.value.copy(sun); u.uCover.value = cover; u.uGone.value.copy(this.drift); u.uSeed.value = (u.uSeed.value + 17.3) % 97; u.uRise.value = (sky.uTime.value * .0022) % 1; this.gone[2].copy(this.drift); this.k = 0; this.last.copy(sun); this.lc = cover; }
-  strip(from, n) { const r = this.r, t = this.t[2], a = r.autoClear, tm = r.toneMapping, sh = r.shadowMap.autoUpdate, old = r.getRenderTarget(); t.scissorTest = true; t.scissor.set(0, from, W, n); r.autoClear = r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(t); r.render(this.scene, this.cam); r.setRenderTarget(old); r.autoClear = a; r.toneMapping = tm; r.shadowMap.autoUpdate = sh; }
+  /** some rows are painted, and the ones just finished are smoothed: three behind, because each looks at its neighbours */
+  strip(from, n) { const r = this.r, a = r.autoClear, tm = r.toneMapping, sh = r.shadowMap.autoUpdate, old = r.getRenderTarget(), end = from + n >= H, y0 = Math.max(0, from - 3), y1 = end ? H : from + n - 3; r.autoClear = r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NoToneMapping; for (const [t, m, y, k] of [[this.raw, this.m, from, n], [this.t[2], this.f, y0, y1 - y0]]) { if (k <= 0) continue; t.scissorTest = true; t.scissor.set(0, y, W, k); this.quad.material = m; r.setRenderTarget(t); r.render(this.scene, this.cam); } r.setRenderTarget(old); r.autoClear = a; r.toneMapping = tm; r.shadowMap.autoUpdate = sh; }
   turn() { const t = this.t, g = this.gone; t.push(t.shift()); g.push(g.shift()); sky.uCloA.value = t[0].texture; sky.uCloB.value = t[1].texture; this.k = -1; }
   /** everything at once: when the game starts, or when the hour or the weather was set by hand */
   all(sun, cover) { if (!this.can) return; this.begin(sun, cover); for (let i = 0; i < 16; i++) this.strip(i * H / 16, H / 16); this.turn(); this.gone[0].copy(this.gone[1]); sky.uCloA.value = this.t[1].texture; this.slide(); }

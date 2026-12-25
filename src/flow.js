@@ -9,9 +9,9 @@ export class Flow {
   get c() { return this.s.c; }
   add(n) { this.k = min(1, this.k + n); }
   /** a clean jump. The same log again and again is only exercise */
-  over(L, H) { const t = this.c.time(), w = t - (this.logs.get(L) ?? -999); this.logs.set(L, t); if (this.logs.size > 40) this.logs.delete(this.logs.keys().next().value); this.add(w < 45 ? .05 : L.userData.built || L.userData.fence ? .15 : .26); this.landT = .9; }
+  over(L, H) { const t = this.c.time(), w = t - (this.logs.get(L) ?? -999); this.logs.set(L, t); if (this.logs.size > 40) this.logs.delete(this.logs.keys().next().value); this.add(w < 45 ? .05 : L.userData.built || L.userData.fence ? .15 : .26); this.landT = .9; this.s.school.jumped(H, w < 45); }
   /** the horse said no, or a tree did */
-  bump() { if (this.k > .1) this.k *= .35; }
+  bump(H, v) { this.s.body.bump(H, v); if (this.k > .1) this.k *= .35; }
   /** stick pulled right back at a gallop: she sits down in the saddle, the horse sits down on its haunches, and they slide. Returns true while it lasts */
   stop(dt, H, back) {
     this.pivot = max(0, this.pivot - dt); H.pivot = this.pivot > 0 ? 1 : 0; let S = this.slide; const c = this.c; if (!S && back > 2.2 && H.tk?.b !== 0 /* that takes a bridle */ && H.speed > 7 && !H.air && H.depth < .35 && !(H.swim > .1) && !c.combo()) { S = this.slide = { t: 0, v: H.speed, p: 0 }; H.spurt = 0; c.sound.burst(420, .9, .30, 'lowpass', .6, 120); c.sound.snort(); c.input.rumble(.5, 320); }

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { noise } from './island.js';
-import { grain } from './wreckage.js';
+import { grain } from './grain.js';
 import { matter } from './matter.js';
 import { timber } from './landwood.js';
 import { frondTexture } from './world.js';
@@ -19,7 +19,10 @@ export function plankUv(g, w, h, d, k = 0) {
 /** the same for a pole: along its length, and all the way round without a seam */
 export function pole(g, l, r, k = 0) { const u = g.attributes.uv, n = g.attributes.normal, m = max(1, Math.round(2 * PI * r * 1.6)); k = noise(k, 8.3) * 9; for (let i = 0; i < u.count; i++) abs(n.getY(i)) > .8 ? u.setXY(i, k + u.getX(i) * .06, u.getY(i) * .12) : u.setXY(i, k + u.getY(i) * l * .5, u.getX(i) * m); return g; }
 /** cut last week: still warm in colour, grey where hands and weather have been */
-export const campWood = () => matter('drift', { color: '#bfa587', map: grain(), roughness: .9 }, 'q*=.70+.30*a+.20*b+.12*c;q=mix(q,q*vec3(.62,.58,.52),smoothstep(.50,.80,b*.55+c*.45)*.6);q=mix(q,vec3(.50,.40,.28)*(.8+.4*d),smoothstep(.62,.85,a)*.25);', .30, 24);
+export const campWood = () => matter('camp', { color: '#e2cba9', map: grain(), roughness: .9 }, 'q*=.70+.30*a+.20*b+.12*c;q=mix(q,q*vec3(.62,.58,.52),smoothstep(.50,.80,b*.55+c*.45)*.6);q=mix(q,vec3(.50,.40,.28)*(.8+.4*d),smoothstep(.62,.85,a)*.25);', .30, 24);
+/** logs leaning together over the embers: bark at the outer end, black and split where the fire has been at them, a grey bloom of ash on the edge between */
+let FW = null; export const firewood = () => FW ??= logs_();
+function logs_(n = 7) { const q = dice(907), G = []; for (let i = 0; i < n; i++) { const a = i / n * 2 * PI + q.r(-.2, .2), R = q.r(.38, .50), h = q.r(.30, .42), r = q.r(.042, .060), b = a + q.r(-.25, .25), P = [v(cos(a) * R, r * .7, sin(a) * R), v(cos(a) * R * .52 + q.r(-.02, .02), h * .52 + q.r(-.015, .015), sin(a) * R * .52), v(-cos(b) * .06, h, -sin(b) * .06)]; G.push(timber(P, t => r * (1 - .28 * t), { seg: 10, rings: 11, rough: .30, seed: 50 + i, cap: [1, 1], col: (t, k) => { const e = t + .10 * (noise(k * 2 + i, t * 7) - .5), burn = max(0, min(1, (e - .30) / .26)), ash = max(0, 1 - abs(e - .44) / .11) * noise(k * 5, t * 30 + i), c = .72 * (1 - burn) + .085 + .10 * noise(k * 9, t * 26); return c + ash * .45; } })); } return mergeGeometries(G); }
 export const ropeMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
 /** a rope along `pts`: three strands, seen as dark lines that run round it */
 export function rope(pts, r = .012, rings = 24, turns = 40) { const c = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(c, rings, r, 6), u = g.attributes.uv, C = [], l = c.getLength(); for (let i = 0; i < u.count; i++) { const s = abs(sin((u.getX(i) * l * turns + u.getY(i)) * PI * 3)), k = .55 + .5 * s; C.push(.56 * k, .42 * k, .24 * k); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.deleteAttribute('uv'); return g; }

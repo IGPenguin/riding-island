@@ -52,8 +52,13 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `stumps.py`, `old_places.py`, `puddles.py`, `sea.py` | a felled palm and tree; homestead, stones and temple up close; ground and sea in the rain |
 | `living.py` | what she does while waiting, what horses do by themselves (paw, yawn, roll) and together, firelight at three distances. `strips.py` has the helpers: frames in a row, a camera that rides along |
 | `run_angles.py 2.6 4.4 5.9`, `poses.py [names]`, `horse_poses.py [names]` | the angles of her legs through a stride at these speeds; every arm pose with its angles and two pictures; the same with animals and in the saddle |
+| `HORSE=1 monkey.py 7 6` | random play around horses: hooves, stones, buckets, poles, barrels, salt, being thrown off, all of it in the wrong order |
 | `JOINTS=1 monkey.py 5 9` | random play that writes down where an arm bends further than a real one does (`joints.py`) |
 | `tiny.py`, `odds.py`, `small_game.py`, `hens.py`, `snakes.py` | butterfly, hermit crab and lizard on her hand; the odds and ends; hunting; hens; snakes |
+| `WHAT="legs poles barrel learn save" school.py` | schooling: stepping back and aside, ground poles, barrels, how fast a horse learns, and that it is kept |
+| `WHAT="tent fire goat crab bird puddle tied saddle ridden save" ground.py` | groundwork: each of the six fears from the first look to the last, standing tied, the first saddle, riding past the thing |
+| `WHAT="hooves stone water hot scrape salt burst temper food home save" horsecare.py` | hooves, a stone and the limp, the bucket, cooling down, salve, the salt rock from the shore to the last lick, being thrown off and every way of making up |
+| `SIZE=390x664 horsebook.py` | a horse's page on the phone: diary, care with everything the matter, an offended horse, picking hooves |
 | `WHAT="build pose signs turn session wild foal ui misc" roundpen.py` | the round pen: building it, the whip, the four signs, a whole session with a tame and with a wild horse, the three lessons, both phone sizes (`SIZE=390x664`), gaps and mending. Pick any of the words |
 | `stable_views.py`, `stable_life.py`, `stable_day.py`, `stable_night.py`, `stable_ride.py`, `bucket.py` | the stable from all sides and in stages; hay, water, muck; dusk, night, morning; riding in and out; the bucket |
 | `dogbody.py`, `dogmoves.py`, `WHAT="den feed raid guard pups" dogs.py` | a dog up close at every age; every movement; den, making friends, a raid with and without a guard, puppies |

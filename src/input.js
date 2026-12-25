@@ -4,10 +4,10 @@ export const EDGE = .80;
 export class Input {
   constructor(el, stickEl) {
     this.x = this.y = 0; this.lx = this.ly = 0; this.gallop = false; this.pull = false; this.tap = {}; this.zoom = 0; this.mode = matchMedia('(pointer:coarse)').matches ? 'touch' : 'keys';
-    this.keys = new Set(); this.toggleGallop = false; this.lasso = false; this.cruise = false; this.stick = null; this.lookId = null; this.pad = {}; this.onMode = null;
+    this.keys = new Set(); this.toggleGallop = false; this.lasso = false; this.cruise = false; this.stick = null; this.lookId = null; this.pad = {}; this.onMode = null; this.legs = false; this.legB = false;
     const K = { Space: 'jump', KeyE: 'act', KeyG: 'mount', KeyH: 'pet', KeyT: 'light', KeyR: 'cruise', KeyZ: 'slow', Digit2: 'swap', KeyQ: 'whistle', KeyF: 'act', KeyC: 'camera', KeyM: 'menu', KeyX: 'swap', Digit1: 'swap', KeyP: 'pack', KeyB: 'care', KeyI: 'bag', KeyJ: 'diary', Tab: 'bag', Escape: 'close' };
     addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; this.set('keys'); if (!e.repeat && K[e.code]) this.tap[K[e.code]] = 1; this.keys.add(e.code); if (/^(Arrow|Space|Tab)/.test(e.code) && !(this.frozen && e.code !== 'Tab')) e.preventDefault(); });
-    addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.lasso = false; this.stick = this.lookId = null; stickEl.classList.remove('on'); });
+    addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.lasso = this.legB = false; this.stick = this.lookId = null; stickEl.classList.remove('on'); });
     el.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch') this.set('touch'); el.setPointerCapture?.(e.pointerId);
       if (e.pointerType === 'touch' && e.clientX < innerWidth * .46 && !this.stick && !this.photo) { this.cruise = false; this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; stickEl.classList.add('on'); this.drawStick(stickEl); }
@@ -28,15 +28,15 @@ export class Input {
   set(m) { if (m !== this.mode) { this.mode = m; this.onMode?.(m); } }
   drawStick(el) { const s = this.stick; el.style.left = s.x + 'px'; el.style.top = s.y + 'px'; el.firstElementChild.style.transform = `translate(${s.dx * 46}px,${s.dy * 46}px)`; el.classList.toggle('edge', Math.hypot(s.dx, s.dy) > EDGE); }
   button(el, name) { // on-screen buttons
-    const dn = e => { e.preventDefault(); e.stopPropagation(); el.classList.add('hit'); if (name === 'gallop') { this.toggleGallop = !this.toggleGallop; } else this.tap[name] = 1; if (name === 'act') { this.lasso = true; try { el.setPointerCapture(e.pointerId); } catch { } this.bx = e.clientX; this.by = e.clientY; } };
+    const dn = e => { e.preventDefault(); e.stopPropagation(); el.classList.add('hit'); if (name === 'gallop') { this.toggleGallop = !this.toggleGallop; } else this.tap[name] = 1; if (name === 'jump') this.legB = true; if (name === 'act') { this.lasso = true; try { el.setPointerCapture(e.pointerId); } catch { } this.bx = e.clientX; this.by = e.clientY; } };
     if (name === 'act') el.addEventListener('pointermove', e => { if (!this.lasso || !(e.clientX || e.clientY)) return; this.lx += (e.clientX - this.bx) * .0048; this.ly += (e.clientY - this.by) * .0048; this.bx = e.clientX; this.by = e.clientY; }); // hold the tool button and slide to aim
-    const up = () => { el.classList.remove('hit'); if (name === 'act') this.lasso = false; };
+    const up = () => { el.classList.remove('hit'); if (name === 'jump') this.legB = false; if (name === 'act') this.lasso = false; };
     el.addEventListener('pointerdown', dn); for (const e of name === 'act' ? ['pointerup', 'pointercancel', 'lostpointercapture'] : ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(e, up);
     el.addEventListener('click', e => { if (e.detail === 0) { dn(e); up(); } }); // keyboard / switch control
   }
   poll(dt) {
     const k = (...c) => c.some(q => this.keys.has(q)) ? 1 : 0; let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (this.take('slow')) this.slow = !this.slow; if (this.slow) { x *= .6; y *= .6; } // keys know no halfway: Z switches between walking and running
-    let gal = !!k('ShiftLeft', 'ShiftRight'), pull = !!k('KeyF', 'KeyE') || this.lasso;
+    let gal = !!k('ShiftLeft', 'ShiftRight'), pull = !!k('KeyF', 'KeyE') || this.lasso, legs = !!k('Space') || this.legB;
     if (this.take('cruise')) { this.cruise = !this.cruise; this.onCruise?.(this.cruise); } if (this.cruise && (x || y)) this.stop(); if (this.cruise) { x = 0; y = .7; } if (this.stick) { x = this.stick.dx; y = -this.stick.dy; } if (this.toggleGallop) { if (Math.hypot(x, y) > .45) this.rest = 0; else if ((this.rest = (this.rest || 0) + dt) > .5) this.toggleGallop = false; } if (this.mode === 'touch') gal ||= this.toggleGallop; // a sprint ends with the thumb off the stick
     let gps = []; try { gps = navigator.getGamepads?.() || []; } catch { }
     for (const g of gps) {
@@ -46,10 +46,10 @@ export class Input {
       const M = { 0: 'jump', 2: 'act', 3: 'whistle', 1: 'mount', 5: 'act', 11: 'camera', 9: 'start', 8: 'menu', 12: 'pet', 13: 'bag', 14: 'diary', 4: 'swap', 10: 'light' };
       if (this.frozen) { for (const [i, d] of [[12, -1], [13, 1], [14, -1], [15, 1], [0, 0]]) { const p = b(i); if (p && !this.pad[i]) this.onNav?.(d); this.pad[i] = p; } for (const i of [1, 9, 8]) { const p = b(i); if (p && !this.pad[i]) this.tap.close = 1; this.pad[i] = p; } break; }
       for (const i in M) { const p = b(i); if (p && !this.pad[i]) { this.tap[M[i]] = 1; this.set('pad'); } this.pad[i] = p; }
-      if (b(7) || b(6)) { gal = true; this.set('pad'); } if (b(2) || b(5)) pull = true; this.gp = g; break;
+      if (b(7) || b(6)) { gal = true; this.set('pad'); } if (b(2) || b(5)) pull = true; if (b(0)) legs = true; this.gp = g; break;
     }
     if (this.photo) { x = y = 0; gal = pull = false; const c = this.tap.close; this.tap = {}; if (c) document.getElementById('pX').click(); }
-    if (this.frozen) { if (this.cruise) this.stop(); x = y = 0; gal = pull = false; this.lx = this.ly = 0; for (const n of ['jump', 'mount', 'whistle', 'act', 'swap', 'pet']) this.tap[n] = 0; } this.x = x; this.y = y; this.gallop = gal; this.pull = pull;
+    if (this.frozen) { if (this.cruise) this.stop(); x = y = 0; gal = pull = false; this.lx = this.ly = 0; for (const n of ['jump', 'mount', 'whistle', 'act', 'swap', 'pet']) this.tap[n] = 0; } this.x = x; this.y = y; this.gallop = gal; this.pull = pull; this.legs = legs && !this.frozen;
   }
   rumble(s, ms) { if (this.mode === 'pad') try { this.gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: s, weakMagnitude: s * .6 })?.catch?.(() => { }); } catch { } else if (this.mode === 'touch') try { navigator.vibrate?.(ms / 3); } catch { } }
   take(n) { const v = this.tap[n]; this.tap[n] = 0; return !!v; }

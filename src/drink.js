@@ -11,7 +11,7 @@ export class Drink {
   /** the horse under her. Standing at the water it lowers its head by itself after a moment, or at once when asked */
   ahead(H) { if (H.speed > .3 || H.air || H.swim > .1 || fresh(H.pos.x, H.pos.z) > 4) return null; if ((this.lt -= 1) < 0) { this.lt = 12; this.spot = this.find(H.pos.x, H.pos.z, H.yaw, 1.1 * H.size, 2.3 * H.size, .6); } return this.spot; }
   horse(H, dt, still) {
-    if (!still || H.speed > .12) { this.w = 0; this.now = 0; this.lt = 0; return false; } const p = this.ahead(H); if (!p) { this.w = 0; return false; } this.w += dt; if (!this.now && (this.w < 1.6 || H.fed > .985)) return false; this.now = Math.max(this.now || 0, .01) + dt; if (this.now > 9 || H.fed > .995 && this.now > 4) { this.now = 0; this.w = -14; return false; }
+    if (!still || H.speed > .12) { this.w = 0; this.now = 0; this.lt = 0; return false; } const p = this.ahead(H); if (!p) { this.w = 0; return false; } this.w += dt; const dry = H.bo?.d > .3; if (!this.now && (this.w < 1.6 || H.fed > .985 && !dry)) return false; this.now = Math.max(this.now || 0, .01) + dt; if (this.now > 9 || H.fed > .995 && !(H.bo?.d > .06) && this.now > 4) { this.now = 0; this.w = -14; return false; }
     if (H.graze > .75) { H.fed = Math.min(1, H.fed + dt / 40); H.wind = Math.min(1, (H.wind ?? 1) + dt / 6); this.ripple(H, dt); } if (!this.said && this.now > 3) { this.said = 1; this.c.think(`${H.name} drinks as if it were a job.`, 2600); } return true;
   }
   ripple(H, dt) { if ((H.lap = (H.lap || 0) - dt) > 0) return; H.lap = .85; const x = H.pos.x + Math.sin(H.yaw) * 1.7 * H.size, z = H.pos.z + Math.cos(H.yaw) * 1.7 * H.size; this.c.rings?.add(x, z, .22, .7, 1.2); if (H.pos.distanceTo(this.c.me()) < 14) this.c.sound.burst(620, .12, .06, 'bandpass', 2, 380); }

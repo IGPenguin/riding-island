@@ -4,7 +4,7 @@ import { mergeGeometries, mergeVertices } from '../lib/utils/BufferGeometryUtils
 import { noise, fbm, smooth as ss } from './island.js';
 import { dice } from './rock.js';
 import { matter } from './matter.js';
-import { grain } from './wreckage.js';
+import { grain } from './grain.js';
 const V = THREE.Vector3, { sin, cos, abs, max, min, PI, hypot } = Math;
 /** anything small can shrink away before it is left out, and makes room for what she builds */
 export function fade(m, see, clear) {
