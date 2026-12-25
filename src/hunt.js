@@ -37,7 +37,7 @@ export class Hunt {
   drift(dt, t) {
     const G = this.bottle(), b = this.b, me = this.c.me(); if (!b) { G.visible = false; return; } if (b.o > -1.2) b.o -= dt * .14; const r = shoreR(b.a) + b.o, x = b.x = Math.cos(b.a) * r, z = b.z = Math.sin(b.a) * r, d = hyp(x - me.x, z - me.z); G.visible = d < 120; if (!G.visible) return;
     const h = height(x, z), w = waterY(x, z, t), fl = ss(-.03, .10, w - .05 - h); b.y = Math.max(h + .045, w - .02); G.position.set(x, b.y, z); G.rotation.set(1.42 - fl * .5 + Math.sin(t * 1.7) * .16 * fl, b.a * 3 + Math.sin(t * .4) * .3 * fl, Math.sin(t * 1.2) * .14 * fl, 'YXZ'); const k = Math.max(0, Math.sin(t * 1.35)) ** 14; this.gl.material.opacity = k * .9 * ss(1.5, 5, d) * (1 - this.c.weather.night * .7); this.gl.scale.setScalar(.25 + k * .5 + d * .012);
-    if (d < 24 && !this.saw && this.c.playing()) { this.saw = 1; this.c.toast('There’s something green in the foam.', 3400); }
+    if (d < 24 && !this.saw && this.c.playing()) { this.saw = 1; this.c.toast('There’s something green in the foam.', 3400); if (this.b?.x !== undefined) this.s.pointer.at('foam', this.b.x, this.b.z, { up: .7, r: 4 }); }
   }
   // ---- the drawing ----
   open(id = this.cur, fresh) {

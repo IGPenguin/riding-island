@@ -4,7 +4,7 @@ def s(g):
     print(ev("""()=>{const G=__game,s=G.surv,c=G.camera;window.CAM=(x,y,z,tx,ty,tz)=>{c.position.set(x,y,z);c.lookAt(tx,ty,tz);c.updateMatrixWorld()};
       G.rider.pos.set(200,0,1);G.rider.yaw=0;LU.pos.set(197,0,-1);LU.yaw=.4;window.N0=s.c.solids.length;window.L0=s.c.logs().length;
       Object.assign(s.items,{wood:40,cloth:20,boards:20,fronds:20,hide:9,fur:9,axe:1,grass:9});s.friend_=0;return [s.builds.length,!!s.c.friend(),N0,L0]}"""))
-    ev("()=>{const s=__game.surv;s.c.setFriend(LU);const X=104,Z=6;s.place('fire',X,Z,0,200);s.place('bed',X+2.2,Z+.6,1.2,0);s.place('tent',X-2.6,Z+2.4,.8,0);s.place('post',X+1.2,Z-2,0,0);s.place('rail',X-3.6,Z-2.2,.3,0);s.place('jump',X+5,Z+4,1.3,0)}"); sim(g,1)
+    ev("()=>{const s=__game.surv;s.c.setFriend(LU);const X=200,Z=6;s.place('fire',X,Z,0,200);s.place('bed',X+2.2,Z+.6,1.2,0);s.place('tent',X-2.6,Z+2.4,.8,0);s.place('post',X+1.2,Z-2,0,0);s.place('rail',X-3.6,Z-2.2,.3,0);s.place('jump',X+5,Z+4,1.3,0)}"); sim(g,1)
     st="()=>{const s=__game.surv;return JSON.stringify({b:s.builds.map(b=>[b.id,+b.x.toFixed(1),+b.z.toFixed(1),+b.yaw.toFixed(2),Math.round(b.fuel||0)]),p:s.camp.packed.length,sol:s.c.solids.length-N0,logs:s.c.logs().length-L0,near:s.camp.b&&s.camp.b.id,vis:!document.getElementById('bPack').hidden})}"
     print('built',ev(st))
     cam="([dx,h,dz,tx,ty,tz])=>{const p=__game.rider.pos;CAM(p.x+dx,p.y+h,p.z+dz,p.x+tx,p.y+ty,p.z+tz)}"

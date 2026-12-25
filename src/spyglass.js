@@ -1,5 +1,6 @@
 // The lookout's spyglass. It came down with the mast and still hangs in the crow's nest, down the beach. Hold the big button and the island comes
 // closer: a round picture, a little sway, and whatever she looks at for a moment she names, and sketches into her map.
+import { high } from './screen.js';
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { height, offshore, shoreR, fresh, CAVE, TEMPLE, CONE, LAGOON, smooth as ss, sky } from './island.js';
@@ -89,7 +90,7 @@ export class Glass {
   head(o) { const c = this.c, H = c.mode() === 'ride' ? c.horse() : null, R = c.rider; return H ? o.set(H.pos.x - sin(H.yaw) * .05, H.pos.y + 1.40 + 1.05 * (H.size || 1), H.pos.z - cos(H.yaw) * .05) : o.set(R.pos.x, R.pos.y + 1.61, R.pos.z); }
   /** the camera while it is up. Returns nothing; yaw and tilt are read afterwards */
   view(dt, cam) {
-    const c = this.c, s = this.s, I = c.input, ride = c.mode() === 'ride', W = innerWidth, H = innerHeight, D = min(W, H) * .944, o = s.opts; this.t0 += dt; const rate = hyp(I.lx, I.ly) / max(dt, .008), wide = this.fov / STILL, one = this.fov * DEG / D / .0055; // one: the picture sticks to the thumb
+    const c = this.c, s = this.s, I = c.input, ride = c.mode() === 'ride', W = innerWidth, H = high(), D = min(W, H) * .944, o = s.opts; this.t0 += dt; const rate = hyp(I.lx, I.ly) / max(dt, .008), wide = this.fov / STILL, one = this.fov * DEG / D / .0055; // one: the picture sticks to the thumb
     const near = this.what && this.look < 1 ? .62 : 1, gain = one * lerp(1.25, 5.2, ss(.5, 5.5, rate)) * (o.look || 1) * near, sx = this.px || 0, sy = this.py || 0, sq = q => q * abs(q); let ty = -I.lx * gain, tp = -I.ly * gain * (o.inv ? -1 : 1); I.lx = I.ly = 0; ty -= sq(sx) * this.fov * DEG * 1.5 * dt; tp += sq(sy) * this.fov * DEG * 1.1 * dt;
     if (ty || tp) { this.vy = lerp(this.vy, ty / dt, .35); this.vp = lerp(this.vp, tp / dt, .35); } else { this.vy *= Math.exp(-9 * dt); this.vp *= Math.exp(-9 * dt); ty = this.vy * dt; tp = this.vp * dt; } this.wy += ty; this.wp = clamp(this.wp + tp, -.62, 1.25);
     // the hand helps a little: what is worth looking at draws the glass towards it

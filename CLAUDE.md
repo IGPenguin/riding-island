@@ -69,6 +69,8 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | how much a horse puts up with before it throws her | `cross()` and `TEMPER` in `src/body.js` |
 | what each breed of dog or cat is good at | `src/knack.js` |
 | the page about a dog, a cat, a goat or a hen | `src/pals.js` |
+| what she thinks about a line in the diary that was tapped, and where the pin goes | `TIPS`, `where()` in `src/tips.js` |
+| how fast a horse goes and what it jumps, by hearts and practice | `FAST`, `pace()`, `sure()` in `src/trust.js` |
 | when a horse finds home or water by itself, what its ears point at | `knows()`, `hear()` in `src/sense.js`; what ground costs it: `price()` in `src/way.js` |
 | which cats live where at the start | `START`, `SEX` and `lair()` in `src/cats.js` (add new ones at the end: old saves get them) |
 | how near a cat lets her come, how often it eats | `lim` and `D.ate` in `think()` of `src/cats.js` |

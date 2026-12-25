@@ -3,7 +3,7 @@
 import { height } from './island.js';
 const hyp = Math.hypot, $ = id => document.getElementById(id);
 /** points needed, what it is called, and what the horse does from then on */
-export const STEPS = [[0, 'Still making up its mind', ''], [10, 'Getting used to you', 'gets going faster'], [34, 'Friends', 'is not afraid of snakes, thunder or the volcano'], [80, 'Close friends', 'jumps whatever lies in its way'], [150, 'Of one mind', 'follows you without a rope, and gallops as fast as it can']];
+export const STEPS = [[0, 'Still making up its mind', ''], [10, 'Getting used to you', 'canters with me now, and thinks about small jumps'], [34, 'Friends', 'gallops with me, and is not afraid of snakes, thunder or the volcano'], [80, 'Close friends', 'jumps whatever lies in its way'], [150, 'Of one mind', 'follows you without a rope, and gallops as fast as it can']];
 /** what a horse is like. It is born with it, shows it once it knows her, and may hand it on to a foal */
 export const TRAIT = { swift: ['Fast', 'gallops faster than the others'], jumper: ['Springy', 'jumps higher and further'], swimmer: ['Fond of water', 'swims much faster'], brave: ['Brave', 'has never been afraid of a snake'], deep: ['Long-winded', 'gets its breath back sooner'], greedy: ['Always hungry', 'would do anything for food: every bite counts double'] };
 const KEYS = Object.keys(TRAIT); export const wildTrait = id => ['swimmer', 'greedy', 'swift', 'jumper', 'deep', 'brave'][id - 1] || KEYS[(id * 7 + 3) % 6];

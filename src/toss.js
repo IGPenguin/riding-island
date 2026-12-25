@@ -2,7 +2,7 @@
 // and disappear into the volcano with a gulp. Coconuts float. A flat stone, thrown low, skips over the water.
 import * as THREE from 'three';
 import { palm } from './rider.js';
-import { CONE, height, offshore, noise, share, fresh } from './island.js';
+import { CONE, CAVE, height, offshore, noise, share, fresh } from './island.js';
 import { reserved } from './shade.js';
 const V = THREE.Vector3, G = 15, hyp = Math.hypot, rr = (a, b) => a + Math.random() * (b - a), clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, REL = .13, turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 let nutG = null, nutM = null;
@@ -20,7 +20,7 @@ export const FLY = { coconut: { r: .10, up: .62, v0: 5, v1: 16, soft: .42, make:
 class Pebbles {
   constructor(s) {
     this.s = s; this.l = []; for (let t = 0; t < 16000 && this.l.length < 400; t++) { const a = rr(0, 6.283), r = Math.sqrt(Math.random()) * 600, x = Math.cos(a) * r, z = Math.sin(a) * r, o = offshore(x, z); if (o > -1.5 || fresh(x, z) < .6 || r < 95 || reserved(x, z, .5)) continue; const k = o > -13 ? 1 : share('dune', x, z) * .30 + share('high', x, z) * .45; if (Math.random() > k * 1.1) continue; this.l.push({ x, z, y: height(x, z), s: rr(.8, 1.5), yaw: rr(0, 6.28), c: new THREE.Color(STONE[(Math.random() * 5) | 0]), back: 0 }); }
-    this.M = new THREE.InstancedMesh(stoneGeo(), stM, 70); this.M.receiveShadow = true; this.M.frustumCulled = false; this.M.count = 0; this.M.setColorAt(0, new THREE.Color()); s.group.add(this.M); this.t = 0; this.o = new THREE.Object3D();
+    for (const [f, d] of [[.2, 11.5], [-.35, 12.5], [.55, 14], [-.1, 15.5]]) { const a = CAVE.a + f, x = CAVE.x + Math.cos(a) * d, z = CAVE.z + Math.sin(a) * d; this.l.push({ x, z, y: height(x, z), s: 1.3, yaw: d, c: new THREE.Color(STONE[2]), back: 0 }); } /* always a few before the cave: they make the first fire */ this.M = new THREE.InstancedMesh(stoneGeo(), stM, 70); this.M.receiveShadow = true; this.M.frustumCulled = false; this.M.count = 0; this.M.setColorAt(0, new THREE.Color()); s.group.add(this.M); this.t = 0; this.o = new THREE.Object3D();
   }
   update(dt, me, T) { if ((this.t -= dt) > 0) return; this.t = .5; let n = 0; const o = this.o, up = new V(0, 1, 0), q = new THREE.Quaternion(), N = new V(); for (const p of this.l) { if (p.back > T) continue; if (n >= 70 || Math.abs(p.x - me.x) > 42 || Math.abs(p.z - me.z) > 42) continue; const e = .2; N.set(height(p.x - e, p.z) - height(p.x + e, p.z), 2 * e, height(p.x, p.z - e) - height(p.x, p.z + e)).normalize(); o.position.set(p.x, p.y + .012, p.z); o.quaternion.setFromUnitVectors(up, N).multiply(q.setFromAxisAngle(up, p.yaw)); o.scale.setScalar(p.s); o.updateMatrix(); this.M.setMatrixAt(n, o.matrix); this.M.setColorAt(n++, p.c); } this.M.count = n; this.M.visible = n > 0; this.M.instanceMatrix.needsUpdate = this.M.instanceColor.needsUpdate = true; }
   near(R, T) { let b = null, d = 1.5; for (const p of this.l) if (p.back <= T && Math.abs(p.x - R.x) < d && Math.abs(p.z - R.z) < d) { const e = hyp(p.x - R.x, p.z - R.z); if (e < d) { d = e; b = p; } } return b; }
@@ -32,7 +32,7 @@ export class Toss {
     this.ring = new THREE.Mesh(new THREE.RingGeometry(.30, .38, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff3dc', transparent: true, opacity: .75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); this.ring.visible = false; this.ring.renderOrder = 6; s.group.add(this.ring);
   }
   /** what is in her hand to throw, if anything */
-  get kind() { const t = this.s.tool; return FLY[t] && this.s.items[t] > 0 ? t : null; }
+  get kind() { const t = this.s.tool; return FLY[t] && this.s.items[t] > (t === 'stone' && this.s.flags.flint ? 2 : 0) ? t : null; }
   get held() { return this.hold[this.s.tool] || this.hold.coconut; }
   get can() { const s = this.s, c = s.c; return this.kind && !this.go && c.playing() && c.mode() !== 'trans' && !c.combo() && !s.ranch.mode && !s.open && !s.panel && !s.rest && s.busy <= 0 && !c.input.photo; }
   /** speed and direction of a throw with wind-up k, along the camera */
@@ -58,6 +58,7 @@ export class Toss {
   feed() { const s = this.s, c = s.c, R = c.rider.pos; if (s.busy > 0) return; const y = c.volcano.crater.y, T = 1.35, tx = rr(-1.6, 1.6), tz = rr(-1.6, 1.6); s.busy = .55; c.rider.yaw = Math.atan2(-R.x, -R.z); this.go = { t: REL * 2, k: 'coconut', at: 1, v: () => { const p = this.from(); return new V((tx - p.x) / T, (y - p.y + .5 * G * T * T) / T, (tz - p.z) / T); } }; }
   update(dt) {
     const s = this.s, c = s.c, I = c.input; this.pebbles.update(dt, c.me(), c.time()); this.arm = Math.max(0, this.arm - dt);
+    if (I.pull && !this.kind && s.tool === 'stone' && s.items.stone > 0 && !(this.kept > c.time())) { this.kept = c.time() + 12; c.toast('Not these two. They make the fire.', 2600); }
     if (this.can && I.pull) { if (!this.on) { this.on = true; this.k = 0; } this.k = Math.min(1, this.k + dt / .85); if (c.mode() === 'walk') c.rider.yaw += turn(c.rider.yaw, c.camYaw()) * Math.min(1, dt * 12); this.preview(); }
     else if (this.on) { const ok = this.can; this.on = false; this.dots.visible = this.ring.visible = false; if (ok) { const v = this.aim(Math.max(.12, this.k)), M = this.solve(this.exit(), v, this.k); this.go = { t: REL, k: this.kind, v: () => M ? this.to(this.from(), M) : v }; this.watch = 1.5; } this.k = 0; } if (this.watch > 0) this.watch -= dt;
     if (this.go && (this.go.t -= dt) <= 0) { const g = this.go; this.go = null; this.last = g.k; this.throw(g.v(), g.at, g.k); } // the arm comes over first, then it leaves the hand

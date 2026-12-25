@@ -277,6 +277,8 @@ export class Cave {
   }
   /** a spot of the painting on the rock itself */
   onWall(x, y) { return this.wallHit((x / 1024 - .5) * 6.5, .70 + (1 - y / 448) * 2.84); }
+  /** the old fire ring: somebody cooked here, so can she */
+  get ring() { return this.at(RING[0], RING[1]); }
   get gap() { return GAP; } get way() { return WAY; }
   get wallSpot() { if (this.ws === undefined) { const h = this.wallHit(); this.ws = h ? [h.p.x + h.n.x * .75, h.p.z + h.n.z * .75, h] : null; } return this.ws; }
   /** circles along every wall, inside and out: small ones, so the mouth stays open and the corners stay round */

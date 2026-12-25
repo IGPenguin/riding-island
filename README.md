@@ -113,6 +113,12 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **What a horse knows by itself** (`src/sense.js`, `src/way.js`). A horse with at least one heart finds home from anywhere on the island: far from the camp a small button "Home" appears while riding, she lets the reins go and it takes the old trails, round water and cliffs, by night and in fog too. A thirsty one finds water the same way. Any touch of the stick takes the reins back. Its ears point at what she has not seen: lost things, wild dogs, other horses.
 
+**Finding things** (`src/pointer.js`, `src/tips.js`). A line in the diary can be tapped: she sets her mind on it, says how it goes, and a pin shows where, if she can know. A thought about something over there puts a pin on it until she is near. One flag can be put on the map; it shows on the compass and in the open, and goes when she arrives or when it is taken away on the map.
+
+**What a horse agrees to** (`src/trust.js`). Fresh from the wild it walks and trots, and stops before a jump. With the first heart it canters and tries small jumps, with the second it gallops, and the sprint needs breath as well. Practice counts as much as hearts. When it says no, she knows why, and its page says how to go on ("Speed"). With wild dogs behind them, or the volcano, every horse runs.
+
+**Fire** (`src/flint.js`) needs two stones from the beach. They are never used up, and beside a fire that burns nobody needs them. In the cave there is an old fire ring: three logs, and it burns again.
+
 **What they are good at** (`src/knack.js`). Shepherds walk loose goats home and collies the hens, through an open gate if there is one: at dusk by themselves, or when asked with the whistle. Labradors bring arrows back, and things out of the surf. Hounds follow a scent to a place she has not seen, or to a horse that has gone missing. Golden retrievers calm horses, and strays are less afraid near them. Island dogs feed themselves and smell a snake sooner. Ship’s cats hunt and leave presents, Maine Coons come along on walks, a manul stares at the hills before the wild dogs come, a ragdoll seeks company and calms the horses. Crossbreeds can do a share of both. It stands on the naming card and in the diary under Animals.
 
 **After the story** the diary offers three small wishes every morning, made of what she already has and never the ones from yesterday (`WISH` in `src/quest.js`).

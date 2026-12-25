@@ -61,7 +61,9 @@ def s(g):
     ev("()=>{const s=__game.surv;s.items.wood+=3}"); go(498,140,0,0)
     def craft(id):
         ev("()=>{__game.surv.toggle(true);__game.surv.page('Make')}"); sim(g,.1); ok=ev("""t=>{const b=[...document.querySelectorAll('.rec')].find(e=>e.querySelector('b').textContent.startsWith(t));const q=b?.querySelector('.do');q?.click();return !!q}""",id); ev("()=>{if(__game.surv.open)__game.surv.toggle(false)}"); sim(g,.4); print('  craft',id,ok,T()); return ok
-    craft('Campfire'); f=ev("(()=>{const b=__game.surv.builds.find(b=>b.id=='fire');return [b.x,b.z]})()"); go(*f,1.4,.3); print(' ',lab())
+    for i in range(2): # nothing burns without two stones: the nearest ones
+        p=ev("()=>{const s=__game.surv,T=s.c.time(),m=s.c.me();return s.toss.pebbles.l.filter(p=>!(p.back>T)).map(p=>[p.x,p.z,Math.hypot(p.x-m.x,p.z-m.z)]).sort((a,b)=>a[2]-b[2])[0]}"); print('  a stone',round(p[2]),'m away'); go(p[0],p[1],.5,.1); E('Pick up the stone',.6)
+    go(498,140,0,0); craft('Campfire'); sim(g,2.4); f=ev("(()=>{const b=__game.surv.builds.find(b=>b.id=='fire');return [b.x,b.z]})()"); go(*f,1.4,.3); print(' ',lab())
     if E('Cook',.3): ev("()=>{document.querySelector('#cookList .it').click();document.getElementById('cookGo').click()}"); sim(g,5); ev("()=>document.getElementById('dishKeep').click()"); sim(g,.3)
     for i in range(5):
         q=ev("(()=>{const s=__game.surv.forage.spots.find(p=>p.id=='fur'&&!(p.back>0));return [s.x,s.z]})()"); go(*q,.6,.2); E('fur',.6)

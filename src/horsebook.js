@@ -3,7 +3,7 @@ import { skill, STEP } from './school.js';
 import { lessons } from './ground.js';
 import { FEAR, nature, he, him, his } from './nature.js';
 const { min } = Math, MAX = 40, cap = t => t.replace(/^./, c => c.toUpperCase());
-const NAMES = { wind: 'Breath', jump: 'Jumping', bend: 'Turning', water: 'Water', nerve: 'Nerve', feet: 'Feet', fear: 'The thing HE fears', tied: 'Standing tied', hoof: 'Giving a hoof', saddle: 'The saddle', foal: 'Foal school', salt: 'A treat: salt' };
+const NAMES = { pace: 'Speed', wind: 'Breath', jump: 'Jumping', bend: 'Turning', water: 'Water', nerve: 'Nerve', feet: 'Feet', fear: 'The thing HE fears', tied: 'Standing tied', hoof: 'Giving a hoof', saddle: 'The saddle', foal: 'Foal school', salt: 'A treat: salt' };
 export class HorseBook {
   constructor(s) { this.s = s; this.c = s.c; this.open = ''; }
   fill(t, H) { return t.replace(/NAME/g, H.name).replace(/\bHIM\b/g, him(H)).replace(/\bHIS\b/g, his(H)).replace(/\bHE\b/g, he(H)); }
@@ -26,7 +26,7 @@ export class HorseBook {
     const s = this.s, c = this.c, g = lessons(H), f = nature(H).fear, F = FEAR[f][0], L = [], has = id => s.builds.some(b => b.id === id), dots = x => { let n = 0; while (n < 4 && x >= STEP[n]) n++; return n; };
     if (H.age < 3) return [['foal', min(4, Math.round((H.ls?.f || 0) * 4 / 3)), ['Has not met a teacher yet.', 'Knows my hat, my sleeve and my ear.', 'Walks on a loose rope.', 'Goes round by my voice alone.'][H.ls?.f || 0], 'Three lessons in the round pen, one a day. First I only sit there.']];
     if (g.s === 1) L.push(['saddle', 2, 'Has one on, and does not believe it.', 'I lead HIM about with it for a bit before I get up. Or I get up now, and hold on.']);
-    L.push(['fear', H.kn?.fear ? g.f >= 1 ? 4 : min(3, Math.floor(g.f * 4 + .02)) : 0, H.kn?.fear ? g.f >= 1 ? `${cap(F)}. That’s over.` : `${cap(F)}.` : 'There must be something. There always is.', H.kn?.fear ? 'On the rope, towards it, until HE stops. Then I stand still, or stroke HIM, until HE sighs. Then away again. A little closer every time. Never pull.' : 'I’ll know when HE jumps. Then we go and look at it together, on the rope.']);
+    if (s.trust) L.push(s.trust.row(H)); L.push(['fear', H.kn?.fear ? g.f >= 1 ? 4 : min(3, Math.floor(g.f * 4 + .02)) : 0, H.kn?.fear ? g.f >= 1 ? `${cap(F)}. That’s over.` : `${cap(F)}.` : 'There must be something. There always is.', H.kn?.fear ? 'On the rope, towards it, until HE stops. Then I stand still, or stroke HIM, until HE sighs. Then away again. A little closer every time. Never pull.' : 'I’ll know when HE jumps. Then we go and look at it together, on the rope.']);
     L.push(['tied', g.t >= 1 ? 4 : min(3, Math.floor(g.t * 4)), g.t >= 1 ? 'Stands like furniture.' : g.t > .3 ? 'Stands, and sighs about it.' : 'Fidgets, and unties things.', 'On the rope to a palm, a post or a hitching rail, and tie HIM up. It works best when I walk off for a while.']);
     if (s.body) L.push(['hoof', g.h >= 1 ? 4 : min(3, Math.floor(g.h * 4)), g.h >= 1 ? 'Holds up all four, one after the other.' : g.h > .25 ? 'Lends me one for a moment.' : 'Needs all four HIMSELF.'.replace('HIMSELF', him(H) + 'self'), 'From HIS page: Care, then Hooves. HE will take it back a few times. I just ask again.']);
     const HOW = {

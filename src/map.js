@@ -13,9 +13,10 @@ export class Seen {
 /** where the island begins and ends, so the whole sheet is used */
 const SPAN = (() => { let l = 1e9, r = -1e9, t = 1e9, b = -1e9; for (let i = 0; i < 360; i++) { const a = i / 360 * 6.2832, q = shoreR(a), x = Math.cos(a) * q, z = Math.sin(a) * q; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, z); b = Math.max(b, z); } return { l, r, t, b }; })();
 /** what stands where; `at` is filled in with the spot on paper. fresh: things she has not drawn yet, grow: how far the pencil is (0..1) */
-export function drawMap(cv, { seen, eye, me, yaw, camp, horse, wreck, mood = 0, sights = [], faint = [], marks = [], hand, fresh = [], grow = 1, name }) {
+export function drawMap(cv, { seen, eye, me, yaw, camp, horse, wreck, mood = 0, sights = [], faint = [], marks = [], hand, way, sel, fresh = [], grow = 1, name }) {
   const W = cv.clientWidth, H = cv.clientHeight, k = Math.min(devicePixelRatio || 1, 2.5); if (!W || !H) return []; if (cv.width !== Math.round(W * k)) cv.width = Math.round(W * k); if (cv.height !== Math.round(H * k)) cv.height = Math.round(H * k);
   const c = cv.getContext('2d'), f = Math.min((W - 30) / (SPAN.r - SPAN.l), (H - 26) / (SPAN.b - SPAN.t)), ox = W / 2 - (SPAN.l + SPAN.r) / 2 * f, oy = H / 2 - (SPAN.t + SPAN.b) / 2 * f, X = x => ox + x * f, Y = z => oy + z * f; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = INK;
+  cv.frame = { X, Y, x: p => (p - ox) / f, z: p => (p - oy) / f };
   // ---- the symbols, first only their places: they step aside for each other
   const U = Math.max(.86, Math.min(1.25, f * 2)), put = [], add = (id, sym, x, z, s, nm, f) => put.push({ id, sym, x: X(x), y: Y(z), s: s * U, nm, hx: X(x), hy: Y(z), f });
   add('volcano', null, 0, 0, 74, 'Volcano'); for (const p of PLACES) if (seen[p.id] && p.id !== 'volcano' && p.id !== 'camp') add(p.id, SYM[p.id], p.x, p.z, 31, p.name); for (const q of sights) add('s_' + q.id, SYM[q.id], q.x, q.z, 25, q.name); for (const q of faint) add('f_' + q.id, SYM[q.id], q.x, q.z, 25, q.name, 1); marks.forEach((m, i) => add('m_' + i, SYM[m.k === 'herd' ? 'horse' : m.k], m.x, m.z, 15, { herd: 'Wild horses', goats: 'Goats', crate: 'A crate, or something like it', bottle: 'Something made of glass' }[m.k], 1));
@@ -37,6 +38,8 @@ export function drawMap(cv, { seen, eye, me, yaw, camp, horse, wreck, mood = 0, 
   c.save(); c.translate(X(me.x), Y(me.z)); c.rotate(Math.PI - yaw); c.beginPath(); c.moveTo(0, -10); c.lineTo(6.500, 7.500); c.lineTo(0, 3.800); c.lineTo(-6.500, 7.500); c.closePath(); c.lineWidth = 4; c.strokeStyle = '#fcf6e7'; c.stroke(); c.fillStyle = '#bf3f28'; c.fill(); c.restore();
   // ---- a name only when she is asked for it
   const T = name && put.find(q => q.id === name); if (T) { c.font = `17px ${getComputedStyle(cv).fontFamily}`; c.textAlign = 'center'; const w = c.measureText(T.nm).width / 2 + 5, x = Math.max(w, Math.min(W - w, T.x)), y = T.y + T.s / 2 + 17 > H - 4 ? T.y - T.s / 2 - 7 : T.y + T.s / 2 + 15; c.lineWidth = 6; c.strokeStyle = '#fcf6e7'; c.strokeText(T.nm, x, y); c.fillStyle = INK; c.fillText(T.nm, x, y); }
+  if (sel) { const x = X(sel.x), y = Y(sel.z); c.globalAlpha = 1; c.strokeStyle = '#c4502f'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 6, y - 5); c.lineTo(x + 6, y + 6); c.moveTo(x + 6, y - 6); c.lineTo(x - 5, y + 5); c.stroke(); }
+  if (way) { const x = X(way.x), y = Y(way.z); c.globalAlpha = 1; c.lineWidth = 2.2; c.strokeStyle = '#8a2f1c'; c.fillStyle = '#d4553a'; c.beginPath(); c.moveTo(x, y - 21); c.quadraticCurveTo(x + 9, y - 22, x + 15, y - 16); c.quadraticCurveTo(x + 8, y - 13, x, y - 10); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x, y - 22); c.lineTo(x, y); c.stroke(); }
   return put.filter(q => q.id !== 'me');
 }
 /** the mountain, seen from the side; what comes out of it depends on its mood */
