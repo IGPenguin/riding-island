@@ -61,6 +61,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | how fast a horse learns, and how much on one day | the numbers in `practise()`, and `DAY` in `src/school.js` |
 | how near a horse dares to go to what it fears; looks per day | `RING` and `H.eyed` in `src/ground.js` |
 | thirst, heat, stiffness, stones | `tick()` and `riding()` in `src/body.js` (from day 3, not in races or on the night of the volcano) |
+| how fast a horse becomes a friend: what one day can bring, by riding, care, lessons | `DAY` and `KIND` in `src/bond.js` |
 | how much a horse puts up with before it throws her | `cross()` and `TEMPER` in `src/body.js` |
 | which cats live where at the start | `START`, `SEX` and `lair()` in `src/cats.js` (add new ones at the end: old saves get them) |
 | how near a cat lets her come, how often it eats | `lim` and `D.ate` in `think()` of `src/cats.js` |
@@ -85,11 +86,15 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 - Markings of dogs, cats and goats are drawn on a position that has run like ink (`vInk`, `INK` in `src/goatbody.js`, its own for every animal). Draw new ones the same way: no straight edges, no circles, nothing the same on both sides. Faces stay exact.
 - Skins that lie on each other (leg and trunk) need the same colour rule in the shader, or they flicker.
 - Fur of dogs, cats and goats is drawn in layers (`LAY`, `lod()`): near ones cost up to 17 drawings of the body.
+- Far plants are made from the points of the near ones (`sparse()` in `src/landpack.js`, `fewer()` in `src/flora.js`), so nothing changes shape as she comes nearer. Do not draw a second, simpler tree.
+- Buttons that act when the finger comes down carry `data-now`: `src/screen.js` must not click them again when it lifts.
 - Where she builds, nothing may grow: `wipe()` in `src/landpack.js`.
 
 **Saves** live in the browser under `riding-island.save`. Old ones must always load: never rename or drop a field, give new ones a default. `tools/test/old_ending.py` and `save_from_smaller_island.py look` open old saves.
 
-**Speed.** The phone is close to its limit. Now 175 to 300 draw calls and 0.6 to 1.2 million triangles (`tools/test/perf.py`). Merge or instance shapes, hide what is far, allocate nothing per frame, no new full-screen passes.
+A new game never deletes the old island: `keepOld()` puts it aside as `save.before`, `save.before2`, `save.before3`, and Load offers them.
+
+**Speed.** The phone is close to its limit. Cog → Speed (`src/bench.js`) measures on the phone which part of the picture costs how much: ask for a screenshot. Now 175 to 300 draw calls and 0.6 to 1.2 million triangles (`tools/test/perf.py`). Merge or instance shapes, hide what is far, allocate nothing per frame, no new full-screen passes.
 
 ## Testing
 

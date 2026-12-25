@@ -27,7 +27,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | Bag and crafting | Bag | I or Tab | D-pad down |
 | Diary and map | Diary | J | D-pad left |
 | Fences: place / fence, gate, take down / done | big button, bar | E / X / Esc | X / LB / B |
-| Settings: sound, camera, look speed, picture quality, save code, time and weather | gear | M or Esc | Back |
+| Settings: sound, camera, look, picture (Cool: 30 frames, for a phone that gets hot), what is on screen, photo, controls, weather, move to another phone, speed test, back to the title | gear | M or Esc | Back |
 | Keep going by yourself, steer by looking | | R | |
 | Pack up one thing (tap) or the whole camp (hold) | Pack, beside what you built | P | bag, under Make |
 | Photo mode | gear, Photo mode | the same | |

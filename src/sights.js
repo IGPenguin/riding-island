@@ -1,4 +1,4 @@
-// Landmarks worth riding to: red buttes and an arch, an abandoned homestead with a wind pump, a painted cave,
+// Landmarks worth riding to: a red arch, an abandoned homestead with a wind pump, a painted cave,
 // a ring of old stones in the jungle, and the bones of a whale. Each one hides a saddle blanket.
 import * as THREE from 'three';
 import { Remains } from './remains.js';
@@ -43,16 +43,12 @@ export function strata() {
 #define RH(d) (nq(q+(d)*1.2)+.42*nq((q+(d))*2.7)+.16*nq((q+(d)*.4)*8.)+.10*nq((q+(d)*.10)*31.))
 float a=RH(vec3(0.)),x=RH(vec3(e,0.,0.)),y=RH(vec3(0.,e,0.)),z=RH(vec3(0.,0.,e));vec3 n=inverseTransformDirection(normal,viewMatrix);n=normalize(n-(vec3(x,y,z)-a)*1.25*(.35+.65*fd)+vec3(0.,sLip*.42-sUnd*.95,0.));normal=normalize((viewMatrix*vec4(n,0.)).xyz);}`); }; m.customProgramCacheKey = () => 'strata'; return m;
 }
-function butte(H, R0, seed) { const A = 56, K = 22, P = [], I = []; for (let k = 0; k <= K; k++) { const t = k / K, talus = ss(.30, 0, t), y = -1.5 + t * (H + 1.5), ledge = .10 * (noise(t * 9, seed) - .5) + .07 * (Math.floor(t * 5 + noise(1, seed)) % 2); for (let i = 0; i <= A; i++) { const a = i / A * 6.28318, ca = Math.cos(a), sa = Math.sin(a), n = fbm(ca * 1.5 + seed * 7, sa * 1.5 + t * .4), flute = noise(ca * 6 + seed, sa * 6 + t * .7), r = R0 * (.62 + .75 * n + ledge + talus * .62 - t * .10 - (1 - talus) * .13 * flute); P.push(ca * r, y + (k === K ? (fbm(ca * 3 + seed, sa * 3) - .5) * H * .10 : 0), sa * r); } } const top = P.length / 3; P.push(0, H * 1.02, 0); for (let k = 0; k < K; k++) for (let i = 0; i < A; i++) { const o = k * (A + 1) + i; I.push(o, o + A + 1, o + 1, o + 1, o + A + 1, o + A + 2); } for (let i = 0; i < A; i++) I.push(K * (A + 1) + i, top, K * (A + 1) + i + 1); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }
 
 /** which blanket lies where */
 export const GIFT = { home: 1, arch: 2, cave: 3, stones: 4, bones: 5, temple: 7 };
 export class Sights {
   constructor(solids, tools) { // tools: { cyl, box, wood, mat }
     this.group = new THREE.Group(); this.spots = {}; this.solids = solids; this.t = 0; const S = this.rock = strata(), add = (g, m, p = this.group, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; p.add(o); return o; }; this.add = add; this.T = tools;
-    // red buttes round the Lookout; three more stand in the sea off the Dunes
-    this.high = []; for (const [x, z, H, R0, sd] of [[-204, -74, 17, 9.5, 1], [-186, -160, 22, 11, 2], [-92, -168, 13, 8, 3], [-62, -96, 10.5, 6.2, 4], [-222, -120, 11, 6, 5]].map(([x, z, ...r]) => [...grow(x, z), ...r])) { if (offshore(x, z) > -10) continue; const y = Math.min(height(x, z), height(x + R0 * .8, z), height(x - R0 * .8, z), height(x, z + R0 * .8), height(x, z - R0 * .8)); const m = add(butte(H, R0, sd), S); m.position.set(x, y - .3, z); solids.push({ x, z, r: R0 * 1.22, big: 1 }); addShade(x, z, R0 * 1.9, .55); this.clear(x, z, R0 * 1.55); }
-    for (const [a, o, H, R0, sd] of [[2.30, 34, 15, 5, 6], [2.36, 50, 9, 4, 7], [2.80, 42, 19, 6, 8]]) { const r = shoreR(a) + o, m = add(butte(H, R0, sd), S); m.position.set(Math.cos(a) * r, -3, Math.sin(a) * r); solids.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, r: R0 * 1.2 }); inSurf(Math.cos(a) * r, Math.sin(a) * r, R0 * 1.02); }
     this.cave = new Cave(this); this.temple = new Temple(this);
     // what Ida drew must stay as she drew it: nothing grows on the spot, where she sat, or in between (tools/drawings.py)
     for (const [lx, lz, sx, sz, d] of [[119, 4, 138, 22, 11], [-101, 77, -84, 99, 11], [252, -153, 213, -133, 11], [-298, 203, -280, 170, 14], [-434, -124, -421, -106, 12], [-540, 50, -521, 60, 13]]) { const [X, Z] = grow(lx, lz), [x, z] = grow(sx, sz), l = Math.hypot(x - X, z - Z); for (const [t, r] of [[1 + d / l, 5], [1 + d / l * .5, 3], [1, 3.5], [.8, 4], [.6, 5], [.4, 5]]) this.clear(X + (x - X) * t, Z + (z - Z) * t, r); }

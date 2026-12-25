@@ -11,14 +11,16 @@ export const bornWith = (m, f) => { const u = Math.random(); return u < .42 && m
 export const level = H => { let k = 0; while (k < 4 && (H?.bond || 0) >= STEPS[k + 1][0]) k++; return k; };
 const heart = f => `<svg viewBox="0 0 24 24"><path d="M12 20.500S3.500 15 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 6-8.500 11.500-8.500 11.500z" fill="${f ? '#d9573f' : 'none'}" stroke="${f ? '#a53a26' : '#8a93a8'}" stroke-width="1.6"/></svg>`;
 export const hearts = H => Array.from({ length: 4 }, (_, i) => heart(i < level(H))).join('');
+/** what one day can bring, by what it was: care and lessons count, riding about hardly does. A day of both is worth some twelve points */
+const DAY = { ride: 1.5, small: 2, food: 2, care: 4.5, train: 5, rest: 5 }, KIND = [['ride', /^(ride|jump|flow|sea|herd|race)$/], ['small', /^(pet|greet|nudge|follow|pillow|hat|tune|guard|camp|fav)$/], ['food', /carrot|treat|grass|banana|corn|coconut|garland|salt|water/], ['care', /brush|mane|hooves|wash|salve|itch|stall|^st/], ['train', /ring|lesson|school|legs|poles|barrel|fear|look|back|tied|saddle|trick|firstride/]];
 export class Bond {
-  constructor(s) { this.s = s; this.w = {}; this.q = []; }
+  constructor(s) { this.s = s; this.w = {}; this.q = []; this.day = {}; }
   /** n points for this horse; the same kindness counts again only after a while */
   add(H, n, why, wait = 0) {
-    if (!H?.neck || !H.tame) return; if (wait) { const k = H.id + why, t = this.s.c.time(); if (this.w[k] > t) return; this.w[k] = t + wait; } if (H.tr === 'greedy' && /treat|carrot|grass|banana|corn|coconut|feed/.test(why || '')) n *= 2; const a = level(H); H.bond = Math.min(200, (H.bond || 0) + n); const b = level(H); if (b > a) this.q.push([H, b]);
+    if (!H?.neck || !H.tame) return; if (wait) { const k = H.id + why, t = this.s.c.time(); if (this.w[k] > t) return; this.w[k] = t + wait; } if (H.tr === 'greedy' && /treat|carrot|grass|banana|corn|coconut|feed/.test(why || '')) n *= 2; const k = KIND.find(q => q[1].test(why || 'ride'))?.[0] || 'rest', d = this.s.diary?.page?.n || 0, D = this.day[H.id]?.d === d ? this.day[H.id] : this.day[H.id] = { d }; n = Math.min(n, DAY[k] - (D[k] || 0)); if (n <= 0) return; D[k] = (D[k] || 0) + n; const a = level(H); H.bond = Math.min(200, (H.bond || 0) + n); const b = level(H); if (b > a) this.q.push([H, b]);
   }
   update(dt) {
-    const s = this.s, c = s.c, H = c.mode() === 'ride' ? c.horse() : null; if (H && H.speed > 1) this.add(H, H.speed * dt * (H.swim > .5 ? .03 : .012)); if (H) { const air = !!H.air; if (this.was && !air && H.speed > 3) this.add(H, .5, 'jump', 3); this.was = air; }
+    const s = this.s, c = s.c, H = c.mode() === 'ride' ? c.horse() : null; if (H && H.speed > 1) this.add(H, H.speed * dt * (H.swim > .5 ? .003 : .0012)); if (H) { const air = !!H.air; if (this.was && !air && H.speed > 3) this.add(H, .5, 'jump', 3); this.was = air; }
     if (this.q.length && $('card').hidden && !s.panel && !s.open && !s.rest && !c.combo() && !s.fish.on && !s.rides.run) { const [h, k] = this.q.shift(); s.hearts(h); c.sound.chime(.12); c.sound.whinny(.6); s.card(`<span class="hts">${hearts(h)}</span>`, `${h.name} ${['', 'is warming to me', 'is my friend', 'trusts me', 'knows my mind'][k]}`, `${STEPS[k][2][0].toUpperCase()}${STEPS[k][2].slice(1)}.${k === 1 ? ` ${TRAIT[h.tr][0]}.` : ''}`, 'You two', 5000); s.log('bond', h.name); s.hbook.write(h, ['', 'We’re getting used to each other.', 'Friends. I think NAME decided that before I did.', 'Close friends.', 'Of one mind. I think it, and NAME has already done it.'][k]); if (k === 4) s.deeds.hit('mind'); s.dirty = true; s.save(); }
   }
   /** a horse of one mind with her walks along by itself: how fast and which way, or nothing */
