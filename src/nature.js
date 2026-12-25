@@ -66,7 +66,7 @@ export class Nature {
   // ---- doing things ----
   free(H) { return H.tame && !H.wild && !H.ridden && !H.lead && !(H.flee > 0) && !H.with && !(H.away > 0) && !(H.comeT > 0) && !H.air && !(H.swim > .1) && !(H.depth > .6) && !H.act && H.rearT < 0; }
   give(H, A) { const L = this.s.c.life; if (H.task) L.end(H); A.t = 0; A.p = 0; H.act = A; H.to = null; H.arrived = 0; return A; }
-  end(H) { const A = H.act; if (!A) return; H.act = null; const L = H.motion.life; L.lowW = 0; L.lieW = 0; L.nap = 0; H.sulk = 0; H.rest = 5 + R() * 8; H.spot = H.pos.clone(); if (A.hat) this.hatBack(H, A.hat); }
+  end(H) { const A = H.act; if (!A) return; if (A.k === 'stall' && !A.done && this.s.stable.leave(H, A)) return; H.act = null; H.pivot = 0; const L = H.motion.life; L.at = null; L.lowW = 0; L.lieW = 0; L.nap = 0; H.sulk = 0; H.rest = 5 + R() * 8; H.spot = H.pos.clone(); if (A.hat) this.hatBack(H, A.hat); }
   go(H, x, z, stop, v = 1.6) { const dx = x - H.pos.x, dz = z - H.pos.z, d = hypot(dx, dz); return d <= stop ? null : [d > 14 ? max(v, 5) : d > 7 ? max(v, 2.9) : min(v, .4 + d * .75), atan2(dx, dz)]; }
   face(H, x, z) { const a = atan2(x - H.pos.x, z - H.pos.z); return abs(wrap(a - H.yaw)) > .10 ? [0, a] : [0, null]; }
   /** down it goes, as soon as it stands still */
@@ -81,7 +81,7 @@ export class Nature {
   /** speed and direction for a horse with something in mind; null when it is done with it */
   drive(H, dt) {
     const A = H.act; if (!A) return null; const s = this.s, c = s.c, me = c.me(), M = c.rider, L = H.motion.life, walk = c.mode() === 'walk', dm = hypot(H.pos.x - me.x, H.pos.z - me.z); A.t += dt; A.gz = 0; let q = null;
-    if (A.t > (A.T || 60) || A.k !== 'tag' && A.k !== 'camp' && A.k !== 'zoom' && A.k !== 'stay' && A.k !== 'heel' && dm > (A.far ? 95 : 60)) { this.end(H); return [0, null]; }
+    if (A.t > (A.T || 60) || A.k !== 'tag' && A.k !== 'camp' && A.k !== 'zoom' && A.k !== 'stay' && A.k !== 'heel' && A.k !== 'stall' && dm > (A.far ? 95 : 60)) { this.end(H); return [0, null]; }
     switch (A.k) {
       case 'greet': if (!A.p) { if (!A.n) { A.n = 1; c.sound.nicker?.(max(.25, 1 - dm / 34)); this.show(H, 'heart'); } if (A.t < .9) return this.face(H, me.x, me.z); q = this.go(H, me.x, me.z, 2.3 * H.size, 2.2); if (q) return M.speed > 3 && walk ? [min(q[0], 1.4), q[1]] : q; A.p = 1; A.u = 0; H.motion.do('nod'); this.say('greet', H); s.bond.add(H, 1, 'greet', 120); } A.u += dt; if (A.u > 3.4) break; return this.face(H, me.x, me.z);
       case 'nudge': case 'thief': case 'hat': return this.push(H, A, dt, M, dm, walk);
@@ -97,7 +97,8 @@ export class Nature {
       case 'sulk': { if (!(H.jel > .5) || dm > 11) break; H.sulk = 1; if (!A.s && A.t > .8) { A.s = 1; this.say('sulk', H, { other: { name: H.jelBy }, ms: 3400 }); this.learn(H, 'char'); } return [0, dm < 7 ? atan2(H.pos.x - me.x, H.pos.z - me.z) : null]; }
       case 'guard': { const k = A.snake; if (k.dead || k.gone || A.p && A.t > A.p + 2) break; const mx = k.p.x + (me.x - k.p.x) * .45, mz = k.p.z + (me.z - k.p.z) * .45; q = !A.p && this.go(H, mx, mz, 1.3, 5); if (q) return [max(q[0], 3), q[1]]; if (!A.p) { A.p = A.t; H.motion.do('stamp'); c.sound.thud(); c.sound.snort(); k.want = 0; k.coil = min(k.coil || 0, .3); k.hit = 9; k.dir = atan2(k.p.x - me.x, k.p.z - me.z); k.t = 12; k.v = 1.6; this.say('guard', H, { ms: 3600 }); s.bond.add(H, 3, 'guard', 120); } return this.face(H, k.p.x, k.p.z); }
       case 'tag': { const o = c.ridden(); if (!o) { if ((A.u = (A.u || 0) + dt) > 6 || dm < 5) break; return this.go(H, me.x, me.z, 5, 3) || [0, null]; } A.u = 0; const e = A.s * 3.2, x = o.pos.x + cos(o.yaw) * e - sin(o.yaw) * 4.5, z = o.pos.z - sin(o.yaw) * e - cos(o.yaw) * 4.5, d = hypot(x - H.pos.x, z - H.pos.z); if (d < 2) return [o.speed * .98, o.yaw]; return [min(11, o.speed + (d - 1.5) * .7 + .4), atan2(x - H.pos.x, z - H.pos.z)]; }
-      case 'stay': A.gz = A.t > 5 ? 1 : 0; return A.t < 4 ? this.face(H, me.x, me.z) : [0, null];
+      case 'stall': return s.stable.drive(H, A, dt);
+      case 'stay': A.gz = A.t > 5 && !A.still ? 1 : 0; return A.t < 4 && !A.still ? this.face(H, me.x, me.z) : [0, null];
       case 'heel': { if (c.ridden()) { A.k = 'tag'; A.s = 1; A.T = A.t + 240; return [0, null]; } const f = [sin(M.yaw), cos(M.yaw)], sd = A.sd ??= R() < .5 ? -1 : 1, x = me.x - f[0] * 1.9 + f[1] * 1.5 * sd, z = me.z - f[1] * 1.9 - f[0] * 1.5 * sd, d = hypot(x - H.pos.x, z - H.pos.z); if (M.speed < .3 && dm < 3.6) { A.gz = (A.u = (A.u || 0) + dt) > 6 ? 1 : 0; return [0, null]; } A.u = 0; return d < .7 ? [M.speed, M.yaw] : [min(10, M.speed * .9 + d * .8), atan2(x - H.pos.x, z - H.pos.z)]; }
       case 'shy': H.sulk = 0; if (A.t < .9) return [3.4, A.d]; if (A.t < 3) return this.face(H, A.x, A.z); break;
       case 'trick': return this.trick(H, A, dt, me);
@@ -176,7 +177,7 @@ export class Nature {
   // ---- the night, and the morning after ----
   /** who lies by her when she wakes, and who stands over her */
   morning(b) {
-    const c = this.s.c, L = this.herd.filter(H => !H.pen && !H.lead && level(H) > 0 && (H.act?.k === 'camp' || H.pos.distanceTo(new THREE.Vector3(b.x, H.pos.y, b.z)) < 70)).sort((x, y) => (y.bond || 0) - (x.bond || 0)).slice(0, 3); let first = null; for (const H of L) { const p = c.sights.cave.inside(b.x, b.z) ? null : this.bedSpot(b, H); if (H.act) this.end(H); if (!p) continue; H.pos.set(p.x, height(p.x, p.z), p.z); H.yaw = p.y; H.speed = 0; H.graze = 0; H.motion.life.lie = 0; if (!first) { first = H; const a = b.yaw + .5, x = b.x + sin(a) * 1.75, z = b.z + cos(a) * 1.75; if (abs(height(x, z) - height(b.x, b.z)) < .5 && ['bed', 'rock'].includes(b.id)) { H.pos.set(x, height(x, z), z); H.yaw = atan2(b.x - x, b.z - z); this.give(H, { k: 'wake', T: 40 }); } } else { const A = this.give(H, { k: 'nap', T: 30 }); A.p = 1; A.n = 5; H.motion.life.lieW = 1; H.motion.life.lie = 1; } } return first;
+    const c = this.s.c, L = this.herd.filter(H => !H.pen && !H.lead && H.act?.k !== 'stall' && !this.s.stable.of(H) && level(H) > 0 && (H.act?.k === 'camp' || H.pos.distanceTo(new THREE.Vector3(b.x, H.pos.y, b.z)) < 70)).sort((x, y) => (y.bond || 0) - (x.bond || 0)).slice(0, 3); let first = null; for (const H of L) { const p = c.sights.cave.inside(b.x, b.z) ? null : this.bedSpot(b, H); if (H.act) this.end(H); if (!p) continue; H.pos.set(p.x, height(p.x, p.z), p.z); H.yaw = p.y; H.speed = 0; H.graze = 0; H.motion.life.lie = 0; if (!first) { first = H; const a = b.yaw + .5, x = b.x + sin(a) * 1.75, z = b.z + cos(a) * 1.75; if (abs(height(x, z) - height(b.x, b.z)) < .5 && ['bed', 'rock'].includes(b.id)) { H.pos.set(x, height(x, z), z); H.yaw = atan2(b.x - x, b.z - z); this.give(H, { k: 'wake', T: 40 }); } } else { const A = this.give(H, { k: 'nap', T: 30 }); A.p = 1; A.n = 5; H.motion.life.lieW = 1; H.motion.life.lie = 1; } } return first;
   }
   /** once she has her eyes open */
   woke(H) { if (!H) return; const c = this.s.c; c.sound.nicker?.(.9); this.s.hearts(H); this.s.bond.add(H, 3, 'morning', 300); c.toast(this.fill(pick({ sweet: ['Warm breath on my face. Good morning, NAME.'], proud: ['NAME has been waiting. NAME would like that noted.'], shy: ['NAME stood here all night. HE jumped when I looked.'], wild: ['Up! Up! says NAME. It’s light!'], dreamy: ['NAME yawned at me. I yawned back.'], cheeky: ['NAME ate part of my pillow.'] }[nature(H).c]), H), 4200); }

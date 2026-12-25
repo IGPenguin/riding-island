@@ -8,7 +8,7 @@ import { frondTexture, near, glow } from './world.js';
 import { pathAt, reserved, isBare, uClear } from './shade.js';
 import { rubble, stoneMat, dice, boulder } from './rock.js';
 import { fade, branch, driftwood, rotten, rottenwood, timber } from './landwood.js';
-import { pack, sparse } from './landpack.js';
+import { pack, sparse, wiped, onWipe } from './landpack.js';
 import { bake } from './bake.js';
 const V = THREE.Vector3, { sin, cos, abs, max, min, PI, hypot, floor } = Math, v = (x, y, z) => new V(x, y, z), CELL = 9, W0 = 700;
 const rgb = (r, g, b, a = 1) => `rgba(${r | 0},${g | 0},${b | 0},${a})`;
@@ -63,7 +63,7 @@ export function lying(solids, q = 1, busy = () => false) {
   // ---- one cell
   const build = (ci, cj) => {
     const D = dice(((ci * 7919 + cj * 104729) % 2000003) + 11), out = kinds.map(() => null), X0 = ci * CELL - W0, Z0 = cj * CELL - W0;
-    const put = (k, x, z, { s = 1, sx = 1, sy = 1, sz = 1, ry = D() * 6.283, rx = 0, rz = 0, sink = 0, lie = 1, c = null } = {}) => { const e = .45, h = height(x, z); nn.set(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize(); if (nn.y < .80) return; o.position.set(x, h - sink, z); o.rotation.set(rx, ry, rz); if (lie) o.quaternion.premultiply(Q.setFromUnitVectors(up, lie < 1 ? nn.lerp(up, 1 - lie).normalize() : nn)); o.scale.set(s * sx, s * sy, s * sz); o.updateMatrix(); const l = out[k] ||= { m: [], c: [] }; l.m.push(...o.matrix.elements); l.c.push(...(c || [1, 1, 1])); };
+    const put = (k, x, z, { s = 1, sx = 1, sy = 1, sz = 1, ry = D() * 6.283, rx = 0, rz = 0, sink = 0, lie = 1, c = null } = {}) => { if (wiped(x, z, .45)) return; const e = .45, h = height(x, z); nn.set(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize(); if (nn.y < .80) return; o.position.set(x, h - sink, z); o.rotation.set(rx, ry, rz); if (lie) o.quaternion.premultiply(Q.setFromUnitVectors(up, lie < 1 ? nn.lerp(up, 1 - lie).normalize() : nn)); o.scale.set(s * sx, s * sy, s * sz); o.updateMatrix(); const l = out[k] ||= { m: [], c: [] }; l.m.push(...o.matrix.elements); l.c.push(...(c || [1, 1, 1])); };
     const grey = (a, b, w = .04) => { const t = D.r(a, b); return [t * (1 + w), t, t * (1 - w)]; };
     for (const [x, z, f] of byCell.get(key(ci, cj)) || []) {
       if (typeof f === 'string') { if (!free(x, z, .3) || fresh(x, z) < 3) continue; const ry = -Math.atan2(z, x) + PI / 2 + D.r(-.35, .35), far = f === 'w2'; if (f[0] === 'w') put(WEED, x + D.r(-.15, .15), z + D.r(-.15, .15), { ry: ry + (D() < .5 ? PI : 0), s: far ? D.r(.45, .85) : D.r(.70, 1.12), sz: D.r(.45, 1.35), sy: far ? .7 : 1, c: far ? [1.9, 1.72, 1.45].map(e => e * D.r(.8, 1)) : [1.12, 1.04, .92].map(e => e * D.r(.8, 1.25)) }); else if (f === 'stick') put(STICK[D() < .5 ? 0 : 1], x, z, { s: D.r(.55, 1.45), ry: ry + D.r(-.8, .8), rx: D.r(-.15, .15), sink: .015, c: grey(.75, 1.1) }); else put(BITS, x + D.r(-1.5, 1.5), z + D.r(-1.5, 1.5), { s: D.r(.7, 1.3), c: grey(.85, 1.1) }); continue; }
@@ -83,6 +83,7 @@ export function lying(solids, q = 1, busy = () => false) {
   // ---- who is near
   const cells = new Map(), FAR = max(...kinds.map(k => k.see)), RC = Math.ceil(FAR / CELL); let px = 1e9, pz = 1e9, todo = [];
   const lay = (x, z) => { for (const [n, K] of kinds.entries()) { let c = 0; const R = K.see + CELL * .7, r = Math.ceil(R / CELL), I = cellOf(x), J = cellOf(z), M = K.m.instanceMatrix.array, C = K.m.instanceColor.array; for (let i = I - r; i <= I + r; i++) for (let j = J - r; j <= J + r; j++) { const l = cells.get(key(i, j))?.[n]; if (!l) continue; if (hypot((i + .5) * CELL - W0 - x, (j + .5) * CELL - W0 - z) > R) continue; const k = min(l.c.length / 3, K.cap - c); if (k <= 0) continue; M.set(k * 16 < l.m.length ? l.m.subarray(0, k * 16) : l.m, c * 16); C.set(k * 3 < l.c.length ? l.c.subarray(0, k * 3) : l.c, c * 3); c += k; } K.used = c; for (const p of K.P) { const q = p.cells[0]; q.n = c; q.x = x; q.z = z; q.y = height(x, z); } K.m.instanceMatrix.version++; } };
+  onWipe.push(() => { cells.clear(); px = 1e9; });
   near.push((x, z) => {
     if (hypot(x - px, z - pz) > 3.5) { const jump = hypot(x - px, z - pz) > 30; px = x; pz = z; const I = cellOf(x), J = cellOf(z); todo = []; for (let i = I - RC; i <= I + RC; i++) for (let j = J - RC; j <= J + RC; j++) if (!cells.has(key(i, j))) { const d = hypot((i + .5) * CELL - W0 - x, (j + .5) * CELL - W0 - z); if (d < FAR + CELL) todo.push([d, i, j]); } todo.sort((a, b) => b[0] - a[0]); if (cells.size > 900) for (const k of cells.keys()) { const i = floor(k / 512), j = k - i * 512; if (abs(i - I) > RC + 4 || abs(j - J) > RC + 4) cells.delete(k); } if (jump) while (todo.length) { const [, i, j] = todo.pop(); cells.set(key(i, j), build(i, j)); } lay(x, z); }
     else if (todo.length) { for (let n = 0; n < 3 && todo.length; n++) { const [, i, j] = todo.pop(); cells.set(key(i, j), build(i, j)); } if (!todo.length) lay(x, z); }
