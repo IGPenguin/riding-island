@@ -2,7 +2,7 @@ from play import *
 from hu2 import close
 import math
 def fn(g):
-    ev=g.evaluate; tour(g,.40,'sun',False); ev("()=>{window.G=__game;window.S=G.surv;for(const k of ['journal','hat','compass','stores','cloth','pot','bow','lasso'])delete S.done['got_'+k];for(const h of G.herd)h.pos.set(-200,0,150);S.cast.look()}")
+    ev=g.evaluate; tour(g,.40,'sun',False); ev("()=>{window.G=__game;window.S=G.surv;for(const k of ['journal','hat','compass','stores','cloth','pot','bow','lasso'])delete S.done['got_'+k];for(const h of G.herd)h.pos.set(-283,0,212);S.cast.look()}")
     B=ev("()=>({b:S.cast.boxes.map(b=>[b.id,b.x,b.y,b.z]),n:[...S.cast.nestAt,S.cast.nest.position.y],w:S.wake0,j:S.cast.bookAt,h:S.cast.hatAt,r:S.cast.ropeXZ,a:S.cast.axeAt})"); print(json.dumps(B)); w=B['w']
     for k in ('a','r','j','h'): print(k,round(math.hypot(B[k][0]-w[0],B[k][1]-w[1])))
     for b in B['b']: print(b[0],round(math.hypot(b[1]-w[0],b[3]-w[1])))

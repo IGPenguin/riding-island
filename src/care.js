@@ -1,5 +1,6 @@
 // Looking after a horse: what it wears, what it eats, a good brushing, and what the two of them learn together.
 // All she has at first is a lasso tied into a halter. Everything else is found or made, and it goes on and off every horse one by one.
+import { addLOD } from './world.js';
 import * as THREE from 'three';
 import { DO } from './call.js';
 import { DYES, MANES, TAILS, plain, wearHair } from './mane.js';
@@ -39,7 +40,7 @@ export class Care {
   old() {
     const F = this.c.sights.floor; if (!F) return; const at = (a, b) => [F.x + Math.cos(F.yaw) * a + Math.sin(F.yaw) * b, F.z - Math.sin(F.yaw) * a + Math.cos(F.yaw) * b], [x, z] = at(-.10, -1.22), G = this.stand = new THREE.Group(), s = this.s, c = s.cyl, v = (a, b, d) => new V(a, b, d); G.position.set(x, F.y, z); G.rotation.y = F.yaw + .18; this.at = [x, z];
     const L = [c(.062, .062, v(-.46, .98, 0), v(.46, .98, 0), 9)]; for (const e of [-1, 1]) for (const q of [-1, 1]) L.push(c(.036, .032, v(e * .36, .98, 0), v(e * .44, .02, q * .30), 7)); L.push(c(.022, .022, v(-.41, .42, -.18), v(.41, .42, -.18), 6)); for (const g of L) s.mesh(g, s.dark, G);
-    const S = saddleShape(); this.seat = S.group; S.group.position.set(0, -.62, 0); S.group.rotation.y = Math.PI / 2; for (const h of S.hang) h.rotation.z *= .3; G.add(S.group); G.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); s.group.add(G); this.seat.visible = false;
+    const S = saddleShape(); this.seat = S.group; S.group.position.set(0, -.62, 0); S.group.rotation.y = Math.PI / 2; for (const h of S.hang) h.rotation.z *= .3; G.add(S.group); G.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); s.group.add(G); addLOD({ x, z, r: 0, near: [G], d: 160 }); this.seat.visible = false;
   }
   /** in the house the bed comes before everything else, except this */
   oldAt() { if (!this.at || this.s.done.oldsaddle || this.s.taken_('saddle')) return null; const R = this.c.rider, dx = this.at[0] - R.pos.x, dz = this.at[1] - R.pos.z, d = hyp(dx, dz); return d < 1.9 && Math.abs(R.pos.y - this.stand.position.y) < 1.2 ? { d, x: this.at[0], z: this.at[1], label: 'Take the old saddle', run: () => this.takeOld() } : null; }

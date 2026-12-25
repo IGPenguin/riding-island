@@ -2,7 +2,7 @@
 // fallen leaves, sand and foam. One look at a picture gives the bumps (r, g), the height (b) and a tone or mask (a), where the
 // ground used to add up dozens of noises per pixel. Also the volcano as a whole: rills, old flows and what colour they are.
 import * as THREE from 'three';
-import { GULLY } from './island.js';
+import { GULLY, GLSL_NEAR0 } from './island.js';
 export const SCREE = 0, CRUST = 1, SLAB = 2, DIRT = 3, HERB = 4, LITTER = 5, SAND = 6, FOAM = 7, LAYERS = 8;
 const COMMON = /* glsl */`varying vec2 v;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -46,26 +46,26 @@ const SLOPE = /* glsl */`uniform sampler2D t;uniform float k,e,raw,wrap_;float H
 void main(){vec4 c=texture2D(t,v);if(raw>.5){gl_FragColor=c;return;}gl_FragColor=vec4(clamp(vec2(H(vec2(-1.,0.))-H(vec2(1.,0.)),H(vec2(0.,-1.))-H(vec2(0.,1.)))*.5*k,-1.,1.)*.5+.5,c.r+c.g/255.,c.b);}`;
 
 /** metres from edge to edge of the picture of the volcano */
-export const VSPAN = 208;
+export const VSPAN = 400, NF = 22;
 const CONE = /* glsl */`uniform vec3 G;uniform sampler2D t;
 float vn(vec2 p){return gn(p,1024.);}float fbm(vec2 p){return vn(p)*.52+vn(p*2.03+7.)*.28+vn(p*4.1+3.)*.20;}
-float rid(vec2 p){return 1.-abs(vn(p)*2.-1.);}
+float rid(vec2 p){return 1.-abs(vn(p)*2.-1.);}${GLSL_NEAR0}
 // distance to the nearest gully, in gully widths
-float gul(float r,float a){float g=9.;for(int i=0;i<3;i++){float I=float(i),c=(i==0?G.x:i==1?G.y:G.z)+.10*sin(r*.075+I*2.1)+.05*sin(r*.19+I);g=min(g,abs(atan(sin(a-c),cos(a-c)))*r/(1.5+.022*r));}return g;}
-void main(){vec2 p=(v-.5)*${VSPAN.toFixed(1)};float r=length(p),a=atan(p.y,p.x);vec4 V=vec4(9.);for(int i=0;i<7;i++){float I=float(i),A=h1(vec2(I,51.))*6.2832,R=mix(24.,66.,h1(vec2(I,52.)));float d=length(p-vec2(cos(A),sin(A))*R);if(d<V.x)V=vec4(d,I,0.,0.);}
+float gul(float r,float a){float g=9.;for(int i=0;i<3;i++){float I=float(i),c=(i==0?G.x:i==1?G.y:G.z)+.10*sin(near0(r)*.075+I*2.1)+.05*sin(near0(r)*.19+I);g=min(g,abs(atan(sin(a-c),cos(a-c)))*r/(1.5+.022*r));}return g;}
+void main(){vec2 p=(v-.5)*${VSPAN.toFixed(1)};float r=length(p),a=atan(p.y,p.x);vec4 V=vec4(9.);for(int i=0;i<9;i++){float I=float(i),A=h1(vec2(I,51.))*6.2832,R=mix(30.,128.,h1(vec2(I,52.)));float d=length(p-vec2(cos(A),sin(A))*R);if(d<V.x)V=vec4(d,I,0.,0.);}
 #if PART==1 // what stains him: yellow where gas came out, rust round old vents, along the gullies and in broad patches of old cinder
-    float rust=smoothstep(.50,.66,fbm(p*.050+31.)+.16*(vn(p*.5)-.5))+smoothstep(2.8,1.2,gul(r,a)+(fbm(p*.4)-.5)*1.8)*smoothstep(80.,50.,r)*.6,n=(fbm(p*.7+V.y)-.5),sul=smoothstep(27.,14.,r)*smoothstep(.52,.66,fbm(p*.30+19.));
-    sul=max(sul,smoothstep(3.4,.8,V.x+n*5.));rust=max(rust,smoothstep(7.5,3.,V.x+n*6.));rust*=smoothstep(96.,78.,r);gl_FragColor=vec4(texture2D(t,v).ba,.5+.5*clamp(rust,0.,1.)*(1.-sul)-.5*clamp(sul,0.,1.),fbm(p*.09+77.));}
+    float rust=smoothstep(.50,.66,fbm(p*.050+31.)+.16*(vn(p*.5)-.5))+smoothstep(2.8,1.2,gul(r,a)+(fbm(p*.4)-.5)*1.8)*smoothstep(160.,100.,r)*.6,n=(fbm(p*.7+V.y)-.5),sul=smoothstep(36.,15.,r)*smoothstep(.52,.66,fbm(p*.30+19.));
+    sul=max(sul,smoothstep(3.4,.8,V.x+n*5.));rust=max(rust,smoothstep(7.5,3.,V.x+n*6.));rust*=smoothstep(192.,156.,r);gl_FragColor=vec4(texture2D(t,v).ba,.5+.5*clamp(rust,0.,1.)*(1.-sul)-.5*clamp(sul,0.,1.),fbm(p*.09+77.));}
 #else
   float f1=fbm(p*.32)-.5,f2=vn(p*1.7)-.5,f3=fbm(p*1.45)-.5,f4=vn(p*.6),f5=fbm(p*.115+40.),f6=vn(p*.07+11.)-.5;
   // rills the rain has cut: they join on the way down, so there are fewer and wider ones at the foot
-  float a1=a+f6*.17+f1*.02,k1=rid(vec2(cos(a1),sin(a1))*7.+3.),k2=rid(vec2(cos(a1+.02),sin(a1+.02))*19.+9.+f6),k3=rid(vec2(cos(a1),sin(a1))*41.+1.+f6*2.);
-  float on=smoothstep(12.,24.,r)*smoothstep(98.,70.,r),cut=pow(k1,5.)*1.25*smoothstep(84.,38.,r)+pow(k2,4.)*.70*smoothstep(16.,34.,r)*smoothstep(94.,60.,r)*smoothstep(.34,.55,f5)+pow(k3,3.)*.20*smoothstep(60.,24.,r)*smoothstep(.62,.45,f5);
+  float a1=a+f6*.17+f1*.02,k1=rid(vec2(cos(a1),sin(a1))*9.+3.),k2=rid(vec2(cos(a1+.02),sin(a1+.02))*27.+9.+f6),k3=rid(vec2(cos(a1),sin(a1))*64.+1.+f6*2.);
+  float on=smoothstep(12.,24.,r)*smoothstep(196.,146.,r),cut=pow(k1,5.)*1.7*smoothstep(172.,70.,r)+pow(k2,4.)*.95*smoothstep(16.,44.,r)*smoothstep(188.,120.,r)*smoothstep(.34,.55,f5)+pow(k3,3.)*.30*smoothstep(130.,34.,r)*smoothstep(.62,.45,f5);
   float h=-cut*on+f1*1.0*on,rock=smoothstep(.56,.72,f5+(k1<.35?.08:0.)+f2*.12)*.6*on,fresh=.35;h+=rock*(f3+.10)*1.9;
   // old flows: they set off somewhere near the top, wander, part round rises, and stop in fat toes. Raised banks at the sides, folds across
-  for(int i=0;i<15;i++){float I=float(i),q=h1(vec2(I,3.)),q2=h1(vec2(I,8.)),q3=h1(vec2(I,14.)),A=I*.4189+q*.40+.2,r0=mix(15.,46.,q2*q2),r1=min(95.,r0+mix(26.,60.,q3)),t=(r-r0)/(r1-r0);if(t<-.05||t>1.12)continue;
-    float c=A+(.16*sin(r*.062+I*2.)+.07*sin(r*.17+I*5.)+.03*sin(r*.41+I*3.))*smoothstep(8.,40.,r),da=atan(sin(a-c),cos(a-c))*r+(f4-.5)*2.2*smoothstep(0.,.3,t),wob=.5+.5*sin(r*.23+I*4.+sin(r*.11+I)*2.);
-    float W=(1.1+2.2*t+4.4*t*t*(.4+.6*q3)+1.5*wob*t)*(.8+.7*q)*smoothstep(-.05,.10,t)*smoothstep(1.06,.90,t+f1*.35+.05*sin(da*.7+I));W+=f1*5.6*smoothstep(0.,.25,t)+f2*1.5;
+  for(int i=0;i<${NF};i++){float I=float(i),q=h1(vec2(I,3.)),q2=h1(vec2(I,8.)),q3=h1(vec2(I,14.)),A=I*.2856+q*.28+.2,r0=mix(16.,96.,q2*q2),r1=min(190.,r0+mix(42.,112.,q3)),t=(r-r0)/(r1-r0);if(t<-.05||t>1.12)continue;
+    float c=A+(.14*sin(r*.034+I*2.)+.06*sin(r*.09+I*5.)+.022*sin(r*.23+I*3.))*smoothstep(8.,60.,r),da=atan(sin(a-c),cos(a-c))*r+(f4-.5)*2.2*smoothstep(0.,.3,t),wob=.5+.5*sin(r*.15+I*4.+sin(r*.07+I)*2.);
+    float W=(1.5+3.2*t+6.6*t*t*(.4+.6*q3)+2.2*wob*t)*(.8+.7*q)*smoothstep(-.05,.10,t)*smoothstep(1.06,.90,t+f1*.35+.05*sin(da*.7+I));W+=f1*5.6*smoothstep(0.,.25,t)+f2*1.5;
     float isle=smoothstep(.60,.70,vn(p*.16+I*7.)+f2*.1)*smoothstep(.35,.55,t),d=min(W-abs(da),mix(9.,-1.2,isle));if(d<=-1.2)continue;float up=smoothstep(-.1,.7,d),lev=smoothstep(.2,.9,d)*smoothstep(2.6,1.0,d)*.46,y=da/max(W,1.),fold=sin(r*3.1-y*y*7.+f4*5.+I)*.17*smoothstep(.8,1.8,d)*smoothstep(.1,.5,t);
     float H=up*(.55+.95*smoothstep(.4,1.,t))+lev+fold+up*f3*(.8+1.4*q3);h=mix(h,h*.35+H,up);h-=smoothstep(-1.2,-.1,d)*smoothstep(.35,-.1,d)*.28;rock=max(rock,up);fresh=mix(fresh,.10+.90*q2*q+.16*(f4-.5),up);}
   h-=smoothstep(1.4,.2,V.x)*.7;h-=smoothstep(1.5,.6,gul(r,a))*.2*on;float o=clamp(h*.14+.55,0.,.999)*255.;gl_FragColor=vec4(floor(o)/255.,fract(o),clamp(rock,0.,1.),clamp(fresh,0.,1.));}
@@ -73,9 +73,9 @@ void main(){vec2 p=(v-.5)*${VSPAN.toFixed(1)};float r=length(p),a=atan(p.y,p.x);
 
 const fr = x => x - Math.floor(x), h1 = (x, y) => { const q = [fr(x * .1031), fr(y * .1031), fr(x * .1031)], d = q[0] * (q[1] + 33.33) + q[1] * (q[2] + 33.33) + q[2] * (q[0] + 33.33); return fr((q[0] + q[1] + 2 * d) * (q[2] + d)); };
 /** where gas still seeps out of his sides; the same spots the picture above paints yellow (and rust around them) */
-export const VENTS = Array.from({ length: 7 }, (_, i) => { const a = h1(i, 51) * 6.2832, r = 24 + 42 * h1(i, 52); return [Math.cos(a) * r, Math.sin(a) * r]; });
+export const VENTS = Array.from({ length: 9 }, (_, i) => { const a = h1(i, 51) * 6.2832, r = 30 + 98 * h1(i, 52); return [Math.cos(a) * r, Math.sin(a) * r]; });
 /** the old flows again, for the loose blocks along their edges: r0, r1 where each starts and stops, at(r) its direction, wide(r) half its width */
-export const FLOWS = Array.from({ length: 15 }, (_, I) => { const q = h1(I, 3), q2 = h1(I, 8), q3 = h1(I, 14), A = I * .4189 + q * .40 + .2, r0 = 15 + 31 * q2 * q2, r1 = Math.min(95, r0 + 26 + 34 * q3), t = r => (r - r0) / (r1 - r0), sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }; return { r0, r1, at: r => A + (.16 * Math.sin(r * .062 + I * 2) + .07 * Math.sin(r * .17 + I * 5) + .03 * Math.sin(r * .41 + I * 3)) * sm(8, 40, r), wide: r => (1.1 + 2.2 * t(r) + 4.4 * t(r) ** 2 * (.4 + .6 * q3) + 1.5 * t(r) * (.5 + .5 * Math.sin(r * .23 + I * 4 + 2 * Math.sin(r * .11 + I)))) * (.8 + .7 * q) }; });
+export const FLOWS = Array.from({ length: NF }, (_, I) => { const q = h1(I, 3), q2 = h1(I, 8), q3 = h1(I, 14), A = I * .2856 + q * .28 + .2, r0 = 16 + 80 * q2 * q2, r1 = Math.min(190, r0 + 42 + 70 * q3), t = r => (r - r0) / (r1 - r0), sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }; return { r0, r1, at: r => A + (.14 * Math.sin(r * .034 + I * 2) + .06 * Math.sin(r * .09 + I * 5) + .022 * Math.sin(r * .23 + I * 3)) * sm(8, 60, r), wide: r => (1.5 + 3.2 * t(r) + 6.6 * t(r) ** 2 * (.4 + .6 * q3) + 2.2 * t(r) * (.5 + .5 * Math.sin(r * .15 + I * 4 + 2 * Math.sin(r * .07 + I)))) * (.8 + .7 * q) }; });
 const out = { tiles: null, cone: null, stain: null };
 /** the pictures, made on first use */
 export function bake(renderer) {
@@ -85,7 +85,7 @@ export function bake(renderer) {
   const L = { value: 0 }, m = mk(TILES, { L }), A = step(S), U = { t: { value: A.texture }, k: { value: 1 }, e: { value: 1 / S }, raw: { value: 0 }, wrap_: { value: 1 } }, n = mk(SLOPE, U);
   for (let i = 0; i < LAYERS; i++) { L.value = i; draw(m, A); U.k.value = [7, 7, 8, 9, 6, 5, 9, 1][i]; U.raw.value = i === FOAM ? 1 : 0; draw(n, rt, i); }
   { const gl = renderer.getContext(), T = gl.TEXTURE_2D_ARRAY; renderer.state.bindTexture(T, renderer.properties.get(t).__webglTexture); gl.generateMipmap(T); renderer.state.unbindTexture(); } // three only knows how to shrink flat pictures
-  const N = 1024, B = step(N), G = { value: new THREE.Vector3(...GULLY) }, fin = N => new THREE.WebGLRenderTarget(N, N, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }), c0 = mk(CONE, { G }, { PART: 0 }), c1 = mk(CONE, { G, t: { value: B.texture } }, { PART: 1 }), r0 = fin(N), r1 = fin(512);
+  const N = 1536, B = step(N), G = { value: new THREE.Vector3(...GULLY) }, fin = N => new THREE.WebGLRenderTarget(N, N, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }), c0 = mk(CONE, { G }, { PART: 0 }), c1 = mk(CONE, { G, t: { value: B.texture } }, { PART: 1 }), r0 = fin(N), r1 = fin(768);
   draw(c0, B); Object.assign(U.t, { value: B.texture }); U.k.value = 7.14 * N / VSPAN * .5; U.e.value = 1 / N; U.raw.value = U.wrap_.value = 0; draw(n, r0); draw(c1, r1); out.tiles = t; out.cone = r0.texture; out.stain = r1.texture; for (const q of [m, n, c0, c1, A, B]) q.dispose();
   quad.geometry.dispose(); renderer.setRenderTarget(had); renderer.shadowMap.autoUpdate = auto; renderer.toneMapping = tm; return out;
 }

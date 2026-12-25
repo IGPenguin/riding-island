@@ -86,7 +86,7 @@ def main(tag,sizes,names,scale=1):
         tour(g,TOD,KIND); ride(g); g.evaluate(PREP); g.evaluate(DIARY)
         g.evaluate("""async()=>{const t=await import('/src/temple.js?v='+(document.querySelector('script[type=module]').src.split('v=')[1]||''));S.RELIDS=t.RELICS.map(r=>r.id);const f=await import('/src/fishing.js?v='+(document.querySelector('script[type=module]').src.split('v=')[1]||''));f.FISH.slice(0,5).forEach(q=>S.fish.log[q.id]={n:3,cm:41});f.FINDS.slice(0,3).forEach(q=>S.fish.finds[q.id]=1);const d=await import('/src/deeds.js?v='+(document.querySelector('script[type=module]').src.split('v=')[1]||''));window.DEED=()=>d.stamp(d.DEEDS.find(q=>q.id==='cook'))}""")
         g.evaluate("""()=>{for(const h of G.herd.slice(0,4))if(h!==LU){h.wild=false;h.tame=true;h.name=['Biscuit','Thunderbolt','Marguerite'][h.id%3]}LU.bond=60;LU.sex='f';window.THINK=m=>{G.surv.c.think(m,9000);for(let i=0;i<8;i++)G.step(.016)};window.BUSY=()=>{setTimeout(()=>{$('fish').hidden=false;document.body.classList.add('busy');$('goal').classList.add('dimmed')},60)};window.ENDING=()=>{S.story.card('stay')};window.BELT=()=>{G.input.tap.swap=1;G.step(.016)}}""")
-        put(g,120,70,2.2); sim(g,1.5); g.evaluate("()=>G.camSet(LU.yaw+.3)"); sim(g,.7)
+        put(g,205,119,2.2); sim(g,1.5); g.evaluate("()=>G.camSet(LU.yaw+.3)"); sim(g,.7)
         for sz in sizes:
             w,h=map(int,sz.split('x')); k=SIZES[sz]; g.set_viewport_size({'width':w,'height':h}); inset(g,k); frame(g,k); g.wait_for_timeout(420); g.evaluate("()=>{G.step(.016);G.render()}")
             seen=set()

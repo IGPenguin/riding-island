@@ -3,7 +3,7 @@ def s(g):
     ev=g.evaluate; tour(g,.735); ride(g)
     ev("()=>{const G=__game;window.S=G.surv;S.c.setFriend(LU);LU.fed=1;LU.bond=33.2;for(const h of G.herd)h.age=5;document.body.classList.remove('photo')}")
     print('wild',ev("()=>__game.herd.filter(h=>h.wild).length"))
-    ev("()=>{const G=__game;LU.pos.set(-10,0,215);LU.yaw=-1.35;G.rider.pos.set(-9,0,215);G.camSet(-1.35)}"); sim(g,.4); ev("()=>{__game.input.tap.mount=1}"); sim(g,3.2)
+    ev("()=>{const G=__game;LU.pos.set(-15,0,319);LU.yaw=-1.35;G.rider.pos.set(-14,0,319);G.camSet(-1.35)}"); sim(g,.4); ev("()=>{__game.input.tap.mount=1}"); sim(g,3.2)
     ev("()=>{S.moments.rest=0;S.moments.g=5;__game.input.keys.add('KeyW');__game.input.keys.add('ShiftLeft')}")
     for i in range(15):
         ev("()=>{const p=LU.pos,a=Math.atan2(p.z,p.x);__game.camSet(Math.atan2(-Math.sin(a),Math.cos(a))+ (Math.hypot(p.x,p.z)>205?-.3:.12))}"); sim(g,1.2)

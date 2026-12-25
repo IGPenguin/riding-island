@@ -1,20 +1,25 @@
 // The island grew. Saves from the small one are moved so that camp, fences and animals keep their place by the shore.
-import { shoreWas, wide, offshore, fresh } from './island.js';
+import { shoreWas, wide, grow, offshore, fresh } from './island.js';
 import { Seen } from './map.js';
 const old = a => [[17, 2, .6], [11, 3, 2.1], [6, 5, 4], [2.5, 9, 1]].reduce((r, [k, n, p]) => r + k * Math.sin(n * a + p), 170);
-export const WORLD = 4;
+export const WORLD = 5;
 export function migrate(s) { return grown(volcano(small(s))); }
-/** the island grew by almost half once more: every camp, pen and garden goes along in one piece, animals and people with whatever stood next to them */
+const two = v => +v.toFixed(2), wet = (x, z) => offshore(x, z) > -5 || fresh(x, z) < 3;
+/** the island grew twice more (`wide` from before the first time, `grow` from before the second): whatever stands close together moves in one piece, animals and people with what is next to them */
 function grown(s) {
-  if (!s || s.w >= 4) return s; const two = v => +v.toFixed(2), B = s.builds || [], S = s.ranch?.seg || [], F = s.farm?.p || [], pts = [...B.map(b => [b[1], b[2]]), ...S.flatMap(q => [[q[0], q[1]], [q[2], q[3]]]), ...F.map(p => [p[0], p[1]])], groups = [];
+  if (!s || s.w >= 5) return s; const last = s.w >= 4, to = last ? grow : wide, B = s.builds || [], S = s.ranch?.seg || [], F = s.farm?.p || [], D = s.stable || [], O = s.ring || [], H = s.hens?.b || [], pts = [...B.map(b => [b[1], b[2]]), ...S.flatMap(q => [[q[0], q[1]], [q[2], q[3]]]), ...F.map(p => [p[0], p[1]])], groups = [], big = (x, z, r) => { for (let i = 0; i < 8; i++) pts.push([x + Math.cos(i * .785) * r, z + Math.sin(i * .785) * r]); pts.push([x, z]); };
+  for (const b of D) big(b.x, b.z, 5); for (const b of O) big(b[0], b[1], 8);
   for (const p of pts) { const near = groups.filter(g => g.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 14)), g = [p, ...near.flat()]; for (const n of near) groups.splice(groups.indexOf(n), 1); groups.push(g); }
-  const wet = (x, z) => offshore(x, z) > -5 || fresh(x, z) < 3, go = groups.map(g => { const X = g.reduce((a, q) => a + q[0], 0) / g.length, Z = g.reduce((a, q) => a + q[1], 0) / g.length; let [x, z] = wide(X, Z); for (let i = 0; i < 40 && g.some(q => wet(q[0] + x - X, q[1] + z - Z)); i++) { const w = offshore(x, z) > -40 ? .985 : 1.015; x *= w; z *= w; } return { g, d: [x - X, z - Z] }; });
-  const mv = (x, z) => { let b = null, m = 24; for (const { g, d } of go) for (const q of g) { const e = Math.hypot(q[0] - x, q[1] - z); if (e < m) { m = e; b = d; } } if (b) return [two(x + b[0]), two(z + b[1])]; let [X, Z] = wide(x, z); for (let i = 0; i < 40 && wet(X, Z); i++) { X *= .985; Z *= .985; } return [two(X), two(Z)]; };
-  s.builds = B.map(([id, x, z, ...r]) => [id, ...mv(x, z), ...r]); if (s.ranch) { s.ranch.seg = S.map(([a, b, c, d, ...r]) => [...mv(a, b), ...mv(c, d), ...r]); for (const g of s.ranch.goats || []) { [g.x, g.z] = mv(g.x, g.z); if (g.h) g.h = mv(...g.h); } }
-  if (s.farm) { s.farm.p = F.map(([x, z, ...r]) => [...mv(x, z), ...r]); s.farm.d = (s.farm.d || []).map(([x, z]) => mv(x, z)); } for (const h of s.horses || []) [h.x, h.z] = mv(h.x, h.z); if (s.me) s.me = mv(...s.me);
-  for (const k in s.rides || {}) if (s.rides[k]?.t) s.rides[k].t = +(s.rides[k].t * 1.4).toFixed(2); // the courses are longer too
-  if (s.eye) try { const b = atob(s.eye), e = new Seen(); for (let k = 0; k < 3136; k++) if (b.charCodeAt(k >> 3) & 1 << (k & 7)) e.look(...wide((k % 56 + .5) * 20 - 560, ((k / 56 | 0) + .5) * 20 - 560), 24); s.eye = e.data(); } catch { delete s.eye; }
-  s.w = 4; return s;
+  // a camp keeps its distance to the sea or the pond; if the new ground is too wet for a corner of it, it looks for the nearest dry spot
+  const go = groups.map(g => { const X = g.reduce((a, q) => a + q[0], 0) / g.length, Z = g.reduce((a, q) => a + q[1], 0) / g.length, [x0, z0] = to(X, Z), ok = (x, z) => !g.some(q => wet(q[0] + x - X, q[1] + z - Z)); let [x, z] = [x0, z0]; for (let i = 1; i < 260 && !ok(x, z); i++) { const a = i * 2.4, r = 1.6 * Math.sqrt(i); x = x0 + Math.cos(a) * r * 1.6; z = z0 + Math.sin(a) * r * 1.6; } return { g, d: [x - X, z - Z] }; });
+  const mv = (x, z) => { let b = null, m = 24; for (const { g, d } of go) for (const q of g) { const e = Math.hypot(q[0] - x, q[1] - z); if (e < m) { m = e; b = d; } } if (b) return [two(x + b[0]), two(z + b[1])]; let [X, Z] = to(x, z); for (let i = 0; i < 40 && wet(X, Z); i++) { X *= .985; Z *= .985; } return [two(X), two(Z)]; }, at = (o, i = 0) => { if (Number.isFinite(o?.[i]) && Number.isFinite(o[i + 1])) [o[i], o[i + 1]] = mv(o[i], o[i + 1]); }, xz = o => { if (Number.isFinite(o?.x) && Number.isFinite(o.z)) [o.x, o.z] = mv(o.x, o.z); };
+  s.builds = B.map(([id, x, z, ...r]) => [id, ...mv(x, z), ...r]); if (s.ranch) { s.ranch.seg = S.map(([a, b, c, d, ...r]) => [...mv(a, b), ...mv(c, d), ...r]); for (const g of s.ranch.goats || []) { xz(g); if (g.h) at(g.h); } }
+  if (s.farm) { s.farm.p = F.map(([x, z, ...r]) => [...mv(x, z), ...r]); s.farm.d = (s.farm.d || []).map(([x, z]) => mv(x, z)); } for (const h of s.horses || []) xz(h); if (s.me) at(s.me);
+  // a stable finds its new floor by itself (y)
+  for (const b of D) { xz(b); delete b.y; } for (const b of O) at(b); for (const d of s.dogs?.l || []) { at(d, 8); if (d[11]) at(d[11]); } for (const d of s.cats?.l || []) at(d, 8); for (const b of H) { at(b, 1); at(b, 3); } for (const e of s.hens?.e || []) at(e); for (const m of s.glass?.m || []) at(m, 1); for (const q of s.packed || []) at(q, 1);
+  for (const k in s.rides || {}) if (s.rides[k]?.t) s.rides[k].t = two(s.rides[k].t * (last ? 1 : 1.4) * ({ round: 1.35 }[k] || 1.3)); // the courses are longer too
+  if (s.eye) try { const [c, h] = last ? [22, 616] : [20, 560], b = atob(s.eye), e = new Seen(); for (let k = 0; k < 3136; k++) if (b.charCodeAt(k >> 3) & 1 << (k & 7)) e.look(...to((k % 56 + .5) * c - h, ((k / 56 | 0) + .5) * c - h), c * 1.45); s.eye = e.data(); } catch { delete s.eye; }
+  s.w = 5; return s;
 }
 /** the volcano rose where the oasis was: what stood round the oasis goes along with it, what stood a little further out makes room */
 function volcano(s) {

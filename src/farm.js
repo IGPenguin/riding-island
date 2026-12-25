@@ -2,8 +2,8 @@
 // and twice as fast on what the horses leave behind. In the sand only a palm will take, unless somebody makes soil of it first.
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
-import { height, offshore, fresh, share } from './island.js';
-import { KIT, grassAt, windy, glow } from './world.js';
+import { CONE, height, offshore, fresh, share } from './island.js';
+import { KIT, grassAt, windy, glow, addLOD } from './world.js';
 import { leafTex, soft, leafDepth } from './leaf.js';
 import { matter } from './matter.js';
 import { paint } from './props.js';
@@ -74,7 +74,7 @@ export class Farm {
   /** standing at an empty bed with more than one thing to put in: the small button chooses */
   choice() { return this.at && !this.at.k && this.at.h > 1 ? this.seeds() : null; }
   pick(k) { const L = this.choice(); if (!L || L.length < 2) return false; this.seed = k || L[(L.indexOf(this.seed) + 1) % L.length]; this.c.sound.tick(); return true; }
-  why(x, z) { const s = this.s; if (offshore(x, z) > -6 || fresh(x, z) < 1.2) return 'Too wet. It would drown.'; if (hyp(x, z) < 84) return 'Nothing but cinder here.'; if (Math.abs(height(x + .6, z) - height(x - .6, z)) + Math.abs(height(x, z + .6) - height(x, z - .6)) > .75) return 'Too steep. The first rain would take it.'; if (share('high', x, z) > .5 && height(x, z) > 24 || this.c.sights.cave.inside(x, z)) return 'Solid rock.'; if (this.c.solids.some(o => hyp(o.x - x, o.z - z) < (o.r || .3) + .45) || s.builds.some(b => hyp(b.x - x, b.z - z) < 1.5)) return 'There is no room here.'; if (s.ring.over(x, z)) return 'That is where the horses work.'; if (s.stable.over(x, z, .7)) return 'Not in the stable.'; if (this.P.some(p => hyp(p.x - x, p.z - z) < 1.05)) return 'There is a bed here already.'; if (this.P.length >= N - 2) return 'That is enough garden for one person.'; return ''; }
+  why(x, z) { const s = this.s; if (offshore(x, z) > -6 || fresh(x, z) < 1.2) return 'Too wet. It would drown.'; if (hyp(x, z) < CONE.R - 16) return 'Nothing but cinder here.'; if (Math.abs(height(x + .6, z) - height(x - .6, z)) + Math.abs(height(x, z + .6) - height(x, z - .6)) > .75) return 'Too steep. The first rain would take it.'; if (share('high', x, z) > .5 && height(x, z) > 24 || this.c.sights.cave.inside(x, z)) return 'Solid rock.'; if (this.c.solids.some(o => hyp(o.x - x, o.z - z) < (o.r || .3) + .45) || s.builds.some(b => hyp(b.x - x, b.z - z) < 1.5)) return 'There is no room here.'; if (s.ring.over(x, z)) return 'That is where the horses work.'; if (s.stable.over(x, z, .7)) return 'Not in the stable.'; if (this.P.some(p => hyp(p.x - x, p.z - z) < 1.05)) return 'There is a bed here already.'; if (this.P.length >= N - 2) return 'That is enough garden for one person.'; return ''; }
   near(x, z, d) { let b = null; for (const p of this.P) { const e = hyp(p.x - x, p.z - z); if (e < d) { d = e; b = p; } } return b; }
   /** where the next bed goes: in front of her, and beside a bed that is already there it falls into line with it */
   spot() {
@@ -141,7 +141,7 @@ export class Farm {
   night(rain) { this.nibble(); for (const p of this.P) if (p.k && p.g < 1) { p.g = Math.min(1, p.g + .40 / SOW[p.k].days * (p.m ? 2 : 1) * (rain ? 1.6 : 1)); if (p.g >= 1 && p.k === 'coconut') { this.palms++; this.s.log('grown'); } } for (const H of this.c.herd()) if (H.tame && H.age >= 1) for (let i = 0; i < (H.pen ? 2 : 1); i++) { const a = rr(0, 6.28), r = rr(1, 3), x = H.pos.x + Math.cos(a) * r, z = H.pos.z + Math.sin(a) * r; if (offshore(x, z) < -4 && !this.c.sights.cave.inside(x, z) && (!H.pen || this.s.ranch.pen({ x, z }) === H.pen)) this.drop(x, z); } this.draw(); }
   // ---- Ida's garden, behind her house ----
   build() {
-    const G = this.c.sights.homeG, at = (x, z) => { const w = G.localToWorld(new V(x, 0, z)); return [w.x, w.z]; }, S = this.s, m = this.stood = S.spadeMesh(), [sx, sz] = at(-.75, 9.25), y = height(sx, sz); this.spadeAt = { x: sx, y, z: sz }; m.position.set(sx, y + .30, sz); m.rotation.set(Math.PI - .10, .8, .13); m.traverse(o => { o.castShadow = true; }); S.group.add(m); this.home = at;
+    const G = this.c.sights.homeG, at = (x, z) => { const w = G.localToWorld(new V(x, 0, z)); return [w.x, w.z]; }, S = this.s, m = this.stood = S.spadeMesh(), [sx, sz] = at(-.75, 9.25), y = height(sx, sz); this.spadeAt = { x: sx, y, z: sz }; m.position.set(sx, y + .30, sz); m.rotation.set(Math.PI - .10, .8, .13); m.traverse(o => { o.castShadow = true; }); S.group.add(m); addLOD({ x: sx, z: sz, r: 0, near: m.children, d: 120 }); this.home = at;
     // a string of old pegs round it
     const L = [], W = [[-.1, 7.9], [4.3, 7.9], [4.3, 11.0], [-.1, 11.0]].map(q => at(...q)); for (let i = 0; i < 4; i++) { const [x, z] = W[i], [X, Z] = W[(i + 1) % 4]; for (let k = 0; k < 3; k++) { const a = x + (X - x) * k / 3, b = z + (Z - z) * k / 3, h = .42 + .10 * fr(i * .7 + k * .37), Y = height(a, b); L.push(S.cyl(.022, .017, new V(a, Y - .15, b), new V(a + .05 * Math.sin(i + k * 3), Y + h, b + .05 * Math.cos(i * 2 + k)), 6)); } } const pg = new THREE.Mesh(paint(mergeGeometries(L), (x, y2) => .8), matter('peg', { color: '#8a7a66', roughness: 1 }, 'q*=.7+.3*b+.2*d;', .5, 12)); pg.castShadow = pg.receiveShadow = true; S.group.add(pg);
     if (!this.P.length && !this.loaded) for (const [i, k, g] of [[0, 'carrot', 1], [1, 'corn', 1], [2, 'carrot', 1], [3, null, 0], [4, 'flower', 1], [5, 'corn', .55]]) { const [x, z] = at(.75 + (i % 3) * 1.35, 8.75 + (i / 3 | 0) * 1.45); this.P.push({ x, y: height(x, z), z, k, g, m: 0, h: 2, s: 0 }); }

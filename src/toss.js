@@ -2,7 +2,7 @@
 // and disappear into the volcano with a gulp. Coconuts float. A flat stone, thrown low, skips over the water.
 import * as THREE from 'three';
 import { palm } from './rider.js';
-import { height, offshore, noise, share, fresh } from './island.js';
+import { CONE, height, offshore, noise, share, fresh } from './island.js';
 import { reserved } from './shade.js';
 const V = THREE.Vector3, G = 15, hyp = Math.hypot, rr = (a, b) => a + Math.random() * (b - a), clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, REL = .13, turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 let nutG = null, nutM = null;
@@ -19,7 +19,7 @@ export const FLY = { coconut: { r: .10, up: .62, v0: 5, v1: 16, soft: .42, make:
 /** loose stones to pick up: thick along the tide line, thinner in the dry country and below the Lookout */
 class Pebbles {
   constructor(s) {
-    this.s = s; this.l = []; for (let t = 0; t < 16000 && this.l.length < 400; t++) { const a = rr(0, 6.283), r = Math.sqrt(Math.random()) * 462, x = Math.cos(a) * r, z = Math.sin(a) * r, o = offshore(x, z); if (o > -1.5 || fresh(x, z) < .6 || r < 95 || reserved(x, z, .5)) continue; const k = o > -13 ? 1 : share('dune', x, z) * .30 + share('high', x, z) * .45; if (Math.random() > k * 1.1) continue; this.l.push({ x, z, y: height(x, z), s: rr(.8, 1.5), yaw: rr(0, 6.28), c: new THREE.Color(STONE[(Math.random() * 5) | 0]), back: 0 }); }
+    this.s = s; this.l = []; for (let t = 0; t < 16000 && this.l.length < 400; t++) { const a = rr(0, 6.283), r = Math.sqrt(Math.random()) * 600, x = Math.cos(a) * r, z = Math.sin(a) * r, o = offshore(x, z); if (o > -1.5 || fresh(x, z) < .6 || r < 95 || reserved(x, z, .5)) continue; const k = o > -13 ? 1 : share('dune', x, z) * .30 + share('high', x, z) * .45; if (Math.random() > k * 1.1) continue; this.l.push({ x, z, y: height(x, z), s: rr(.8, 1.5), yaw: rr(0, 6.28), c: new THREE.Color(STONE[(Math.random() * 5) | 0]), back: 0 }); }
     this.M = new THREE.InstancedMesh(stoneGeo(), stM, 70); this.M.receiveShadow = true; this.M.frustumCulled = false; this.M.count = 0; this.M.setColorAt(0, new THREE.Color()); s.group.add(this.M); this.t = 0; this.o = new THREE.Object3D();
   }
   update(dt, me, T) { if ((this.t -= dt) > 0) return; this.t = .5; let n = 0; const o = this.o, up = new V(0, 1, 0), q = new THREE.Quaternion(), N = new V(); for (const p of this.l) { if (p.back > T) continue; if (n >= 70 || Math.abs(p.x - me.x) > 42 || Math.abs(p.z - me.z) > 42) continue; const e = .2; N.set(height(p.x - e, p.z) - height(p.x + e, p.z), 2 * e, height(p.x, p.z - e) - height(p.x, p.z + e)).normalize(); o.position.set(p.x, p.y + .012, p.z); o.quaternion.setFromUnitVectors(up, N).multiply(q.setFromAxisAngle(up, p.yaw)); o.scale.setScalar(p.s); o.updateMatrix(); this.M.setMatrixAt(n, o.matrix); this.M.setColorAt(n++, p.c); } this.M.count = n; this.M.visible = n > 0; this.M.instanceMatrix.needsUpdate = this.M.instanceColor.needsUpdate = true; }
@@ -73,7 +73,7 @@ export class Toss {
       const S = c.surface(p.x, p.z), wet = S.water - S.h > .12; q.v.y -= G * h; p.x += v.x * h; p.y += v.y * h; p.z += v.z * h; const r = hyp(p.x, p.z);
       // down his throat
       if (r < 13 && p.y < c.volcano.crater.y + .1 && c.volcano.crater.y > 40) { if (q.k === 'stone') { c.volcano.crater.gulp(p.x, p.z); c.sound.burst(700, .4, .25, 'lowpass', .7, 140); if (!this.plop) { this.plop = 1; c.toast('A stone. It didn’t even notice.', 2400); } } else this.gulp(p.x, p.z); return this.gone(q); }
-      if (r > 12 && r < 90 && p.y < S.h + .3 && c.volcano.tooHot(p.x, p.z)) { for (let k = 0; k < 14; k++) c.fx.emit(p.x, S.h + .2, p.z, rr(-1, 1), rr(1.5, 4), rr(-1, 1), .06, .9, [4, 1.4, .25], 1, 5); c.sound.burst(1800, .7, .22, 'bandpass', .6, 500); return this.gone(q); }
+      if (r > 12 && r < CONE.R - 4 && p.y < S.h + .3 && c.volcano.tooHot(p.x, p.z)) { for (let k = 0; k < 14; k++) c.fx.emit(p.x, S.h + .2, p.z, rr(-1, 1), rr(1.5, 4), rr(-1, 1), .06, .9, [4, 1.4, .25], 1, 5); c.sound.burst(1800, .7, .22, 'bandpass', .6, 500); return this.gone(q); }
       if (wet && p.y < S.water && q.k === 'stone') { // a flat, fast stone skips; a slow or steep one is gone
         const f = hyp(v.x, v.z); q.t0 ??= q.t; if (f > 5.5 && -v.y < f * .55) { q.skip = (q.skip || 0) + 1; p.y = S.water + .02; v.y = Math.min(2.6, -v.y * .42 + .75); const a = rr(-.06, .06), x = v.x, k_ = rr(.70, .86); v.x = (v.x * Math.cos(a) - v.z * Math.sin(a)) * k_; v.z = (x * Math.sin(a) + v.z * Math.cos(a)) * k_; c.fx.splash(p.x, S.water, p.z, { x: v.x / f, z: v.z / f }, 2.4, .45); c.sound.burst(1500 + q.skip * 130, .09, .20, 'bandpass', 1.4, 900); if (q.skip === 5) s.deeds.hit('skip'); continue; }
         c.fx.splash(p.x, S.water, p.z, { x: 0, z: 0 }, 2.2, .6); c.sound.burst(760, .22, .22, 'bandpass', .8, 260); if (q.skip > 1) { c.toast(`${q.skip} skips!`, 1800); this.best = Math.max(this.best || 0, q.skip); } return this.gone(q);
@@ -100,7 +100,7 @@ export class Toss {
     for (const H of c.herd()) if (H !== c.ridden() && Math.abs(H.pos.x - p.x) < 1.3 && hyp(H.pos.x - p.x, H.pos.z - p.z) < .75 && p.y - H.pos.y < 1.9) { q.bonk = 1; q.v.multiplyScalar(-.3); c.sound.thud(); H.wild ? H.scare = 5 : c.sound.snort(); if (!H.wild) c.toast(`${H.name} isn’t impressed.`, 1800); return; }
     for (const b of s.hens.L) if (!b.dead && b !== s.hens.held && hyp(b.p.x - p.x, b.p.z - p.z) < 1.1 && p.y - b.p.y < .8) { q.bonk = 1; s.hens.panic(p.x, p.z, 8); c.sound.cluck(1, 4); return; }
     for (const k of c.wild.snakes) if (!k.dead && !k.gone && hyp(k.p.x - p.x, k.p.z - p.z) < 1.3 && p.y - k.p.y < .8) { q.bonk = 1; if ((k.hurt = (k.hurt || 0) + 1) > 1) { s.killSnake(k); c.toast('Got it.', 1800); return; } k.coil = Math.min(k.coil, .3); k.hit = 4; k.run = 5; k.turned = 1; k.jink = 0; k.v = 1.6; c.sound.thud(); c.sound.hiss_(.8); c.toast('Off it goes. One more would have done it.', 2200); return; }
-    if (p.y - height(p.x, p.z) < .8 && s.dogs.struck(p)) { q.bonk = 1; q.v.multiplyScalar(.3); c.sound.thud(); return; }
+    s.cats.struck(p); if (p.y - height(p.x, p.z) < .8 && s.dogs.struck(p)) { q.bonk = 1; q.v.multiplyScalar(.3); c.sound.thud(); return; }
     if (p.y - height(p.x, p.z) < .5 && s.odds.stun(p, .55)) { q.bonk = 1; c.sound.thud(); return; }
     for (const k of c.wild.crabs) if (!k.off && !(k.stun > 0) && hyp(k.p.x - p.x, k.p.z - p.z) < 2 && p.y - k.p.y < 1) k.dig = Math.max(k.dig, .06);
   }

@@ -1,7 +1,7 @@
 # getting to know a horse: every step of trust once, with its card, its line in the diary, and what changes with it
 from strips import *
 def s(g):
-    ev=g.evaluate; setup(g); T(g,"S.save=()=>{};document.body.classList.remove('photo');LU.bond=0;LU.di=[];S.diary.page.n=3;S.flags.hbook=1;S.c.setFriend(LU);R.pos.set(150,0,40);LU.pos.set(152,0,41)"); go(g,.5); ok=[]
+    ev=g.evaluate; setup(g); T(g,"S.save=()=>{};document.body.classList.remove('photo');LU.bond=0;LU.di=[];S.diary.page.n=3;S.flags.hbook=1;S.c.setFriend(LU);R.pos.set(246,0,54);LU.pos.set(248,0,55)"); go(g,.5); ok=[]
     for k,(need,name) in enumerate([(10,'getting used to you'),(34,'friends'),(80,'close friends'),(150,'of one mind')],1):
         T(g,f"S.hush();S.bond.add(LU,{need}-LU.bond)"); 
         for _ in range(12):

@@ -46,7 +46,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `finds.py`, `hat.py` | everything the sea left, near and far, with distances |
 | `from_above.py`, `wide_tour.py` | the island from the air; eighteen places on foot |
 | `curious_horse.py`, `stick_speeds.py`, `storm.py`, `cards.py` | running at a wild horse and waiting for it to come back; how fast each stick position is; a storm coming up; every kind of card at the size of a phone |
-| `save_from_smaller_island.py look` | a save from before the island grew (`save_v3.json`) |
+| `save_from_smaller_island.py look v3 v4` | saves from before the island grew, and before it grew again (`save_v3.json`, `save_v4.json`) |
 | `first_day_talk.py` | a careful player's first day: everything the game says, with the minute it says it. Read it after changing any hint |
 | `second_day_talk.py`, `gaits.py`, `play_layout.py [p]` | the second day's remarks; every gait of rider and horse frame by frame; the screen during play (`p`: phone upright) |
 | `stumps.py`, `old_places.py`, `puddles.py`, `sea.py` | a felled palm and tree; homestead, stones and temple up close; ground and sea in the rain |
@@ -62,6 +62,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `WHAT="build pose signs turn session wild foal ui misc" roundpen.py` | the round pen: building it, the whip, the four signs, a whole session with a tame and with a wild horse, the three lessons, both phone sizes (`SIZE=390x664`), gaps and mending. Pick any of the words |
 | `stable_views.py`, `stable_life.py`, `stable_day.py`, `stable_night.py`, `stable_ride.py`, `bucket.py` | the stable from all sides and in stages; hay, water, muck; dusk, night, morning; riding in and out; the bucket |
 | `dogbody.py`, `dogmoves.py`, `WHAT="den feed raid guard pups" dogs.py` | a dog up close at every age; every movement; den, making friends, a raid with and without a guard, puppies |
+| `WHAT="den feed camp night dog kittens save" cats.py` | cats at the Homestead, being fed until one moves in, a day at her camp, a night beside her bed, a dog, kittens, saving |
 | `beds.py`, `timber.py`, `grazing.py`, `mouth.py`, `hair.py`, `drink.py`, `call.py` | digging beds and the ring on the ground; falling trees; grazing; jaws; mane and tail; drinking; the whistle menu |
 | `RING=1 DOGS=1 STABLE=1 monkey.py 91 7` | random play with everything built |
 | `drawing_work.py new` | calls and triangles at seven places |

@@ -11,8 +11,8 @@ def fn(g):
             if ev("()=>!!F.at"): break
             print(' ',lab()); act()
         print(' ',lab(),ev("()=>F.seed"))
-    bed(150,155); act(1.4); print(lab(),ev("()=>F.at")); act(); print('plots',ev("()=>F.P.slice(-1).map(p=>[p.k,p.g,p.m])")); 
-    bed(153,155); act(1.4); print('plots',ev("()=>F.P.slice(-2).map(p=>[p.k,+p.g.toFixed(3),p.m])"))
+    bed(225,232); act(1.4); print(lab(),ev("()=>F.at")); act(); print('plots',ev("()=>F.P.slice(-1).map(p=>[p.k,p.g,p.m])")); 
+    bed(228,232); act(1.4); print('plots',ev("()=>F.P.slice(-2).map(p=>[p.k,+p.g.toFixed(3),p.m])"))
     ev("()=>{G.weather.set('rain');G.weather.left=999}"); sim(g,60,1/15); print('a minute of rain',ev("()=>F.P.slice(-2).map(p=>[p.k,+p.g.toFixed(3)])"),th()); shot(g,'fw2')
     ev("()=>F.night(true)"); print('night',ev("()=>[F.P.slice(-2).map(p=>[p.k,+p.g.toFixed(3)]),F.D.length]")); ev("()=>{G.weather.set('sun');G.weather.rain=0;G.weather.tod=.35;for(const p of F.P)if(p.k)p.g=Math.max(p.g,.995)}"); sim(g,8,1/15); print('grown',ev("()=>[F.P.slice(-2).map(p=>[p.k,p.g]),F.palms,F.trees.size]"),th())
     ev("()=>{const p=F.P.at(-2);G.rider.pos.set(p.x,0,p.z-1.2);G.rider.yaw=0;G.camSet(.6)}"); sim(g,.5); shot(g,'fw3'); print(lab()); act(1.2); print(ev("()=>[S.items.carrot,F.n,F.P.at(-2)]"),th())

@@ -2,7 +2,7 @@
 from ph import *
 import sys
 def go(g):
-    ev=g.evaluate; k=SIZES[SZ]; inset(g,k); frame(g,k); tour(g,.40); ride(g); ev(PREP); ev(DIARY); put(g,120,70,2.2); sim(g,1)
+    ev=g.evaluate; k=SIZES[SZ]; inset(g,k); frame(g,k); tour(g,.40); ride(g); ev(PREP); ev(DIARY); put(g,205,119,2.2); sim(g,1)
     ev("()=>{items({lasso:1,axe:1,torch:1,bow:1,arrows:6,banana:2,rod:1,wood:3});S.tool='axe'}")
     def sh(n,w=350):
         g.wait_for_timeout(w); ev("()=>{G.step(.016);G.render()}"); g.screenshot(path=f'{TAG}_{n}_{SZ}.jpg',type='jpeg',quality=88); a=[x for x in ev(AUDIT) if 'goal 21' not in x]; a and print(n,' | '.join(a[:12]))

@@ -102,7 +102,7 @@ export class Glass {
     if ((this.ck -= dt) < 0) { this.ck = .12; this.scan(); } this.dwell(dt); this.dim = damp(this.dim ?? 1, this.what?.id === 'moon' ? .34 : 1, 2.5, dt); if (this.dim < .99) c.weather.renderer.toneMappingExposure *= this.dim; // the eye gets used to the bright disc, and then there are mountains on it
   }
   /** where the middle of the picture lies on the island. Trees and animals there are drawn as if she stood beside them */
-  aimAt() { const e = this.eye, d = this.dir; let r = 1.6, l = r; for (; r < 900; l = r, r *= r < 12 ? 1.35 : 1.055) { const x = e.x + d.x * r, y = e.y + d.y * r, z = e.z + d.z * r; if (y > 90) { r = 260; break; } if (y < (offshore(x, z) > 0 ? 0 : height(x, z))) { r = (l + r) / 2; break; } } this.range = min(r, 620); return this.focus.copy(e).addScaledVector(d, this.range); }
+  aimAt() { const e = this.eye, d = this.dir; let r = 1.6, l = r; for (; r < 900; l = r, r *= r < 12 ? 1.35 : 1.055) { const x = e.x + d.x * r, y = e.y + d.y * r, z = e.z + d.z * r; if (y > 170) { r = 420; break; } if (y < (offshore(x, z) > 0 ? 0 : height(x, z))) { r = (l + r) / 2; break; } } this.range = min(r, 620); return this.focus.copy(e).addScaledVector(d, this.range); }
   /** can she see that far, over the hills in between? */
   clear(x, y, z) { const e = this.eye, D = hyp(x - e.x, z - e.z), n = min(60, Math.ceil(D / 9)); for (let i = -2; i < n; i++) { const u = i < 1 ? (i * 2 + 6) / D : i / n; /* the rock right in front of her counts too */ if (D * (1 - u) < 9) break; const X = lerp(e.x, x, u), Z = lerp(e.z, z, u); if (height(X, Z) > lerp(e.y, y, u)) return false; } return true; }
   /** everything worth naming right now: id, place, how big it is in metres */

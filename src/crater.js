@@ -1,7 +1,7 @@
 // The throat of the volcano: a lake of lava deep in the crater. Dark plates drift apart over the melt, bubbles burst, and the
 // level climbs with its mood. The walls and the rim are part of the ground (world.js) and only borrow the light from here.
 import * as THREE from 'three';
-import { sky, lavaLevel } from './island.js';
+import { sky, lavaLevel, LIFT } from './island.js';
 export class Crater {
   constructor() {
     this.u = { ...sky, uGulp: { value: 99 }, uAt: { value: new THREE.Vector2() } }; const g = new THREE.CircleGeometry(12.6, 72, 0, Math.PI * 2).toNonIndexed(), P = [], R = 14, A = 60; for (let i = 0; i < R; i++) for (let j = 0; j < A; j++) { const q = (r, a) => [Math.cos(a / A * 6.28319) * r / R * 12.6, 0, Math.sin(a / A * 6.28319) * r / R * 12.6], a = q(i, j), b = q(i + 1, j), c = q(i + 1, j + 1), d = q(i, j + 1); P.push(...a, ...c, ...b, ...a, ...d, ...c); } g.dispose(); const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
@@ -31,7 +31,7 @@ export class Crater {
   /** something fell in at x, z */
   gulp(x, z) { this.t = 0; this.u.uAt.value.set(x, z); }
   update(dt, m, me, fx) {
-    this.y = lavaLevel(m); this.mesh.position.y += (this.y - this.mesh.position.y) * Math.min(1, dt); this.t += dt; this.u.uGulp.value = this.t; const d = Math.hypot(me.x, me.z), y = this.mesh.position.y; this.mesh.visible = me.y > 38 || d > 60 && me.y > 26; if (d > 26) return;
+    this.y = lavaLevel(m); this.mesh.position.y += (this.y - this.mesh.position.y) * Math.min(1, dt); this.t += dt; this.u.uGulp.value = this.t; const d = Math.hypot(me.x, me.z), y = this.mesh.position.y; this.mesh.visible = me.y > 38 + LIFT; if (d > 26) return;
     // spatter: now and then a bubble throws a few drops
     if ((this.spit -= dt) < 0) { this.spit = (.5 + Math.random() * 2.6) * (1.2 - m * .8); const a = Math.random() * 6.28, r = Math.random() * 6.5, X = Math.cos(a) * r, Z = Math.sin(a) * r, n = 8 + Math.random() * 12 | 0; for (let i = 0; i < n; i++) fx.emit(X, y + .2, Z, (Math.random() - .5) * 2.6, 3 + Math.random() * 5.5, (Math.random() - .5) * 2.6, .045 + Math.random() * .05, 1.5, [4.2, 1.35 + Math.random(), .22], 1, 9.5); }
     if (Math.random() < dt * 14) { const a = Math.random() * 6.28, r = Math.random() * 8; fx.emit(Math.cos(a) * r, y + .3, Math.sin(a) * r, (Math.random() - .5) * .8, 2.4 + Math.random() * 3, (Math.random() - .5) * .8, .028, 3.4, [3.8, 1.2, .2], 1, -.5); }

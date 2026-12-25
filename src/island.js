@@ -3,20 +3,34 @@
 import * as THREE from 'three';
 
 export const POND_Y = 2.15;
-/** The island was once smaller. Everything that has a fixed place is still written down where it stood then, and `wide` says where that is now: the volcano has not moved,
- * the shore is so much further out, and what lies between was drawn apart. Around each landmark the ground moved in one piece. */
-export const WIDE = 1.4; const R = [[28, 2, .6], [18, 3, 2.1], [9, 5, 4], [4, 9, 1]];
+/** The island grew twice. Old fixed places are written where they stood at first; `wide` says where that is now, `grow` only what the last time did.
+ * Around each landmark the ground moved in one piece. */
+export const WIDE = 1.82; const R = [[28, 2, .6], [18, 3, 2.1], [9, 5, 4], [4, 9, 1]];
 /** the long cape at the far end, away from Wreck Beach: direction, how far it reaches out, how wide it is */
-export const CAPE = { a: 3.05, A: 190, w: .22 };
+export const CAPE = { a: 3.05, A: 214, w: .22 };
 const coast = (a, k, A) => { const d = Math.atan2(Math.sin(a - CAPE.a), Math.cos(a - CAPE.a)) / CAPE.w; let r = 290; for (let i = 0; i < R.length; i++) { const q = R[i]; r += q[0] * Math.sin(q[1] * a + q[2]); } return r * k + A * Math.exp(-d * d); };
 /** the coast as it was before the island grew: old saves know no other */
 export const shoreWas = a => coast(a, 1, 150);
+/** the coast between the two times it grew */
+export const shoreMid = a => coast(a, 1.4, 190);
 export const shoreR = a => coast(a, WIDE, CAPE.A); // asked thousands of times a frame: nothing here may leave garbage
 const ANCHOR = [[-109, 25.5, 28, 48, 8, 51.5], [-153, -10, 20, 40], [389 * Math.cos(3.05), 389 * Math.sin(3.05), 42, 75], [178, -108, 42, 75], [108, 4, 34, 56]];
-export const wide = (() => {
-  const push = (x, z) => { const r = Math.hypot(x, z) || 1, a = Math.atan2(z, x), o = coast(a, 1, 150), k = Math.min(1, Math.max(0, (r - 92) / (o - 137))) * (shoreR(a) - o) / r; return [x * k, z * k]; }, A = ANCHOR.map(([x, z, i, o, dx, dz]) => [x, z, i, o, dx === undefined ? push(x, z) : [dx, dz]]);
+const wideMid = (() => {
+  const push = (x, z) => { const r = Math.hypot(x, z) || 1, a = Math.atan2(z, x), o = coast(a, 1, 150), k = Math.min(1, Math.max(0, (r - 92) / (o - 137))) * (shoreMid(a) - o) / r; return [x * k, z * k]; }, A = ANCHOR.map(([x, z, i, o, dx, dz]) => [x, z, i, o, dx === undefined ? push(x, z) : [dx, dz]]);
   return (x, z) => { let [a, b] = push(x, z); for (const [X, Z, i, o, d] of A) { const t = Math.min(1, Math.max(0, (o - Math.hypot(x - X, z - Z)) / (o - i))), w = t * t * (3 - 2 * t); a += (d[0] - a) * w; b += (d[1] - b) * w; } return [+(x + a).toFixed(1), +(z + b).toFixed(1)]; };
 })();
+/** the volcano: height over the plain, foot, rim, and how much higher his top stands than it used to. Inside TOP nothing changed but the height */
+export const CONE = { H: 134, R: 184, rim: 12.5, floor: 11 }, LIFT = 77.5; const TOP = 27, FOOT = 92, PULL = (CONE.R - TOP) / (FOOT - TOP);
+/** metres from the middle, the way they were counted on the smaller volcano: his gullies still wind by that count */
+export const near0 = r => r < TOP ? r : TOP + (r - TOP) / PULL;
+export const GLSL_NEAR0 = `float near0(float r){return r<${TOP}.?r:${TOP}.+(r-${TOP}.)/${PULL.toFixed(5)};}`;
+/** x, z, radius that moves in one piece, radius where that has faded: Lookout, home, cave, temple, lagoon, oasis, stones */
+const HOLD = [[-184, -144, 104, 168], [-111, 73, 26, 60], [-188, -12, 28, 56], [-540, 50, 40, 90], [252, -153, 48, 92], [119, 4, 36, 62], [25, -241, 24, 60]];
+export const grow = (() => {
+  const push = (x, z) => { const r = Math.hypot(x, z) || 1, a = Math.atan2(z, x), o = shoreMid(a), e = CONE.R - FOOT, d = r < TOP ? 0 : r < FOOT ? (r - TOP) * (PULL - 1) : e + (shoreR(a) - o - e) * Math.min(1, (r - FOOT) / (o - 45 - FOOT)); return [x / r * d, z / r * d]; }, A = HOLD.map(([x, z, i, o]) => [x, z, i, o, push(x, z)]);
+  return (x, z) => { let [a, b] = push(x, z); for (const [X, Z, i, o, d] of A) { const t = Math.min(1, Math.max(0, (o - Math.hypot(x - X, z - Z)) / (o - i))), w = t * t * (3 - 2 * t); a += (d[0] - a) * w; b += (d[1] - b) * w; } return [+(x + a).toFixed(1), +(z + b).toFixed(1)]; };
+})();
+export const wide = (x, z) => grow(...wideMid(x, z));
 const put = (o, x, z) => { [o.x, o.z] = wide(x, z).map(Math.round); return o; };
 export const TEMPLE = put({ y: 5.2, r0: 16, r1: 38 }, 389 * Math.cos(3.05), 389 * Math.sin(3.05));
 /** metres from the waterline: positive = out to sea, negative = inland */
@@ -43,8 +57,8 @@ export const fresh = (x, z) => { const X = x - LAGOON.x, Z = z - LAGOON.z; const
 // ---- the lie of the land -----------------------------------------------------
 /** places with a character of their own: centre and reach in metres */
 export const PLACES = [
-  { id: 'high', name: 'The Lookout', x: -138, z: -108, r: 142 }, { id: 'dune', name: 'The Dunes', x: -160, z: 118, r: 122 }, { id: 'meadow', name: 'Flower Meadow', x: 62, z: 168, r: 124 },
-  { id: 'jungle', name: 'The Deep Green', x: 12, z: -176, r: 126 }, { id: 'marsh', name: 'Heron Lagoon', x: 178, z: -108, r: 86 }, { id: 'oasis', name: 'The Oasis', x: 108, z: 4, r: 52 }, { id: 'volcano', name: 'Volcano', x: 0, z: 0, r: 84 }, { id: 'camp', name: 'Wreck Beach', x: 262, z: 111, r: 66 },
+  { id: 'high', name: 'The Lookout', x: -138, z: -108, r: 150 }, { id: 'dune', name: 'The Dunes', x: -160, z: 118, r: 150 }, { id: 'meadow', name: 'Flower Meadow', x: 62, z: 168, r: 152 },
+  { id: 'jungle', name: 'The Deep Green', x: 12, z: -176, r: 154 }, { id: 'marsh', name: 'Heron Lagoon', x: 178, z: -108, r: 98 }, { id: 'oasis', name: 'The Oasis', x: 108, z: 4, r: 58 }, { id: 'volcano', name: 'Volcano', x: 0, z: 0, r: 168 }, { id: 'camp', name: 'Wreck Beach', x: 262, z: 111, r: 78 },
 ].map(p => put(p, p.x, p.z));
 const P = Object.fromEntries(PLACES.map(p => [p.id, p]));
 /** how much (0..1) a spot belongs to a place; edges wander so nothing looks drawn with a compass */
@@ -59,24 +73,27 @@ export const standOn = m => { mesh = m; };
 function onMesh(x, z, r, R, a) { const { P, A, n, k0, K } = mesh, u = (a + Math.PI) / 6.283185307 * A, i = Math.min(A - 1, Math.floor(u)), f = u - i, q = (1 - r / (R - 2)) * K, k = Math.min(K - 1, Math.floor(q)), g = q - k, at = (I, k) => P[(I * n + k0 + k) * 3 + 1], h00 = at(i, k), h01 = at(i, k + 1), h10 = at(i + 1, k), h11 = at(i + 1, k + 1); return f + g < 1 ? h00 + (h10 - h00) * f + (h01 - h00) * g : h11 + (h01 - h11) * (1 - f) + (h10 - h11) * (1 - g); }
 // ---- the volcano -------------------------------------------------------------
 /** The volcano stands in the middle of the island. Three gullies carry its lava when it is angry; how far depends on its mood (0..1). */
-export const CONE = { H: 56, R: 92, rim: 12.5, floor: 11 }, GULLY = [2.35, 3.95, 5.45], REACH = [1, .78, .9];
-const gully = (i, r) => GULLY[i] + .10 * Math.sin(r * .075 + i * 2.1) + .05 * Math.sin(r * .19 + i), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+export const GULLY = [2.35, 3.95, 5.45], REACH = [1, .78, .9];
+const gully = (i, r) => { r = near0(r); return GULLY[i] + .10 * Math.sin(r * .075 + i * 2.1) + .05 * Math.sin(r * .19 + i); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** metres sideways from the nearest gully's middle, measured in gully widths: under 1 is inside */
 export function inGully(x, z, r = Math.hypot(x, z), a = Math.atan2(z, x)) { let b = 9, k = 0; for (let i = 0; i < 3; i++) { const d = r * Math.abs(wrap(a - gully(i, r))) / (1.5 + .022 * r); if (d < b) { b = d; k = i; } } return [b, k]; }
-export function lavaAt(x, z, mood, pad = 0) { const r = Math.hypot(x, z); if (r > 90) return false; if (r < 15) { const a = Math.atan2(z, x); if (r < crest(a) - .05 + pad) return true; } const [d, i] = inGully(x, z, r); return d < 1 + pad * .5 && r < 13 + 70 * REACH[i] * ss(.55, 1, mood) - 2 + pad; }
+export function lavaAt(x, z, mood, pad = 0) { const r = Math.hypot(x, z); if (r > CONE.R - 4) return false; if (r < 15) { const a = Math.atan2(z, x); if (r < crest(a) - .05 + pad) return true; } const [d, i] = inGully(x, z, r); return d < 1 + pad * .5 && r < 13 + RUN * REACH[i] * ss(.55, 1, mood) - 2 + pad; }
 /** where the path reaches the rim: a flat shoulder to stand on. The lava stands higher the angrier he is. */
-export const LOOK = .70, SUM = 27, lavaLevel = m => 44.6 + 7.4 * Math.min(1, m) ** 2; const crest = a => CONE.rim + .75 * Math.sin(a * 2 + 1.3) * (1 - shoulder(a)) + .4 * Math.sin(a * 5 + .4) * (1 - shoulder(a)), shoulder = a => Math.exp(-((wrap(a - LOOK) / .32) ** 2));
+export const RUN = CONE.R - 24, LOOK = .70, SUM = 27, lavaLevel = m => 44.6 + LIFT + 7.4 * Math.min(1, m) ** 2; const crest = a => CONE.rim + .75 * Math.sin(a * 2 + 1.3) * (1 - shoulder(a)) + .4 * Math.sin(a * 5 + .4) * (1 - shoulder(a)), shoulder = a => Math.exp(-((wrap(a - LOOK) / .32) ** 2));
 /** the top of the volcano in detail: jagged rim, sheer throat with a ledge half way down */
 export function summit(x, z) {
   const r = Math.hypot(x, z), a = Math.atan2(z, x), c = crest(a), n = shoulder(a), u = Math.max(r, c) / (r || 1), X = r ? x * u : c, Z = z * u; let y = cone(X, Z, 3.4); const cr = ss(7, 0, Math.abs(r - c)), ca = Math.cos(a), sa = Math.sin(a);
-  y += cr * (1 - n) * ((noise(ca * 5 + 8, sa * 5 + 8) - .42) * 5.2 + (noise(ca * 17 + 3, sa * 17 + 3) - .5) * 1.7) + (noise(x * .7, z * .7) - .5) * .5 * ss(4, 9, r) * (1 - n * cr); y += (56.7 + (noise(x * .9, z * .9) - .5) * .12 - y) * n * ss(19, 16.4, r);
-  const t = c - r; if (t > 0) { const w = (noise(ca * 9 + 60, sa * 9 + 60) - .5) * .7, k = .60 * ss(-.05, 1.05, t) + .40 * ss(1.75 + w, 2.9 + w, t); y += (42 - y) * k; if (k < .985) y += (noise(ca * 26 + y * .35, sa * 26) - .5) * 1.3 * ss(0, .4, t); } return y;
+  y += cr * (1 - n) * ((noise(ca * 5 + 8, sa * 5 + 8) - .42) * 5.2 + (noise(ca * 17 + 3, sa * 17 + 3) - .5) * 1.7) + (noise(x * .7, z * .7) - .5) * .5 * ss(4, 9, r) * (1 - n * cr); y += (56.7 + LIFT + (noise(x * .9, z * .9) - .5) * .12 - y) * n * ss(19, 16.4, r);
+  const t = c - r; if (t > 0) { const w = (noise(ca * 9 + 60, sa * 9 + 60) - .5) * .7, k = .60 * ss(-.05, 1.05, t) + .40 * ss(1.75 + w, 2.9 + w, t); y += (42 + LIFT - y) * k; if (k < .985) y += (noise(ca * 26 + (y - LIFT) * .35, sa * 26) - .5) * 1.3 * ss(0, .4, t); } return y;
 }
 function cone(x, z, h) {
-  const r0 = Math.hypot(x, z); if (r0 > 100) return h; const a = Math.atan2(z, x), r = r0 * (1 + .10 * (noise(Math.cos(a) * 2.2 + 4, Math.sin(a) * 2.2 + 4) - .5) * ss(8, 40, r0)), { H, R, rim, floor } = CONE;
-  const up = Math.max(0, (R - r) / (R - rim)), rib = noise(Math.cos(a) * 7 + 30, Math.sin(a) * 7 + 30) - .5, base = 3.4 + (h - 3.4) * ss(40, 92, r0); let y = base + H * Math.pow(Math.min(1, up), 1.45) + rib * 4.2 * ss(92, 60, r) * ss(10, 26, r) + (noise(x * .12, z * .12) - .5) * 1.8 * ss(94, 70, r);
-  const [d] = inGully(x, z, r0, a); if (r0 > 7) y -= ss(1.5, .35, d) * (1.3 + 1.9 * ss(20, 11, r0)) * ss(90, 70, r0) * ss(6, 11, r0); return y;
+  const { H, R, rim } = CONE, r0 = Math.hypot(x, z); if (r0 > R + 16) return h; const a = Math.atan2(z, x), c = Math.cos(a), s = Math.sin(a), r = r0 * (1 + .11 * (noise(c * 2.2 + 4, s * 2.2 + 4) - .5) * ss(8, 60, r0)), up = Math.min(1, Math.max(0, (R - r) / (R - rim))), on = ss(R, R * .66, r) * ss(10, 36, r);
+  // broad ribs with smaller ones on their backs, and humps between them
+  const rib = (noise(c * 7 + 30, s * 7 + 30) - .5) * 10 + (noise(c * 17 + 3, s * 17 + 8) - .5) * 4.4 + (noise(x * .034 + 20, z * .034) - .5) * 6.5; let y = 3.4 + (h - 3.4) * ss(R * .43, R, r0) + H * Math.pow(up, 1.45) + rib * on + (noise(x * .12, z * .12) - .5) * 1.9 * ss(R + 2, R * .76, r);
+  const [d] = inGully(x, z, r0, a); if (r0 > 7) y -= ss(1.5, .35, d) * (1.3 + 1.9 * ss(20, 11, r0) + 1.3 * ss(26, 70, r0)) * ss(R - 2, R * .74, r0) * ss(6, 11, r0); return y;
 }
+/** how much (0..1) a spot on his flanks belongs to the high woods: a wandering belt well under the bare top and well above the plain, in patches, never by a gully */
+export function pines(x, z) { const r = Math.hypot(x, z); if (r < 50 || r > 146) return 0; const w = r + (noise(x * .03 + 70, z * .03) - .5) * 30, k = ss(54, 70, w) * ss(136, 116, w); return k <= 0 ? 0 : k * ss(.36, .52, fbm(x * .021 + 61, z * .021 + 12)) * ss(1.5, 2.6, inGully(x, z, r)[0]); }
 export function height(x, z) {
   if (mesh) { const r = Math.hypot(x, z), a = Math.atan2(z, x), R = shoreR(a); if (r < SUM) { const s = summit(x, z); return r < SUM - 4 ? s : s + (onMesh(x, z, r, R, a) - s) * ss(SUM - 4, SUM, r); } if (r < R - 2.01) return onMesh(x, z, r, R, a); }
   const s = offshore(x, z), inl = -s;
@@ -129,8 +146,8 @@ export const crestSize = (x, z, t) => { const a = Math.atan2(z, x); return setAm
 export const GLSL_WAVES = /* glsl */`
 #define TAU 6.2831853
 uniform float uSea;
-float capeR(float a){float d=atan(sin(a-3.05),cos(a-3.05))/.22;return 190.*exp(-d*d);}
-float shoreR(float a){return 406.+39.2*sin(2.*a+.6)+25.2*sin(3.*a+2.1)+12.6*sin(5.*a+4.)+5.6*sin(9.*a+1.)+capeR(a);}
+float capeR(float a){float d=atan(sin(a-${CAPE.a}),cos(a-${CAPE.a}))/${CAPE.w};return ${CAPE.A.toFixed(1)}*exp(-d*d);}
+float shoreR(float a){return ${(290 * WIDE).toFixed(2)}${R.map(([k, n, p]) => `+${(k * WIDE).toFixed(3)}*sin(${n.toFixed(1)}*a+${p.toFixed(2)})`).join('')}+capeR(a);}
 float bedY(float s){return max(-7.,-.055*s);}
 float wob(float a){return .32*sin(3.*a)+.2*sin(7.*a+1.)+.1*sin(13.*a+2.);}
 float sig(float s){return s/34.+1.2*(1.-exp(-s/24.));}

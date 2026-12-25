@@ -1,7 +1,7 @@
 from play import *
 def s(g):
     ev=g.evaluate; tour(g,.42); ride(g)
-    put(g,-300,54,-1.65,True); ev("()=>__game.camSet(-1.65)"); sim(g,.4); g.keyboard.press('KeyG'); sim(g,3)
+    put(g,-414,74,-1.65,True); ev("()=>__game.camSet(-1.65)"); sim(g,.4); g.keyboard.press('KeyG'); sim(g,3)
     g.keyboard.down('KeyW'); g.keyboard.down('ShiftLeft'); tr=[]
     for i in range(9): sim(g,1.5); tr.append(ev("()=>{const p=LU.pos;return [Math.round(p.x),+p.y.toFixed(1),Math.round(p.z),+LU.speed.toFixed(1)]}"))
     g.keyboard.up('KeyW'); g.keyboard.up('ShiftLeft'); print('ride along the cape',tr); print('discovered',ev("()=>[__game.surv.seen.s_temple,document.getElementById('card')?.innerText?.slice(0,60)]")); shot(g,'tq0')

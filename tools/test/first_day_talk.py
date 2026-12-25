@@ -38,7 +38,7 @@ def fn(g):
     ev("()=>{G.input.stick=null}"); g.wait_for_timeout(1500); run_(3); ev("()=>{const n=document.getElementById('naming');if(!n.hidden)document.getElementById('nmOk').click()}"); print('tamed',ev("()=>!!G.friend()"),ev("()=>G.mode")); run_(8)
     ev("()=>{if(G.friend()&&G.mode!=='ride'){G.rider.pos.set(G.friend().pos.x+1,0,G.friend().pos.z);G.input.tap.mount=1}}"); run_(4)
     # wander inland and wait for the weather
-    for x,z in [(300,60),(200,60),(150,30),(60,150),(-40,130),(-100,90),(-150,30),(-170,-8)]:
+    for x,z in [(418,84),(303,91),(246,34),(97,242),(-68,222),(-179,142),(-252,25),(-272,-13)]:
         walk(x,z,5,1.0,120); run_(6); J()
         if ev("()=>S.rest"): break
     while ev("()=>G.weather.tod<.72") and ev("()=>CK<2400"): run_(20)

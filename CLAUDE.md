@@ -29,7 +29,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 - Realistic, in the direction of Red Dead Redemption 1. Weather changes slowly. A day is 30 minutes, a night 15.
 - Horses are the heart of it. They have personalities and answer like real ones. They do not run far when spooked and do not lie down often. Taming needs only a lasso; all other tack is found or made.
 - **Nobody leaves the island.** The ship takes a letter, she stays, and the last chapter is an island that runs well. After it one keeps playing.
-- Wild dogs really take hens and goats, for good. That is the one harsh thing, and it is wanted. Horses and foals are never taken. A fence, a tame dog or she herself stops them.
+- Wild dogs really take hens and goats, for good. That is the one harsh thing, and it is wanted. Horses, foals and cats are never taken. A fence, a tame dog or she herself stops them.
 
 **Texts**
 - Her own thoughts: first person, present tense, dry, short. One idea per bubble. Never before it makes sense, never an instruction manual.
@@ -43,7 +43,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 
 ## How it is built
 
-- `src/main.js` holds the loop, herd, camera, lasso and the buttons; `src/survival.js` (`Survival`, called `s` or `surv`) the bag, recipes, saving, and one object for each part of the game: `s.ranch`, `s.stable`, `s.ring`, `s.school`, `s.ground`, `s.body`, `s.hbook`, `s.dogs`, `s.hens`, `s.farm`, `s.story`, `s.diary`…
+- `src/main.js` holds the loop, herd, camera, lasso and the buttons; `src/survival.js` (`Survival`, called `s` or `surv`) the bag, recipes, saving, and one object for each part of the game: `s.ranch`, `s.stable`, `s.ring`, `s.school`, `s.ground`, `s.body`, `s.hbook`, `s.dogs`, `s.cats`, `s.hens`, `s.farm`, `s.story`, `s.diary`…
 - A new part is a class in its own file with `constructor(s)`, `update(dt, t)`, `actions(near, R)` (what the big button may offer here), `data()` and `load(d)`. Hook it into `survival.js` next to its neighbours, inside `safely(...)`, so that an error in it does not stop the game. `s.c` is the bridge to `main.js` (rider, herd, camera, sound, fx, toast…).
 - What a horse does is `H.act = {k, …}`, given with `s.nature.give(H, …)`, driven in `Nature.drive`, which returns `[speed, yaw]`. Head, ears and mouth are asked for through `H.motion.life` (`at`, `ear`, `lowW`, `longW`, `lickW`, `hark`…) and drawn in `gait.js`.
 - Her arms are posed in `hands.js`: `R.hold(hand, position, frame|palm, shape, elbow)`.
@@ -55,12 +55,16 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | What | Where |
 | --- | --- |
 | length of day and night | `rate` in `src/weather.js` |
+| dog breeds, and what puppies inherit | `BREEDS` and `cross()` in `src/dogbody.js`; which strays turn up: `genes()` in `src/dogs.js` |
 | how often the dogs come | `roam` in `src/dogs.js` (from day 3, not while `NIGHT` and `SAIL` in `src/story.js` are on) |
 | how long a horse needs in the round pen, and when each sign shows | `T` in `start()`, `SIGN`, `PACE` in `src/roundpen.js` |
 | how fast a horse learns, and how much on one day | the numbers in `practise()`, and `DAY` in `src/school.js` |
 | how near a horse dares to go to what it fears; looks per day | `RING` and `H.eyed` in `src/ground.js` |
 | thirst, heat, stiffness, stones | `tick()` and `riding()` in `src/body.js` (from day 3, not in races or on the night of the volcano) |
 | how much a horse puts up with before it throws her | `cross()` and `TEMPER` in `src/body.js` |
+| which cats live where at the start | `START`, `SEX` and `lair()` in `src/cats.js` (add new ones at the end: old saves get them) |
+| how near a cat lets her come, how often it eats | `lim` and `D.ate` in `think()` of `src/cats.js` |
+| height and width of the volcano; where pines grow | `CONE` and `pines()` in `src/island.js` |
 | growing times and harvest | `SOW` in `src/farm.js` |
 | hunger and cold | `this.food`, `this.warm` in `update()` of `src/survival.js` |
 | chapters and their lists | `CHAPTERS` in `src/quest.js` |
@@ -72,10 +76,15 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 - Lines are long. A `//` inside a block on one line swallows the rest: use `/* */`.
 - `THREE.MathUtils.smoothstep(x, a, b)` needs `a < b` and has x first; `smooth` in `island.js` is `(a, b, x)`. Files use both under the name `ss`: look at the top of the file.
 - `Survival`, `Dog` and `Horse` are big. Check that a name is free before adding a field or a method.
-- Coast and waves exist twice, in JS and in GLSL (`src/island.js`). Change both.
-- Fixed places are written in old coordinates and pass through `wide()`. If hills or landmarks move, run `tools/drawings.py`, because Ida's drawings show real places.
+- Waves exist twice, in JS and in GLSL (`src/island.js`): change both. The GLSL coast is made from the numbers of the JS one.
+- A lookup in a map of the whole island goes through `onMap()` (GLSL) or `SPAN` and `MIDX` in `src/shade.js`: the maps are not centred on 0.
+- Fixed places are written in old coordinates and pass through `wide()`; things measured on the island before its last growth pass through `grow()`. A save knows its island by `w` (`WORLD` in `src/migrate.js`). If hills or landmarks move, run `tools/drawings.py`, because Ida's drawings show real places.
 - Numbers put into shaders need a decimal point. A new material needs compiling: have it in the scene while loading, or in `src/warm.js`, or the game stutters when it first shows.
 - Do not cut CSS out of `index.html` with a regular expression.
+- Heads of dogs, goats, hens and cats are rounded masses melted together (`blob`, `rod`, `smin`, `pod` in `src/goatbody.js`), after real animals. `iron()` takes folds out of a back that bends, `fuse()` joins head and neck without an edge: use both after changing a body, and look from behind too.
+- Markings of dogs, cats and goats are drawn on a position that has run like ink (`vInk`, `INK` in `src/goatbody.js`, its own for every animal). Draw new ones the same way: no straight edges, no circles, nothing the same on both sides. Faces stay exact.
+- Skins that lie on each other (leg and trunk) need the same colour rule in the shader, or they flicker.
+- Fur of dogs, cats and goats is drawn in layers (`LAY`, `lod()`): near ones cost up to 17 drawings of the body.
 - Where she builds, nothing may grow: `wipe()` in `src/landpack.js`.
 
 **Saves** live in the browser under `riding-island.save`. Old ones must always load: never rename or drop a field, give new ones a default. `tools/test/old_ending.py` and `save_from_smaller_island.py look` open old saves.

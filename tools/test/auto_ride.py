@@ -1,6 +1,6 @@
 from play import *
 def s(g):
-    ev=g.evaluate; tour(g,.42); ride(g); put(g,120,108,-2.0,True); ev("()=>__game.camSet(-2)"); sim(g,.4); g.keyboard.press('KeyG'); sim(g,3.2)
+    ev=g.evaluate; tour(g,.42); ride(g); put(g,195,176,-2.0,True); ev("()=>__game.camSet(-2)"); sim(g,.4); g.keyboard.press('KeyG'); sim(g,3.2)
     P="(t,x,y,id=7)=>{const el=document.getElementById('view');el.dispatchEvent(new PointerEvent(t,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,bubbles:true}))}"
     ev(f"()=>{{window.PE={P};HTMLElement.prototype.setPointerCapture=()=>{{}};PE('pointerdown',120,300)}}"); ev("()=>PE('pointermove',122,250)"); sim(g,.5); ev("()=>PE('pointermove',124,190)"); sim(g,.2); shot(g,'cr0'); ev("()=>PE('pointerup',124,190)"); sim(g,3); a=ev("()=>[LU.pos.x,LU.pos.z,LU.speed,__game.input.cruise]"); sim(g,3); print(a,ev("()=>[LU.pos.x,LU.pos.z,LU.speed,__game.input.cruise,document.getElementById('stick').className]")); shot(g,'cr1')
     ev("()=>PE('pointerdown',120,300)"); sim(g,1.6); print('after touch',ev("()=>[LU.speed,__game.input.cruise,document.getElementById('stick').className]")); ev("()=>PE('pointerup',120,300)")

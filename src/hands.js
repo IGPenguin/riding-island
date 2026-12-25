@@ -44,7 +44,7 @@ export class Hands {
     for (let n = 0; n < 8; n++) for (let i = 0; i < M; i++) if (!r[i]) r[i] = Math.max(r[(i + 1) % M], r[(i + M - 1) % M]); for (let n = 0; n < 2; n++) { const o = r.slice(); for (let i = 0; i < M; i++) r[i] = (o[(i + 1) % M] + o[(i + M - 1) % M] + 2 * o[i]) / 4; }
     const P = [], I = []; for (let i = 0; i <= M; i++) { const a = i / M * 6.2832, l = r[i % M]; for (const [y, k] of [[-.040, .93], [-.008, .965], [.022, .965], [.055, .93]]) P.push(Math.cos(a) * l * k, y, Math.sin(a) * l * k); if (i) for (let j = 0; j < 3; j++) { const b = i * 4 + j, c = b - 4; I.push(c, c + 1, b, b, c + 1, b + 1); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#cfc8b8', roughness: .95, side: THREE.DoubleSide })); m.receiveShadow = true; R.belt.add(m); this.band = m;
   }
-  whistle() { this.wh = 1.0; }
+  whistle() { this.wh = 1.0; this.s.cats?.heard(); }
   /** a short bend or stretch to the thing being taken; act() runs when the hand is there */
   take(x, y, z, act, how = 'take') { this.reach = { x, y, z, act, how, t: 0, id: ++this.n }; }
   eat(col) { this.eatT = 1.15; this.bite.material.color.set(col); }
@@ -74,6 +74,7 @@ export class Hands {
     if (walk && !hug && !action && !this.reach && !lead && !s.tiny.busy && this.eatT <= 0 && this.wh <= 0 && s.panel !== 'page' && R.speed < .05 && !s.torchOn && !bowL && !(s.busy > 0)) this.wait(dt, !T); else { this.ge = null; this.geT = 4; }
     // ---- small things for a free hand
     { const on = s.hunt?.tune > 0 && walk; if (on) this.organ(s.hunt.tune); if (this.mo) this.mo.visible = !!on; }
+    if (s.cats?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.cats.pose(R, v, palm); R.act += '|cat'; R.settle = .30; }
     if (s.dogs?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.dogs.pose(R, v, palm); R.act += '|dog'; R.settle = .30; }
     if (s.ring.on && walk && !action) { if (s.ring.on.m !== 'rope') { this.busyHand(0); this.busyHand(1); this.stow = true; } s.ring.pose(R, palm, frame); R.act += '|ring' + s.ring.on.m + (s.ring.on.d > 0 ? 1 : 0); }
     if (s.body?.g && s.body.g.p !== 'walk' && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; s.body.pose(R, v, palm); R.act += '|hoof' + s.body.g.n; }

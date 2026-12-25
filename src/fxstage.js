@@ -1,7 +1,7 @@
 // What goes on around her without anybody doing it: waves that burst on rocks, spray torn off the crests in a storm, rain that jumps off the horse's back, leaves and sand in the gusts,
 // fireflies, lightning. One step a frame, and nothing in it is worked out for places she cannot see.
 import * as THREE from 'three';
-import { sky, height, offshore, fresh, share, waterY, shoreR, crestAt, crestSize, POND_Y, smooth as ss } from './island.js';
+import { CONE, LIFT, sky, height, offshore, fresh, share, waterY, shoreR, crestAt, crestSize, POND_Y, smooth as ss } from './island.js';
 import { windAt, wind, grassAt } from './world.js';
 import { seaRocks } from './ocean.js';
 import { SPRAY, PUFF, LEAF, STREAM, GLOW } from './fxparts.js';
@@ -18,7 +18,7 @@ class Flies {
   step(me, W) {
     const on = ss(.30, .75, W.night) * (1 - ss(.1, .4, W.rain)); this.on.value = on > .01 ? on : 0; if (!(this.mesh.visible = on > .01)) return;
     for (let k = 0; k < 4; k++) { const i = this.i = (this.i + 1) % this.n, o = i * 4, d = this.d; if (hyp(d[o] - me.x, d[o + 2] - me.z) < 27) continue; const a = R() * 6.283, r = 4 + Math.sqrt(R()) * 21, x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r; if (offshore(x, z) > -30) { d[o] = x; d[o + 2] = z; d[o + 3] = 0; this.at.needsUpdate = true; continue; }
-      const w = fresh(x, z), wet = ss(16, 2, w), n = Math.max(share('jungle', x, z), wet, share('meadow', x, z) * .5, .28) * (share('dune', x, z) > .4 || hyp(x, z) < 95 ? 0 : 1); d[o] = x; d[o + 2] = z; d[o + 1] = (w < 0 ? POND_Y : height(x, z)) + .35 + R() * R() * 2.4; d[o + 3] = R() < n ? .5 + .5 * R() : 0; this.at.needsUpdate = true; }
+      const w = fresh(x, z), wet = ss(16, 2, w), n = Math.max(share('jungle', x, z), wet, share('meadow', x, z) * .5, .28) * (share('dune', x, z) > .4 || hyp(x, z) < CONE.R - 14 ? 0 : 1); d[o] = x; d[o + 2] = z; d[o + 1] = (w < 0 ? POND_Y : height(x, z)) + .35 + R() * R() * 2.4; d[o + 3] = R() < n ? .5 + .5 * R() : 0; this.at.needsUpdate = true; }
   }
 }
 export class Stage {
@@ -53,5 +53,5 @@ export class Stage {
       if (D < 45 && R() < dt * (big ? 26 : 8)) fx.emit(b.x + r_() * .4 * k, y + .5 * k, b.z + r_() * .4 * k, r_() * 1.1, 1.3 + R() * 1.5, r_() * 1.1, .007 + R() * .008, 1.2 + R() * 1.9, SPARK, 1, -.25, 0, GLOW, -99, 1.4, 1.5);
       if (W.rain > .2 && D < 40) { if (R() < dt * 9 * W.rain) fx.emit(b.x + r_() * .8, y + .12, b.z + r_() * .8, r_() * .3, .5 + R() * .5, r_() * .3, .10, 1.3 + R() * .9, WHITE, .16, -.1, .45, SPRAY, y, .8, 1.2); if (D < 16 && R() < dt * 7 * W.rain) this.sound.burst(4200 + R() * 3000, .10 + R() * .30, .030 * (1 - D / 16) * (.4 + R()), 'bandpass', .7, 2600); } } }
   /** lightning in the smoke of an angry volcano */
-  volcano(dt, G, C) { const V = G.volcano, m = V?.mood || 0; this.spark.step(dt); if (m > .72 && (this.vt -= dt) < 0) { this.vt = (2.5 + R() * 9) * (V.blow ? .35 : 1.2 - .6 * m); const y = 66 + R() * 50, w = wind.uWind.value, d = (y - 50) * .22, x = w.x * d + r_() * 18, z = w.z * d + r_() * 18; this.spark.fire(x, y + 14 + R() * 30, z, x + r_() * 46, y - 6 - R() * 14, z + r_() * 46, .30); const D = hyp(C.x, C.z); setTimeout(() => this.sound.crack?.(.35 * ss(420, 60, D)), D * 2.9); } }
+  volcano(dt, G, C) { const V = G.volcano, m = V?.mood || 0; this.spark.step(dt); if (m > .72 && (this.vt -= dt) < 0) { this.vt = (2.5 + R() * 9) * (V.blow ? .35 : 1.2 - .6 * m); const y = 66 + LIFT + R() * 50, w = wind.uWind.value, d = (y - 50 - LIFT) * .22, x = w.x * d + r_() * 18, z = w.z * d + r_() * 18; this.spark.fire(x, y + 14 + R() * 30, z, x + r_() * 46, y - 6 - R() * 14, z + r_() * 46, .30); const D = hyp(C.x, C.z); setTimeout(() => this.sound.crack?.(.35 * ss(420, 60, D)), D * 2.9); } }
 }

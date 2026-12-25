@@ -1,5 +1,6 @@
 // Crates and barrels that have to be broken. Every blow of the axe throws splinters and knocks something loose; the last one bursts it,
 // the planks fall where they fall, and what was inside is left lying in the straw.
+import { addLOD } from './world.js';
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { height } from './island.js';
@@ -20,7 +21,7 @@ export class Boxes {
     c.sound.burst(420, .32, .34, 'lowpass', .8, 90); c.sound.thud(); c.sound.crack?.(); b.G.removeFromParent(); if (b.solid) { const S = c.solids, i = S.indexOf(b.solid); if (i >= 0) S.splice(i, 1); } for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + rr(-.3, .3), v = rr(.9, 2.3); this.toss(b.x + Math.cos(a) * .25, b.y + rr(.1, .55), b.z + Math.sin(a) * .25, Math.cos(a) * v, rr(1.4, 3.4), Math.sin(a) * v, rr(.7, 1.05)); } c.fx.burst(b.x, b.y + .3, b.z, 16, true); b.done(b);
   }
   /** what was inside, on a bed of straw */
-  pile(x, z, make, label, take, r = 2.0, bare = false) { const G = new THREE.Group(), y = height(x, z); G.position.set(x, y, z); G.rotation.y = rr(0, 6); const m = new THREE.Mesh(this.sg ??= nest(), matter('nest', { color: '#a3874f', roughness: .95 }, 'q*=.62+.36*b+.3*d;', 0, 3)); m.receiveShadow = true; if (!bare) G.add(m); if (make) { const I = new THREE.Group(); I.position.y = bare ? 0 : .10; make(I); G.add(I); G.inner = I; } G.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.s.group.add(G); const L = { x, z, G, label, r, take }; this.loot.push(L); return L; }
+  pile(x, z, make, label, take, r = 2.0, bare = false) { const G = new THREE.Group(), y = height(x, z); G.position.set(x, y, z); G.rotation.y = rr(0, 6); const m = new THREE.Mesh(this.sg ??= nest(), matter('nest', { color: '#a3874f', roughness: .95 }, 'q*=.62+.36*b+.3*d;', 0, 3)); m.receiveShadow = true; if (!bare) G.add(m); if (make) { const I = new THREE.Group(); I.position.y = bare ? 0 : .10; make(I); G.add(I); G.inner = I; } G.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.s.group.add(G); addLOD({ x, z, r: 0, near: [G], d: 150 }); const L = { x, z, G, label, r, take }; this.loot.push(L); return L; }
   actions(near) { for (const L of this.loot) near(L.x, L.z, L.r, L.label, () => { this.loot.splice(this.loot.indexOf(L), 1); if (L.G.inner) L.G.inner.visible = false; L.take(); setTimeout(() => this.s.shrink?.(L.G, 1.2), 60000); }); }
   shiver(b, dt) { if (!(b?.shake > 0)) return; b.shake -= dt; const k = Math.max(0, b.shake) / .28; b.G.position.x = b.x + Math.sin(b.shake * 90) * .02 * k; b.G.position.z = b.z + Math.cos(b.shake * 77) * .02 * k; }
   update(dt) {

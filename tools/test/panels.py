@@ -1,7 +1,7 @@
 # do windows really open, close and get out of the way? and does the frame loop leave the layout alone?
 from ph import *
 def go(g):
-    ev=g.evaluate; inset(g,'p'); tour(g,.40); ride(g); ev(PREP); ev(DIARY); put(g,120,70,2.2); sim(g,1); ev("()=>items(FULL)")
+    ev=g.evaluate; inset(g,'p'); tour(g,.40); ride(g); ev(PREP); ev(DIARY); put(g,205,119,2.2); sim(g,1); ev("()=>items(FULL)")
     d=lambda q: ev("q=>{const e=document.querySelector(q),s=getComputedStyle(e);return [s.display,(+s.opacity).toFixed(2),s.transform==='none'?'-':s.transform.slice(0,40),s.pointerEvents]}",q)
     for name,op,cl,q in [('bag','S.toggle(true)','S.toggle(false)','#bag'),('diary','S.toggleDiary()','S.closePanel()','#diary'),('menu','S.menu()','S.closePanel()','#menu'),('page',"S.lore.open('top',true)",'S.closePanel()','#page'),('cook','S.cook.open({})','S.cook.close()','#cook'),('belt','G.input.tap.swap=1;G.step(.016)','G.input.tap.swap=1;G.step(.016)','#belt')]:
         ev("()=>{%s}"%op); a=d(q); g.wait_for_timeout(60); b=d(q); g.wait_for_timeout(300); c=d(q); ev("()=>{%s}"%cl); g.wait_for_timeout(70); e=d(q); g.wait_for_timeout(260); f=d(q); print(name,'open',a,b,c,'close',e,f)

@@ -12,7 +12,7 @@ def fn(g):
         sim(g,10,1/15); a=th()
         if a and a!=last: print(' ',round(ev("()=>G.weather.tod"),3),round(ev("()=>G.weather.rain"),2),a); last=a
         time.sleep(.15)
-        if ev("()=>G.weather.tod")>.545 and not ev("()=>window.p1"): ev("()=>{window.p1=1;const c=S.c.sights.spots.cave;G.rider.pos.set(120,0,70);G.camSet(Math.atan2(c.x-120,c.z-70))}"); sim(g,.4); time.sleep(3.5); sim(g,.1); shot(g,'nc0')
+        if ev("()=>G.weather.tod")>.545 and not ev("()=>window.p1"): ev("()=>{window.p1=1;const c=S.c.sights.spots.cave;G.rider.pos.set(205,0,119);G.camSet(Math.atan2(c.x-120,c.z-70))}"); sim(g,.4); time.sleep(3.5); sim(g,.1); shot(g,'nc0')
         if ev("()=>G.weather.rain")>.8: break
     ev("()=>{const [x,z]=S.c.sights.cave.at(1,24);G.rider.pos.set(x,0,z);G.camSet(Math.atan2(S.c.sights.spots.cave.x-x,S.c.sights.spots.cave.z-z));G.weather.tod=.70}"); sim(g,1.2); time.sleep(5); sim(g,.2); shot(g,'nc1'); print(ev("()=>document.getElementById('goal').innerText"),'|',th())
     ev("()=>{const [x,z]=S.c.sights.cave.at(.6,2.6);G.rider.pos.set(x,0,z);G.weather.tod=.735}"); sim(g,1.2); time.sleep(6); sim(g,.5); shot(g,'nc2'); print(ev("()=>[S.action()?.label,document.getElementById('goal').innerText,S.warm,G.weather.tod]"),th())

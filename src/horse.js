@@ -126,7 +126,7 @@ export class Horse {
   /** a horse's eye: brown with a long level pupil, a wet ball that mirrors sky, tree line and ground, dark lids that close with the skin of the coat */
   eyes(mat) {
     mat.map = null; mat.clearcoat = 0; mat.envMapIntensity = .25; mat.roughness = .10; mat.color.set('#fff'); this.uBlink = { value: 0 }; this.uSoft = { value: 0 };
-    mat.onBeforeCompile = s => { lamp(s); s.uniforms.uBlink = this.uBlink; s.uniforms.uSoft = this.uSoft; s.uniforms.uSkin = this.uC.lid; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=vec2(1.268-position.z,position.y-1.954)*26.;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;uniform float uBlink,uSoft;uniform vec3 uSkin;float lidK;').replace('#include <color_fragment>', `{vec2 p=vec2(vE.x*.97+vE.y*.24,vE.y*.97-vE.x*.24),w=vec2(vE.x+vE.y,vE.y-vE.x)*.7071;float r=length(p),a=atan(p.y,p.x);float fib=.5+.5*sin(a*46.+sin(a*17.)*2.),fb2=.5+.5*sin(a*19.+r*5.);
+    mat.onBeforeCompile = s => { lamp(s); s.uniforms.uBlink = this.uBlink; s.uniforms.uSoft = this.uSoft; s.uniforms.uSkin = this.uC.lid; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=vec2(1.268-position.z,position.y-1.954)*26.;transformed.x-=sign(position.x)*.016*smoothstep(.022,.035,1.268-position.z); /* the back of the ball stays under the skin */'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;uniform float uBlink,uSoft;uniform vec3 uSkin;float lidK;').replace('#include <color_fragment>', `{vec2 p=vec2(vE.x*.97+vE.y*.24,vE.y*.97-vE.x*.24),w=vec2(vE.x+vE.y,vE.y-vE.x)*.7071;float r=length(p),a=atan(p.y,p.x);float fib=.5+.5*sin(a*46.+sin(a*17.)*2.),fb2=.5+.5*sin(a*19.+r*5.);
         vec3 c=mix(vec3(.045,.017,.007),vec3(.150,.068,.026),smoothstep(.18,.62,r)*smoothstep(.95,.70,r))*(.70+.42*fib*smoothstep(.2,.45,r)+.22*fb2); // amber towards the edge, almost black in the middle
         vec2 q=vec2(p.x/.46,p.y/.185);q.y+=q.x*q.x*.18;float pu=smoothstep(1.18,.84,length(q));c=mix(c,vec3(.0030,.0034,.0055),pu);c+=vec3(.010,.016,.026)*pu*smoothstep(.9,.0,length(q-vec2(.1,.2))); // a breath of blue deep in the pupil
         c=mix(c,vec3(.006,.004,.004),smoothstep(.74,.90,r));
@@ -143,7 +143,7 @@ export class Horse {
         #endif
         }
         #include <opaque_fragment>`); };
-    mat.customProgramCacheKey = () => 'eye4';
+    mat.customProgramCacheKey = () => 'eye5';
   }
   setCloth(i) { if (i < 0) return this.tk && this.tack({ c: -1 }); this.cloth = i; if (this.tk && this.tk.c !== i) return this.tack({ c: i }); const c = CLOTHS[i] || CLOTHS[0]; this.uCa.value.set(c[1]); this.uCb.value.set(c[2]); }
   /** blanket, skirts, straps and bridle move with her skin; the saddle sits on her back and its stirrups swing */

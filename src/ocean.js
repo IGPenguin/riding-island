@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLSL_WAVES, GLSL_SKY, sky, shoreR, POND_Y, pondEdge, LAGOON, OASIS, REEF } from './island.js';
 import { bake } from './bake.js';
-import { uShade, SPAN } from './shade.js';
+import { uShade, onMap } from './shade.js';
 import { thin, addLOD, wind } from './world.js';
 wind.uSea = sky.uSea; // the ground draws the wet edge of the same waves, and takes its numbers from here
 
@@ -160,7 +160,7 @@ function makePond(normals, { x, z, k, turn }, marsh) {
         // light is lost on the way to the bottom and back: brown-green in the marsh, clearer in the oasis
         float cosv=max(dot(V,vec3(0.,1.,0.)),.12),path=max(depth,0.)*(1.+.75/sqrt(1.-(1.-cosv*cosv)*.56)),al=1.-exp(-path*${marsh ? '1.45' : '.80'});
         vec3 body=${marsh ? 'mix(vec3(.075,.092,.040),vec3(.016,.034,.021),al)' : 'mix(vec3(.070,.150,.110),vec3(.010,.062,.058),al)'}*(uAmb*.55+uSunC*max(uSun.y,0.)*.75);
-        float under=texture2D(uShade,vP.xz/${SPAN}.+.5).r;body*=1.-.45*under;
+        float under=texture2D(uShade,${onMap('vP.xz')}).r;body*=1.-.45*under;
         float F=.02+.98*pow(clamp(1.-dot(N,V),0.,1.),5.);F=min(F,.86);vec3 R=reflect(-V,N);R.y=abs(R.y)+.012;
         vec3 mir=skyCol(R);if(uOn>.5){float rr=length(R.xz),Rc=uAt.z*25.+9.;vec2 dr=R.xz/rr;float b=dot(q,dr),t=-b+sqrt(max(b*b+Rc*Rc-dot(q,q),0.));vec3 h=vec3(q+dr*t,t*R.y/rr-.35).xzy;h.y=max(h.y,.2);vec4 k=textureLod(uBank,h,1.+paw*1.6);vec3 lit=k.rgb*(vec3(uAmb)*.40+uSunC*(.16+.42*max(uSun.y,0.))*(1.-uNight)+uSunC*uNight*.25);mir=mix(mir,lit,clamp(k.a,0.,1.));}
         vec3 c;float A;A=al*(1.-F)+F;c=(body*al*(1.-F)+mir*F)/max(A,.02);

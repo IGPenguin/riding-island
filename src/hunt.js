@@ -1,7 +1,7 @@
 // Bottles in the foam. Ida drew six pictures, each from one spot, each with a cross in it, and gave them to the sea.
 // Find the view, stand where she stood, and dig where the cross is.
 import * as THREE from 'three';
-import { height, shoreR, waterY, noise, smooth as ss } from './island.js';
+import { grow, height, shoreR, waterY, noise, smooth as ss } from './island.js';
 import { matter } from './matter.js';
 import { paint } from './props.js';
 const V = THREE.Vector3, hyp = Math.hypot, $ = id => document.getElementById(id), rr = (a, b) => a + Math.random() * (b - a), fr = x => x - Math.floor(x);
@@ -15,7 +15,7 @@ export const HUNTS = [
   { id: 'rockhorse', sand: 1, x: -280, z: 170, line: 'Two cactuses, some red rocks, and a horse that never got round to having legs. I ate my lunch here on Sundays. I think they were Sundays.', name: 'A mouth organ', note: 'It has sand in the low notes. So did she, probably.', gain: 'Take it in hand and play. Everything on four legs comes closer to listen.', d: I(ORGAN), item: 'organ' },
   { id: 'bones', sand: 1, x: -421, z: -106, line: 'I sat with the whale a good deal. Giving it a present would have been silly. So I put it down nearby.', name: 'Ida’s garden book', note: 'When to sow, when to wait, and a pressed flower for every year she stayed.', gain: 'Whatever you plant grows half as fast again. And there was seed in the back pocket.', d: I('<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13.500c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13.500M16 14.500V10M16 11.500c-1.500 0-2-1-2-2 1.500 0 2 .8 2 2zM16 10.500c1.300 0 1.800-.8 1.800-1.700-1.300 0-1.800.7-1.800 1.700"/>'), give: { carrot: 5, corn: 5, flower: 5 } },
   { id: 'temple', sand: 1, x: -521, z: 60, line: 'The last one. I took it off up here one evening and my hand felt so light that I laughed out loud. The mare looked at me. Then she laughed too, as far as they can.', name: 'A gold ring', note: 'Something is engraved on the inside, and somebody has scratched it out with great care.', gain: 'It hangs on the bridle now. Every horse you win starts out trusting you.', d: I('<circle cx="12" cy="13.500" r="7"/><circle cx="12" cy="13.500" r="4.800"/><path d="M9.500 4 12 6.500 14.500 4M7.500 10.500c.8-1.300 1.800-2 3-2.300"/>') },
-];
+].map(h => { [h.x, h.z] = grow(h.x, h.z); return h; });
 export class Hunt {
   constructor(s) { this.s = s; this.got = {}; this.cur = null; this.b = null; this.next = 3; this.hits = 0; this.G = new THREE.Group(); s.group.add(this.G); }
   get c() { return this.s.c; }

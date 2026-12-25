@@ -2,7 +2,7 @@
 // ferns in the jungle. Everything has its fixed place, worked out cell by cell as she comes near; each kind is one drawing of whatever lies within a few dozen metres of the camera.
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
-import { height, offshore, shoreR, fresh, share, noise, fbm, smooth as ss, PLACES, CAPE } from './island.js';
+import { CONE, height, offshore, shoreR, fresh, share, noise, fbm, smooth as ss, PLACES, CAPE } from './island.js';
 import { leafTex, soft, dried } from './leaf.js';
 import { frondTexture, near, glow } from './world.js';
 import { pathAt, reserved, isBare, uClear } from './shade.js';
@@ -10,7 +10,7 @@ import { rubble, stoneMat, dice, boulder } from './rock.js';
 import { fade, branch, driftwood, rotten, rottenwood, timber } from './landwood.js';
 import { pack, sparse, wiped, onWipe } from './landpack.js';
 import { bake } from './bake.js';
-const V = THREE.Vector3, { sin, cos, abs, max, min, PI, hypot, floor } = Math, v = (x, y, z) => new V(x, y, z), CELL = 9, W0 = 700;
+const V = THREE.Vector3, { sin, cos, abs, max, min, PI, hypot, floor } = Math, v = (x, y, z) => new V(x, y, z), CELL = 9, W0 = 900;
 const rgb = (r, g, b, a = 1) => `rgba(${r | 0},${g | 0},${b | 0},${a})`;
 
 // ---- shapes ----------------------------------------------------------------------
@@ -74,7 +74,7 @@ export function lying(solids, q = 1, busy = () => false) {
       else { const R = f.fell.name === 'tree' ? 3 : 1.4; for (let i = 0; i < (R > 2 ? 5 : 2); i++) { const a = D() * 6.283, r = R * Math.sqrt(D()) + .4, px = x + cos(a) * r, pz = z + sin(a) * r; if (free(px, pz, .2) && fresh(px, pz) > .5) put(LEAF, px, pz, { s: D.r(.8, 1.35), c: grey(.75, 1.15) }); } }
     }
     // a few stones in the turf and along the trails, trunks and leaves in the jungle, shells on the open beach
-    for (let i = 0; i < 5; i++) { const x = X0 + D() * CELL, z = Z0 + D() * CELL, s = -offshore(x, z); if (s < 7 || fresh(x, z) < 1 || isBare(x, z) || hypot(x, z) < 92) continue; const p = pathAt(x, z), J = share('jungle', x, z), hi = share('high', x, z);
+    for (let i = 0; i < 5; i++) { const x = X0 + D() * CELL, z = Z0 + D() * CELL, s = -offshore(x, z); if (s < 7 || fresh(x, z) < 1 || isBare(x, z) || hypot(x, z) < CONE.R - 8) continue; const p = pathAt(x, z), J = share('jungle', x, z), hi = share('high', x, z);
       if (s < 27) { if (i < 2 && s > 9 && D() < .30 && !reserved(x, z, .3)) put(BITS, x, z, { s: D.r(.7, 1.4), c: grey(.9, 1.1) }); if (i === 2 && D() < .05 && free(x, z)) put(STICK[D() < .5 ? 0 : 1], x, z, { s: D.r(.7, 1.6), sink: .02, c: grey(.8, 1.1) }); continue; }
       if (p > .06 && p < .42 ? D() < .5 && !reserved(x, z, .3) : i === 0 && D() < .16 * (1 - J) && free(x, z)) put(STONE, x, z, { s: D.r(.55, 1.25) * (p > .06 ? .8 : 1), sy: D.r(.7, 1), sink: .03, c: hi > .4 ? [1.35, .86, .62].map(e => e * D.r(.5, .65)) : grey(.42, .72, .06) });
       if (J > .45 && free(x, z)) { if (i === 1 && D() < .30) put(LOG, x, z, { s: D.r(.7, 1.45), sx: D.r(.7, 1.15), sink: .02, c: grey(.9, 1.1) }); else if (i > 2 && D() < .5) put(LEAF, x, z, { s: D.r(.9, 1.4), c: grey(.6, .95) }); } }

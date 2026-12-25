@@ -3,10 +3,12 @@
 import os, sys; ROOT = os.path.abspath(os.path.dirname(__file__) + '/..'); sys.path.insert(0, ROOT + '/tools/test'); os.chdir(ROOT + '/tools/test/out')
 from play import *
 import math, base64
+# as they stood before the island grew the last time; `grow` in island.js says where that is now
 P={ 'oasis':((119,4),(138,22),11), 'home':((-101,77),(-84,99),11), 'lagoon':((252,-153),(213,-133),11), 'rockhorse':((-298,203),(-280,170),14), 'bones':((-434,-124),(-421,-106),12), 'temple':((-540,50),(-521,60),13) }
 def fn(g):
     tour(g,.40); ev=g.evaluate; ev("()=>{const G=__game;G.surv.busy=9;for(const h of G.herd)h.root.visible=false}")
-    for k,((lx,lz),(x,z),D) in P.items():
+    now=ev("async P=>{const I=await import('./src/island.js');return Object.fromEntries(Object.entries(P).map(([k,[l,q,D]])=>[k,[I.grow(...l),I.grow(...q),D]]))}",P)
+    for k,((lx,lz),(x,z),D) in now.items():
         if len(sys.argv)>1 and k not in sys.argv[1:]: continue
         a=math.atan2(x-lx,z-lz); cx,cz=x+math.sin(a)*D,z+math.cos(a)*D
         ev("([x,z])=>{const G=__game;G.rider.pos.set(x,0,z)}",[cx,cz]); sim(g,.7,.1)
