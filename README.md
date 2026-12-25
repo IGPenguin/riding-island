@@ -20,7 +20,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | Spyglass: hold to look, slide or drag to aim, let go to lower it. A short tap keeps it up until the next tap | hold the big button | hold E, drag | hold X, right stick |
 | Bow, coconut, stone: hold to aim, let go. Lasso: hold to pull. Rod: hold to cast, tap on a bite, hold and release to reel | hold the big button, slide to aim | hold E | hold X |
 | Get on / down | Get on, Get down | G | B |
-| Whistle for the horse you rode last. Hold it to choose who, and what for: come, wait, come along, a trick; and for dogs, stay and guard | Whistle | Q | Y |
+| Whistle for the horse you rode last. Hold it to choose who, and what for: come, wait, come along, a trick; and for dogs, stay and guard, or whatever their breed is good at | Whistle | Q | Y |
 | A horse's own page: stroke, feed, brush, hooves, water, mane and tail, tack, tricks, its diary | horse button under the bag | B | |
 | Switch what is in your hand (lasso, bow, axe, spade, bucket, rod, coconut, stone) | small button | X | LB |
 | Torch on / off | flame button | T | click left stick |
@@ -38,7 +38,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **A day** lasts thirty minutes from dawn to dusk, and the night another fifteen for those who stay up (`rate` in `src/weather.js`).
 
-**Living here:** fell any tree (palms, broad trees, bamboo, mangroves), chop the trunk into logs and gather the pieces, then make boards, arrows, a campfire, a shelter or a horse jump. Pick bananas, coconuts, clams and flowers, and gather fur where the goats graze. Goats give meat, fur and hides. Put up to five ingredients in the pot: the mix decides the dish and its bonus. The diary holds each day's list, and writes a recap from what you did. Food and warmth fall slowly; running low only slows you down on foot. Progress saves in the browser; Settings has a link or code that carries the whole game to another phone.
+**Living here:** fell any tree (palms, broad trees, bamboo, mangroves), chop the trunk into logs and gather the pieces, then make boards, arrows, a campfire, a shelter or a horse jump. Pick bananas, coconuts, clams and flowers, and gather fur where the goats graze. Goats give meat, fur and hides. Put up to five ingredients in the pot: the mix decides the dish and its bonus. The diary holds each day's list, and writes a recap from what you did. Food falls slowly; running low only slows you down on foot. Progress saves in the browser; Settings has a link or code that carries the whole game to another phone.
 
 **Places:** Wreck Beach, the Oasis, the Lookout (a rocky mountain), the Dunes, the Flower Meadow, the Deep Green (jungle), Heron Lagoon and the volcano. Six landmarks are worth the ride, among them a stone arch, a cave you can ride into and camp in, and a ruined temple of Poseidon, god of the sea, of earthquakes and of horses, who is missing a few of his things. Between them (`src/remains.js`) lie things others left behind, far apart and good for nothing but a thought: a cart one wheel short, a sheepfold, a dugout, an anchor, a tree that lightning found. Groves give shade on the plains, and every part of the country has flowers of its own colour. The map in the diary starts empty and is sketched in as you explore. Older saves are moved over, camp, fences and animals included (`src/migrate.js`).
 
@@ -50,7 +50,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | Red Arch | stand where the arch, the crag and the stack in the surf line up into one painted horse (`src/rockhorse.js`) | horses gallop 7% faster | a burst of speed for every gallop through it |
 | The Old Stones | walk one line, twice round and into the middle, without crossing it | wild horses and goats calm 40% quicker on the rope | the flat stone lets the day or the night go by |
 | The Bones | knock on a rib, listen, knock the same tune back | fish tire sooner, treasure bites more often | four pieces of driftwood a day |
-| Painted Cave | a horse is missing from the herd on the wall: draw it in with charcoal from a fire. The picture turns out to be directions, to two pale stones on the shore beyond Red Arch. Dig under the red hand | cold bothers you half as much | a dry camp |
+| Painted Cave | a horse is missing from the herd on the wall: draw it in with charcoal from a fire. The picture turns out to be directions, to two pale stones on the shore beyond Red Arch. Dig under the red hand | a good night anywhere, even on bare rock | a dry camp |
 | Temple of Poseidon | find five things in the sand; match each to its line on the altar | fish bite sooner, horses swim faster | |
 
 **The spyglass** (`src/spyglass.js`) lies in the ship's crow's nest, on the beach well past the broken mast, on the way to the farthest crate. Held up, the picture goes through her own eyes: round, dark at the edge, swaying a little, wide while it is swung about and narrower when it is still. Whatever she looks at for about a second she names; landmarks go into the map in pencil until she has been there, crates and bottles get a mark on the compass. Fourteen sights are listed under Finds in the diary. High places are the best, and it works from the saddle of a standing horse. While it is up, trees, grass, animals and shadows are drawn around the far end of the look instead of around her (`eyeAt` in `src/main.js`).
@@ -111,6 +111,10 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Cats** (`src/cats.js`) live at the old Homestead: the people left, the cats did not. They cannot be caught. Fish or meat, put on the ground and then left alone, three times and at most twice a day: then one of them blinks, sniffs her hand and moves in. From the second day one may also come to a fire at dusk. A cat of her own greets her with its tail up, sleeps by the fire, on barrels and beside her bed, hunts butterflies and misses, now and then leaves a present, and may have kittens. It does not come when it is called, and strokes can be one too many. Dogs do not take cats. Not all of them are ship's cats: a Maine Coon lives at the Homestead too, a manul at the Old Stones, who sees no reason to be friendly, and a ragdoll on the north-east beach by a mast that is not ours. She trusts people sooner than the others and goes limp when stroked; her kittens are born pale.
 
+**What they are good at** (`src/knack.js`). Shepherds walk loose goats home and collies the hens, through an open gate if there is one: at dusk by themselves, or when asked with the whistle. Labradors bring arrows back, and things out of the surf. Hounds follow a scent to a place she has not seen, or to a horse that has gone missing. Golden retrievers calm horses, and strays are less afraid near them. Island dogs feed themselves and smell a snake sooner. Ship’s cats hunt and leave presents, Maine Coons come along on walks, a manul stares at the hills before the wild dogs come, a ragdoll seeks company and calms the horses. Crossbreeds can do a share of both. It stands on the naming card and in the diary under Animals.
+
+**After the story** the diary offers three small wishes every morning, made of what she already has and never the ones from yesterday (`WISH` in `src/quest.js`).
+
 **Hens** (`src/hens.js`) scratch about behind the old house. Corn makes friends of them; carry one home and she lays there.
 
 **Character:** every horse has one thing it is known for (fast, springy, fond of water, brave, long-winded, always hungry). You find out once it knows you, and a foal often has it from one of its parents.
@@ -158,7 +162,7 @@ How to work on the game is in [CLAUDE.md](CLAUDE.md).
 - `src/call.js`, `src/think.js`, `src/bang.js` the whistle and its menu; her thoughts and the pin; the "!" over a frightened horse
 - `src/school.js`, `src/ground.js`, `src/body.js`, `src/salt.js`, `src/horsebook.js` what a horse learns under her and beside her; hooves, thirst, heat and temper; salt rocks; its diary
 - `src/stable.js` (built from `src/stablework.js`), `src/roundpen.js`, `src/whip.js`, `src/bucket.js` stable, round pen, whip, bucket; `src/landpack.js` nothing grows where she builds
-- `src/dogs.js`, `src/dog.js`, `src/dogbody.js` the pack, one dog, its body; `src/cats.js`, `src/cat.js`, `src/catbody.js` the same for the cats; `src/hens.js`, `src/henbody.js` hens; `src/snake.js` snakes; `src/tiny.js` butterfly, hermit crab and lizard on her hand
+- `src/knack.js` what every breed of dog and cat is good at; `src/dogs.js`, `src/dog.js`, `src/dogbody.js` the pack, one dog, its body; `src/cats.js`, `src/cat.js`, `src/catbody.js` the same for the cats; `src/hens.js`, `src/henbody.js` hens; `src/snake.js` snakes; `src/tiny.js` butterfly, hermit crab and lizard on her hand
 - `src/timber.js`, `src/impact.js`, `src/odds.js` falling trees and what they hit; what flies meets what stands; the odds and ends a hand or a tool can do
 - `src/landcamp.js`, `src/landwood.js`, `src/rock.js`, `src/overgrown.js`, `src/dressing.js`, `src/marks.js` what she builds; driftwood; rock; creepers; loose stones; Ida's posts
 - `src/effects.js`, `src/fxparts.js`, `src/fxstage.js`, `src/fxwater.js`, `src/fxbolt.js`, `src/sky.js` particles, surf and spray, water, lightning, the sky

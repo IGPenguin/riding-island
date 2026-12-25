@@ -1,0 +1,60 @@
+// The page about a dog, a cat, a goat or a hen: the same button as for the horses, with the animal on it that she is looking at.
+import { DO } from './call.js';
+const hyp = Math.hypot, P = d => `<path d="${d}"/>`, ang = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), cap = t => t[0].toUpperCase() + t.slice(1);
+export const FACE = {
+  horse: P('M4 21c0-7 1-11 6-14l1-4 3 3c4 1 6 4 7 8l-3 2-4-2c-1 3-1 4 1 7M13 9h.01'),
+  dog: P('M8 5.500C6.300 4.300 4 5 3.300 7.200c-.6 2 0 5 1 6.300.8 1 2 .6 2.300-.7L8 7.500M16 5.500c1.700-1.200 4-.5 4.700 1.700.6 2 0 5-1 6.300-.8 1-2 .6-2.300-.7L16 7.500M8 5.500c2.500-1.200 5.500-1.200 8 0M6.700 13c0 4 2 7 5.300 7s5.300-3 5.300-7M9.600 10.300v.01M14.400 10.300v.01M10.300 14h3.400L12 15.900zM12 15.900v1.600'),
+  cat: P('M5 10.500 4.600 3.500l4.300 3c2-.6 4.200-.6 6.200 0l4.300-3L19 10.500c1 5-2.500 9-7 9s-8-4-7-9zM9.200 11.200v1.200M14.800 11.200v1.200M11 14.700h2l-1 1zM12 15.700v.9M1.800 13.200l3.200.5M2.200 16.800l3.200-.9M22.200 13.200l-3.200.5M21.800 16.800l-3.200-.9'),
+  goat: P('M9.300 7.200C8.800 4.200 7 2.300 4.300 2.500 5.900 3.700 6.300 5.500 7 8M14.700 7.200c.5-3 2.300-4.900 5-4.700-1.600 1.200-2 3-2.700 5.500M9.300 7.200c1.800-.7 3.600-.7 5.400 0l1.200 4.300-1.900 6c-.6 1.400-3.400 1.400-4 0l-1.900-6zM8.100 10 3.800 11.300c1.200 1.600 3 1.900 4.700.9M15.900 10l4.300 1.300c-1.200 1.600-3 1.900-4.700.9M10.500 11v.01M13.500 11v.01M11 18.600l1 3.200 1-3.200M11.200 15.800h1.600'),
+  hen: P('M4.900 8.200C4.900 6 6.300 4.700 8 4.700S10.900 6 10.900 8c0 2 1.500 3 3.600 3 2.200 0 3.900-1.100 6-3.500.9 5.200-1.500 10-7.300 10S4.900 14 4.900 8.200zM4.900 7.800 2.700 8.900l2.300.9M6.300 5c-.3-1.500 1.200-2.200 1.700-.8.5-1.300 2-.8 1.800.8M7.800 7.700v.01M11 17.500V21M14.300 17.500V21M9.600 21H12M12.900 21h2.400M12 13.300c1.500.9 3.200.7 4.500-.3'),
+};
+const AGE = ['newborn', 'small', 'half grown', 'grown up'], ORDER = { heel: 'Follow', guard: 'Guard' };
+export class Pals {
+  constructor(s) { this.s = s; }
+  get c() { return this.s.c; }
+  /** the animal she stands next to and looks at; the one from before keeps the button a little longer */
+  near(was) {
+    const s = this.s, c = this.c; if (c.mode() !== 'walk') return null; const me = c.me(), y = c.rider.yaw; let b = null, m = 1e9;
+    const see = (k, o, p, r) => { const d = hyp(p.x - me.x, p.z - me.z); if (d > (was?.o === o ? r * 1.6 : r)) return; const e = d + (d > .5 ? ang(Math.atan2(p.x - me.x, p.z - me.z) - y) * .8 : 0) - (was?.o === o ? .5 : 0); if (e < m) { m = e; b = { k, o, p, pos: p, e }; } };
+    for (const D of s.dogs.mine) see('dog', D, D.pos, 2.8); for (const D of s.cats.mine) see('cat', D, D.pos, 2.4); for (const g of c.animals().goats) if (g.friend && !g.dead) see('goat', g, g.pos, 2.4); for (const q of s.hens.L) if (q.tame && q.k !== 4 && !q.dead && q !== s.hens.held) see('hen', q, q.p, 1.7); return b;
+  }
+  name(P) { return P.o.name || (P.k === 'goat' ? P.o.kid ? 'Kid' : P.o.sex === 'm' ? 'Billy goat' : 'Nanny goat' : P.k === 'hen' ? P.o.k === 3 ? 'Cock' : 'Hen' : cap(P.k)); }
+  /** would like something from her */
+  want(P) { return (P.k === 'dog' || P.k === 'cat') && P.o.fed < .3 ? 'food' : P.k === 'goat' && !P.o.kid && !P.o.brushed ? 'brush' : ''; }
+  /** the page is drawn again when one of these changes */
+  sig(P) { const D = P.o; return `${P.k}${D.name}${Math.ceil((D.fed ?? 0) * 6)}${D.mode}${D.sulk > 0}${D.happy > 0}${D.brushed}${D.follow > 60}${!!D.job}${!!D.lead}${this.busy(P)}`; }
+  busy(P) { const s = this.s, o = P.k === 'dog' ? s.dogs.on : P.k === 'cat' ? s.cats.on : null; return !!o || s.busy > 0; }
+  /** what stands on it, top to bottom */
+  page(P, C) {
+    const s = this.s, D = P.o, E = (...a) => C.E(...a), w = this.want(P), U = E('ul'), li = (a, b) => { if (!b) return; const e = E('li'); e.append(E('b', '', a), E('span', '', b)); U.append(e); }, [mood, tiles, orders, hint] = this[P.k](P, C, w, li);
+    const out = [E('p', 'say', `${P.k === 'goat' ? P.o.kid ? 'The kid' : 'The goat' : this.name(P)} ${mood}.`), C.tiles([...tiles, ...orders || []]), hint ? E('p', 'hint', hint) : null, U];
+    if (P.k !== 'goat') { const two = E('div', 'two'), b = E('button', 'do soft', 'Rename'); b.onclick = () => this.rename(P); two.append(b); out.push(two); } return out.filter(Boolean);
+  }
+  rename(P) { const s = this.s, D = P.o, o = P.k === 'dog' ? s.dogs.card(D) : P.k === 'cat' ? s.cats.card(D) : Object.defineProperty({ bird: 1, sex: D.k === 3 ? 'm' : 'f', look: { name: this.name({ k: 'hen', o: { k: D.k } }) } }, 'name', { get: () => D.name, set: v => { D.name = v; } }); s.closePanel(); s.nameHorse(o, `A new name for ${D.name}?`); }
+  /** once she is busy with one of them, the next thing waits */
+  free(P, f) { return () => { if (!this.busy(P)) f(); }; }
+  stroke(P, C) { const g = this.s[P.k === 'dog' ? 'dogs' : 'cats']; return C.tile(this.s.ICONPET, 'Stroke', '', this.free(P, () => g.stroke(P.o))); }
+  meal(P, C, w) { const s = this.s, g = s[P.k === 'dog' ? 'dogs' : 'cats'], f = g.food(), full = P.o.fed > .9; return C.tile(C.icon(f || 'meat'), 'Feed', full ? 'is full' : f ? C.name(f).toLowerCase() : 'meat or fish', this.free(P, () => f && !full && (P.k === 'dog' ? g.feed(P.o) : g.put(f, P.o))), !f || full ? 'no' : w === 'food' ? 'want' : '', f ? s.items[f] : 0); }
+  folk(D, L) { const of = id => L.find(q => q.id === id)?.name, a = of(D.dam), b = of(D.sire), k = L.filter(q => q.tame && (q.dam === D.id || q.sire === D.id)).map(q => q.name); return [a || b ? `child of ${[a, b].filter(Boolean).join(' and ')}` : '', k.length ? `parent of ${k.slice(0, 3).join(', ')}` : ''].filter(Boolean).join(', '); }
+  supper(D) { return D.fed > .7 ? 'full' : D.fed > .3 ? 'could eat' : 'hungry'; }
+  dog(P, C, w, li) {
+    const s = this.s, D = P.o, he = D.sex === 'f' ? 'she' : 'he', go = k => { s.closePanel(); s.call.pick(k, D); }; li('Breed', s.dogs.kind(D)); li('Skill', D.age < 2 ? 'Too small to say' : s.knack?.of(D)); li('Age', cap(D.sex === 'f' ? 'she’s ' : 'he’s ') + AGE[D.age]); li('Family', cap(this.folk(D, s.dogs.L) || ' ').trim()); li('Hunger', cap(this.supper(D)));
+    return [D.sulk > 0 ? 'isn’t talking to me' : D.fed < .3 ? 'looks at my bag' : D.job ? 'is working' : D.mode === 'guard' ? 'keeps watch here' : D.happy > 0 ? `is glad ${he} found me` : 'would like to know what’s next', [this.stroke(P, C), this.meal(P, C, w)],
+      D.age > 0 ? [...(D.mode === 'guard' ? ['heel'] : ['guard']), ...(s.knack?.calls(D) || [])].map(k => C.tile(DO[k][1], ORDER[k] || DO[k][0], '', () => go(k))) : null];
+  }
+  cat(P, C, w, li) {
+    const s = this.s, D = P.o, [kind, more] = s.cats.card(D).look.name.split('. '); li('Breed', kind); li('Skill', D.age < 2 ? 'Too small to say' : s.knack?.of(D, 1) || more); li('Age', cap(D.sex === 'f' ? 'she’s ' : 'he’s ') + AGE[D.age]); li('Family', cap(this.folk(D, s.cats.L) || ' ').trim()); li('Hunger', cap(this.supper(D)));
+    return [D.fed < .3 ? 'says the bowl is empty' : D.nap > 0 ? 'is asleep, more or less' : D.g.k === 2 ? 'allows me to stand here' : D.love > 8 ? 'closes both eyes, slowly' : 'has seen me', [this.stroke(P, C), this.meal(P, C, w)], null, 'No orders. This is a cat.'];
+  }
+  goat(P, C, w, li) {
+    const s = this.s, c = this.c, g = P.o, joy = () => { s.hearts({ pos: g.pos, yaw: g.yaw, low: 1 }); c.sound.bleat(g.kid, .6); s.dirty = true; }, pen = s.ranch.pen(g.pos); li('Lives', pen ? 'In my pen' : 'Wherever there is grass'); li('Fur', g.kid ? 'Too soft to use' : g.brushed ? 'More tomorrow' : 'Two tufts, for the brushing');
+    return [g.lead ? 'is on my rope' : g.follow > 0 ? 'comes along' : 'chews and thinks', [
+      C.tile(C.icon('grass'), 'Feed', s.items.grass > 0 ? 'grass' : 'needs grass', this.free(P, () => { if (!(s.items.grass > 0)) return; s.items.grass--; s.busy = .5; c.sound.munch(); s.log('fedg'); g.follow = 90; joy(); }), s.items.grass > 0 ? '' : 'no', s.items.grass),
+      !g.kid && C.tile(C.icon('fur'), 'Brush', g.brushed ? 'done today' : '2 fur', this.free(P, () => { if (g.brushed) return; g.brushed = true; s.busy = .5; s.add('fur', 2); s.log('fur', 2); c.sound.rustle(); joy(); }), g.brushed ? 'no' : 'want'),
+      s.items.lasso > 0 && !g.lead ? C.tile(DO.heel[1], 'Lead', 'on the rope', () => { s.closePanel(); if (s.leads.take(g)) c.sound.bleat(g.kid, .5); }) : C.tile(DO.heel[1], 'Follow', '', () => { g.follow = 90; joy(); }, g.follow > 60 ? 'no' : '')]];
+  }
+  hen(P, C, w, li) {
+    const s = this.s, b = P.o, cock = b.k === 3, B = s.cats.base(); li('Lives', B && hyp(b.home.x - B.x, b.home.z - B.z) < 45 ? 'Here, with me' : 'Where I found her'.replace('her', cock ? 'him' : 'her')); li(cock ? 'Job' : 'Eggs', cock ? 'Mornings' : 'In the nest, early');
+    return [cock ? 'has opinions about me' : 'tilts her head at me', [C.tile(s.ICONPET, 'Pick up', '', () => { s.closePanel(); s.hens.lift(b); }), C.tile(C.icon('corn'), 'Corn', s.items.corn > 0 ? 'scatter some' : 'none left', () => { if (s.items.corn > 0) { s.closePanel(); s.hens.scatter(); } }, s.items.corn > 0 ? '' : 'no', s.items.corn)]];
+  }
+}

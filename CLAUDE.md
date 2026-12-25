@@ -57,6 +57,9 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | --- | --- |
 | length of day and night | `rate` in `src/weather.js` |
 | dog breeds, and what puppies inherit | `BREEDS` and `cross()` in `src/dogbody.js`; which strays turn up: `genes()` in `src/dogs.js` |
+| what each breed can do, and how much of it takes | `DOG`, `CAT`, `SOME` in `src/knack.js`; how often they do it by themselves: `seekT`, `seaT` there |
+| wishes on the free days | `WISH` in `src/quest.js` |
+| how often horses are remarked on | `talk` in `say()` of `src/nature.js` |
 | how often the dogs come | `roam` in `src/dogs.js` (from day 3, not while `NIGHT` and `SAIL` in `src/story.js` are on) |
 | how long a horse needs in the round pen, and when each sign shows | `T` in `start()`, `SIGN`, `PACE` in `src/roundpen.js` |
 | how fast a horse learns, and how much on one day | the numbers in `practise()`, and `DAY` in `src/school.js` |
@@ -68,7 +71,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | how near a cat lets her come, how often it eats | `lim` and `D.ate` in `think()` of `src/cats.js` |
 | height and width of the volcano; where pines grow | `CONE` and `pines()` in `src/island.js` |
 | growing times and harvest | `SOW` in `src/farm.js` |
-| hunger and cold | `this.food`, `this.warm` in `update()` of `src/survival.js` |
+| hunger | `this.food` in `update()` of `src/survival.js` |
 | chapters and their lists | `CHAPTERS` in `src/quest.js` |
 | letters from home, and when | `POST` in `src/story.js` |
 
@@ -81,6 +84,9 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 - Waves exist twice, in JS and in GLSL (`src/island.js`): change both. The GLSL coast is made from the numbers of the JS one.
 - A lookup in a map of the whole island goes through `onMap()` (GLSL) or `SPAN` and `MIDX` in `src/shade.js`: the maps are not centred on 0.
 - Fixed places are written in old coordinates and pass through `wide()`; things measured on the island before its last growth pass through `grow()`. A save knows its island by `w` (`WORLD` in `src/migrate.js`). If hills or landmarks move, run `tools/drawings.py`, because Ida's drawings show real places.
+- `goat.lead` is the rope, `goat.chief` the goat it follows. A butterfly's `v` is a vector, a lizard's a number.
+- Two thoughts at once: `Think.say()` keeps the second (over 2600 ms) until the first can have been read; short ones come at once.
+- `act` on a line of a chapter's list: what the big button prefers while that line is next.
 - Numbers put into shaders need a decimal point. A new material needs compiling: have it in the scene while loading, or in `src/warm.js`, or the game stutters when it first shows.
 - Do not cut CSS out of `index.html` with a regular expression.
 - Heads of dogs, goats, hens and cats are rounded masses melted together (`blob`, `rod`, `smin`, `pod` in `src/goatbody.js`), after real animals. `iron()` takes folds out of a back that bends, `fuse()` joins head and neck without an edge: use both after changing a body, and look from behind too.

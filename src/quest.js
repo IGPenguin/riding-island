@@ -12,81 +12,106 @@ export const CHAPTERS = [
     { id: 'loot', text: 'Search the beach', side: 'both ways', count: s => [s.cast.near, KIT.length - FAR.length] },
     { id: 'hello', text: 'Say hello to that horse', side: 'slowly', ok: s => mine(s).length || s.flags.hand },
     { id: 'climb', text: 'Climb on. Stay on', side: 'a banana helps', ok: s => mine(s).length > 0 },
-    { id: 'eat', text: 'Eat something. Anything', side: 'bananas? coconuts?', ok: s => s.flags.ate },
-    { id: 'chop', text: 'Cut down a tree', side: 'any palm, four swings', ok: s => s.done.chop },
-    { id: 'fur', text: 'Find fur for a bed', side: 'white tufts, where goats graze', ok: s => s.done.bed || n(s, 'fur') >= 4, count: s => [Math.min(4, n(s, 'fur')), 4] },
+    { id: 'eat', act: /^(Pick ban|Take the coconut)/, text: 'Eat something. Anything', side: 'bananas? coconuts?', ok: s => s.flags.ate },
+    { id: 'chop', act: /^Chop the palm/, text: 'Cut down a tree', side: 'any palm, four swings', ok: s => s.done.chop },
+    { id: 'fur', act: /fur/, text: 'Find fur for a bed', side: 'white tufts, where goats graze', ok: s => s.done.bed || n(s, 'fur') >= 4, count: s => [Math.min(4, n(s, 'fur')), 4] },
     { id: 'cave', text: 'Find a dry place to sleep', side: 'a gap in the red hill?', ok: s => { const p = s.c.me(); return s.c.sights.cave.inside(p.x, p.z); } },
     { id: 'fire', text: 'Make a fire in there', side: 'three logs. bag, Make', ok: s => s.done.fire },
-    { id: 'cook', text: 'Cook a proper supper', side: 'a crate has a pot in it', ok: s => s.flags.cooked },
+    { id: 'cook', act: /^Cook/, text: 'Cook a proper supper', side: 'a crate has a pot in it', ok: s => s.flags.cooked },
     { id: 'bed', text: 'Make a sleeping bag', side: 'four tufts of fur', ok: s => s.done.bed }, { id: 'sleep', text: 'Sleep, and let it rain', sleep: 1 } ] },
   { card: 'The wild herd', note: 'Hoofprints in the morning sand, and not from one horse.', open: 'Hoofprints all around the place where I slept, far too many for one horse. Today I’d like to be introduced:', doodle: 'shoe', list: [
     { id: 'eat', text: 'Breakfast first', ok: s => s.flags.ate },
     { id: 'track', text: 'Follow the hoofprints', side: 'they can’t be far', ok: s => s.c.herd().some(h => h.wild && Math.hypot(h.pos.x - s.c.me().x, h.pos.z - s.c.me().z) < 22) },
     { id: 'rope', text: 'Lasso one of them', side: 'from ten strides', ok: s => s.flags.roped || mine(s).length > 1 },
-    { id: 'calm', text: 'Let it settle', side: 'pull when calm, give when it bolts', ok: s => s.flags.roped && s.flags.calm2 || mine(s).length > 1 },
+    { id: 'calm', text: 'Let it settle', side: 'pull when calm, else give', ok: s => s.flags.roped && s.flags.calm2 || mine(s).length > 1 },
     { id: 'tame', text: 'Climb on. Stay on', side: 'a banana helps', ok: s => mine(s).length > 0 },
-    { id: 'brush', text: 'Make a brush and use it', side: 'coconut and wood. then tap a horse’s name', ok: s => s.flags.brushed },
-    { id: 'tide', text: 'Follow the rags on the beach', side: 'on horseback, from the leaning post', ok: s => !!s.rides.best.surf },
+    { id: 'brush', text: 'Make a brush and use it', side: 'coconut, wood. horse button', ok: s => s.flags.brushed },
+    { id: 'tide', text: 'Follow the rags', side: 'from the post by the wreck', ok: s => !!s.rides.best.surf },
     { id: 'mast', text: 'Swim out to the mast', side: 'off the wreck, if I like', opt: 1, when: s => !!s.reef, ok: s => s.flags.rf_first },
     { id: 'home', text: 'Ride home to the fire', side: 'after a good name', ok: s => s.c.mode() === 'ride' && s.c.horse().tame && camp(s).some(b => Math.hypot(b.x - s.c.me().x, b.z - s.c.me().z) < 13) }, { id: 'sleep', text: 'Sleep well, for once', sleep: 1 } ] },
   { card: 'Making a home', note: 'One horse, one fire, and nobody in a hurry.', open: 'I didn’t check the horizon for ships until after breakfast. If I’m staying, I’m doing it properly:', doodle: 'tent', list: [
     { id: 'tent', text: 'Put up a real tent', side: 'sailcloth 2, logs 3, fur 2', ok: s => s.done.tent },
-    { id: 'saddle', text: 'Find something to sit on', side: 'the old house below the red hill', ok: s => s.flags.oldsaddle || s.taken_('saddle') },
-    { id: 'mend', text: 'Mend it and saddle NAME', side: 'horsehair and a tuft of fur', ok: s => mine(s).some(h => h.tk?.s) },
-    { id: 'far', text: 'Fetch what the tide carried off', side: s => s.cast.rumour, count: s => [s.cast.far, FAR.length] },
-    { id: 'move', text: 'Move camp to a better view', side: 'backpack button, by the bed or fire', ok: s => s.flags.moved },
-    { id: 'dish', text: 'Cook with three ingredients', side: 'flowers are edible. probably', ok: s => s.flags.dish3 },
-    { id: 'garland', text: 'Weave a garland for a horse', side: 'six flowers', ok: s => s.flags.garland },
+    { id: 'saddle', text: 'Find something to sit on', side: 'the house below the red hill', ok: s => s.flags.oldsaddle || s.taken_('saddle') },
+    { id: 'mend', text: 'Saddle NAME', side: 'mend it: horsehair and fur', ok: s => mine(s).some(h => h.tk?.s) },
+    { id: 'far', text: 'Fetch lost things', side: s => s.cast.rumour, count: s => [s.cast.far, FAR.length] },
+    { id: 'move', text: 'Move camp', side: 'backpack button, by the bed', ok: s => s.flags.moved },
+    { id: 'dish', act: /^Cook/, text: 'Cook with three things', side: 'flowers are edible. probably', ok: s => s.flags.dish3 },
+    { id: 'garland', act: /flower/, text: 'Weave a garland', side: 'six flowers, for a horse', ok: s => s.flags.garland },
     { id: 'jump', text: 'Build a jump and clear it', side: 'three boards', ok: s => s.flags.cleared },
-    { id: 'shells', text: 'Pocket some seashells', side: 'they shine at the edge of the surf', count: s => [Math.min(6, s.c.found()), 6] },
-    { id: 'sunset', text: 'Watch the sunset by the fire', ok: s => s.c.weather.tod > .69 && s.c.weather.tod < .86 && lit(s, 7) }, { id: 'sleep', text: 'Sleep in my own tent', sleep: 1 } ] },
+    { id: 'shells', text: 'Find seashells', side: 'at the edge of the surf', count: s => [Math.min(6, s.c.found()), 6] },
+    { id: 'sunset', text: 'Watch the sunset', side: 'by the fire', ok: s => s.c.weather.tod > .69 && s.c.weather.tod < .86 && lit(s, 7) }, { id: 'sleep', text: 'Sleep in my own tent', sleep: 1 } ] },
   { card: 'Good fences', note: 'Every morning there are more hoofprints around the camp.', open: 'NAME keeps looking up the hill, where the others are. I think SHE would like company. So, a proper paddock:', doodle: 'fence', list: [
-    { id: 'pen', text: 'Fence in some good grass', side: 'bag, Make. boards come from logs', ok: s => s.ranch.pens.length > 0 },
+    { id: 'pen', text: 'Fence in some good grass', side: 'bag, Make. boards: from logs', ok: s => s.ranch.pens.length > 0 },
     { id: 'goats', text: 'Bring two goats in', side: 'a rope, or a flower', count: s => [Math.min(2, s.ranch.goats().filter(g => g.pen).length), 2] },
-    { id: 'spade', text: 'Find something to dig with', side: 'the old house below the red hill', ok: s => s.items.shovel > 0 },
+    { id: 'spade', text: 'I need a spade', side: 'the house below the red hill', ok: s => s.items.shovel > 0 },
     { id: 'sow', text: 'Plant three beds', side: 'carrots, corn, coconuts', count: s => [Math.min(3, sown(s)), 3] },
     { id: 'bridle', text: 'Braid a bridle', side: 'four strands of horsehair', ok: s => s.taken_('bridle') },
-    { id: 'bond', text: 'Two hearts with a horse', side: 'stroke, feed, ride', ok: s => mine(s).some(h => level(h) >= 2) },
+    { id: 'bond', opt: 1, text: 'Two hearts with a horse', side: 'the brush, food, a bit every day', ok: s => mine(s).some(h => level(h) >= 2) },
     { id: 'second', text: 'Win over a second horse', ok: s => mine(s).filter(h => h.age >= 3).length > 1 },
-    { id: 'pair', text: 'A mare and a stallion, one pen', side: 'well fed, overnight', ok: s => mine(s).some(m => m.sex === 'f' && m.pen && m.age >= 3 && mine(s).some(f => f.sex === 'm' && f.age >= 3 && f.pen === m.pen)) }, { id: 'sleep', text: 'Go to bed early', sleep: 1 } ] },
+    { id: 'pair', text: 'A mare and a stallion', side: 'one pen, well fed, overnight', ok: s => mine(s).some(m => m.sex === 'f' && m.pen && m.age >= 3 && mine(s).some(f => f.sex === 'm' && f.age >= 3 && f.pen === m.pen)) }, { id: 'sleep', text: 'Go to bed early', sleep: 1 } ] },
   { card: 'The lay of the land', note: 'There’s a whole island out there, and a horse who knows the way.', open: 'NAME keeps looking inland, and so do I. We have only seen a corner of this place. Today we explore:', doodle: 'hill', list: [
     { id: 'torch', text: 'Make a torch', side: 'one log, one palm leaf', ok: s => s.items.torch > 0 || s.builds.some(b => b.id === 'post') },
     { id: 'top', text: 'Ride up the Lookout', side: 'the banded hill, north-west', ok: s => s.story.nearTop() },
-    { id: 'sights', text: 'Find three landmarks', side: 'red rock, old wood, white bones', count: s => [Math.min(3, Object.keys(s.seen).filter(k => k.startsWith('s_')).length), 3] },
-    { id: 'old', text: 'Make sense of one of them', side: 'they want something first', ok: s => s.boons.count > 0 },
+    { id: 'sights', text: 'Find landmarks', side: 'red rock, wood, white bones', count: s => [Math.min(3, Object.keys(s.seen).filter(k => k.startsWith('s_')).length), 3] },
+    { id: 'old', text: 'Make sense of one', side: 'they want something first', ok: s => s.boons.count > 0 },
     { id: 'crop', text: 'Eat something I grew', side: 'from the garden', ok: s => s.flags.harvest && s.flags.atecrop },
     { id: 'fish', text: 'Catch my own supper', side: 'a rod: a log, goat hair', ok: s => s.flags.fished }, { id: 'sleep', text: 'Sleep like a stone', sleep: 1 } ] },
   { card: 'Under the volcano', note: 'A plume of smoke over the mountain this morning, and ash on the blanket.', open: 'The mountain has been muttering for days. If we’re going to live under it, we ought to be introduced:', doodle: 'volcano', list: [
     { id: 'rim', text: 'Climb to the rim', side: 'the path starts near the oasis', ok: s => Math.hypot(s.c.me().x, s.c.me().z) < 15.5 },
-    { id: 'offer', text: 'Bring it flowers', side: 'three, over the edge', ok: s => s.flags.offer },
-    { id: 'ida', text: 'Find out who Ida was', side: 'she left pages about', count: s => [Math.min(4, s.lore.count), 4] },
-    { id: 'round', text: "Finish another of Ida's rides", side: 'from the old posts', ok: s => Object.keys(s.rides.best).length > 1 },
-    { id: 'lamps', text: 'Two standing torches at home', side: 'to find my way back', count: s => [Math.min(2, s.builds.filter(b => b.id === 'post').length), 2] }, { id: 'sleep', text: 'Sleep, with one ear open', sleep: 1 } ] },
+    { id: 'offer', act: /^Give it flowers/, text: 'Bring it flowers', side: 'three, over the edge', ok: s => s.flags.offer },
+    { id: 'ida', text: 'Who was Ida?', side: 'she left pages about', count: s => [Math.min(4, s.lore.count), 4] },
+    { id: 'round', text: 'Finish a second ride', side: 'from the old posts', ok: s => Object.keys(s.rides.best).length > 1 },
+    { id: 'lamps', text: 'Torches at home', side: 'standing ones, to find back', count: s => [Math.min(2, s.builds.filter(b => b.id === 'post').length), 2] }, { id: 'sleep', text: 'Sleep, with one ear open', sleep: 1 } ] },
   { card: 'A signal', note: 'Flowers won’t hold it for ever. But a fire that big can be seen from the sea.', open: 'If it goes, the glow will be seen for fifty miles. And a second fire, on the Lookout, nobody could call an accident. Somebody at home must think I drowned. So:', doodle: 'fire', list: [
     { id: 'pyre', text: 'Signal fire on the Lookout', side: 'eight logs. bag, Make', ok: s => !!s.story.pyre },
     { id: 'safe', text: 'Get everyone into a pen', side: 'all but the one I ride', ok: s => { const f = s.c.friend(), l = mine(s).filter(h => h !== f); return l.every(h => h.pen) && (l.length > 0 || s.ranch.goats().some(g => g.pen) || !!f?.pen); } },
-    { id: 'pack', text: 'Pack a proper meal', side: 'cook something, and keep it', ok: s => s.meals.length > 0 }, { id: 'sleep', text: 'Sleep. Tomorrow is the day', sleep: 1 } ] },
+    { id: 'pack', act: /^Cook/, text: 'Pack a proper meal', side: 'cook something, and keep it', ok: s => s.meals.length > 0 }, { id: 'sleep', text: 'Sleep', side: 'tomorrow is the day', sleep: 1 } ] },
   { card: 'The night it wakes', note: 'The ground hasn’t stopped since dawn.', open: 'It’s today. NAME is a little frightened, so I’m being brave for both of us. By dark we need to be on the Lookout, with a torch:', doodle: 'volcano', list: [
-    { id: 'there', text: 'On the Lookout by nightfall', side: 'and bring the torch', ok: s => s.story.nearTop(s.c.me(), 34) && s.c.weather.night > .12 },
+    { id: 'there', text: 'Be on the Lookout', side: 'by nightfall, with the torch', ok: s => s.story.nearTop(s.c.me(), 34) && s.c.weather.night > .12 },
     { id: 'light', text: 'Light the signal fire', side: 'when it goes up', ok: s => s.flags.signal },
     { id: 'saw', text: 'Watch the horizon', ok: s => s.flags.saw }, { id: 'sleep', text: 'Sleep, if I can', sleep: 1 } ] },
-  { card: 'A sail', note: 'There is a ship in the bay.', open: 'White sails, a small red boat, people waving. I thought I’d run. Instead I’m sitting here, with NAME breathing on the page:', doodle: 'ship', list: [ { id: 'boat', text: 'Go to the boat, Wreck Beach', side: 'with a letter for my mother', ok: s => !!s.flags.letter }, { id: 'sleep', text: 'Sleep. It’s very quiet', sleep: 1 } ] },
+  { card: 'A sail', note: 'There is a ship in the bay.', open: 'White sails, a small red boat, people waving. I thought I’d run. Instead I’m sitting here, with NAME breathing on the page:', doodle: 'ship', list: [ { id: 'boat', text: 'Go to the boat', side: 'Wreck Beach, with my letter', ok: s => !!s.flags.letter }, { id: 'sleep', text: 'Sleep. It’s very quiet', sleep: 1 } ] },
   { card: 'Everybody home', note: 'The ship is gone, and I’m not on it.', open: '“Who would feed them?” I said to the captain, and she laughed as if she’d heard it before. So that’s settled. No more camping. If I’m the one who stays, this place has to run:', doodle: 'shoe', list: [
-    { id: 'stall', text: 'Three horses in a stable', side: 'flat ground. bag, Make', count: s => [Math.min(3, s.stable.L.reduce((a, b) => a + b.st.filter(q => q.h).length, 0)), 3] },
+    { id: 'stall', text: 'Stable three horses', side: 'flat ground. bag, Make', count: s => [Math.min(3, s.stable.L.reduce((a, b) => a + b.st.filter(q => q.h).length, 0)), 3] },
     { id: 'join', text: 'Let a horse come to me', side: 'round pen. turn my back, wait', ok: s => s.flags.join },
-    { id: 'school', text: 'Send a foal to school', side: 'round pen, one lesson a day', count: s => [Math.max(0, ...mine(s).map(h => h.ls?.f || 0)), 3] },
-    { id: 'fear', opt: 1, text: 'Look at a fear together', side: 'on the rope, a bit closer each time', ok: s => mine(s).some(h => h.gr?.f >= 1) },
+    { id: 'school', text: 'Teach a foal', side: 'round pen, one lesson a day', count: s => [Math.max(0, ...mine(s).map(h => h.ls?.f || 0)), 3] },
+    { id: 'fear', opt: 1, text: 'Look at a fear together', side: 'on the rope, a bit closer', ok: s => mine(s).some(h => h.gr?.f >= 1) },
     { id: 'feet', opt: 1, text: 'Teach a horse its feet', side: 'poles or barrels. bag, Make', ok: s => mine(s).some(h => h.sc?.feet >= .4 || h.sc?.bend >= .4) },
     { id: 'dog', text: 'A dog to watch the hens', side: 'raw meat, thrown, three times', ok: s => s.dogs.mine.length > 0 },
-    { id: 'cat', opt: 1, text: 'Be chosen by a cat', side: 'Homestead. put fish down, step back', ok: s => s.cats.mine.length > 0 },
-    { id: 'hens', text: 'Bring two hens home', side: 'corn first, then carry them', count: s => [Math.min(2, s.hens.mine.length), 2] },
+    { id: 'cat', opt: 1, text: 'Be chosen by a cat', side: 'Homestead. fish, step back', ok: s => s.cats.mine.length > 0 },
+    { id: 'hens', text: 'Two hens at home', side: 'corn first, then carry them', count: s => [Math.min(2, s.hens.mine.length), 2] },
     { id: 'beds', text: 'Plant ten things', side: 'muck makes it faster', count: s => [Math.min(10, sown(s)), 10] },
     { id: 'round', text: 'At dusk: all fed, all in', side: 'stall or pen, nobody hungry', ok: s => { const w = s.c.weather.tod, l = mine(s).filter(h => h !== s.c.ridden()); return w > .68 && w < .93 && l.length > 0 && l.every(h => h.fed > .55 && (h.pen || h.act?.k === 'stall')); } },
-    { id: 'sleep', text: 'Leave the gate open, and sleep', sleep: 1 } ] },
+    { id: 'sleep', text: 'Leave the gate open', side: 'and sleep', sleep: 1 } ] },
 ];
 /** once the story is told: what is still out there, as [done, of, line] */
 const WILD = s => { const n = o => Object.keys(o).length, foals = s.c.herd().filter(h => h.tame).length; return [[s.lore.count, PAGES.length, "Ida's pages"], [Object.keys(s.seen).filter(q => q.startsWith('s_')).length, SIGHTS.length, 'Places worth the ride'], [s.hunt.count, 6, 'Things Ida buried'], [n(s.fish.log), FISH.length, 'Fish I have met'], [n(s.fish.finds), FINDS.length, 'Treasure out of the water'], [[0, 1, 2, 3, 4].filter(i => (s.flags.reef?.p || 0) >> i & 1).length, 5, 'Pearls from the reef'], [n(s.cloths) + (s.cloths[0] ? 0 : 1), CLOTHS.length, 'Blankets for the horses'], [Math.min(foals, 6), 6, 'Horses that stayed'], [s.deeds.count, DEEDS.length, 'Things nobody will believe']]; };
 const FREE = { card: '', open: 'No list today, only things I’d like to do.', doodle: 'shell', list: [] };
+/** what she might feel like once the story is told: a few of these every morning, never the ones from yesterday */
+const L_ = s => s.diary.page.log, many = v => Array.isArray(v) ? v.length : v | 0, relics_ = s => Object.keys(s.flags).filter(k => k.startsWith('rm_')).length, worker = s => s.dogs.mine.find(D => s.knack.calls(D).length);
+export const WISH = [
+  { id: 'swim', text: 'Take NAME swimming', side: 'no reason', when: s => !!s.c.friend(), ok: s => L_(s).swim > 6 },
+  { id: 'arch', text: 'Red Arch, flat out', side: 'and shout', when: s => s.boons.has('arch'), ok: s => !!L_(s).arch },
+  { id: 'fish', text: 'Fish for supper', side: 'wherever there is water', when: s => s.items.rod > 0, ok: s => !!L_(s).fish },
+  { id: 'far', text: 'Ride a long way', side: 'five kilometres, anywhere', when: s => !!s.c.friend(), ok: s => L_(s).ride > 5000 },
+  { id: 'shell', text: 'Shells for home', side: 'edge of the surf', when: s => s.c.found() < s.c.shells().length - 3, count: s => [Math.min(3, many(L_(s).shell)), 3] },
+  { id: 'tune', text: 'Music for the horses', side: 'mouth organ, by a fire', when: s => s.items.organ > 0, ok: s => !!L_(s).tune },
+  { id: 'dish', text: 'Cook three things in one', side: 'surprise me', ok: s => !!L_(s).dish3 },
+  { id: 'race', text: 'Race Ida once more', side: 'from any old post', when: s => Object.keys(s.rides.best).length > 0, ok: s => !!L_(s).race },
+  { id: 'sun', text: 'Watch the sun go down', side: 'by a fire', ok: s => !!L_(s).sunset },
+  { id: 'wash', text: 'Bathe a muddy horse', side: 'the bucket', when: s => s.items.bucket > 0, ok: s => !!L_(s).wash },
+  { id: 'brush', text: 'Brush two horses', side: 'it is only fair', when: s => mine(s).length > 1 && s.items.brush > 0, count: s => [Math.min(2, many(L_(s).brush)), 2] },
+  { id: 'ring', text: 'Work in the round pen', side: 'a lesson, or no words at all', when: s => !!s.flags.join, ok: s => !!(L_(s).lesson || L_(s).join) },
+  { id: 'egg', text: 'Collect the eggs', side: 'the nests are never far', when: s => s.hens.eggs.length > 0 && s.hens.mine.length > 0, ok: s => !!L_(s).egg },
+  { id: 'crop', text: 'Eat from the garden', side: 'whatever is ripe', when: s => s.farm.P.some(p => p.k && p.g > .7), ok: s => !!L_(s).crop },
+  { id: 'dog', text: 'A job for the dog', side: 'near it, hold the whistle', when: s => !!worker(s), ok: s => !!(L_(s).herded || L_(s).fetched || L_(s).scent) },
+  { id: 'jump', text: 'Ten fences', side: 'any ten', when: s => s.builds.some(b => b.id === 'jump'), count: s => [Math.min(10, many(L_(s).jump)), 10] },
+  { id: 'crab', text: 'Catch crabs', side: 'by hand. quick feet', count: s => [Math.min(3, many(L_(s).crab)), 3] },
+  { id: 'offer', text: 'Flowers for the crater', side: 'three, over the edge', ok: s => !!L_(s).offer },
+  { id: 'lost', text: 'Find a lost thing', side: 'off the paths', when: s => relics_(s) < 11, ok: s => relics_(s) > (s.diary.page.rm ?? 99) || !!L_(s).place },
+  { id: 'herd', text: 'Run with the others', side: 'gallop, keep galloping', when: s => s.c.herd().length > 3, ok: s => !!L_(s).herdrun },
+  { id: 'dolph', text: 'Greet the dolphins', side: 'a long gallop in the surf', when: s => !!s.flags.escort, ok: s => !!L_(s).dolphins },
+];
 const DOODLE = {
   fence: '<path d="M18 30v62M50 28v64M82 30v62M108 32v58M10 46h104M10 62h104M10 78h104M26 100q8-10 12 0M62 100q8-10 12 0M92 100q6-8 10 0"/>',
   hill: '<path d="M8 96c14-6 20-52 42-60 10-4 14 6 22 8 14 4 18 44 40 52M34 60c12 4 26-6 40 2M26 76c18 6 40-6 62 4M54 36V18M54 18l14 5-14 6M10 100h100"/>', volcano: '<path d="M10 98c22-8 30-42 38-54 6 5 18 5 24 0 8 12 16 46 38 54M48 44c6-4 18-4 24 0M58 48c-2 14 4 18 0 32M66 48c4 12 0 16 6 26M54 36c-8-4-6-14 2-14-2-10 12-14 16-6 10-2 12 12 2 14 0 6-8 8-12 4"/>', fire: '<path d="M34 98 74 62M86 98 46 62M28 98h64M60 60c-16-10-10-24-2-36 0 8 8 10 10 4 10 10 10 26-8 32z"/>', ship: '<path d="M22 78h76l-12 16H36zM58 78V20M58 22c20 10 26 34 24 48H58M54 30c-16 8-24 24-24 40h24M58 20l14 4-14 5M10 100q6-5 12 0t12 0 12 0 12 0 12 0 12 0 12 0"/>',
@@ -102,6 +127,7 @@ export function recap(L, name, day) {
   if (L.parrotname) o.push(`${list(L.parrotname)} lives on my shoulder now. It repeats things. I shall have to watch my language.`); else if (L.parrot) o.push('A parrot took a piece of fruit from me and flew off with it. I felt chosen.'); if (L.spyglass) o.push('Found the lookout’s spyglass, still hanging in the crow’s nest. Everything is closer now, except home.'); if (L.spied?.length) o.push(`Seen from far away: ${list([...new Set(L.spied)])}.`); if (L.relic) o.push(`Found ${L.relic.length > 1 ? `${num(L.relic.length)} old things` : `a ${L.relic[0]}`} in the sand by the temple. Older than anybody I know.`); if (L.favour) o.push('Gave an old god his things back. The ground hummed. I am choosing to take that as thank you.');
   if (L.boon) o.push(`${L.boon.length > 1 ? 'The island gave me a few things' : 'The island gave me something'} today: ${list(L.boon.map(q => q[0].toLowerCase() === 'i' || q[0] === 'P' ? q : q[0].toLowerCase() + q.slice(1)))}.`); if (L.race) o.push(`Rode ${L.race.length > 1 ? `Ida's rides: ${list(L.race)}` : `${L.race[0]}`}. I talked to her the whole way.`); if (L.herdrun) o.push('The wild ones ran with us today. Nobody asked them. For a while there was no me and no them, only the noise.'); if (L.flow) o.push(L.flow > 2 ? 'Three times today the riding went by itself, and I only sat there and grinned.' : 'For a mile or so the riding did itself.'); if (L.dolphins) o.push('Dolphins kept pace with us along the surf, just showing off.'); if (L.bond?.length) o.push(`${list([...new Set(L.bond)])} and I understand each other a little better now.`); if (L.camp) o.push('Moved house. Everything we own fits behind one saddle, which is either sad or wonderful, and I think wonderful.'); if (L.arch) o.push('Went through Red Arch at a gallop. There was shouting. It was me.');
   if (L.cat) o.push(`${L.cat[0]} has moved in. I put down some supper and did nothing at all, which is how you talk to a cat.`); else if (L.catfed) o.push('Fed a cat. It didn’t thank me, but it finished everything, and it looked back.'); else if (L.cats) o.push('There are cats here! Somebody’s great-great-grandcats. They looked at me as if I were the one who needed explaining.'); if (L.kittens) o.push(`Kittens. ${cap(num(L.kittens))} of them, and all of them on my blanket.`); if (L.catgift) o.push(`${list(L.catgift)} left me a present in the night. I said thank you and did not ask.`); if (L.dog) o.push(`${L.dog[0]} followed me home. A dog! Nobody asked for the hens’ opinion.`); if (L.pups) o.push(`There are puppies. ${cap(num(L.pups))} of them. I have been no use to anybody all day.`); if (L.saved) o.push(`A wild dog had ${L.saved[0]} by the middle. I ran, I shouted, it let go. My legs are still shaking.`); if (L.lost) o.push(`They took ${list(L.lost)}. I should have shut the gate.`); if (L.guarded) o.push(`The wild ones came down after dark. ${L.guarded.at?.(-1) || 'My dog'} met them halfway.`); else if (L.dogsoff) o.push('The wild dogs came by in the night. I talked them out of it, loudly.');
+  if (L.herded) o.push(`${list([...new Set(L.herded)])} rounded everybody up before dark. I held the gate and was not needed.`); if (L.fetched) o.push(L.fetched.length > 2 ? `${L.fetched[0]} brought me ${num(L.fetched.length)} things today. Some of them were even mine.` : `${L.fetched[0]} brings things back. It has not occurred to me to throw anything away since.`); if (L.scent) o.push(`${L.scent[0]} followed a smell across half the island, and I followed ${L.scent[0]}.`); if (L.dogfound) o.push(`${L.dogfound[0]} went hunting in the night and kept half for me.`);
   if (L.stable) o.push('Built a stable. Twenty posts that nearly agree with each other, and a roof that keeps the rain where it belongs. I hung the doors myself, and they shut. I keep going back to shut them.'); else if (L.chores) o.push('Hay, water, straw, in that order. Three noses over three doors, watching me get it wrong.'); if (L.wash) o.push(`Washed ${list([...new Set(L.wash)])}. We both got a bath.`);
   if (L.letter) o.push('The captain had kept a berth for me. I gave her a letter and an armful of flowers instead. When the sails were small I went back up the beach, because it was feeding time.'); if (L.post) o.push('The ship brought the post. I read it twice, and then once more to a horse.');
   if (L.ring) o.push('Built a round pen. Sixteen metres, no corners. I walked round it four times to make sure.'); if (L.join) o.push(`${list([...new Set(L.join)])} came and stood behind me in the ring, without a rope, because ${L.join.length > 1 ? 'they' : 'it'} wanted to. I have thought about nothing else since.`.replace('because it wanted to', 'for no reason at all but wanting to')); if (L.lesson) o.push(`School today: ${list([...new Set(L.lesson)])}. The teacher learned more than the pupil.`); if (L.firstride) o.push(`Sat on ${list(L.firstride)} for the first time. I remember when that back came up to my hip.`);
@@ -121,20 +147,22 @@ export class Diary {
   friend() { return this.s.c.friend()?.name || ''; }
   name(x) { const n = this.friend(), he = this.s.c.friend()?.sex === 'm'; return x.replace(/([.!?:] )?NAME/g, (_, p, at) => (p || '') + (n || (p || !at ? 'My horse' : 'my horse'))).replace(/\bSHE\b/g, he ? 'he' : 'she'); }
   /** today's items: this chapter's list, plus anything copied over from the first day */
-  items(P = this.page) { return [...(P.extra || []).map(k => { const [c, id] = k.split(':'); return { k, q: CHAPTERS[c]?.list.find(q => q.id === id) }; }).filter(e => e.q), ...(CHAPTERS[P.ch] || FREE).list.filter(q => !(q.id === 'eat' && P.extra?.includes('0:eat')) && (!q.when || q.when(this.s))).map(q => ({ k: `${P.ch}:${q.id}`, q }))]; }
+  items(P = this.page) { return [...(P.extra || []).map(k => { const [c, id] = k.split(':'); return { k, q: CHAPTERS[c]?.list.find(q => q.id === id) }; }).filter(e => e.q), ...(P.wish || []).map(id => ({ k: `w${P.n}:${id}`, q: WISH.find(q => q.id === id) })).filter(e => e.q), ...(CHAPTERS[P.ch] || FREE).list.filter(q => !(q.id === 'eat' && P.extra?.includes('0:eat')) && (!q.when || q.when(this.s))).map(q => ({ k: `${P.ch}:${q.id}`, q }))]; }
   log(k, v = 1) { const L = this.page.log; if (typeof v === 'string') (L[k] ??= []).push(v); else L[k] = (L[k] || 0) + v; if (this.page.text) this.page.more = 1; }
+  /** three small wishes for a free day */
+  wish() { const s = this.s, was = this.pages.at(-2)?.wish || [], L = WISH.filter(q => { try { return !was.includes(q.id) && (!q.when || q.when(s)) && !(q.ok ? q.ok(s) : (c => c[0] >= c[1])(q.count(s))); } catch { return false; } }), o = []; while (o.length < 3 && L.length) o.push(L.splice((Math.random() * L.length) | 0, 1)[0].id); this.page.rm = relics_(s); return o; }
   /** what has to be done before the page turns. opt: lines that may stay open, they never hold up the day and are never the next goal */
   left() { const L = this.items().filter(e => !e.q.sleep && !e.q.opt && !this.did[e.k]), i = this.s.flags.gap && this.page.n === 1 ? L.findIndex(e => e.k === '0:cave') : -1; if (i > 0) L.unshift(...L.splice(i, 1)); return L; } // with a storm coming, the roof goes first
   update(dt) {
-    if ((this.t -= dt) > 0 || !this.s.c.playing() || this.s.rest) return; this.t = .25; const s = this.s, w = s.c.weather; if (w.rain > .6) this.page.log.rain = 1; if (w.fog > .6) this.page.log.fog = 1; if (w.tod > .70 && w.tod < .8 && lit(s, 8)) this.page.log.sunset = 1;
-    for (const { k, q } of this.items()) { if (q.sleep || this.did[k]) continue; if (q.ok ? q.ok(s) : (c => c[0] >= c[1])(q.count(s))) { this.did[k] = 1; this.page.done.push(k); this.news = true; s.c.sound.scratch(); $('bDiary').classList.remove('pop'); void $('bDiary').offsetWidth; $('bDiary').classList.add('pop'); if (!this.left().length && this.C.list.some(q => q.sleep)) setTimeout(() => s.c.think('That’s my whole list, apart from sleep.', 3000), 1500); s.dirty = true; } } $('bDiary').classList.toggle('new', this.news);
+    if ((this.t -= dt) > 0 || !this.s.c.playing() || this.s.rest) return; this.t = .25; if (this.ch >= CHAPTERS.length && !this.page.wish) { this.page.wish = this.wish(); this.news = true; } this.wants = this.left()[0]?.q.act; /* what the next line asks for comes first on the big button */ const s = this.s, w = s.c.weather; if (w.rain > .6) this.page.log.rain = 1; if (w.fog > .6) this.page.log.fog = 1; if (w.tod > .70 && w.tod < .8 && lit(s, 8)) this.page.log.sunset = 1;
+    for (const { k, q } of this.items()) { if (q.sleep || this.did[k]) continue; if (q.ok ? q.ok(s) : (c => c[0] >= c[1])(q.count(s))) { this.did[k] = 1; this.page.done.push(k); this.news = true; s.c.sound.scratch(); $('bDiary').classList.remove('pop'); void $('bDiary').offsetWidth; $('bDiary').classList.add('pop'); if (!this.left().length) { if (this.C.list.some(q => q.sleep)) setTimeout(() => s.c.think('That’s my whole list, apart from sleep.', 3000), 1500); else if (this.page.wish) { const H = s.c.friend(); if (H) { s.hearts(H); s.bond.add(H, 3, 'wish'); } setTimeout(() => s.c.think('Everything I felt like today. And tomorrow there’s more.', 3400), 1500); } } s.dirty = true; } } $('bDiary').classList.toggle('new', this.news);
   }
   /** a night has passed: turn the page. Anything unfinished is copied over. */
   sleep() { const all = !this.left().length && this.C.list.length > 0, first = this.ch === 0, extra = first && !all ? this.left().map(e => e.k) : []; if (all) { this.did[this.ch + ':sleep'] = 1; this.page.done.push(this.ch + ':sleep'); } if ((all || first) && this.ch < CHAPTERS.length) { this.ch++; for (const k of ['ate', 'cooked']) if (!extra.includes('0:' + (k === 'ate' ? 'eat' : 'cook'))) delete this.s.flags[k]; } this.pages.push({ n: this.page.n + 1, ch: this.ch, log: {}, done: [], extra, carry: !all && !first && this.C.list.length > 0 }); this.at = this.pages.length - 1; this.news = true; return all; }
   /** the tale is told: turn to a fresh page with no list */
   finish(ch) { this.ch = ch; this.pages.push({ n: this.page.n + 1, ch, log: {}, done: [] }); this.at = this.pages.length - 1; this.news = true; }
   goals() { return this.s.story?.goals() || []; }
-  sleepText() { const q = this.C.list.find(q => q.sleep); return q ? (this.s.sleepy() ? q.text : this.ch === 7 ? q.text : 'Then sleep, once it gets dark') : ''; }
+  sleepText() { const q = this.C.list.find(q => q.sleep); return q ? (this.s.sleepy() || this.ch === 7 ? q.text : 'All done. Rest until dark') : ''; }
   card() { const P = this.page; $('fKick').textContent = this.page.carry || !this.C.card ? '' : `Chapter ${num(this.ch + 1)}: ${this.C.card}`; $('fTitle').textContent = `Day ${P.n}`; $('fNote').textContent = P.carry ? 'Still a few things on the list.' : this.ch >= CHAPTERS.length ? (this.s.c.volcano.news(P.n) || 'The island is home.') : this.name(this.C.note); }
   // ---- the book itself ----
   open(at) { if (at !== undefined) this.at = Math.max(0, Math.min(this.pages.length - 1, at)); this.news = false; $('bDiary').classList.remove('new'); clearInterval(this.pen); this.render(); }
@@ -146,5 +174,5 @@ export class Diary {
     const T = $('dText'), W = $('dWrite'); T.textContent = P.text || (now ? 'Nothing yet. The day is still happening.' : 'Too tired to write.'); T.classList.toggle('dimmed', !P.text); W.hidden = !now || !!(P.text && !P.more); W.textContent = P.text ? 'Add the rest of the day' : 'Write about today'; $('dPrev').disabled = this.at === 0; $('dNext').disabled = now; $('dNum').textContent = now ? 'Today' : `Day ${P.n}`; this.tab(this.view || 'Do');
   }
   tab(k) { this.view = k; for (const q of ['Do', 'Day', 'Map', 'Herd', 'Finds', 'Deeds']) { $('dg' + q).hidden = q !== k; $('dt' + q).classList.toggle('on', q === k); } $('diary').querySelector('nav').hidden = k === 'Herd' || k === 'Map' || k === 'Finds' || k === 'Deeds'; if (k === 'Map') this.s.map(); if (k === 'Herd') { this.s.ranch.book($('dBook')); const e = $('dBook').querySelector(':scope > p'); if (e) e.textContent = 'Nobody yet. Whoever stays with me gets a line here.'; } if (k === 'Map') this.s.hunt.pin($('dgMap')); if (k === 'Finds') this.s.findsPage($('dgFinds')); if (k === 'Deeds') this.s.deeds.page($('dgDeeds')); }
-  write() { const P = this.page, full = recap(P.log, this.friend(), P.n), T = $('dText'); P.text = full; P.more = 0; $('dWrite').hidden = true; T.classList.remove('dimmed'); T.textContent = ''; let i = 0; clearInterval(this.pen); this.pen = setInterval(() => { i += 2; T.textContent = full.slice(0, i); if (i % 14 === 0) { this.s.c.sound.scratch(.5); T.scrollIntoView({ block: 'end' }); } if (i >= full.length) clearInterval(this.pen); }, 34); this.s.warm = Math.min(1, this.s.warm + .1); this.s.save(); }
+  write() { const P = this.page, full = recap(P.log, this.friend(), P.n), T = $('dText'); P.text = full; P.more = 0; $('dWrite').hidden = true; T.classList.remove('dimmed'); T.textContent = ''; let i = 0; clearInterval(this.pen); this.pen = setInterval(() => { i += 2; T.textContent = full.slice(0, i); if (i % 14 === 0) { this.s.c.sound.scratch(.5); T.scrollIntoView({ block: 'end' }); } if (i >= full.length) clearInterval(this.pen); }, 34); this.s.save(); }
 }

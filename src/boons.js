@@ -13,7 +13,7 @@ export const BOONS = {
   arch: { hint: 'A rock like a horse’s head. Where is the rest?', name: 'Wind in the mane', gain: 'My horses gallop faster.', again: 'Each gallop through it gives a burst of speed.' },
   stones: { hint: 'One line to the middle. It never crosses itself.', name: 'Patience', gain: 'Wild ones calm down sooner.', again: 'Lie on the flat stone, and the hours go by.' },
   bones: { hint: 'The ribs hum. What if I knock on one?', name: 'Whalebone hook', gain: 'Fish tire sooner, and treasure bites more often.', again: 'The tide leaves driftwood here every day.' },
-  cave: { hint: 'One horse is missing from the painted herd.', next: 'From the volcano, under the arch, to two pale stones by the sea. And a hand, pressed down.', name: 'Somebody’s felt cloak', gain: 'It was buried in a jar, folded around a small clay horse. The cold bothers you much less.', again: '' },
+  cave: { hint: 'One horse is missing from the painted herd.', next: 'From the volcano, under the arch, to two pale stones by the sea. And a hand, pressed down.', name: 'Somebody’s felt cloak', gain: 'It was buried in a jar, folded around a small clay horse. Under it you sleep well anywhere, even on bare rock.', again: '' },
   temple: { hint: 'The altar has five lines on it, and nothing else.', name: 'Poseidon’s favour', gain: 'Fish bite sooner, horses swim faster.', again: '' },
 };
 export class Boons {

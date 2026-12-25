@@ -112,7 +112,7 @@ export class Hens {
       if (!G.length || this.feast <= 0) { b.act = LOOK; b.at = rr(1, 3); } else {
         if (!b.g || b.g.got) { let m = 1e9; b.g = null; for (const g of G) if (g.t >= .45) { const e = hyp(g.x - b.p.x, g.z - b.p.z) + ((g.x * 71 + b.id * 13) % 1) * .4; if (e < m) { m = e; b.g = g; } } b.pk = 0; }
         if (b.g) { const x = b.g.x - b.p.x, z = b.g.z - b.p.z, l = hyp(x, z), reach = DOWN[b.k][2] * b.s; dir = atan2(x, z); if (l > reach + .035) { want = l > 1.2 ? (kid ? 1.5 : 2.3) : .55; if (l > 2) { fold = .75; amp = .25; } nod = .05; } else { b.pk = (b.pk || 0) + dt; const k = b.pk / .30; const on = max(.45, sin(min(1, k) * PI) ** .6); nod = DOWN[b.k][1] * on; pitch = DOWN[b.k][0] * on; if (l < reach - .05) { want = -.2; } if (k >= .5 && !b.g.got) { b.g.got = 1; b.ate++; if (rnd() < .4 && d < 9) c.sound.tick(); if (b.ate === 2 && !b.fed) this.fed(b); if (b.ate > (kid ? 2 : 6)) { b.act = LOOK; b.at = 2; } } } turnW = 0; } }
-    } else if (night) { // everyone to bed: near home, close together, heads down
+    } else if (night && !((b.ledT = (b.ledT || 0) - dt) > 0)) { // everyone to bed, unless a dog is bringing them in: near home, close together, heads down
       const hx = b.home.x + sin(b.id * 3) * .55, hz = b.home.z + cos(b.id * 5) * .55, x = hx - b.p.x, z = hz - b.p.z, l = hyp(x, z); if (l > .35 && !(b.act === SIT && l < 1.2)) { dir = atan2(x, z); want = l > 6 ? 1.3 : .5; b.act = WALK; } else { b.act = SIT; low = 1; nod = .35; turnW = b.id % 1 > .5 ? 2.1 : -.4; b.at = 3; }
     } else {
       if (act === SIT && b.at > 0) { low = 1; nod = .08 + .05 * sin(b.t * 1.3); }
@@ -139,6 +139,8 @@ export class Hens {
     const q = nod > .4 || b.act === EAT ? 20 : walks ? 30 : 11; b.nod = damp(b.nod, nod, q, dt); b.pitch = damp(b.pitch, pitch, q * .8, dt); b.turn = damp(b.turn, turnW, b.act === LOOK || b.act === WALK || b.act === SIT && !night ? 26 : 12, dt); b.low = damp(b.low, low, 4, dt); b.fold = damp(b.fold, fold, fold < b.fold ? 16 : 6, dt); b.amp = damp(b.amp, amp, 12, dt); b.ph = (b.ph + dt * 34) % 6.2832; if (b.act !== BATH && !(b.fuss > 0 && !b.flap)) b.roll = damp(b.roll, v > .1 ? .075 * sin(b.wk) : 0, 10, dt);
     if (d < 11 && !night && b.act !== FLEE && rnd() < dt * (kid ? .10 : .045)) kid ? c.sound.peep(.5 * (1 - d / 14)) : c.sound.cluck(.55 * (1 - d / 14), rnd() < .7 ? 1 : 2);
   }
+  /** a dog has it on its way: to there, at that pace */
+  led(b, x, z, v) { if (b.act === FLEE && b.scared > 0) return; b.act = WALK; b.to = { x, z }; b.fast = v; b.at = 3; b.ledT = 1; }
   /** something to do next */
   choose(b, d) {
     const q = rnd(); b.look = rr(-1.3, 1.3); b.fast = 0; const far = hyp(b.p.x - b.home.x, b.p.z - b.home.z), R = b.tame ? 6.5 : 8.5; if (far > R || q < .38) { b.act = WALK; b.at = 14; b.to = null; for (let i = 0; i < 8; i++) { const a = far > R ? atan2(b.home.x - b.p.x, b.home.z - b.p.z) + rr(-.5, .5) : rr(0, 6.28), r = far > R ? min(far, rr(3, 7)) : rr(.5, 2.6), x = b.p.x + sin(a) * r, z = b.p.z + cos(a) * r; if (this.ok(x, z)) { b.to = { x, z }; break; } } if (far > 16) b.fast = 1.2; if (!b.to) { b.act = LOOK; b.at = 1.5; } return; }

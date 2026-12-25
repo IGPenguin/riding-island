@@ -29,7 +29,7 @@ export const takesAfter = (m, f) => { const u = R(); return u < .44 ? nature(m).
 export const he = H => H.sex === 'm' ? 'he' : 'she', him = H => H.sex === 'm' ? 'him' : 'her', his = H => H.sex === 'm' ? 'his' : 'her';
 const SAY = {
   greet: { sweet: ['NAME came all this way to say hello.', 'There you are, says NAME. With HIS whole head.'], proud: ['NAME has noticed me. I may approach.', 'NAME permits me to come closer.'], shy: ['NAME looked up first. That’s new.', 'NAME came closer than yesterday.'], wild: ['NAME is here! NAME is here!', 'NAME is ready. For what? For anything.'], dreamy: ['NAME opened one eye for me. I’m honoured.', 'NAME sighed. In a friendly way.'], cheeky: ['NAME looks innocent. I’d better check my pockets.', 'Hello, NAME. What did you do?'] },
-  nudge: ['Hey! I was standing there.', 'All right, NAME. All right!', 'NAME thinks I should be scratching something.'], hungry: ['NAME is asking about breakfast.', 'NAME looked in my pocket. Then at me.'],
+  nudge: ['Hey! I was standing there.', 'All right, NAME. All right!', 'NAME thinks I should be scratching something.'], hungry: ['NAME would like to discuss food.', 'NAME looked in my pocket. Then at me.'],
   pillow: ['NAME put HIS head on my shoulder. I’m not going to move. Ever.', 'You’re heavy, NAME. Stay.', 'Warm breath down my neck. Good.'],
   hat: ['My hat! NAME!', 'NAME has my hat. NAME is very pleased.'], thief: ['There was one more of those a minute ago. NAME?', 'NAME is chewing. I didn’t give HIM anything.'],
   ball: ['NAME has found a toy.', 'Good shot, NAME.', 'Is this football? I think it’s football.'], zoom: ['There goes NAME!', 'NAME has remembered that HE has legs.'], rub: ['NAME has found a tree that understands HIM.', 'Poor tree.'],
@@ -44,8 +44,9 @@ export class Nature {
   constructor(s) { this.s = s; this.cool = 14; this.t = 0; this.still = 0; this.signs = []; this.last = {}; }
   get herd() { return this.s.c.herd().filter(H => H.tame); }
   // ---- words ----
-  say(k, H, o = {}) { const L = SAY[k], l = Array.isArray(L) ? L : L[nature(H).c]; let i = (R() * l.length) | 0; if (l.length > 1 && this.last[k + H.id] === i) i = (i + 1) % l.length; this.last[k + H.id] = i; this.s.c.toast(this.fill(l[i], H, o.other), o.ms || 3000); }
-  fill(t, H, other) { return t.replace(/NAME/g, H.name).replace(/OTHER/g, other?.name || 'somebody else').replace(/\bHIS\b/g, his(H)).replace(/\bHIM\b/g, him(H)).replace(/\bHE\b/g, he(H)); }
+  /** what a horse does for its own amusement is worth a remark now and then, not every time */
+  say(k, H, o = {}) { const T = this.s.c.time(); if (/^(rub|nap|zoom|roll|ball|follow|tag|mud|nudge|greet|drink|pillow|hungry)$/.test(k)) { if (T < (this.talk || 0)) return; this.talk = T + 70; } const L = SAY[k], l = Array.isArray(L) ? L : L[nature(H).c]; let i = (R() * l.length) | 0; if (l.length > 1 && this.last[k + H.id] === i) i = (i + 1) % l.length; this.last[k + H.id] = i; this.s.c.toast(this.fill(l[i], H, o.other), o.ms || 3000); }
+  fill(t, H, other) { return t.replace(/(^|[.!?] )(HE|HIS|HIM)\b/g, (_, a, w) => a + ({ HE: he, HIS: his, HIM: him }[w](H)).replace(/^./, m => m.toUpperCase())).replace(/NAME/g, H.name).replace(/OTHER/g, other?.name || 'somebody else').replace(/\bHIS\b/g, his(H)).replace(/\bHIM\b/g, him(H)).replace(/\bHE\b/g, he(H)); }
   show(H, k, T = 2.2) { const q = this.signs.find(q => q.H === H) || (() => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: sign(k), transparent: true, depthWrite: false, fog: false })); m.layers.set(0); this.s.group.add(m); const q = { H, m }; this.signs.push(q); return q; })(); q.m.material.map = sign(k); q.t = 0; q.T = T; q.m.visible = true; }
   /** something she has found out about this horse, for good */
   learn(H, k) { if (!H?.tame || (H.kn ??= {})[k]) return false; H.kn[k] = 1; this.s.dirty = true; this.s.care.found(H, k); return true; }

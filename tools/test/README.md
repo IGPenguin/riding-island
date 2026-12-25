@@ -47,6 +47,9 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `from_above.py`, `wide_tour.py` | the island from the air; eighteen places on foot |
 | `curious_horse.py`, `stick_speeds.py`, `storm.py`, `cards.py` | running at a wild horse and waiting for it to come back; how fast each stick position is; a storm coming up; every kind of card at the size of a phone |
 | `save_from_smaller_island.py look v3 v4` | saves from before the island grew, and before it grew again (`save_v3.json`, `save_v4.json`) |
+| `first_days.py 3` | the first one, two or three days played like a person: walks, taps, reads; prints every text with the minute. `player.py` has the parts (`walk`, `press`, `craft`, `lasso`, `sleep`); clocks run on game time, so an hour takes minutes |
+| `free_days.py` | the three wishes of a free morning, six days long |
+| `WHAT="card goats hens arrow sea scent walk doll watch calm night book" knacks.py` | what every breed of dog and cat is good at; ends with `problems []` |
 | `first_day_talk.py` | a careful player's first day: everything the game says, with the minute it says it. Read it after changing any hint |
 | `second_day_talk.py`, `gaits.py`, `play_layout.py [p]` | the second day's remarks; every gait of rider and horse frame by frame; the screen during play (`p`: phone upright) |
 | `stumps.py`, `old_places.py`, `puddles.py`, `sea.py` | a felled palm and tree; homestead, stones and temple up close; ground and sea in the rain |
@@ -61,6 +64,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `WHAT="legs poles barrel learn save" school.py` | schooling: stepping back and aside, ground poles, barrels, how fast a horse learns, and that it is kept |
 | `WHAT="tent fire goat crab bird puddle tied saddle ridden save" ground.py` | groundwork: each of the six fears from the first look to the last, standing tied, the first saddle, riding past the thing |
 | `WHAT="hooves stone water hot scrape salt burst temper food home save" horsecare.py` | hooves, a stone and the limp, the bucket, cooling down, salve, the salt rock from the shore to the last lick, being thrown off and every way of making up |
+| `pals.py` | the button and the page for a dog, a cat, a goat and a hen, upright and sideways |
 | `SIZE=390x664 horsebook.py` | a horse's page on the phone: diary, care with everything the matter, an offended horse, picking hooves |
 | `WHAT="build pose signs turn session wild foal ui misc" roundpen.py` | the round pen: building it, the whip, the four signs, a whole session with a tame and with a wild horse, the three lessons, both phone sizes (`SIZE=390x664`), gaps and mending. Pick any of the words |
 | `stable_views.py`, `stable_life.py`, `stable_day.py`, `stable_night.py`, `stable_ride.py`, `bucket.py` | the stable from all sides and in stages; hay, water, muck; dusk, night, morning; riding in and out; the bucket |

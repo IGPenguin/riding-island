@@ -42,7 +42,7 @@ export class Parrot {
   // ---- food ----
   food() { const I = this.s.items; return FOOD.find(([k]) => I[k] > 0); }
   actions(near) { const b = this.b, F = this.food(), R = this.c.rider; if (this.friend || this.st !== 'sit' || this.offer || !F || R.speed > .5) return; const d = hyp(b.p.x - R.pos.x, b.p.z - R.pos.z); if (d > NEAR[this.f] + 2.6 || abs(wrap(atan2(b.p.x - R.pos.x, b.p.z - R.pos.z) - R.yaw)) > 1.2) return; // she has to look at it, and whatever lies right at her feet still goes first
-    near(R.pos.x + (b.p.x - R.pos.x) / d * 1.25, R.pos.z + (b.p.z - R.pos.z) / d * 1.25, 3, `Offer some ${F[1]}`, () => this.feed(F[0])); }
+    near(R.pos.x + (b.p.x - R.pos.x) / d * 2.6, R.pos.z + (b.p.z - R.pos.z) / d * 2.6, 3, `Offer some ${F[1]}`, () => this.feed(F[0])); }
   feed(id) {
     const s = this.s, c = this.c, R = c.rider, b = this.b; s.items[id]--; s.dirty = true; this.bit.material.color.set({ banana: '#f2d06a', corn: '#f0c13c', coconut: '#f6f2e6', carrot: '#e8792a' }[id]); this.offer = { t: 0, by: this.f, hand: this.f > 1 }; R.yaw = atan2(b.p.x - R.pos.x, b.p.z - R.pos.z); s.busy = this.f > 1 ? 1.2 : .6; c.sound.rustle(); if (!this.offer.hand) { const k = [.42, .62][this.f], x = lerp(b.p.x, R.pos.x, k), z = lerp(b.p.z, R.pos.z, k); this.bit.position.set(x, height(x, z) + .02, z); this.offer.from = R.pos.clone().setY(R.pos.y + 1.1); }
   }
