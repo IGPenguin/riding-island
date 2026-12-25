@@ -36,7 +36,7 @@ export class Tiny {
   // ---- the butterfly ----
   let() { const f = this.fly; if (!f) return; this.fly = null; f.her = 0; f.rest = 0; f.t = 1.2; f.v.set(rr(-.8, .8), 1.5, rr(-.8, .8)); this.next = this.c.time() + rr(60, 110); }
   /** standing about, hands more or less free, on a day that butterflies like */
-  get quiet() { const s = this.s, c = this.c, R = c.rider, w = c.weather, h = s.hands; return c.mode() === 'walk' && R.speed < .05 && !s.rest && !s.panel && !s.open && !(s.busy > 0) && !(s.swing > 0) && !s.aiming && !h.reach && !(h.wh > 0) && !(h.eatT > 0) && !s.toss.on && !s.fish.on && !s.petting && !s.care.g && !s.hens.held && !s.bird.offer && !s.torchUp && !s.glass.on && !c.combo() && !this.held && !this.down && !(s.hunt.tune > 0) && c.depth() < .2 && w.night < .25 && w.rain < .2; }
+  get quiet() { if (this.s.ring.on) return false; const s = this.s, c = this.c, R = c.rider, w = c.weather, h = s.hands; return c.mode() === 'walk' && R.speed < .05 && !s.rest && !s.panel && !s.open && !(s.busy > 0) && !(s.swing > 0) && !s.aiming && !h.reach && !(h.wh > 0) && !(h.eatT > 0) && !s.toss.on && !s.fish.on && !s.petting && !s.care.g && !s.hens.held && !s.bird.offer && !s.torchUp && !s.glass.on && !c.combo() && !this.held && !this.down && !(s.hunt.tune > 0) && c.depth() < .2 && w.night < .25 && w.rain < .2; }
   update(dt, t) {
     const s = this.s, c = this.c, R = c.rider, f = this.fly; if (!c.playing()) return;
     if (!this.quiet) { this.still = 0; if (f) this.let(); } else this.still += dt; this.up = clamp(this.up + (f && (f.her === 2 || f.p.distanceTo(R.pos) < 3.6) ? dt / .55 : -dt / .4), 0, 1); if (!f && this.up <= 0) this.i = undefined;

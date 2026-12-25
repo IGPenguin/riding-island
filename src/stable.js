@@ -56,7 +56,9 @@ export class Stable {
   }
   over(x, z, r = 0) { return this.L.some(b => b.stage > 0 && b.wipe(x, z, r)); }
   /** nothing grows through the floor: no fern, no banana, no stump */
-  sweep(b) { const s = this.s; b.wipe = (X_, Z_, r) => { const [x, z] = this.to(b, { x: X_, z: Z_ }); return abs(x) < 5.5 + r && z > -2.3 - r && z < 2.9 + r * .6; }; const big = wipe(b.wipe), gone = q => { for (let i = 0; i < big.length; i += 2) if (abs(big[i] - q.x) + abs(big[i + 1] - q.z) < .05) return true; }; for (const q of s.forage.spots) if (b.wipe(q.x, q.z, .9) || gone(q)) { s.forage.take(q); q.back = 1e9; } for (const l of s.forage.cells.values()) for (const q of l) if (b.wipe(q.x, q.z, .9)) q.back = 1e9; for (const o of s.cut) if (o.stump && b.wipe(o.x, o.z, .2)) o.stump.visible = false; }
+  sweep(b) { const s = this.s; b.wipe = (X_, Z_, r) => { const [x, z] = this.to(b, { x: X_, z: Z_ }); return abs(x) < 5.5 + r && z > -2.3 - r && z < 2.9 + r * .6; }; this.clear(b); }
+  clear(b) { const s = this.s, big = wipe(b.wipe), gone = q => { for (let i = 0; i < big.length; i += 2) if (abs(big[i] - q.x) + abs(big[i + 1] - q.z) < .05) return true; }; for (const q of s.forage.spots) if (b.wipe(q.x, q.z, .9) || gone(q)) { s.forage.take(q); q.back = 1e9; } for (const l of s.forage.cells.values()) for (const q of l) if (b.wipe(q.x, q.z, .9)) q.back = 1e9; for (const o of s.cut) if (o.stump && b.wipe(o.x, o.z, .2)) o.stump.visible = false; }
+  unclear(b) { unwipe(b.wipe); for (const o of this.s.cut) if (o.stump) o.stump.visible = true; }
   /** one blow of the axe: a third of the step goes up */
   blow(b) {
     const s = this.s, c = s.c; c.sound.chop(); c.input.rumble(.5, 90); if (!b.hits) { const [, k, m] = STAGE[b.stage]; if (this.have(k) < m) return c.toast(this.lack(b.stage), 2800); k === 'boards' ? s.ranch.pay(m) : s.items[k] -= m; s.dirty = true; b.work = b.stage; this.raise(b, b.stage); b.hits = 1; if (!b.pop.L.length) b.pop = null; } else { b.hits++; if (b.pop) b.pop.up = b.hits / 3; }

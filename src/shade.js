@@ -9,6 +9,8 @@ export const shadeMap = new THREE.CanvasTexture(cv); shadeMap.flipY = false; sha
 export const uShade = { value: shadeMap }, uMid = { value: new THREE.Vector2(9999, 0) };
 /** round what she has built nothing grows and nothing lies about: x, z, radius */
 /** where somebody small stands in the tall grass: x, z, how wide it parts */
+/** round pens: x, z, how far the sand goes, how far out the trodden track lies */
+export const uRing = { value: Array.from({ length: 2 }, () => new THREE.Vector4(9999, 0, 1, 1)) };
 export const uPaws = { value: Array.from({ length: 4 }, () => new THREE.Vector3(9999, 0, .01)) };
 export const uClear = { value: Array.from({ length: 8 }, () => new THREE.Vector3(9999, 0, .01)) };
 const P = Object.fromEntries(PLACES.map(p => [p.id, p]));

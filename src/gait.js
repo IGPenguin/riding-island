@@ -153,7 +153,7 @@ export class Motion {
     // eyes and ears for whoever is near
     if ((L.lt -= dt) < 0) { L.lt = 1.5 + R() * 5; const see = near && abs(at) < 2.2 && R() < (L.alertW ? .85 : d < 7 ? .75 : .4); L.wantY = see ? 0 : (R() - .5) * (gz > .5 ? .25 : 1.1) * quiet; L.wantP = (R() - .6) * .18 * quiet; L.see = see; }
     const ly = L.at ? clamp(at, -1.35, 1.35) * 1.15 * quiet : L.see && near ? clamp(at, -1.25, 1.25) * (H.ridden ? .55 : 1) * (gz > .5 ? .18 + .5 * L.up : 1) * quiet : L.wantY * (.4 + .6 * quiet); L.look = damp(L.look, ly, 2.6, dt); L.lookP = damp(L.lookP, L.wantP, 2, dt); const y = L.look * (1 - rw) * (H.air ? .3 : 1); B[N1 + 1] += y * .20; B[N2 + 1] += y * .26; B[N3 + 1] += y * .26; B[HEAD + 1] += y * .24; B[HEAD + 2] -= y * .10; { const p = L.lookP * .5 * (1 - gz * .9 * (1 - L.up)); B[N1] += p; B[HEAD] += p; } /* with its nose in the grass it stays there */
-    for (const e of [0, 1]) { const o = e ? -1 : 1; if ((L.earT[e] -= dt) < 0) { L.earT[e] = .6 + R() * 3.4; const r = R(); L.earW[e] = near && r < .55 ? clamp(at * o, -.45, 2.3) * o : r < .8 ? 0 : (R() * 1.9 - .3) * o; } if (H.scare > 0) L.earW[e] = 0; if (H.ridden && L.earT[e] > 3.3) L.earW[e] = R() < .5 ? o * 1.5 : 0; const w = H.scare > 0 || L.alert > .4 ? 0 : v > 6 ? o * (.55 + .30 * sin(t * .9 + e * 2 + H.id)) : L.earW[e]; L.ear[e] = damp(L.ear[e], w, 13, dt); B[(e ? ER : EL) + 1] += L.ear[e]; B[e ? ER : EL] -= abs(L.ear[e]) * .10; }
+    for (const e of [0, 1]) { const o = e ? -1 : 1; if ((L.earT[e] -= dt) < 0) { L.earT[e] = .6 + R() * 3.4; const r = R(); L.earW[e] = near && r < .55 ? clamp(at * o, -.45, 2.3) * o : r < .8 ? 0 : (R() * 1.9 - .3) * o; } if (H.scare > 0) L.earW[e] = 0; if (H.ridden && L.earT[e] > 3.3) L.earW[e] = R() < .5 ? o * 1.5 : 0; const w = L.hark >= 0 ? e === L.hark ? clamp(at * o, -.2, 1.9) * o : .12 * o * sin(t * .8 + H.id) : H.scare > 0 || L.alert > .4 ? 0 : v > 6 ? o * (.55 + .30 * sin(t * .9 + e * 2 + H.id)) : L.earW[e]; L.ear[e] = damp(L.ear[e], w, 13, dt); B[(e ? ER : EL) + 1] += L.ear[e]; B[e ? ER : EL] -= abs(L.ear[e]) * .10; }
     // it lifts its head from the grass to look around, still chewing
     if (gz > .6) { if ((L.upT -= dt) < 0) { L.upT = L.upG ? 9 + R() * 14 : 2.5 + R() * 3; L.upG = L.upG ? 0 : 1; } } else { L.upG = 0; } L.up = damp(L.up, L.upG ? 1 : 0, 2.2, dt);
     // resting a hind leg
@@ -189,6 +189,9 @@ export class Motion {
     L.alert = damp(L.alert, L.alertW ? 1 : H.nerve > .3 ? min(1, H.nerve * 1.3) : 0, 3, dt); if (L.alert > .01) { const k = L.alert * (1 - gz) * (1 - m * .6); B[N1] -= .20 * k; B[N2] -= .06 * k; B[HEAD] += .10 * k; }
     // head low to somebody small: her shoulder, her pillow. And the front end down for a bow
     if ((L.low = damp(L.low || 0, L.lowW || 0, 2.6, dt)) > .003) { const k = L.low * (1 - m); B[N1] += .46 * k; B[N2] += .10 * k; B[HEAD] -= .10 * k; L.soft = max(L.soft, k * .8); }
+    // long and low, letting go of the topline on the move; and licking its lips
+    if ((L.long = damp(L.long || 0, L.longW || 0, 1.3, dt)) > .003) { const k = L.long; B[N1] += .50 * k; B[N2] += .12 * k; B[N3] += .02 * k; B[HEAD] -= .20 * k; L.soft = max(L.soft, k * .4); }
+    if ((L.lick = damp(L.lick || 0, L.lickW || (H.nibble > 0 ? 1 : 0), 5, dt)) > .01) { const k = L.lick, a = sin(L.lt2 * 9.5); B[JAW] += (.055 + .050 * a) * k; B[JAW + 1] += .07 * sin(L.lt2 * 4.7) * k; L.lip = max(L.lip, k * (.12 + .16 * max(0, sin(L.lt2 * 4.7 + 1)))); } if (H.nibble > 0) H.nibble -= dt;
     if (H.sulk) { B[EL] -= .55; B[ER] -= .55; B[EL + 1] += .7; B[ER + 1] -= .7; }
     // half closed eyes: dozing, being stroked, lying in the sun
     L.soft = damp(L.soft, max(L.groom * .8, L.r * .55 * (1 - m), L.lie > .9 && !(L.roll > .1) ? .55 + .4 * L.nap : 0, H.happy > 42 && v < .4 ? .85 : 0), 2.2, dt);

@@ -6,6 +6,8 @@ def s(g):
     if os.environ.get('JOINTS'): import joints; joints.install(g)
     if os.environ.get('STABLE'): # a stable with horses in it, and she is there most of the time
         print('stable',ev("""()=>{const G=__game,S=G.surv,R=G.rider,Z=S.stable;Object.assign(S.items,{shovel:1,bucket:1,brush:1});let n=0;for(let i=0;i<9000;i++){const a=(i*2.39996)%6.283,r=60+((i*7.13)%230);R.pos.set(Math.cos(a)*r,0,Math.sin(a)*r);R.yaw=(i%8)*.785;const {b,why}=Z.plan();if(!why){const q=Z.add(b);for(let k=0;k<4;k++)Z.raise(q,k,true);G.herd.slice(0,5).forEach((h,i)=>{h.tame=true;h.wild=false;h.bond=50;h.name=h.name||'H'+h.id;h.age=Math.max(3,h.age);if(!h.tk){h.tack({});G.scene.add(h.reins)}const p=Z.at(q,-6+4*i,9);h.pos.set(p.x,0,p.z);if(i<3){q.st[i].h=h.id;q.st[i].dung=i}});G.weather.auto=true;window.ZB=q;return [q.x,q.z]}}}"""))
+    if os.environ.get('RING'): # a round pen, a tame horse, a wild one and a foal taking turns in it
+        print('ring',ev("""()=>{const G=__game,S=G.surv,R=G.rider,Z=S.ring;for(let i=0;i<9000;i++){const a=(i*2.39996)%6.283,r=110+((i*7.13)%180);R.pos.set(Math.cos(a)*r,0,Math.sin(a)*r);R.yaw=(i%8)*.785;const L=Z.layout();if(!L.why){const b=Z.add(L.b);S.clearTrees();const [t,w,f]=G.herd;t.tame=true;t.wild=false;t.name='Tam';t.bond=30;f.tame=true;f.wild=false;f.name='Fo';f.dam=t.id;f.age=1;f.grow(1);for(const h of[t,f])if(!h.tk){h.tack({});G.scene.add(h.reins)}w.wild=true;w.tame=false;window.RB=b;window.RH=[t,w,f];return [b.x,b.z]}}}"""))
     if os.environ.get('DOGS'): # two of her own, hens and goats loose, and a pack every night
         ev("""()=>{const G=__game,S=G.surv,Z=S.dogs,m=G.rider.pos;for(const [x,n] of [['m','Rufus'],['f','Juno']])Z.add({sex:x,g:Z.genes(),x:m.x+2,z:m.z+2,name:n,tame:1,trust:3,fed:1});for(let i=0;i<4;i++)S.hens.make(i%3,m.x+6+i,m.z+5,{home:{x:m.x+7,z:m.z+5},tame:1,name:'H'+i});S.ranch.goats().slice(0,3).forEach((g,i)=>{g.friend=true;g.pos.set(m.x-6,0,m.z+i);g.home.set(m.x-6,0,m.z)});S.diary.page.n=4;S.items.meat=30}""")
     # shader compile problems show up as console errors, bad numbers here
@@ -15,6 +17,9 @@ def s(g):
     while T<MIN*60:
         r=random.random()
         if os.environ.get('STABLE') and r<.30: x,z,y=ev("([a,b])=>{const p=__game.surv.stable.at(ZB,a,b);return [p.x,p.z,ZB.yaw]}",[random.uniform(-5,5),random.uniform(1.8,5)]); put(g,x,z,y+3.14+random.uniform(-.5,.5),False)
+        elif os.environ.get('RING') and r<.22:
+            if not ev("()=>!!__game.surv.ring.on"): x,z=ev("()=>[RB.x,RB.z]"); put(g,x+random.uniform(-3,3),z+random.uniform(-3,3),random.uniform(0,6),False); ev("i=>{const G=__game,S=G.surv;RH.forEach((h,k)=>{if(h.ridden||h.lead)return;if(h.act)S.nature.end(h);const a=k===i?4:22;h.pos.set(RB.x+a,G.land.height(RB.x+a,RB.z),RB.z);h.calmed=k===i&&h.wild?60:0});RH[2].ls&&(RH[2].ls.d=-1);S.ring.start(RH[i],RB)}",random.randrange(3))
+            elif random.random()<.6: ev("()=>{const o=__game.surv.ring.on;o.half=1;o.q=Math.min(1,o.q+.4);o.e=.6}")
         elif r<.08: x,z=random.choice(spots); put(g,x+random.uniform(-6,6),z+random.uniform(-6,6),random.uniform(0,6),random.random()<.5)
         if r<.03: ev("t=>{__game.weather.tod=t}",random.random())
         m=random.choice(mv); K.down(m); 
@@ -28,11 +33,13 @@ def s(g):
         if random.random()<.06: ev("()=>__game.render()")
         if os.environ.get('STABLE'):
             for q in ev("()=>{const Z=__game.surv.stable,o=[],t=__game.surv.c.time();for(const h of __game.herd){const A=h.act,b=Z.L.find(b=>Z.inside(b,h.pos,-.3)),k=A?.k==='stall'?A.p+(A.m||''):A?A.k:'none';if(h.lk!==k||!(b||A?.k==='stall')||h.ridden||h.lead){h.lk=k;h.lt=t}else if(t-h.lt>75&&k!=='4front'&&k!=='4bed')o.push('stuck '+k+' '+h.name+' '+Z.to(ZB,h.pos).map(e=>e.toFixed(1)))}return o}"): seen[q]=q
+        if os.environ.get('RING'):
+            for q in ev("()=>{const S=__game.surv,o=S.ring.on,t=S.c.time(),L=[];RH.forEach(h=>{if(h.act?.k==='ring'&&(!o||o.H!==h)&&h.act.p!=='out')L.push('ring act left over '+h.name);if(!h.act&&(h.motion.life.longW||h.motion.life.lickW))L.push('sign left over '+h.name)});if(!o&&document.body.classList.contains('lunge'))L.push('lunge class');const k=o?o.m+o.p+(o.i||0)+o.q.toFixed(1)+o.H.id:'';if(k!==RB.k){RB.k=k;RB.t=t}else if(o&&o.m!=='work'&&o.m!=='rope'&&t-RB.t>40)L.push('ring stuck '+k);window.JN=(window.JN||0);return L}"): seen[q]=q
         if os.environ.get('DOGS'):
             if random.random()<.05: ev("()=>{const Z=__game.surv.dogs;__game.weather.tod=.9;Z.done=0;if(!Z.raid)Z.begin(__game.rider.pos)}")
             if random.random()<.02: ev("()=>{const Z=__game.surv.dogs;Z.night();Z.morning();while(Z.wild.length<2)Z.pack(1)}")
             for q in ev("()=>__game.surv.dogs.L.filter(D=>![D.pos.x,D.pos.y,D.pos.z,D.yaw,D.v].every(Number.isFinite)||D.root.visible&&![...D.B.head.quaternion,...D.B.l00.quaternion].every(Number.isFinite)).map(D=>'dog '+D.id+' '+D.st)"): seen[q]=q
         for b in bad(): seen[b.split(' ')[0]+' '+b.split(' ')[1]]=b
         if random.random()<.02: ev("()=>__game.surv.save()")
-    print('played',round(T/60,1),'min; day',ev("__game.surv.diary.page.n"),'builds',ev("[__game.surv.builds.length,__game.surv.camp.packed.length,__game.surv.boons.count]"),'deeds',ev("Object.keys(__game.surv.deeds.got).join(' ')")); print('problems',list(seen.values())[:12]); os.environ.get('JOINTS') and joints.report(g); ev("()=>__game.render()"); shot(g,'mk%d'%SEED)
+    print('played',round(T/60,1),'min; day',ev("__game.surv.diary.page.n"),'builds',ev("[__game.surv.builds.length,__game.surv.camp.packed.length,__game.surv.boons.count]"),'deeds',ev("Object.keys(__game.surv.deeds.got).join(' ')")); os.environ.get('RING') and print('ring',ev("()=>[RH.map(h=>[h.name,h.wild,h.ls,h.bond|0]),__game.surv.ring.data()]")); print('problems',list(seen.values())[:12]); os.environ.get('JOINTS') and joints.report(g); ev("()=>__game.render()"); shot(g,'mk%d'%SEED)
 run(s,844,390,True)

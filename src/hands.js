@@ -75,6 +75,7 @@ export class Hands {
     // ---- small things for a free hand
     { const on = s.hunt?.tune > 0 && walk; if (on) this.organ(s.hunt.tune); if (this.mo) this.mo.visible = !!on; }
     if (s.dogs?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.dogs.pose(R, v, palm); R.act += '|dog'; R.settle = .30; }
+    if (s.ring.on && walk && !action) { if (s.ring.on.m !== 'rope') { this.busyHand(0); this.busyHand(1); this.stow = true; } s.ring.pose(R, palm, frame); R.act += '|ring' + s.ring.on.m + (s.ring.on.d > 0 ? 1 : 0); }
     if (s.bucket?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.bucket.pose(R, v, palm); R.act += '|bucket'; R.settle = .30; }
     if (s.drink?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.drink.pose(R, v, palm); R.act += '|drink'; R.settle = .30; }
     else if (this.wh > 0 && !action && mode !== 'trans') this.lips(torch || bowL || lead && s.ropeSide === 1 && !ride ? 0 : 1);
@@ -194,6 +195,7 @@ export class Hands {
       const w = s.aiming ? ss(.13, .25, this.aimT) : 0, S = b.string.geometry.attributes.position, h = R.hand(0, new V()), l = b.worldToLocal(h.clone()), dr = w * (this.dr || 0); this.twang = (this.twang || 0) + dt; const hum = this.loose > 0 ? Math.sin(this.twang * 170) * .014 * Math.exp(-this.twang * 12) : 0; s.flex(b, dr); const z = -.16 - .055 * dr; S.setXYZ(0, 0, -.62 + .045 * dr, z); S.setXYZ(2, 0, .62 - .045 * dr, z); S.setXYZ(1, lerp(hum, l.x, w), lerp(0, l.y, w), lerp(-.16, Math.min(l.z, -.14), w)); S.needsUpdate = true;
       if (s.aiming && this.aimT > .09) { const rest_ = b.localToWorld(v(-.012, .058, .032)), d = rest_.clone().sub(h).normalize(), n = s.nock; n.visible = true; n.quaternion.setFromUnitVectors(Z, d); n.position.copy(h).addScaledVector(d, .40); n.updateMatrixWorld(true); } }
     { const q = this.quiver || this.makeQuiver(), n = Math.min(9, s.items.arrows | 0); q.visible = !rest && !!s.items.bow; if (this.belt_) this.belt_.visible = q.visible; if (q.visible) { at(q, R.chest, v(QV[0], QV[1], QV[2]), new THREE.Euler(.10, 0, QV[3])); this.shafts.count = n; this.shafts.visible = n > 0; } }
+    s.ring.place(R, dt, s.c.wind?.());
     s.bucket.place(R, dt, !rest && !trans && (!!o.pail || !!s.bucket.on));
     // torch: raised in the left hand, or pushed through the back of her belt while she needs both
     const T = s.torchM; if (T.visible) { if (o.torch) R.wear(1, T, -.10); else at(T, R.belt, v(-.215, -.04, -.10), new THREE.Euler(-.42, 0, .62)); }

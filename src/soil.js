@@ -2,10 +2,10 @@
 // Every surface is a picture from bake.js with real bumps; here they are only coloured, mixed and wetted.
 import * as THREE from 'three';
 import { sky, GLSL_WAVES, POND_Y, LAGOON, OASIS } from './island.js';
-import { uShade, uMid, SPAN, noiseTex, GLSL_TURF, GLSL_WRACK, GLSL_SHADE } from './shade.js';
+import { uShade, uMid, uRing, SPAN, noiseTex, GLSL_TURF, GLSL_WRACK, GLSL_SHADE } from './shade.js';
 import { SCREE, CRUST, SLAB, DIRT, HERB, LITTER, SAND, FOAM, VSPAN } from './bake.js';
 const f1 = x => (+x).toFixed(1);
-const HEAD = /* glsl */`varying vec3 vK,vW;varying vec4 vB;varying float vH;uniform float uWet,uRain,uAnger,uNight;uniform vec3 uSun,uSunC,uTop,uHor;uniform vec2 uMid;uniform sampler2D uShade,uTile,uCone,uStain;uniform sampler2DArray uMat;
+const HEAD = /* glsl */`varying vec3 vK,vW;varying vec4 vB;varying float vH;uniform float uWet,uRain,uAnger,uNight;uniform vec3 uSun,uSunC,uTop,uHor;uniform vec2 uMid;uniform vec4 uRing[2];uniform sampler2D uShade,uTile,uCone,uStain;uniform sampler2DArray uMat;
 float wetK,mirror;vec3 lavaE;vec2 nd,dpx,dpy;
 ${GLSL_WAVES}${GLSL_TURF}${GLSL_WRACK}${GLSL_SHADE}
 // one of the baked surfaces: l which, s how many per metre. The second kind is turned, so that two sizes laid over each other never line up
@@ -19,13 +19,15 @@ const COLOUR = /* glsl */`
 vec2 p=vW.xz;dpx=dFdx(p);dpy=dFdy(p);nd=vec2(0.);mirror=0.;lavaE=vec3(0.);float dst=length(cameraPosition-vW),near=1.-smoothstep(8.,30.,dst),mid=1.-smoothstep(45.,90.,dst);vec4 lay=texture2D(uShade,p/${SPAN}.+.5);
 vec3 gN=normalize(inverseTransformDirection(normalize(vNormal),viewMatrix));vec3 t1=texture2D(uTile,p*.52).rgb,t2=texture2D(uTile,mat2(.8,-.6,.6,.8)*p*.19).rgb;float n1=vn(p*.11),n2=vn(p*.9),n3=mix(vn(p*14.),t1.r,.5),under=texture2D(uShade,p/${SPAN}.+.5,2.).r,slope=length(gN.xz)/max(gN.y,.2);
 // how much of what lies here
-float pk=smoothstep(.30,.72,lay.g+(n2-.5)*.42+(t2.r-.5)*.35),gk=smoothstep(.35,.62,vK.x+(n2-.5)*.45+(n3-.5)*.2)*(1.-pk*.94),rk=vK.y,vr=length(p),vo=vr<104.?smoothstep(92.,70.,vr+(n1-.5)*26.+(n2-.5)*8.)*(1.-gk*.85):0.,sk=(1.-gk)*(1.-rk)*(1.-vo);
+float pk=smoothstep(.30,.72,lay.g+(n2-.5)*.42+(t2.r-.5)*.35),gk=smoothstep(.35,.62,vK.x+(n2-.5)*.45+(n3-.5)*.2)*(1.-pk*.94),rk=vK.y,vr=length(p),vo=vr<104.?smoothstep(92.,70.,vr+(n1-.5)*26.+(n2-.5)*8.)*(1.-gk*.85):0.;
+float rg=0.;for(int i=0;i<2;i++){float d=length(p-uRing[i].xy),k=smoothstep(uRing[i].z+.25,uRing[i].z-.55,d+(n2-.5)*.7+(n3-.5)*.4);if(k>.001){rg=max(rg,k);gk*=1.-k;rk*=1.-k;vo*=1.-k;pk=mix(pk,max(smoothstep(1.25,.25,abs(d-uRing[i].w)+(n2-.5)*.7)*.92,smoothstep(1.7,.4,d+(n2-.5)*.8)*.6),k);}}
+float sk=(1.-gk)*(1.-rk)*(1.-vo);
 vec3 col=vec3(0.);
 // ---- sand: grain, bits of shell, wind ripples that catch the light
 if(sk>.004||pk>.01){vec4 a=mt(${f1(SAND)},p,.40),b=mr(${f1(SAND)},p,.13);vec3 s=mix(vec3(.585,.435,.280),vec3(.735,.590,.415),n1*.7+vn(p*.031+9.)*.3)*(.90+.12*n2);s*=.74+.36*mix(a.a,b.a,.45)+.12*t2.g;s*=.90+.20*a.b;nd+=(sl(a)*.55*near+slr(b)*.9)*sk;
-  float rm=smoothstep(2.2,4.5,vW.y)*smoothstep(.18,.48,vn(p*.055+5.))*(1.-smoothstep(14.,80.,dst))*(1.-pk);if(rm>.01){vec3 r=ripples(p);s*=1.+r.x*.13*rm;nd+=r.yz*.34*rm*sk;}
+  float rm=smoothstep(2.2,4.5,vW.y)*smoothstep(.18,.48,vn(p*.055+5.))*(1.-smoothstep(14.,80.,dst))*(1.-pk)*(1.-.86*rg);if(rm>.01){vec3 r=ripples(p);s*=1.+r.x*.13*rm;nd+=r.yz*.34*rm*sk;}
   // trodden earth: hoof prints, pebbles kicked to the sides
-  if(pk>.01){vec4 d=mt(${f1(DIRT)},p,.385),e=mr(${f1(DIRT)},p,.16);vec3 q=mix(vec3(.235,.160,.092),vec3(.475,.355,.225),d.a*.62+e.a*.38);q*=.62+.72*mix(d.b,e.b,.3);q=mix(q,q*vec3(1.05,1.0,.92)+.02,n1);float sandy=smoothstep(.55,.1,vK.x);q=mix(q,s*.90*(.72+.5*d.b),sandy*.75);float k=pk*smoothstep(.0,.35,vK.x+pk*.3);s=mix(s,q,k);nd+=(sl(d)*1.25*mid+slr(e)*.8)*k*(1.-vo)*(1.-rk);}
+  if(pk>.01){vec4 d=mt(${f1(DIRT)},p,.385),e=mr(${f1(DIRT)},p,.16);vec3 q=mix(vec3(.235,.160,.092),vec3(.475,.355,.225),d.a*.62+e.a*.38);q*=.62+.72*mix(d.b,e.b,.3);q=mix(q,q*vec3(1.05,1.0,.92)+.02,n1);float sandy=smoothstep(.55,.1,vK.x);q=mix(q,s*.90*(.72+.5*d.b),sandy*mix(.75,.42,rg));float k=pk*smoothstep(.0,.35,vK.x+pk*.3);s=mix(s,q,k);nd+=(sl(d)*1.25*mid+slr(e)*.8)*k*(1.-vo)*(1.-rk);}
   col+=s*sk;}
 // ---- turf: thatch and clover between the blades, leaves under the trees, humus and roots in the jungle
 vec4 tf=turf(p,vB,n1,n2);
@@ -99,7 +101,7 @@ diffuseColor.rgb*=mix(1.,.50,wetK*(1.-gk*.6));`;
 /** turns a plain material into the island's ground; `pics` come from bake() */
 export function soil(mat, pics, tile, wind, GLSL_WIND) {
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, wind, { uWet: sky.uWet, uRain: sky.uRain, uSun: sky.uSun, uSunC: sky.uSunC, uTop: sky.uTop, uHor: sky.uHor, uAnger: sky.uAnger, uNight: sky.uNight, uShade, uMid, uTile: { value: tile }, uNo: { value: noiseTex() }, uMat: { value: pics.tiles }, uCone: { value: pics.cone }, uStain: { value: pics.stain } });
+    Object.assign(s.uniforms, wind, { uWet: sky.uWet, uRain: sky.uRain, uSun: sky.uSun, uSunC: sky.uSunC, uTop: sky.uTop, uHor: sky.uHor, uAnger: sky.uAnger, uNight: sky.uNight, uShade, uMid, uRing, uTile: { value: tile }, uNo: { value: noiseTex() }, uMat: { value: pics.tiles }, uCone: { value: pics.cone }, uStain: { value: pics.stain } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mixk;attribute vec4 biome;attribute float hollow;varying vec3 vK,vW;varying vec4 vB;varying float vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK=mixk;vW=position;vB=biome;vH=hollow;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_WIND + HEAD).replace('#include <color_fragment>', COLOUR)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=lavaE*mix(1.,.62,uNight);')
