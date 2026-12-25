@@ -18,6 +18,8 @@ export const SOW = {
   flower: { days: .9, crop: 3, back: .8, plant: 'Plant flowers', pick: 'Pick the flowers', n: 5 },
 };
 const KINDS = Object.keys(SOW), HUES = ['#ff5d73', '#ffd7e2', '#ffb03a', '#fff3d0', '#b58cf0', '#ff7fb0'];
+/** how many things she has put into the ground herself: what Ida left growing does not count */
+export const sown = s => s.flags.beds ?? (s.flags.sown ? Math.max(1, s.farm.P.filter(p => p.k).length) : 0);
 export class Farm {
   constructor(s) { this.s = s; this.P = []; this.D = []; this.n = 0; this.palms = 0; this.k = 0; this.t = 0; this.G = new THREE.Group(); s.group.add(this.G); this.models(); }
   get c() { return this.s.c; }
@@ -84,7 +86,7 @@ export class Farm {
   /** no grass on a bed */
   clear(p) { const s = this.s, t = s.forage.tuft({ x: p.x, z: p.z }); if (t && hyp(t.x - p.x, t.z - p.z) < .9) { s.forage.take(t); t.back = 1e9; } this.c.mow?.(p.x, p.z); }
   sow(p, k) {
-    const s = this.s, c = this.c; if (p.s && !p.m && k !== 'coconut') return c.toast('In sand? It needs muck first. Horses make it for free.', 4200); if (!(s.items[k] > 0)) return; s.busy = .7; s.hands.take(p.x, p.y + .08, p.z, () => { s.items[k]--; p.k = k; p.g = 0; s.log('sown', k); s.dirty = true; c.sound.thud(); this.dirt(p, 8); this.draw(); if (!s.flags.sown) { s.flag('sown'); c.toast('Grow. Please. No pressure.', 2800); } s.save(); }, 'give');
+    const s = this.s, c = this.c; if (p.s && !p.m && k !== 'coconut') return c.toast('In sand? It needs muck first. Horses make it for free.', 4200); if (!(s.items[k] > 0)) return; s.busy = .7; s.hands.take(p.x, p.y + .08, p.z, () => { s.items[k]--; s.flags.beds = sown(s) + 1; p.k = k; p.g = 0; s.log('sown', k); s.dirty = true; c.sound.thud(); this.dirt(p, 8); this.draw(); if (!s.flags.sown) { s.flag('sown'); c.toast('Grow. Please. No pressure.', 2800); } s.save(); }, 'give');
   }
   muck(p) { const s = this.s, c = this.c; s.spade(p.x, p.z, () => { s.items.dung--; p.m = 1; this.dirt(p); this.draw(); s.dirty = true; c.toast(s.flags.mucked ? 'There. Eat up.' : 'Smells like a stable, works like magic. Twice as fast now.', s.flags.mucked ? 1600 : 4600); s.flag('mucked'); s.save(); }); }
   harvest(p) {

@@ -1,12 +1,19 @@
-// The last chapters: the night the volcano wakes, the signal fire on the Lookout, the ship in the bay, and the choice.
+// The last chapters: the night the volcano wakes, the signal fire on the Lookout, the ship in the bay, the letter it takes home in her place,
+// the post it brings back, and the morning when nobody has gone anywhere.
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { height, shoreR, waterY, PLACES } from './island.js';
 import { loft } from './rider.js';
 import { flame } from './lights.js';
-import { CHAPTERS } from './quest.js';
 const V = THREE.Vector3, $ = id => document.getElementById(id), v = (x, y, z) => new V(x, y, z), hyp = Math.hypot;
-export const NIGHT = 7, SAIL = 8; // chapter numbers
+export const NIGHT = 7, SAIL = 8, HOME = 9; // chapter numbers
+/** what comes back with the ship: after how many days, what her mother writes, and what is in the parcel */
+const POST = [
+  [2, 'You are alive. I read it standing up, and then I had to sit down. Your father has told the whole street. He says you always did bring animals home. Eat properly. There is a cake in the box.', s => s.meals.push({ name: 'Mother’s honey cake', food: .8, kinds: 3 }), 'A honey cake. It smells of the kitchen.'],
+  [4, 'Four pages about the horses, and half a line about yourself. I know what that means. The carrots are from behind the house. Give the biggest one to whoever is listening while you read this.', s => s.add('carrot', 8), 'Eight carrots, with the earth still on them.'],
+  [5, 'Your cousin asked when you are coming back. I told her to read it again, because you have not used that word once. The sailcloth is for the roof. The seeds are for me, so that something of ours grows there.', s => { s.add('cloth', 6); s.add('flower', 12); }, 'Sailcloth, and flowers from home.'],
+  [6, 'I found your island on the big map in the library. It is a dot without a name. I wrote one in, in pencil, very small. Next summer I am coming to see that stable. I am a little afraid of horses. Please do not tell them.', s => { s.add('boards', 20); s.add('corn', 6); }, 'Good straight boards. For a guest room, I suppose.'],
+];
 const words = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] || String(n);
 
 /** a two-masted schooner at anchor, and the boat it sends ashore */
@@ -19,19 +26,31 @@ function schooner(m) {
 function rowboat(m) { const G = new THREE.Group(), h = loft([[-1.9, .32, .30, .10], [-1.5, .62, .42, .04], [0, .80, .48, 0], [1.4, .52, .42, .06], [2.1, .05, .22, .22]], 18, 4).rotateX(Math.PI / 2), p = h.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > .12) p.setY(i, .12 + Math.abs(p.getZ(i)) ** 2 * .03); h.deleteAttribute('uv'); h.computeVertexNormals(); const a = new THREE.Mesh(h, new THREE.MeshStandardMaterial({ color: '#a5432e', roughness: .7, side: THREE.DoubleSide })), b = new THREE.Mesh(mergeGeometries([m.box(1.34, .05, .26, 0, .06, -.5), m.box(1.2, .05, .26, 0, .06, .6), m.cyl(.025, .025, v(-.7, .16, -1.2), v(1.0, .20, 1.2), 6), m.cyl(.025, .025, v(.5, .16, -1.3), v(-.9, .20, 1.0), 6)]), m.wood('#b39468', 1)); a.castShadow = b.castShadow = a.receiveShadow = true; G.add(a, b); return G; }
 
 export class Story {
-  constructor(s, tools) { this.s = s; this.tools = tools; this.t = 0; let b = -99; const H = PLACES.find(p => p.id === 'high'); this.top = { x: H.x, z: H.z }; for (let i = -30; i <= 30; i += 2) for (let j = -30; j <= 30; j += 2) { const h = height(H.x + i, H.z + j); if (h > b) { b = h; this.top = { x: H.x + i, z: H.z + j }; } } this.lit = 0; $('endGo').onclick = () => this.done(); $('chStay').onclick = () => this.choose('stay'); $('chSail').onclick = () => this.choose('sail'); $('chWait').onclick = () => this.shut(); }
+  constructor(s, tools) { this.s = s; this.tools = tools; this.t = 0; let b = -99; const H = PLACES.find(p => p.id === 'high'); this.top = { x: H.x, z: H.z }; for (let i = -30; i <= 30; i += 2) for (let j = -30; j <= 30; j += 2) { const h = height(H.x + i, H.z + j); if (h > b) { b = h; this.top = { x: H.x + i, z: H.z + j }; } } this.lit = 0; $('endGo').onclick = () => this.done(); $('chStay').onclick = () => this.letter(); $('chWait').onclick = () => this.shut();
+    // games from before: the boat was the end. She has stayed, or come back, and the last chapter still lies ahead
+    if (s.end === 'stay' || s.end === 'sail') { s.end = null; if (s.diary?.ch >= HOME) { s.flags.letter = 1; s.flags.post ??= [0, s.diary.page.n + 2]; for (const p of s.diary.pages.slice(0, -1)) if (p.ch === HOME) p.ch = HOME + 1; s.diary.news = true; } } }
   get ch() { return this.s.diary.ch; } get pyre() { return this.s.builds.find(b => b.id === 'pyre'); }
   nearTop(p = this.s.c.me(), r = 26) { return hyp(p.x - this.top.x, p.z - this.top.z) < r; }
-  goals() { const s = this.s, D = s.diary, d = k => D.did[k], L = [], T = (name, p = this.top) => L.push({ x: p.x, z: p.z, name }); if (this.ch === 4 && !d('4:top')) T('The Lookout'); if (this.ch === 6 && !d('6:pyre')) T('Top of the Lookout'); if (this.ch === NIGHT && !s.flags.signal) T('The signal fire', this.pyre || this.top); if (this.ch === SAIL && this.boat) T('The boat', this.boat.position); return L; }
+  goals() { const s = this.s, D = s.diary, d = k => D.did[k], L = [], T = (name, p = this.top) => L.push({ x: p.x, z: p.z, name }); if (this.ch === 4 && !d('4:top')) T('The Lookout'); if (this.ch === 6 && !d('6:pyre')) T('Top of the Lookout'); if (this.ch === NIGHT && !s.flags.signal) T('The signal fire', this.pyre || this.top); if (this.ch === SAIL && this.boat && !s.flags.letter) T('The boat', this.boat.position); if (this.post && this.boat) T('The post', this.boat.position); return L; }
+  /** a ship in the bay with something for her */
+  get post() { const p = this.s.flags.post; return !!p && p[0] < POST.length && this.s.diary.page.n >= p[1] && !(this.leave > 0); }
   /** limits for the volcano's temper, so his mood keeps step with the tale */
-  mood() { const c = this.ch; return c < 4 ? [0, .30] : c === 4 ? [.12, .50] : c === 5 ? [.34, .68] : c === 6 ? [.60, .86] : c === NIGHT ? [this.s.flags.signal && !this.s.c.volcano.blow ? .2 : .92, .96] : c === SAIL ? [.05, .12] : [0, 1]; }
+  mood() { const c = this.ch; return c < 4 ? [0, .30] : c === 4 ? [.12, .50] : c === 5 ? [.34, .68] : c === 6 ? [.60, .86] : c === NIGHT ? [this.s.flags.signal && !this.s.c.volcano.blow ? .2 : .92, .96] : c === SAIL ? [.05, .12] : c === HOME ? [0, .55] : [0, 1]; }
   /** the clock waits a little on the great night */
   clock() { return this.ch === NIGHT && this.s.c.weather.night > .5 && (!this.s.flags.saw) ? .22 : 1; }
   actions(near, R) {
     const s = this.s, P = this.pyre; if (P && !s.flags.signal && this.ch === NIGHT) near(P.x, P.z, 3.6, 'Light the signal fire', () => { if (!s.items.torch) return s.c.toast('I’d need a torch for that.'); if (s.c.weather.night < .15 && !s.c.volcano.blow) return s.c.toast('Not yet. When it’s dark and the volcano goes up.'); s.flag('signal'); this.lit = .01; s.c.sound.burst(900, 1.2, .5, 'bandpass', .5, 200); s.c.input.rumble(.6, 400); s.c.fx.burst(P.x, height(P.x, P.z) + 1, P.z, 40, true); s.log('signal'); s.dirty = true; s.save(); });
-    if (this.boat?.visible && this.ch === SAIL) near(this.boat.position.x, this.boat.position.z, 3.8, 'Talk to the captain', () => { if (!s.lore.read.last) { s.lore.read.last = 1; s.lore.after = () => this.ask(); s.log('page'); s.save(); return s.lore.open('last', true); } this.ask(); }); }
-  ask() { const s = this.s; { s.panel = 'choice'; s.c.input.frozen = true; $('choice').hidden = false; $('chSail').parentElement.previousElementSibling.scrollTop = 0; $('chWait').focus({ preventScroll: true }); }
+    const B = this.boat; if (B?.visible && this.ch === SAIL && !s.flags.letter) near(B.position.x, B.position.z, 3.8, 'Talk to the captain', () => { if (!s.lore.read.last) { s.lore.read.last = 1; s.lore.after = () => this.ask(); s.log('page'); s.save(); return s.lore.open('last', true); } this.ask(); }); else if (B?.visible && this.post) near(B.position.x, B.position.z, 3.8, 'Fetch the post', () => this.read()); }
+  ask() { const s = this.s; s.panel = 'choice'; s.c.input.frozen = true; $('choice').hidden = false; $('chStay').focus({ preventScroll: true }); }
+  /** the letter goes, she does not */
+  letter() {
+    this.shut(); const s = this.s, c = s.c, H = c.friend(), nm = H?.name || 'My horse'; s.flag('letter'); s.flags.post = [0, s.diary.page.n + POST[0][0]]; s.log('letter'); this.leave = 90; s.add('cloth', 4); s.add('boards', 12); s.add('arrows', 12); c.volcano.rest(s.diary.page.n); s.hands.take(this.boat.position.x, this.boat.position.y + .9, this.boat.position.z); c.sound.chime(); setTimeout(() => c.sound.chime(.25), 420); c.lookAt(this.S.position.x, this.S.position.z, 7); c.sound.swell?.(1); setTimeout(() => c.sound.swell?.(0), 14000); s.dirty = true;
+    const say = (t, m, d) => setTimeout(() => c.playing() && c.toast(m, d), t); say(1800, 'They left me sailcloth, boards and arrows.', 3600); say(7200, 'Smaller and smaller.', 3000); say(12500, `${nm} is looking at me. Yes. Yes, I know. Supper.`, 4600); s.save();
   }
+  /** the letters so far, for the diary */
+  page(h) { const n = this.s.flags.post?.[0] || 0; if (!n) return []; const g = document.createElement('div'); g.className = 'pg'; for (let i = 0; i < n; i++) { const b = document.createElement('button'); b.textContent = `The ${['first', 'second', 'third', 'fourth'][i]} letter`; b.onclick = () => this.s.lore.letter('From my mother', POST[i][1], `Letter ${words(i + 1)}`); g.append(b); } return [h('Letters from home'), g]; }
+  /** a letter from home, and what came with it */
+  read() { const s = this.s, c = s.c, p = s.flags.post, [, text, give, line] = POST[p[0]]; s.lore.letter('From my mother', text, `Letter ${words(p[0] + 1)}`, () => { give(s); p[0]++; p[1] = s.diary.page.n + (POST[p[0]]?.[0] || 0); this.leave = 70; s.log('post'); s.dirty = true; c.sound.chime(.12); c.toast(line, 4200); s.save(); }); }
   shut() { $('choice').hidden = true; this.s.panel = null; this.s.c.input.frozen = false; }
   ship(on) {
     if (on && !this.S) { const T = this.tools, a = .47, r = shoreR(a); this.S = schooner(T); this.S.position.set(Math.cos(a) * (r + 74), 0, Math.sin(a) * (r + 74)); this.S.rotation.y = -a + .35; this.boat = rowboat(T); const b = r - 2.5; this.boat.position.set(Math.cos(a) * b, height(Math.cos(a) * b, Math.sin(a) * b) + .34, Math.sin(a) * b); this.boat.rotation.set(0, -a + Math.PI / 2 + .2, .10); this.s.group.add(this.S, this.boat); } if (this.S) this.S.visible = this.boat.visible = !!on;
@@ -46,19 +65,16 @@ export class Story {
         if (this.lit > 24) { s.flag('saw'); s.log('saw'); setTimeout(() => c.toast('Somebody saw it. Home now, and sleep, if I can.', 5200), 3000); } }
     }
     if (this.lamp) { this.lamp.visible = w.night > .2 && this.ch === NIGHT; this.lamp.position.y = 9 + Math.sin(t * .8) * 1.4; }
-    this.ship(this.ch === SAIL && !s.end || this.leave > 0); if (this.S?.visible) { const p = this.S.position; if (this.leave > 0) { this.leave -= dt; this.boat.visible = false; const a = Math.atan2(p.z, p.x); p.x += Math.cos(a) * 5 * dt; p.z += Math.sin(a) * 5 * dt; } p.y = waterY(p.x, p.z, t) * .4 - .15; this.S.rotation.z = Math.sin(t * .6) * .025; this.S.rotation.x = Math.sin(t * .47) * .012; }
+    this.ship(this.ch === SAIL && !s.flags.letter || this.leave > 0 || this.post); if (this.post !== this.was) { this.was = this.post; if (this.was && this.S) { const a = .47, r = shoreR(a); this.S.position.set(Math.cos(a) * (r + 74), 0, Math.sin(a) * (r + 74)); setTimeout(() => c.playing() && c.toast('A sail in the bay. The post!', 4000), 5200); } } if (this.S?.visible) { const p = this.S.position; if (this.leave > 0) { this.leave -= dt; this.boat.visible = false; const a = Math.atan2(p.z, p.x); p.x += Math.cos(a) * 5 * dt; p.z += Math.sin(a) * 5 * dt; } p.y = waterY(p.x, p.z, t) * .4 - .15; this.S.rotation.z = Math.sin(t * .6) * .025; this.S.rotation.x = Math.sin(t * .47) * .012; }
   }
-  // ---- the choice ----
-  choose(k) {
-    this.shut(); const s = this.s, c = s.c, f = $('fade'); s.busy = 99; if (c.mode() === 'ride') c.getOff(); c.sound.chime(); $('fTitle').textContent = $('fNote').textContent = ''; f.classList.add('on'); s.end = k; s.log('end', k);
-    setTimeout(() => { this.card(k); f.classList.remove('on'); }, 1500);
+  // ---- the morning after the last list ----
+  /** she has slept with the gate open. Has anybody gone? */
+  morning() { const s = this.s; if (s.end || this.ch <= HOME) return; const go = () => { if (s.end) return; if (s.panel || s.open || s.rest) return setTimeout(go, 700); s.end = 'home'; s.log('end', 'home'); this.card(); }; setTimeout(go, 3000); }
+  card() {
+    const s = this.s, H = s.c.herd().filter(h => h.tame), n = s.diary.page.n, F = Object.values(s.fish.log).reduce((a, q) => a + q.n, 0), gn = s.ranch.goats().filter(g => g.pen || g.friend).length, E = $('end'), D = s.dogs.mine, kid = H.find(h => h.dam && h.ls?.f), list = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1), who = H.slice(0, 4).map(h => h.name), more = H.length - who.length;
+    $('endT').textContent = 'Everybody home'; $('endP').textContent = `I left the gate open last night, the way Ida did. In the morning nobody had gone anywhere. ${who.length ? `${list(more > 0 ? [...who, `${words(more)} more`] : who)} looked at me over the doors, because breakfast was late. ` : ''}${D.length ? `${D[0].name} had slept on my boots. ` : ''}${kid ? `${kid.name} was asleep standing up, and ${kid.sex === 'm' ? 'he' : 'she'} still wobbles a little when ${kid.sex === 'm' ? 'he' : 'she'} dreams. ` : ''}The captain always keeps a berth for me, and I always tell her the same thing. What stays, stays. I am one of them now.`;
+    const st = [[n, n > 1 ? 'days' : 'day'], [H.length, H.length === 1 ? 'horse' : 'horses'], [gn, gn === 1 ? 'goat' : 'goats'], ...(D.length ? [[D.length, D.length === 1 ? 'dog' : 'dogs']] : [[F, 'fish']]), [((s.km || 0) / 1000).toFixed(1), 'km ridden'], [`${s.deeds.count}`, s.deeds.count === 1 ? 'achievement' : 'achievements']]; $('endS').replaceChildren(...st.map(([a, b]) => { const e = document.createElement('div'), i = document.createElement('b'); i.textContent = a; e.append(i, b); return e; })); $('endGo').textContent = 'Breakfast'; E.hidden = false; s.panel = 'end'; document.body.classList.add('over'); s.c.input.frozen = true; $('endGo').focus({ preventScroll: true }); s.c.sound.tada(true); s.save();
   }
-  card(k) {
-    const s = this.s, H = s.c.herd().filter(h => h.tame), n = s.diary.page.n, nm = (s.c.friend() || H[0])?.name || 'my horse', Nm = nm[0].toUpperCase() + nm.slice(1), sex = (s.c.friend() || H[0])?.sex === 'm' ? ['he', 'his'] : ['she', 'her'], F = Object.values(s.fish.log).reduce((a, q) => a + q.n, 0), gn = s.ranch.goats().filter(g => g.pen || g.friend).length, E = $('end'); $('endT').textContent = k === 'sail' ? 'Home, the long way' : 'Home, after all';
-    const others = H.filter(h => h.name !== nm).map(h => h.name), list = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1); $('endP').textContent = k === 'sail' ? `${Nm} walked up the ramp as if ${sex[0]} had done it all ${sex[1]} life. ${others.length ? `${list(others)} watched us from the beach until I could not see them any more. ` : ''}Behind us the volcano let out one last, very small puff of smoke. I had left every gate on the island open. The captain says that is how her grandmother did it, and that it is how you find out what is yours. I have already asked her what a ticket back would cost.` : `I thanked them, and I gave them flowers for the captain and a letter for my mother. Then ${nm} and I walked back up the beach. The kettle was still warm. ${others.length ? `${list(others)} had not even noticed I was gone. ` : ''}The volcano was asleep. I left the gate open that night, the way Ida did. In the morning nobody had gone anywhere.`;
-    const st = [[n, n > 1 ? 'days' : 'day'], [H.length, H.length === 1 ? 'horse' : 'horses'], [gn, gn === 1 ? 'goat' : 'goats'], [F, F === 1 ? 'fish' : 'fish'], [((s.km || 0) / 1000).toFixed(1), 'km ridden'], [`${s.deeds.count}`, s.deeds.count === 1 ? 'achievement' : 'achievements']]; $('endS').replaceChildren(...st.map(([a, b]) => { const e = document.createElement('div'), i = document.createElement('b'); i.textContent = a; e.append(i, b); return e; })); $('endGo').textContent = k === 'sail' ? 'Come back next summer' : 'Keep playing'; E.hidden = false; s.panel = 'end'; document.body.classList.add('over'); s.c.input.frozen = true; $('endGo').focus({ preventScroll: true }); s.c.sound.tada(true); s.save();
-  }
-  done() {
-    const s = this.s, c = s.c, f = $('fade'), D = s.diary; $('end').hidden = true; document.body.classList.remove('over'); s.panel = null; c.input.frozen = false; f.classList.add('on', 'now'); D.did['8:boat'] = 1; D.page.done.push('8:boat'); D.finish(CHAPTERS.length); if (s.end === 'stay') { s.add('cloth', 4); s.add('boards', 12); s.add('arrows', 12); this.leave = 60; } else this.ship(false); const w = c.weather; w.tod = .29; w.fair(); w.envT = 0; c.volcano.rest(D.page.n); D.card(); f.classList.remove('now'); setTimeout(() => { f.classList.remove('on'); s.busy = 0; s.save(); c.toast(s.end === 'sail' ? 'The same beach. And somebody is already whinnying.' : 'They left me sailcloth, boards and arrows on the beach.', 5200); }, 3200);
-  }
+  /** and the island goes on */
+  done() { const s = this.s, c = s.c; $('end').hidden = true; document.body.classList.remove('over'); s.panel = null; c.input.frozen = false; s.busy = 0; s.save(); setTimeout(() => c.playing() && c.toast('Right. Who’s hungry?', 3600), 900); }
 }

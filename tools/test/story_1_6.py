@@ -99,7 +99,9 @@ def s(g):
         if not ev("__game.surv.ranch.layout().why"): break
         ev("()=>{const r=__game.rider;r.yaw+=.6;r.pos.x-=1}"); 
     sim(g,.1); K.press('KeyE'); sim(g,2.2); pc=ev("(()=>{const p=__game.surv.ranch.pens[0];return p?[p.x,p.z]:null})()"); print(' pen',pc)
-    ev("""([x,z])=>{const G=__game,A=G.animals.goats;A[0].pos.set(x,0,z);A[1].pos.set(x+1,0,z+1);const m=G.herd.find(h=>h.id==1),st=G.herd.find(h=>h.sex=='m'&&h.id!=1&&h.wild)||G.herd.find(h=>h.sex=='m'&&h.id!=1);st.wild=false;st.tame=true;st.name='Rusty';st.calmed=0;st.tack();G.scene.add(st.reins);m.pos.set(x-1,0,z);st.pos.set(x,0,z-1);m.fed=st.fed=.9;m.bond=900}""",pc); sim(g,2); print(' did',did().split(' ')[-6:]); go(*bd,.9,.3); sleep(); 
+    ev("""([x,z])=>{const G=__game,A=G.animals.goats;A[0].pos.set(x,0,z);A[1].pos.set(x+1,0,z+1);const m=G.herd.find(h=>h.id==1),st=G.herd.find(h=>h.sex=='m'&&h.id!=1&&h.wild)||G.herd.find(h=>h.sex=='m'&&h.id!=1);st.wild=false;st.tame=true;st.name='Rusty';st.calmed=0;st.tack();G.scene.add(st.reins);m.pos.set(x-1,0,z);st.pos.set(x,0,z-1);m.fed=st.fed=.9;m.bond=900}""",pc); sim(g,2)
+    for k in ('carrot','corn','flower'): ev("k=>{const s=__game.surv,F=s.farm;s.items[k]=2;const p=F.P[3];p.k=null;F.sow(p,k)}",k); sim(g,1.2)
+    print(' did',did().split(' ')[-6:]); go(*bd,.9,.3); sleep(); 
     if ev("!document.getElementById('naming').hidden"): print('  foal!',g.inner_text('#nmTitle')); g.click('#nmOk'); sim(g,.3)
     # ---- chapter 5: explore
     print(' goals on compass',ev("JSON.stringify(__game.surv.diary.goals().map(q=>q.name))")); craft('Torch'); tp=ev("[__game.surv.story.top.x,__game.surv.story.top.z]"); go(*tp,3,2); sim(g,1)
