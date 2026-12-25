@@ -3,7 +3,7 @@
 // a woven straw hat with a pinched crown, and hair that swings.
 import * as THREE from 'three';
 import { furNoise, lamp } from './hair.js';
-const V = THREE.Vector3, { sin, cos, min, max, abs, PI, hypot, exp } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const V = THREE.Vector3, { sin, cos, min, max, abs, PI, hypot, exp, atan2 } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /** billow: air under the shirt, time, twist of the back, lean; wet 0..1 */
 export const wind = { uRide: { value: new THREE.Vector4() }, uDamp: { value: 0 } };
 /** noise, seams and a bump from any height in metres, for cloth and leather alike */
@@ -41,7 +41,7 @@ export function wearShirt(m) {
       hH+=ys*(seam(yo)*.0022+step(0.,yo)*.0012);hH+=pk*seam(pl)*.0024*smoothstep(.02,.0,abs(pl));float so=smoothstep(1.24,1.27,p.y)*smoothstep(.128,.142,ax);hH+=seam(sl-.004)*.0020*so;
       st=ys*stitch(yo-.007,p.x)+stitch(sl-.004,p.y)*so;hC=smoothstep(.0,.55,fo)*(1.-.45*max(ys*smoothstep(.006,0.,abs(yo)),max(pk*smoothstep(.006,0.,abs(pl)),smoothstep(.006,0.,abs(sl-.004))*so)));
       if(sl>.296||(!arm&&p.y<.998+.0025*sin(atan(p.x,p.z)*9.)))discard; /* sleeves are rolled, and the shirt hangs over the belt in one clean line */`,
-    colour: `float lum=dot(c,vec3(.33)),hem=smoothstep(1.075,1.03,p.y)*(arm?0.:1.);lum=mix(lum,max(lum,.80),hem);c=mix(vec3(lum),c,.35*(1.-hem));c=min(c,vec3(1.))*vec3(.70,.655,.575);c*=mix(.70,1.04,hC);c*=.94+.10*n1.a+.05*sin(p.x*1500.)*sin((p.y-p.z)*1500.)*smoothstep(2.6,.8,length(vViewPosition));
+    colour: `float lum=dot(c,vec3(.33)),hem=smoothstep(1.075,1.03,p.y)*(arm?0.:1.);lum=mix(lum,max(lum,.80),hem);/* the painted shade of a ponytail she no longer has */lum=mix(lum,max(lum,.88),smoothstep(1.20,1.27,p.y)*smoothstep(.045,.0,p.z)*(arm?0.:1.));c=mix(vec3(lum),c,.35*(1.-hem));c=min(c,vec3(1.))*vec3(.70,.655,.575);c*=mix(.70,1.04,hC);c*=.94+.10*n1.a+.05*sin(p.x*1500.)*sin((p.y-p.z)*1500.)*smoothstep(2.6,.8,length(vViewPosition));
       c=mix(c,vec3(.50,.42,.31)*lum,.30*smoothstep(1.10,.98,p.y)*(arm?0.:1.)+.16*smoothstep(.55,.85,n2.r));c*=1.-.35*st;`
   });
 }
@@ -75,13 +75,30 @@ class Kit {
   sheet(nu, nv, at, col, wt, closed) { const b = this.p.length / 3, W = nu + (closed ? 0 : 1); for (let j = 0; j <= nv; j++) for (let i = 0; i < W; i++) { const p = at(i / nu, j / nv); this.p.push(...p); const c = typeof col === 'function' ? col(i / nu, j / nv, p) : col; this.c.push(...c); const w = wt(p).slice(0, 4); while (w.length < 4) w.push([0, 0]); this.si.push(...w.map(q => q[0])); this.sw.push(...w.map(q => q[1])); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = b + j * W + i, d = b + j * W + (i + 1) % W; this.i.push(a, d, a + W, d, d + W, a + W); } }
   mesh(mat, sk, bind) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 4)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4)); g.setIndex(this.i); g.computeVertexNormals(); const m = new THREE.SkinnedMesh(g, mat); m.bind(sk, bind); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; }
 }
+/** bare forearms, grown out of the edge of her hands: the same mesh, the same picture, so there is neither a gap nor another tone */
+export function arms(m, bone) {
+  const g = m.geometry, A = g.attributes, I = g.index, V3 = i => new V().fromBufferAttribute(A.position, i), all = {}, same = {}, key = i => `${A.position.getX(i).toFixed(5)},${A.position.getY(i).toFixed(5)},${A.position.getZ(i).toFixed(5)}`, K = Array.from({ length: A.position.count }, (_, i) => key(i)); K.forEach((k, i) => (same[k] ??= []).push(i));
+  for (let i = 0; i < I.count; i += 3) for (let q = 0; q < 3; q++) { const a = I.getX(i + q), b = I.getX(i + (q + 1) % 3); all[K[a] + '|' + K[b]] = [a, b]; }
+  const P = [...A.position.array], N = [...A.normal.array], U = [...A.uv.array], SI = [], SW = [], X = [...I.array], get = ['getX', 'getY', 'getZ', 'getW']; for (let i = 0; i < K.length; i++) for (const f of get) { SI.push(A.skinIndex[f](i)); SW.push(A.skinWeight[f](i)); } const ROWS = 13;
+  for (const [s, S] of [[1, 'Left'], [-1, 'Right']]) {
+    const e = new V(s * .359, 1.210, -.063), h = new V(s * .524, 1.063, .031), d = h.clone().sub(e), L = d.length(); d.normalize(); const x = new V(0, 0, 1).addScaledVector(d, -d.z).normalize(), y = new V().crossVectors(d, x), fa = bone(S + 'ForeArm'), ha = bone(S + 'Hand');
+    const next = {}; for (const k in all) { const [a, b] = all[k]; if (A.position.getX(a) * s > .4 && !all[K[b] + '|' + K[a]]) next[K[a]] = [a, b]; } const E = [], k0 = Object.keys(next)[0]; let k = k0; do { E.push(next[k]); k = K[next[k][1]]; } while (k !== k0 && next[k] && E.length < 40); if (k !== k0) continue;
+    // two columns for each edge of the hand; row 0 lies on that edge, the last one hides in the sleeve
+    const n = E.length * 2, G = [], ring = c => { const [a, b] = E[(c >> 1) % E.length], p = V3(a); return (c & 1 ? p.lerp(V3(b), .5) : p).sub(e); }, mid = new V(); for (let c = 0; c < n; c++) mid.addScaledVector(ring(c), 1 / n); const mx = mid.dot(x), my = mid.dot(y);
+    for (let c = 0; c < n; c++) { const q = ring(c), qx = q.dot(x), qy = q.dot(y), tr = q.dot(d), a = atan2((qy - my) * 1.5, qx - mx), col = []; for (let r = 0; r <= ROWS; r++) { const v = r / ROWS, t = tr + (.056 - tr) * v, R = .0405 - .0160 * ss(.06, L - .02, t) + .0035 * exp(-(((t - .075) / .035) ** 2)), f = 1 - ss(0, .30, v), bx = cos(a) * R, by = sin(a) * R * (1 - .22 * ss(.08, L, t)); col.push(e.clone().addScaledVector(d, t).addScaledVector(x, bx + (qx - bx) * f).addScaledVector(y, by + (qy - by) * f)); } G.push(col); }
+    const M = G.map(c => c.map(() => new V())), w = new V(), u = new V(), face = (a, b, c) => { const [A_, B_, C_] = [a, b, c].map(q => G[q[0]][q[1]]); u.copy(B_).sub(A_).cross(w.copy(C_).sub(A_)); for (const q of [a, b, c]) M[q[0]][q[1]].add(u); };
+    for (let c = 0; c < n; c++) for (let r = 0; r < ROWS; r++) { const c1 = (c + 1) % n; face([c1, r], [c, r], [c, r + 1]); face([c1, r], [c, r + 1], [c1, r + 1]); }
+    for (let c = 0; c < n; c++) { for (const q of M[c]) q.normalize(); if (c & 1) continue; const ids = same[K[E[c >> 1][0]]]; /* its own ones look into the sleeve that was there */ for (const i of ids) { N.splice(i * 3, 3, ...M[c][0].toArray()); U[i * 2] += A.uv.getX(i) < .5 ? -.006 : .006; } }
+    E.forEach(([a, b], i) => { const o = P.length / 3; for (let q = 0; q < 3; q++) for (let r = 0; r <= ROWS; r++) { const c = (i * 2 + q) % n, p = G[c][r], t = p.clone().sub(e).dot(d), k = r ? ss(L - .055, L + .005, t) : 1, f = q / 2; P.push(...p.toArray()); N.push(...M[c][r].toArray()); U.push(A.uv.getX(a) * (1 - f) + A.uv.getX(b) * f + .006 * (A.uv.getX(a) < .5 ? -1 : 1), A.uv.getY(a) * (1 - f) + A.uv.getY(b) * f); SI.push(ha, fa, 0, 0); SW.push(k, 1 - k, 0, 0); if (!r && q !== 1) for (let z = 0; z < 4; z++) { const id = q ? b : a; SI[SI.length - 4 + z] = A.skinIndex[get[z]](id); SW[SW.length - 4 + z] = A.skinWeight[get[z]](id); } }
+      const W = ROWS + 1; for (let q = 0; q < 2; q++) for (let r = 0; r < ROWS; r++) { const v = o + q * W + r; X.push(v + W, v, v + 1, v + W, v + 1, v + W + 1); } });
+  }
+  const F = (a, n) => new THREE.Float32BufferAttribute(a, n), H = new THREE.BufferGeometry(); H.setAttribute('position', F(P, 3)); H.setAttribute('normal', F(N, 3)); H.setAttribute('uv', F(U, 2)); H.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); H.setAttribute('skinWeight', F(SW, 4)); H.setIndex(X); m.geometry = H;
+}
 /** rolled sleeves over bare forearms, a neckerchief, a pouch on the belt, a buckle. The fourth number of a colour says how it shines: 0 cloth, .5 skin, 1 leather, 2 metal */
 export function kit(rider, sk, bind) {
-  const K = new Kit(rider), lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, shirt = [.70, .655, .575], skin = lin('#c08a66'), red = lin('#7e3026'), B = k => K.bone(k);
+  const K = new Kit(rider), lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, shirt = [.70, .655, .575], red = lin('#7e3026'), B = k => K.bone(k);
   for (const [s, S] of [[1, 'Left'], [-1, 'Right']]) {
     const e = new V(s * .359, 1.210, -.063), h = new V(s * .524, 1.063, .031), d = h.clone().sub(e), L = d.length(); d.normalize(); const x = new V(0, 0, 1).addScaledVector(d, -d.z).normalize(), y = new V().crossVectors(d, x), fa = B(S + 'ForeArm'), ha = B(S + 'Hand'), ua = B(S + 'Arm'), pt = (a, t, r, k = 1, sag = 0) => { const q = e.clone().addScaledVector(d, t).addScaledVector(x, cos(a) * r).addScaledVector(y, sin(a) * r * k); q.y -= sag; return q.toArray(); };
-    // the arm itself: full below the elbow, flat and narrow at the wrist
-    K.sheet(16, 12, (u, v) => { const t = .056 + v * (L - .051), r = .0405 - .0165 * ss(.06, L - .02, t) + .0035 * exp(-(((t - .075) / .035) ** 2)); return pt(u * 6.2832, t, r, 1 - .22 * ss(.08, L, t)); }, (u, v) => [...skin.map(k => k * (.86 + .14 * sin(u * 6.28 + 1))), .5], p => { const t = new V(...p).sub(e).dot(d), k = ss(L - .055, L + .005, t); return [[fa, 1 - k], [ha, k]]; }, true);
     // three turns of the sleeve, each a little wider than the last, none quite straight
     for (let n = 0; n < 3; n++) K.sheet(22, 8, (u, v) => { const a = u * 6.2832, w = v * PI, t0 = .047 + n * .019 + .005 * sin(a * 2 + n * 2.1 + s), r = .0500 + .0035 * n + .0025 * sin(a * 3 + n * 1.7), b = .0085; return pt(a, t0 - cos(w * 1.55) * .015, r + sin(w * 1.15) * b + .0015 * sin(a * 7 + n * 3), 1); }, (u, v) => { const k = (.70 + .34 * sin(v * PI)) * (.95 + .07 * sin(u * 40 + n)); return [...shirt.map(q => q * k), 0]; }, p => { const t = new V(...p).sub(e).dot(d), k = ss(.0, -.03, t); return [[fa, 1 - k], [ua, k]]; }, true);
   }

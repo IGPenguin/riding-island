@@ -6,7 +6,7 @@ export class Think {
   constructor(cam, head) { this.cam = cam; this.head = head; this.e = $('think'); this.t = 0; this.p = new THREE.Vector3(); this.x = this.y = null; this.w = 0; }
   say(m, ms = 2600) {
     if (!m) return; if (this.wait()) { this.next = [m, ms]; return; } // a card is up: let it finish
-    const e = this.e, q = e.firstElementChild; e.style.width = ''; e.style.maxWidth = this.far ? this.room() + 'px' : ''; q.textContent = m; const R = document.createRange(); R.selectNodeContents(q); let w = 0; for (const r of R.getClientRects()) w = Math.max(w, r.width); if (w) e.style.width = Math.ceil(w) + 38 + 'px'; this.t = Math.max(1600, ms, 900 + m.length * 52) / 1000; e.classList.add('on'); this.w = 0; const was = this.on; this.on = true; this.ck = 0; if (!was) { this.x = null; this.update(0); }
+    const e = this.e, q = e.firstElementChild; e.style.width = ''; e.style.maxWidth = this.far ? this.room() + 'px' : ''; q.textContent = m; const R = document.createRange(); R.selectNodeContents(q); let w = 0; for (const r of R.getClientRects()) w = Math.max(w, r.width); if (w) e.style.width = Math.ceil(w) + 30 + 'px'; this.t = Math.max(1600, ms, 900 + m.length * 52) / 1000; e.classList.add('on'); this.w = 0; const was = this.on; this.on = true; this.ck = 0; if (!was) { this.x = null; this.update(0); }
   }
   /** through the spyglass there is no head to hang a cloud on: the words stand in the dark beside the picture, or below it */
   get far() { return document.body.classList.contains('glass'); }

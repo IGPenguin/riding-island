@@ -136,7 +136,7 @@ export class Glass {
   /** high up, with the glass on her belt: worth a thought, twice at the most */
   high(dt) { if ((this.ht = (this.ht || 3) - dt) > 0) return; this.ht = 2; const s = this.s, me = this.c.me(); this.tidy(me); if (this.hi > 1 || s.rest || s.panel || s.diary.page.n < 2 && this.hi || height(me.x, me.z) < 27 || this.c.weather.fog > .5) return; if ((this.lastHigh ??= -999) > this.c.time() - 240) return; this.lastHigh = this.c.time(); this.hi++; this.c.toast(this.hi === 1 ? 'You can see half the world from up here. Where’s that spyglass?' : 'A good place for the spyglass.', 3600); }
   /** somebody who has none yet, on top of something high: a word about where it might be */
-  wish(me) { const s = this.s; if (this.have || s.flags.wishglass || s.diary.page.n < 3 || height(me.x, me.z) < 30) return; s.flag('wishglass'); this.c.toast('Our lookout had a spyglass. The crow’s nest must lie on the beach somewhere, south of the wreck.', 5200); }
+  wish(me) { const s = this.s; if (this.have || s.flags.wishglass || s.diary.page.n < 3 || height(me.x, me.z) < 30) return; s.flag('wishglass'); this.c.toast('Our lookout had a spyglass. South of the wreck, maybe?', 5200); }
   update(dt) { const me = this.c.me(); if ((this.ut = (this.ut || 0) - dt) < 0) { this.ut = 1.3; if (!this.have && this.s.cast.up) { if (hyp(this.at[0] - me.x, this.at[1] - me.z) < 34) this.s.cast.say('nest', 'The crow’s nest. It came down with the mast.'); this.wish(me); } this.idle.visible = !this.have; } this.top.visible = this.fp || hyp(this.at[0] - me.x, this.at[1] - me.z) < 170; }
   // ---- her hands ----
   /** after the rest of her has its pose: the glass goes to her eye */

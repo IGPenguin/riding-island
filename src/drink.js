@@ -18,7 +18,7 @@ export class Drink {
   update(dt) {
     this.fill = Math.max(0, this.fill - dt / 70); const o = this.on; if (!o) return; const s = this.s, c = this.c, R = c.rider; if (c.mode() !== 'walk') { this.on = null; return; } o.t += dt; const e = Math.min(1, dt * 7); R.pos.x += (o.x - R.pos.x) * e; R.pos.z += (o.z - R.pos.z) * e; R.yaw += Math.atan2(Math.sin(o.yaw - R.yaw), Math.cos(o.yaw - R.yaw)) * e;
     if (o.n < 1 && o.t > .55) { o.n = 1; c.sound.burst(900, .22, .10, 'bandpass', 1.4, 420); c.rings?.add(o.p.x, o.p.z, .3, 1.1, 1.4); for (let i = 0; i < 5; i++) c.fx.drop(o.p.x + (Math.random() - .5) * .2, o.y + .05, o.p.z + (Math.random() - .5) * .2, (Math.random() - .5) * .8, 1.1 + Math.random() * .6, (Math.random() - .5) * .8, .010, .5); }
-    if (o.n < 2 && o.t > 1.45) { o.n = 2; s.food = Math.min(1, s.food + .09); s.sting = Math.min(s.sting || 0, 3); this.fill++; c.sound.burst(420, .16, .07, 'lowpass', 1, 240); s.dirty = true; s.log?.('water'); if (!this.n++) c.think('Cold, sweet, and nobody has swum in it but the ducks. There are no ducks.', 4200); else if (this.fill > 2.2) c.think('Enough. I slosh when I walk.', 2400); }
+    if (o.n < 2 && o.t > 1.45) { o.n = 2; s.food = Math.min(1, s.food + .09); s.sting = Math.min(s.sting || 0, 3); this.fill++; c.sound.burst(420, .16, .07, 'lowpass', 1, 240); s.dirty = true; s.log?.('water'); if (!this.n++) c.think('Cold and sweet. Good water.', 4200); else if (this.fill > 2.2) c.think('Enough. I slosh when I walk.', 2400); }
     if (o.t > 2.6) this.on = null;
   }
   /** her pose: down on one knee, both hands into the water, up to the mouth */

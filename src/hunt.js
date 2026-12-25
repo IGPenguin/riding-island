@@ -65,7 +65,7 @@ export class Hunt {
   chest(h) { const Q = this.box = this.s.tide.make.chest(); Q.scale.setScalar(.72); Q.position.set(h.x, height(h.x, h.z) - .30, h.z); Q.rotation.set(.10, h.x, .06); Q.up_ = height(h.x, h.z) - .06; this.G.add(Q); this.opened = 0; }
   take() {
     const h = this.H, s = this.s, c = this.c, Q = this.box; s.busy = 1.1; this.opened = .001; s.hands.take(h.x, Q.up_ + .25, h.z, () => { c.sound.creak?.(); }, 'open'); for (let i = 0; i < 18; i++) c.fx.emit(h.x, Q.up_ + .35, h.z, rr(-1, 1), rr(1.2, 2.8), rr(-1, 1), .03, 1, [.95, .78, .36], .9, 6); setTimeout(() => c.fx.burst(h.x, Q.up_ + .5, h.z, 26, true), 300);
-    this.got[h.id] = 1; this.cur = null; this.hits = 0; delete s.items.pic; this.next = this.day() + 1; if (h.item) s.items[h.item] = 1; for (const k in h.give || {}) s.add(k, h.give[k]); s.log('treasure', h.name); s.flag('hunted'); c.sound.tada(true); setTimeout(() => s.card(h.d, h.name, `${h.note} ${h.gain}`, `Ida’s treasure, ${this.count} of ${HUNTS.length}`, 8200), 700); if (this.count === HUNTS.length) setTimeout(() => c.toast('That’s all of them. Thank you, Ida.', 7000), 9600); this.look(); s.dirty = true; s.save();
+    this.got[h.id] = 1; this.cur = null; this.hits = 0; delete s.items.pic; this.next = this.day() + 1; if (h.item) s.items[h.item] = 1; for (const k in h.give || {}) s.add(k, h.give[k]); s.log('treasure', h.name); s.flag('hunted'); c.sound.tada(true); setTimeout(() => s.card(h.d, h.name, h.gain, `Ida’s treasure, ${this.count} of ${HUNTS.length}`, 8200), 700); if (this.count === HUNTS.length) setTimeout(() => c.toast('That’s all of them. Thank you, Ida.', 7000), 9600); this.look(); s.dirty = true; s.save();
   }
   // ---- the mouth organ ----
   play() {
