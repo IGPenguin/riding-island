@@ -118,7 +118,7 @@ export class Motion {
         } l.fk = false;
       } else { // ---- standing: every hoof finds a comfortable spot and stays there ----
         const rest = L.rest === i ? L.r : 0; if (moved || was) { l.jx = (R() - .5) * .05; l.jz = (R() - .5) * (hind ? .13 : .07); } const N = this.want(M, i, x0, zi + l.jz + (gz > .5 && !hind ? (H.id + (i % 2) & 1 ? .17 : -.11) : 0), l.jx, rest, P); l.h = height(N.x, N.z); N.y = l.h;
-        if (moved) { l.a.copy(N); l.cur.copy(N); l.st = 0; l.p = 0; } const ex = N.x - l.cur.x, ez = N.z - l.cur.z, off = hypot(ex, ez) / s;
+        if (moved) { l.a.copy(N); l.cur.copy(N); l.st = 0; l.p = 0; } if (l.up > .01 && l.st === 0) l.cur.copy(l.a); /* lent to her it hangs elsewhere: no reason to step */ const ex = N.x - l.cur.x, ez = N.z - l.cur.z, off = hypot(ex, ez) / s;
         if (l.st === 1 || l.fk) { l.st = 2; l.from.copy(l.cur); l.s = 0; l.dur = .20 + min(.2, off * .4); l.pe = l.p; l.lift = max(0, .02 + off * .06); }
         else if (l.st === 0 && (off > .10 && stepping < 1 && !still || off > .5)) { l.st = 2; stepping++; l.from.copy(l.cur); l.s = 0; l.dur = .34 + min(.16, off * .3); l.pe = l.p; l.lift = .05 + min(.09, off * .22); }
         if (l.st === 2) { l.s = min(1, l.s + dt / l.dur / rs); const k2 = ss(0, 1, l.s); l.cur.lerpVectors(l.from, N, k2); l.cur.y = max(height(l.cur.x, l.cur.z), l.from.y + (l.h - l.from.y) * k2 + sin(l.s * Math.PI) * l.lift * s); l.p = l.pe * (1 - k2) + sin(l.s * Math.PI) * .45; l.str = 1 - sin(l.s * Math.PI); if (l.s >= 1) { this.land(H, l, i, 0); } } else { l.str = 1; l.cur.copy(l.a); l.p = damp(l.p, rest * .62 + this.lay(H), 5, dt); } l.fk = false;
