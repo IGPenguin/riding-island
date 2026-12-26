@@ -41,7 +41,7 @@ export class Puzzles {
 
   // ---- the Old Light: coconut oil in the bowl, two stones, and somebody is home again ----
   lampDo(near) {
-    const s = this.s, S = this.c.sights.light, D = s.done, y = S.y + 7.3; if (this.b.has('light') || this.c.me().y < S.y + 5.5) return; const face = () => { this.c.rider.yaw = Math.atan2(S.x - this.c.rider.pos.x, S.z - this.c.rider.pos.z); };
+    const s = this.s, S = this.c.sights.light, D = s.done, y = S.y + S.top + 1.1; if (this.b.has('light') || this.c.me().y < S.y + S.top - .7) return; const face = () => { this.c.rider.yaw = Math.atan2(S.x - this.c.rider.pos.x, S.z - this.c.rider.pos.z); };
     if (!D.pz_oil) near(S.x, S.z, 2.1, s.items.coconut > 1 ? 'Fill the lamp' : 'Look at the lamp', () => { face(); if (!(s.items.coconut > 1)) return s.c.toast('Dry. It smells of something, very faintly. Coconut?', 4200); s.items.coconut -= 2; D.pz_oil = 1; s.busy = 1.4; s.hands.take(S.x, y, S.z, () => { s.c.sound.burst(620, .5, .08, 'bandpass', 2, 380); }, 'open'); setTimeout(() => s.c.toast('Coconut oil. He must have smelled like a cake.', 4200), 1000); s.save(); });
     else near(S.x, S.z, 2.1, 'Light the lamp', () => { face(); s.flint.strike(() => { D.pz_lamp = 1; S.lit(true); s.c.sound.burst(420, .9, .16, 'lowpass', .7, 160); s.c.sound.chime(.2); s.hands.take(S.x, y, S.z, () => {}, 'open'); this.b.give('light', 2600); }, S.x, S.z, 0); });
   }
@@ -51,7 +51,7 @@ export class Puzzles {
     near(B.gap.x, B.gap.z, 1.9, D.pz_rib ? 'Fit the rib' : 'Count the ribs', () => { this.c.rider.yaw = Math.atan2(B.x - this.c.rider.pos.x, B.z - this.c.rider.pos.z); if (!D.pz_rib) { this.counted = 1; return s.c.toast('Eleven over there, ten here. Somebody borrowed one.', 4200); } D.pz_boat = 1; s.busy = 2.2; const y = B.y + 1.2; let i = 0; const hit = () => { s.hands.take(B.gap.x + (B.x - B.gap.x) * .3, y, B.gap.z + (B.z - B.gap.z) * .3, () => { s.c.sound.chop(); s.c.fx.burst(B.gap.x, y, B.gap.z, 6, true); }); if (!i) this.shore = -1; if (++i < 4) setTimeout(hit, 480); }; hit(); setTimeout(() => { s.c.sound.creak(); s.c.toast('It fits. And her chest has jumped open, all by itself.', 4200); }, 2200); this.b.give('boat', 4600); });
   }
   /** what both of them look like, by what has been done */
-  shoreGo() { const D = this.s.done, S = this.c.sights; if (!S.boat.horse && this.c.herd()[0]) S.boat.carve(this.c.herd()[0]); const k = (this.b.has('light') || D.pz_lamp ? 4 : 0) + (this.b.has('boat') || D.pz_boat ? 2 : D.pz_rib ? 1 : 0); if (k !== this.shore) { this.shore = k; S.light.lit(k > 3); S.boat.state(k & 3); } if (k > 3 && !this.far('light', 70)) this.s.lights.add(S.light.x, S.light.y + 7.7, S.light.z, 1.3); }
+  shoreGo() { const D = this.s.done, S = this.c.sights; if (!S.boat.horse && this.c.herd()[0]) S.boat.carve(this.c.herd()[0]); const k = (this.b.has('light') || D.pz_lamp ? 4 : 0) + (this.b.has('boat') || D.pz_boat ? 2 : D.pz_rib ? 1 : 0); if (k !== this.shore) { this.shore = k; S.light.lit(k > 3); S.boat.state(k & 3); } if (k > 3 && !this.far('light', 70)) this.s.lights.add(S.light.x, S.light.y + S.light.top + 1.5, S.light.z, 1.3); }
 
   // ---- Red Arch: from one place the rocks are a horse ----
   archGo(dt) {

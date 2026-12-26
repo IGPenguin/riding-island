@@ -68,7 +68,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `WHAT="hooves stone water hot scrape salt burst temper food home save" horsecare.py` | hooves, a stone and the limp, the bucket, cooling down, salve, the salt rock from the shore to the last lick, being thrown off and every way of making up |
 | `healer.py [wild] [young] [up]` | the hurt wild horse from the first call to the day it decides, five days with pictures (`wild`: it stays wild; `young`: the second patient; `HZ=60`: in finer steps) |
 | `ails.py [side]` | a hot leg, a sour stomach and long hooves of her own horse, and a save with all of it in the middle |
-| `shores.py` | the Old Light and Ida's boat: found, solved, what they give, the two pages, a save (`UP=1` upright) |
+| `shores.py` | the Old Light and Ida's boat: climbed on foot (nobody falls off), found, solved, what they give, the two pages, a save (`UP=1` upright) |
 | `skies.py` | every kind of weather by itself, how often each comes, her hat in a gale, the menu (`UP=1` upright) |
 | `coop.py` | six hens go to bed, hatch, morning, eggs, a wild nest |
 | `wildfood.py` | wild plants: found, picked, cooked, sown, harvested, saved |

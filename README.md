@@ -51,7 +51,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | The Old Stones | walk one line, twice round and into the middle, without crossing it | wild horses and goats calm 40% quicker on the rope | the flat stone lets the day or the night go by |
 | The Bones | knock on a rib, listen, knock the same tune back | fish tire sooner, treasure bites more often | four pieces of driftwood a day |
 | Painted Cave | a horse is missing from the herd on the wall: draw it in with charcoal from a fire. The picture turns out to be directions, to two pale stones on the shore beyond Red Arch. Dig under the red hand | a good night anywhere, even on bare rock | a dry camp |
-| The Old Light | climb the stairs round the outside. The bowl under the glass is dry: two coconuts, two stones | her torch lights twice as much and needs no stones | the lamp burns every night, seen from afar |
+| The Old Light, on a rock in the surf across the island from the wreck | climb the stairs round the outside. The bowl under the glass is dry: two coconuts, two stones | her torch lights twice as much and needs no stones | the lamp turns every night, seen from afar; the balcony shows half the coast on the map |
 | Ida's Boat | one rib is missing. Somebody took it to sit on, down by the water | one more board from every log | |
 | Temple of Poseidon | find five things in the sand; match each to its line on the altar | fish bite sooner, horses swim faster | |
 
@@ -175,7 +175,7 @@ How to work on the game is in [CLAUDE.md](CLAUDE.md).
 - `src/volcano.js`, `src/crater.js` the volcano's moods, smoke and eruption; the lava lake
 - `src/fishing.js`, `src/toss.js`, `src/tide.js` fishing, throwing, what washes ashore
 - `src/leads.js`, `src/lights.js`, `src/hud.js` leading animals on a rope, fire and torch light, compass and photo mode
-- `src/oldlight.js`, `src/idasboat.js` the lighthouse on the north shore, the boat on the south shore
+- `src/oldlight.js`, `src/idasboat.js` the lighthouse on the north-west shore, the boat on the south shore
 - `src/sights.js`, `src/remains.js`, `src/cave.js`, `src/flora.js`, `src/leaf.js`, `src/shade.js` landmarks, small finds and rocks between them, the cave, trees and plants, leaf textures, tree shade and trails
 - `src/props.js`, `src/matter.js`, `src/grain.js` shapes of bedding, thatch, chimney, bones and shells; the materials they are made of; the one picture of wood grain that everything wooden shares
 - `src/tent.js` her tent: a piece of the old sail over crooked poles, with flaps, patches, pegs and ropes. It follows the ground and moves in the wind

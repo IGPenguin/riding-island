@@ -1,9 +1,9 @@
 // The island grew. Saves from the small one are moved so that camp, fences and animals keep their place by the shore.
-import { shoreWas, wide, grow, offshore, fresh, CAVE } from './island.js';
+import { shoreWas, shoreR, wide, grow, offshore, fresh, CAVE } from './island.js';
 import { Seen } from './map.js';
 const old = a => [[17, 2, .6], [11, 3, 2.1], [6, 5, 4], [2.5, 9, 1]].reduce((r, [k, n, p]) => r + k * Math.sin(n * a + p), 170);
-export const WORLD = 6;
-export function migrate(s) { return moved(grown(volcano(small(s)))); }
+export const WORLD = 7;
+export function migrate(s) { return beacon(moved(grown(volcano(small(s))))); }
 /** the cave went to the other side of the volcano and took everything in it along; what stood where its hill rose makes room */
 const DEN = [-291, -19], ASH = [-294.2, -20.3], HILL = 60;
 function moved(s) {
@@ -13,6 +13,12 @@ function moved(s) {
     if (far(g, [CAVE.x, CAVE.z]) > HILL) return [0, 0]; had.push(1); const ok = (x, z) => !g.some(q => wet(q[0] + x, q[1] + z) || Math.hypot(q[0] + x - CAVE.x, q[1] + z - CAVE.z) < HILL); const a0 = Math.atan2(Z - CAVE.z, X - CAVE.x); for (let r = 2; r < 160; r += 3) for (let i = 0; i < 24; i++) { const a = a0 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * .26, x = Math.cos(a) * r, z = Math.sin(a) * r; if (ok(x, z)) return [x, z]; } return [0, 0];
   }, (x, z) => Math.hypot(x - DEN[0], z - DEN[1]) < 15 ? [x + CAVE.x - DEN[0], z + CAVE.z - DEN[1]] : [x, z], 18);
   (s.builds || []).forEach((b, i) => { if (old[i]) { b[1] = two(ax); b[2] = two(az); } }); if (had.length) s.went = 1; s.w = 6; return s;
+}
+/** the lighthouse went to the far shore: whatever she had built on that piece of beach stands beside it now */
+function beacon(s) {
+  if (!s || s.w >= 7) return s; const a = -2.5, r = shoreR(a) - 14, x0 = Math.cos(a) * r, z0 = Math.sin(a) * r, R = 23, off = (g, x, z) => g.every(q => !wet(q[0] + x, q[1] + z) && Math.hypot(q[0] + x - x0, q[1] + z - z0) > R);
+  carry(s, g => { if (g.every(q => Math.hypot(q[0] - x0, q[1] - z0) > R)) return [0, 0]; const X = g.reduce((a, q) => a + q[0], 0) / g.length, Z = g.reduce((a, q) => a + q[1], 0) / g.length, w = Math.atan2(Z - z0, X - x0); for (let d = 2; d < 120; d += 3) for (let i = 0; i < 24; i++) { const e = w + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * .26, x = Math.cos(e) * d, z = Math.sin(e) * d; if (off(g, x, z)) return [x, z]; } return [0, 0]; },
+    (x, z) => { const d = Math.hypot(x - x0, z - z0) || 1; return d > R ? [x, z] : [x0 + (x - x0) / d * R, z0 + (z - z0) / d * R]; }, 14); s.w = 7; return s;
 }
 const two = v => +v.toFixed(2), wet = (x, z) => offshore(x, z) > -5 || fresh(x, z) < 3;
 /** the island grew twice more (`wide` from before the first time, `grow` from before the second): whatever stands close together moves in one piece, animals and people with what is next to them */

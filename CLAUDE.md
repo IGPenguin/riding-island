@@ -87,7 +87,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | when a horse finds home or water by itself, what its ears point at | `knows()`, `hear()` in `src/sense.js`; what ground costs it: `price()` in `src/way.js` |
 | which cats live where at the start | `START`, `SEX` and `lair()` in `src/cats.js` (add new ones at the end: old saves get them) |
 | how near a cat lets her come, how often it eats | `lim` and `D.ate` in `think()` of `src/cats.js` |
-| where the lighthouse and Ida's boat stand along the shore (an angle), how far inland, how high the stairs go | `BEARING`, `INLAND`, `TOP`, `TURN` in `src/oldlight.js`, `src/idasboat.js`; their riddles: `lampDo()`, `boatDo()` in `src/puzzles.js` |
+| where the lighthouse and Ida's boat stand along the shore (an angle), how far inland, how high the stairs go | `BEARING`, `INLAND`, `TOP`, `TURN` in `src/oldlight.js`, `src/idasboat.js`; where she can walk on the tower: `step()` and `hold()`; their riddles: `lampDo()`, `boatDo()` in `src/puzzles.js` |
 | where the cave lies, how large it is, the red hill over it, the level yard in front | `CAVE`, `mound()`, `court()` in `src/island.js` |
 | height and width of the volcano; where pines grow | `CONE` and `pines()` in `src/island.js` |
 | growing times and harvest | `SOW` in `src/farm.js` |
