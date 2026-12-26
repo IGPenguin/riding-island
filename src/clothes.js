@@ -1,13 +1,14 @@
 // What she wears, drawn on her. Her own skin is one closed shape (assets/rider-skin.glb); what lies close to it is cut out of that same shape and lifted a little,
 // so it can never come through. Everything small and everything new is one mesh with one material, however much she puts on.
 import * as THREE from 'three';
-import { Kit, kit, kitMat } from './dress.js';
+import { Kit, kit, kitMat, wind } from './dress.js';
+import { HEADS, BANDS, SHOES, LACED, CUT, rim, hat } from './trim.js';
 import { wearBare } from './face.js';
 import { rough } from './see.js';
 import { casters } from './warm.js';
 const V = THREE.Vector3, { min, max, abs, hypot, sin, cos, atan2, PI } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 /** what can be put on her so far. The page (wardrobe.js) offers nothing else */
-export const LOOKS = new Set(['bare', 'bikini', 'blouse', 'breeches', 'boots', 'belt', 'hat', 'crown', 'scarf', 'pearls', 'coat', 'pony']);
+export const LOOKS = new Set(['bare', 'bikini', 'blouse', 'breeches', 'boots', 'belt', 'hat', 'crown', 'scarf', 'pearls', 'coat', 'pony', 'plait', 'plaits', 'loose', 'bun', 'sunhat', 'palmhat', 'tricorn', 'bandana', 'headband', 'feather', 'hairrose', 'hairsun', 'thorncrown', 'flowerband', 'clogs', 'flipflops', 'snakeboots', 'ankleboots', 'lowshoes']);
 /** kinds of stuff: the fourth number of a colour, see kitMat() in dress.js */
 const JERSEY = 10;
 
@@ -76,7 +77,7 @@ function cut(K, F0, f, { off, col, len, taut, plain = 0, where = () => 0, hem = 
   return { f, keep, len }; // and there her skin is cut away, see pare()
 }
 /** the nearest place on a shape: point, normal, bones */
-function nearest(F, p) {
+export function nearest(F, p) {
   let best = 1e9, r = null; const ab = new V(), ac = new V(), ap = new V(), q = new V(); for (const [i, j, k] of F.T) { const a = F.P[i], b = F.P[j], c = F.P[k]; if (min(a.distanceToSquared(p), b.distanceToSquared(p), c.distanceToSquared(p)) > best + .01) continue; ab.subVectors(b, a); ac.subVectors(c, a); ap.subVectors(p, a); const d1 = ab.dot(ab), d2 = ab.dot(ac), d3 = ac.dot(ac), d4 = ap.dot(ab), d5 = ap.dot(ac), D = d1 * d3 - d2 * d2 || 1e-12; let u = (d3 * d4 - d2 * d5) / D, w = (d1 * d5 - d2 * d4) / D; if (u < 0) { u = 0; w = d5 / d3; } if (w < 0) { w = 0; u = min(1, max(0, d4 / d1)); } u = max(0, u); if (u + w > 1) { const t = u + w; u /= t; w /= t; } w = max(0, w); q.copy(a).addScaledVector(ab, u).addScaledVector(ac, w); const d = q.distanceToSquared(p); if (d < best) { best = d; r = [i, j, k, u, w, q.clone()]; } }
   const [i, j, k, u, w, at] = r; return { p: at, n: F.N[i].clone().multiplyScalar(1 - u - w).addScaledVector(F.N[j], u).addScaledVector(F.N[k], w).normalize(), w: settle(at, blend(blend(F.W[i], F.W[j], u / (1 - w || 1)), F.W[k], w)) };
 }
@@ -123,7 +124,7 @@ function swimsuit(K, F, R, w, c, cd = c) {
 const UNDER = {
   bikini: (K, F, R, w) => swimsuit(K, F, R, w, [...lin('#efe6d2').map(q => q * .92), JERSEY]),
 };
-const TOP = {}, LEGS = {}, FEET = {}, OVER = {}, ARMS = {}, HEAD = {};
+const TOP = {}, LEGS = {}, FEET = SHOES, OVER = {}, ARMS = { }, SMALL = { ...HEADS, ...BANDS }; /* SMALL: lies on top of everything, whatever is below */
 
 // ---- putting it on ----
 /** which of the shapes that came with her are to be seen: the blouse, the breeches, the boots with the belt painted round them */
@@ -137,15 +138,15 @@ function fit(m, g) {
 export const tuck = (R, on) => { if (!!on !== !!R.tucked) { R.tucked = !!on; if (R.worn) dress(R, R.worn, R.wornS); } };
 /** w: a name or nothing for every place on her (START in wardrobe.js). Called when something changes, never in every picture */
 export function dress(R, w, s) {
-  if (s) { if (w.over === 'coat') R.wearPoncho(); if (R.poncho) R.poncho.visible = w.over === 'coat'; if (w.head === 'crown') R.wearCrown(s.c.bloom); if (R.crown) R.crown.visible = w.head === 'crown'; if (s.reef?.neck) s.reef.neck.visible = w.neck === 'pearls'; R.wornS = s; }
-  if (!R.flesh) return; const key = JSON.stringify([w, R.tucked]); if (key === R.wornKey) return; R.wornKey = key; R.worn = { ...w }; R.wornN = (R.wornN || 0) + 1;
+  if (s) { if (w.over === 'coat') R.wearPoncho(); if (R.poncho) R.poncho.visible = w.over === 'coat'; if (R.hat) hat(R, w.head); if (s.reef?.neck) s.reef.neck.visible = w.neck === 'pearls'; R.wornS = s; }
+  if (!R.flesh) return; R.mane.set(w.hair || 'pony'); R.mane.thick = w.over ? .022 : w.top ? .010 : 0; const key = JSON.stringify([w, R.tucked]); if (key === R.wornKey) return; R.wornKey = key; R.worn = { ...w }; R.wornN = (R.wornN || 0) + 1;
   const M = parts(R), F = R.form, blouse = !w.top ? 0 : !TOP[w.top], breeches = w.legs && !LEGS[w.legs] && !R.tucked, boots = w.feet && !FEET[w.feet] && !R.tucked, belt = !!w.belt, one = w.top === 'overall' || w.top === 'dress', K = new Kit(R), hide = [];
-  const naked = !blouse || !(w.legs || one) || !w.feet || TOP[w.top] || LEGS[w.legs] || FEET[w.feet];
+  const cut = boots && CUT[w.feet], naked = cut || !blouse || !(w.legs || one) || !w.feet || TOP[w.top] || LEGS[w.legs] || FEET[w.feet];
   M.Shirt.visible = !!blouse; M.Breeches.visible = !!breeches; M.Boots.visible = !!(boots && belt); M.boot.visible = !!(boots && !belt); M.belt.visible = !!(belt && !boots); R.fore.visible = !!blouse; R.lined = !!(blouse && breeches);
   kit(K, R, { ...w, rolled: !!blouse });
-  if (naked) for (const l of [UNDER[w.under] || UNDER.bikini, TOP[w.top], LEGS[w.legs], FEET[w.feet], OVER[w.over], ARMS[w.arms], HEAD[w.head]]) if (l) hide.push(...l(K, F, R, w) || []);
+  if (naked) for (const l of [UNDER[w.under] || UNDER.bikini, TOP[w.top], LEGS[w.legs], FEET[w.feet], OVER[w.over], ARMS[w.arms]]) if (l) hide.push(...l(K, F, R, w) || []); wind.uSnake.value = w.feet === 'snakeboots' ? 1 : 0; for (const l of [SMALL[w.head], w.over ? null : SMALL[w.arms], boots && LACED[w.feet]]) if (l) l(K, F, R, w);
   // under blouse, breeches and boots there is no skin, except what an open hem might show
-  if (blouse) hide.push(p => p.y > 1.02 || arm(p) > -.02 || abs(p.x) > .4); if (breeches) hide.push(p => p.y > .40 && p.y < .965); if (boots) hide.push(p => p.y < .43); if (R.tucked) hide.push(p => p.y < 1.0 && abs(p.x) < .3);
+  if (blouse) hide.push(p => p.y > 1.02 || arm(p) > -.02 || abs(p.x) > .4); wind.uHem.value = breeches && (!boots || cut) ? .462 : 0; if (breeches) hide.push(p => p.y > (boots && !cut ? .40 : .50) && p.y < .965); if (boots) hide.push(cut ? { f: p => rim(cut, p.z) - p.y, keep: .009 } : p => p.y < .43); wind.uTop.value.set(...(cut || [9, 0, 0])); wind.uTone.value.set(cut?.[3] || '#fff'); if (R.tucked) hide.push(p => p.y < 1.0 && abs(p.x) < .3);
   { const m = R.kit; fit(m, K.shape()); m.visible = K.i.length > 0; }
   { const g = naked ? pare(R, hide) : null; R.flesh.visible = !!g; if (g) fit(R.flesh, g); }
   // one rough hull throws her shadow as long as she wears what it was made from; otherwise every piece throws its own

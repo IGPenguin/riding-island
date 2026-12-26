@@ -7,6 +7,7 @@ import { hearth } from './props.js';
 import { flame, embers } from './lights.js';
 import { saddle, skins } from './tack.js';
 import { noiseTex } from './shade.js';
+import { sample } from './trim.js';
 import { campWood, thatchMat, firewood } from './landcamp.js';
 const rest = (ms = 0) => new Promise(r => setTimeout(r, ms)), LAYER = 30;
 /** Plain casters share one depth material per way of being placed (alone, by the hundred, on bones). With three's single one the shadow pass switches it back and forth
@@ -26,7 +27,7 @@ export function kit(H) {
   tentShape(); hearth(); firewood(); /* sculpted now, not when she puts them up */
   { const r = new THREE.PlaneGeometry(.1, .1); r.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(16).fill(1), 4)); const o = new THREE.Mesh(r, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: 2, forceSinglePass: true, depthWrite: false, fog: false })); o.userData.asIs = 1; G.add(o); } /* the ring that shows where a bed would go */
   put(campWood()); put(thatchMat()); put(tentCloth()).customDepthMaterial = tentDepth(); /* what she builds with */
-  G.add(flame(.3, .5, 1), embers(.4)); if (H) G.add(saddle().group, skins(H.coat, H.lods[0][1], H.uCa, H.uCb, H.uWet, { value: new THREE.Vector4(1, 1, 2, 1) })); return G;
+  { const o = sample(); o.userData.asIs = 1; G.add(o); } /* her hats */ G.add(flame(.3, .5, 1), embers(.4)); if (H) G.add(saddle().group, skins(H.coat, H.lods[0][1], H.uCa, H.uCb, H.uWet, { value: new THREE.Vector4(1, 1, 2, 1) })); return G;
 }
 /** scene as it stands, plus `more`: things that will join it later. say(0..1) moves the bar */
 export async function warm(r, scene, cam, post, more, say) {

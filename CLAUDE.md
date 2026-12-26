@@ -64,7 +64,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | herds on the plains: how many, how long they stay, from where the simple far shapes take over, arrows per ox | `OXEN`, `GOATS`, `STAY`, `FAR`, `END`, `HITS` in `src/plains.js` |
 | how fast an ox becomes tame; nights until a calf, pause after it, how fast it grows, oxen of her own at most | `FEED`, `BRUSH`, `HAND`, `MEALS`, `NIGHTS`, `PAUSE`, `GROW`, `MOST` in `src/cattle.js` |
 | the kick in mid-air: hearts and jumping it takes, how long it lasts; lessons | `HEART`, `JUMP`, `LEN` in `src/kick.js`; `NEED[4]` in `src/tricks.js`; the pose: `SKY` in `src/gait.js` |
-| her clothes: names, texts, what each does, what it costs; which chest holds what | `WEAR`, `FIND` in `src/wardrobe.js`; how they look: `src/clothes.js` (only what is in `LOOKS` can be had) |
+| her clothes: names, texts, what each does, what it costs; which chest holds what | `WEAR`, `FIND` in `src/wardrobe.js`; how they look: `src/clothes.js` for cloth on the body, `src/trim.js` for hats, things in the hair, shoes, the armband, `src/herhair.js` for her hair (only what is in `LOOKS` can be had) |
 | mice: from which day, how many, how often, what they eat, how often a cat gets one | `FROM`, `MANY`, `VISIT`, `BITE`, `CATCH` in `src/mice.js` |
 | how near a wild herd has to be for a dog to bring it in, how long it tries | `NEAR`, `HERDING` in `src/knack.js` |
 | tricks: lessons in a row, the break after them, lessons per trick; and all their names | `ROW`, `BREAK`, `NEED`, `TRICKS`, `DOG`, `CAT` in `src/tricks.js`; what clears a full head: calls of `ease()` |
@@ -129,6 +129,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 - Near and far shapes of one plant are renewed in the same picture (`kin` in `src/landpack.js`), or a trunk is missing for a moment.
 - As an app on the home screen the page has to lie in the normal flow at `100vh`: with a fixed root iOS leaves a black bar at the bottom.
 - `s.hatted` means she wears a hat now, not that she owns one. All hats are shown through `R.hat`, because wind and horses take that object.
+- Low leather shoes and ankle boots are her riding boots, cut lower in the shader (`CUT` in `src/trim.js`, `uTop` in `src/dress.js`); without high boots the breeches end at `uHem`.
 - Names in `WEAR` share `s.items` with the bag: a new one must not be called like something in `ITEMS`.
 - Eva's name may stand in any text: `src/eva.js` replaces it on the page by "somebody" until she is known. Texts must still read well then.
 - `strap()` in `src/wildfood.js` returns a point one step beyond what it draws. For stems that carry something use `stem()`.

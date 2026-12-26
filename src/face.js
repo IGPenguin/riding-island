@@ -6,7 +6,7 @@ import { wind } from './dress.js';
 export const flush = { value: 0 };
 const LIGHT = `
 void RE_Skin(const in IncidentLight dl,const in vec3 P,const in vec3 N,const in vec3 E,const in vec3 Nc,const in PhysicalMaterial m,inout ReflectedLight r){RE_Direct_Physical(dl,P,N,E,Nc,m,r);
-  float nl=dot(N,dl.direction),e=smoothstep(-.42,.02,nl)*(1.-smoothstep(.02,.55,nl));r.directDiffuse+=dl.color*m.diffuseColor*RECIPROCAL_PI*vec3(.42,.135,.07)*e*(1.-eyeK); /* light that went in beside the shadow and comes out red */
+  float nl=dot(N,dl.direction),e=smoothstep(-.42,.02,nl)*(1.-smoothstep(.02,.55,nl));r.directDiffuse+=dl.color*m.diffuseColor*RECIPROCAL_PI*vec3(.42,.135,.07)*e*(1.-eyeK)*(1.-.88*hairK); /* light that went in beside the shadow and comes out red */
   vec3 H=normalize(dl.direction+E);r.directSpecular+=dl.color*.030*pow(max(0.,dot(N,H)),22.)*smoothstep(0.,.3,nl)*(1.-eyeK)*(1.+2.2*sheenK);}
 #undef RE_Direct
 #define RE_Direct RE_Skin`;
@@ -17,9 +17,9 @@ function skin(m, key, face) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying float vEye;uniform vec2 uGaze;vec3 look(vec3 p){float s=sin(uGaze.y),c=cos(uGaze.y);p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);s=sin(uGaze.x);c=cos(uGaze.x);return vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s);}')
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvP=position;vEye=0.;' + (face ? 'if(uv.x>.206&&uv.x<.3205&&uv.y>.874&&uv.y<.990){vEye=1.;objectNormal=look(objectNormal);}' : ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (face ? 'if(vEye>.5){vec3 ec=vec3(sign(position.x)*.0300,1.61267,.02927);transformed=ec+look(position-ec);}' : ''));
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying float vEye;uniform float uFlush,uDamp;uniform highp sampler3D uFur;float eyeK,sheenK,irisK;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying float vEye;uniform float uFlush,uDamp;uniform highp sampler3D uFur;float eyeK,sheenK,irisK,hairK;')
       .replace('#include <map_fragment>', `#include <map_fragment>
-        eyeK=step(.5,vEye);irisK=0.;vec3 P=vP;vec4 nz=texture(uFur,P*7.),np=texture(uFur,P*23.);float X=abs(P.x);
+        eyeK=step(.5,vEye);irisK=0.;hairK=0.;vec3 P=vP;${face ? 'hairK=max(smoothstep(.0,.022,P.y-1.664-.75*P.z)*smoothstep(-.125,-.095,P.z),smoothstep(-.092,-.108,P.z)*smoothstep(1.532,1.552,P.y));' : ''}vec4 nz=texture(uFur,P*7.),np=texture(uFur,P*23.);float X=abs(P.x);
         ${face ? `if(eyeK>.5){vec2 q=(vMapUv-vec2(.2628,.9310))/.0185;float r=length(q),an=atan(q.y,q.x);irisK=smoothstep(1.08,.92,r);
           // grey-green, darker at its edge, lighter towards the light; the pupil is black. The painted highlight of the picture goes
           vec3 ir=mix(vec3(.082,.078,.044),vec3(.030,.044,.039),smoothstep(.45,.95,r))*(.72+.45*(.5+.5*sin(an*31.+sin(an*13.)*2.)))*(1.+.55*smoothstep(.3,-.8,q.y*-1.));ir=mix(ir,vec3(.012,.016,.016),smoothstep(.80,1.02,r));ir=mix(ir,vec3(.002),smoothstep(.47,.38,r));

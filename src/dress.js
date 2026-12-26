@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { furNoise, lamp } from './hair.js';
 const V = THREE.Vector3, { sin, cos, min, max, abs, PI, hypot, exp, atan2 } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /** billow: air under the shirt, time, twist of the back, lean; wet 0..1 */
-export const wind = { uRide: { value: new THREE.Vector4() }, uDamp: { value: 0 } };
+export const wind = { uRide: { value: new THREE.Vector4() }, uDamp: { value: 0 }, uSnake: { value: 0 }, uHem: { value: 0 }, uTop: { value: new THREE.Vector3(9, 0, 0) }, uTone: { value: new THREE.Color(1, 1, 1) } }; /* uSnake: her boots are of snakeskin; uHem: where the breeches end when there are no boots over them; uTop, uTone: how high her boots are cut (sides, heel, instep) and their colour */
 /** noise, seams and a bump from any height in metres, for cloth and leather alike */
 export const BUMP = `
 vec4 cn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return texture(uFur,(i+f+.5)/32.);}
@@ -16,10 +16,10 @@ float stitch(float d,float along){return .6*smoothstep(.0012,.0004,abs(abs(d)-.0
 vec3 bumped(vec3 N,float h){vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition),a=cross(Y,N),b=cross(N,X);float d=dot(X,a);vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b);return normalize(max(abs(d),1e-12)*N-g);}
 `;
 const FRAG = 'varying vec3 vP;uniform vec4 uRide;uniform float uDamp;uniform highp sampler3D uFur;float hC;' + BUMP;
-function weave(m, key, { vert = '', height, colour, rough = '' }) {
+function weave(m, key, { vert = '', height, colour, rough = '', more = '' }) {
   m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, wind, { uFur: { value: furNoise() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;uniform vec4 uRide;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvP=position;{vec3 p=position;float ax=abs(p.x);${vert}}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG + more)
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat hH=0.;{vec3 p=vP;float ax=abs(p.x),st=0.;vec3 c=diffuseColor.rgb;hC=0.;${height}${colour}c*=mix(1.,.55,uDamp);diffuseColor.rgb=c;}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);'); };
@@ -49,19 +49,19 @@ export function wearShirt(m) {
 export function wearBreeches(m) {
   m.normalScale?.setScalar(1.5); m.roughness = .95;
   weave(m, 'breeches', {
-    height: `if(p.y>.979)discard;${FOLDS}float kn=smoothstep(.13,.03,abs(p.y-.50)),hp=smoothstep(.12,.02,abs(p.y-.90)),side=atan(p.z+.03,ax-.10);
+    more: 'uniform float uHem;', height: `if(p.y>.979||p.y<uHem)discard;${FOLDS}float kn=smoothstep(.13,.03,abs(p.y-.50)),hp=smoothstep(.12,.02,abs(p.y-.90)),side=atan(p.z+.03,ax-.10);
       hH=(fo-.4)*(.0025+.0040*kn+.0035*hp);hH+=sin((p.y+n1.g*.02)*190.)*.0014*kn*smoothstep(.02,-.05,p.z)+sin((p.y-ax*.5+n1.b*.03)*120.)*.0016*hp;float sd=(p.z+.012)*step(.10,ax),mk=smoothstep(-.03,-.06,p.z)*smoothstep(.80,.83,p.y);hH+=seam(sd)*.0018*step(.10,ax)+seam(p.x)*.002*mk;
-      float seatE=length(vec2((ax-.085)*.9,(p.y-.80)*.62))-.115+.0*side;hH+=(seam(seatE)*.0016-smoothstep(.004,-.004,seatE)*.0010)*smoothstep(-.012,-.035,p.z);st=stitch(seatE,p.y+p.x)*smoothstep(-.012,-.035,p.z)+stitch(sd,p.y)*step(.10,ax);hC=smoothstep(.0,.6,fo);`,
+      float seatE=length(vec2((ax-.085)*.9,(p.y-.80)*.62))-.115+.0*side;hH+=(seam(seatE)*.0016-smoothstep(.004,-.004,seatE)*.0010)*smoothstep(-.012,-.035,p.z);st=stitch(seatE,p.y+p.x)*smoothstep(-.012,-.035,p.z)+stitch(sd,p.y)*step(.10,ax);hC=smoothstep(.0,.6,fo);if(uHem>0.){float e=p.y-uHem;hH+=smoothstep(.0225,.0200,e)*.0018;st=max(st,stitch(e-.0185,p.x+p.z));hC*=smoothstep(-.001,.004,e)*.4+.6;}`,
     colour: `c*=mix(.74,1.05,hC)*(.92+.14*n1.a);c=mix(c,c*vec3(.62,.54,.47),smoothstep(.004,-.004,seatE)*smoothstep(-.012,-.035,p.z)*.85);c*=1.-.30*st;c=mix(c,vec3(.46,.36,.24),.22*smoothstep(.62,.45,p.y)*n2.r);`
   });
 }
 export function wearBoots(m) {
   m.roughness = .46; m.color.setRGB(.115, .052, .026);
-  weave(m, 'boots', {
+  weave(m, 'boots', { more: 'uniform float uSnake;uniform vec3 uTop,uTone;' + KINDS,
     vert: 'float ar=smoothstep(-.052,-.040,p.z)*smoothstep(.062,.018,p.z)*smoothstep(.030,.0,p.y);transformed.y+=ar*.013;transformed.xz+=normal.xz*smoothstep(.030,.012,p.y)*.0035;', // a heel, an arch and a welt
-    height: 'vec3 pr=mat3(.80,.36,-.48,-.48,.86,-.15,.36,.35,.86)*p;vec4 n1=cn(pr*vec3(22.,16.,22.)),n2=cn(pr*57.+n1.rgb*2.6)*.6+cn(pr.zxy*131.+n1.gbr*3.)*.4;float an=smoothstep(.075,.02,abs(p.y-.145)),bl=step(.90,p.y);hH=(n2.r-.5)*.0008+sin((p.y+n1.r*.02)*260.)*.0022*an+ridge(n1.g)*.0016*smoothstep(.2,.4,p.y)*(1.-bl);float top=(p.y-.455);hH+=seam(top)*.0016+seam((p.z+.075)*step(.06,ax))*.0*bl;st=stitch(top,p.x+p.z)*(1.-bl)+bl*smoothstep(.0012,.0004,abs(abs(p.y-.976)-.0135))*step(0.,sin((p.x+p.z)*900.));',
-    colour: 'c*=.70+.55*n1.a;c=mix(c,c*vec3(1.9,1.75,1.6)+.015,smoothstep(.56,.80,n2.g)*.34);c=mix(c,c*1.7+vec3(.05,.03,.01),st*.7);c=mix(c,vec3(.36,.27,.17),smoothstep(.13,.0,p.y+(n1.b-.5)*.10)*.34*(1.-uDamp));{float so=smoothstep(.0245,.0225,p.y),cap=length(vec2(ax-.118-.012,p.z-.150)*vec2(1.,1.))-.062;c=mix(c,vec3(.040,.027,.018)*(.7+.6*n2.b),so);c*=1.-.55*smoothstep(.0035,.0,abs(p.y-.0265));c*=1.-.45*smoothstep(.0022,.0,abs(cap))*step(.04,p.z)*(1.-so);c=mix(c,c*1.5+.03,smoothstep(.0009,.0003,abs(abs(cap)-.0042))*step(.04,p.z)*step(0.,sin(p.x*1500.))*(1.-so)*.7);}',
-    rough: 'roughnessFactor=clamp(roughnessFactor+(cn(vP*31.).b-.5)*.35+.35*smoothstep(.16,.0,vP.y),.2,1.);'
+    height: 'if(p.y<.7&&p.y>uTop.x+uTop.y*smoothstep(-.075,-.115,p.z)+uTop.z*smoothstep(-.015,.045,p.z))discard;if(p.y<.7)c*=uTone;vec3 pr=mat3(.80,.36,-.48,-.48,.86,-.15,.36,.35,.86)*p;vec4 n1=cn(pr*vec3(22.,16.,22.)),n2=cn(pr*57.+n1.rgb*2.6)*.6+cn(pr.zxy*131.+n1.gbr*3.)*.4;float an=smoothstep(.075,.02,abs(p.y-.145)),bl=step(.90,p.y);hH=(n2.r-.5)*.0008+sin((p.y+n1.r*.02)*260.)*.0022*an+ridge(n1.g)*.0016*smoothstep(.2,.4,p.y)*(1.-bl);float top=(p.y-.455);hH+=seam(top)*.0016+seam((p.z+.075)*step(.06,ax))*.0*bl;st=stitch(top,p.x+p.z)*(1.-bl)+bl*smoothstep(.0012,.0004,abs(abs(p.y-.976)-.0135))*step(0.,sin((p.x+p.z)*900.));',
+    colour: 'c*=.70+.55*n1.a;c=mix(c,c*vec3(1.9,1.75,1.6)+.015,smoothstep(.56,.80,n2.g)*.34);c=mix(c,c*1.7+vec3(.05,.03,.01),st*.7);c=mix(c,vec3(.36,.27,.17),smoothstep(.13,.0,p.y+(n1.b-.5)*.10)*.34*(1.-uDamp));{float so=smoothstep(.0245,.0225,p.y),cap=length(vec2(ax-.118-.012,p.z-.150)*vec2(1.,1.))-.062;c=mix(c,vec3(.040,.027,.018)*(.7+.6*n2.b),so);c*=1.-.55*smoothstep(.0035,.0,abs(p.y-.0265));c*=1.-.45*smoothstep(.0022,.0,abs(cap))*step(.04,p.z)*(1.-so);c=mix(c,c*1.5+.03,smoothstep(.0009,.0003,abs(abs(cap)-.0042))*step(.04,p.z)*step(0.,sin(p.x*1500.))*(1.-so)*.7);if(uSnake>.5&&p.y<.7){vec3 sc=vec3(.36,.29,.15),sn=normalize(cross(dFdx(p),dFdy(p)));float sh,sr;stuff(4.,p,sn,9.,sc,sh,sr);c=mix(sc*(.75+.4*n1.a),c,max(so,st*.6));hH+=sh;}}',
+    rough: 'roughnessFactor=clamp(roughnessFactor+(cn(vP*31.).b-.5)*.35+.35*smoothstep(.16,.0,vP.y),.2,1.);if(uSnake>.5)roughnessFactor*=.85;'
   });
 }
 /** What a piece is made of is the fourth number of its colour: 0 to .22 cloth (and how far the wind lifts it), .5 skin, 1 leather, 2 metal, 3 denim, 4 snakeskin, 5 fur, 6 plaited palm, 7 net, 8 wood, 9 coconut, 10 jersey, 11 linen, 12 striped linen */
@@ -73,8 +73,8 @@ void stuff(float k,vec3 p,vec3 n,float hem,inout vec3 c,out float h,out float ro
   if(k<3.5){ /* denim: a twill of blue over white, worn pale where it rubs, stitched twice along every hem */
     float d=(q.x+q.y)*2300.,w=thin(fwidth(d)),tw=mix(.5,.5+.5*sin(d),w),wear=smoothstep(.45,.85,l.r*.6+a.g*.5)*.55+smoothstep(.012,.0,hem)*.5;
     c=mix(c,vec3(dot(c,vec3(.4)))*1.7+vec3(.05,.07,.09),clamp(wear*.55,0.,.6));c*=mix(.80,1.16,tw)*(.86+.28*l.b);h=(crease(a.r)*.0020+crease(l.g)*.0045)+tw*.00010*w;st=1.;ro=.92;
-  }else if(k<4.5){ /* snakeskin: scales like roof tiles, dark diamonds over them */
-    vec2 g=q*vec2(150.,105.);float r_=floor(g.y),x=fract(g.x+.5*mod(r_,2.)),y=fract(g.y);vec2 e=vec2(x-.5,y-.5);float ed=max(abs(e.x)*1.05,abs(e.y))*2.,w=thin(max(fwidth(g.x),fwidth(g.y))*1.6),id=fract(sin(dot(vec2(floor(g.x+.5*mod(r_,2.)),r_),vec2(12.9,78.2)))*43758.5);
+  }else if(k<4.5){ /* snakeskin: small rhombs, one over the other, dark diamonds over them */
+    vec2 g=q*vec2(118.,74.),d_=vec2(g.x+g.y,g.y-g.x),f=fract(d_)-.5,o=floor(d_);float ed=mix(max(abs(f.x),abs(f.y)),length(f),.35)*2.,w=thin(max(fwidth(d_.x),fwidth(d_.y))*1.5),id=fract(sin(dot(o,vec2(12.9,78.2)))*43758.5),y=f.x+f.y+.5; /* a scale is a rhomb that lies on the next one down */
     vec2 z=vec2(q.x*9.,q.y*7.5);float dm=abs(fract(z.x)-.5)+abs(fract(z.y)-.5),pat=smoothstep(.36,.32,dm)-.55*smoothstep(.20,.16,dm);c=mix(c,c*vec3(.30,.24,.20),pat*.85);c*=.86+.28*id;c*=mix(1.,1.-.50*smoothstep(.72,1.,ed),w);h=mix(0.,(1.-ed*ed)*.0009+(.5-y)*.0005,w)+crease(l.g)*.0018;ro=.42+.18*b.r;
   }else if(k<5.5){ /* fur: hairs that lie downwards in tufts */
     vec3 g=vec3(p.x*330.,p.y*34.+l.r*3.,p.z*330.)+(a.rgb-.5)*7.;float s_=cn(g).r,t_=cn(vec3(p.x*70.,p.y*16.,p.z*70.)+(l.rgb-.5)*3.).g;c*=.50+.62*s_+.34*t_;c=mix(c,c*vec3(1.25,1.18,1.05),smoothstep(.55,.9,t_)*.6);h=s_*.0016+t_*.0050;ro=1.;
@@ -85,7 +85,7 @@ void stuff(float k,vec3 p,vec3 n,float hem,inout vec3 c,out float h,out float ro
     vec2 g=mat2(.7071,.7071,-.7071,.7071)*q*46.;vec2 f=abs(fract(g)-.5);float d=.5-max(f.x,f.y),kn=length(f-.5),fw=max(fwidth(g.x),fwidth(g.y)),w=smoothstep(.55,.20,fw),line=smoothstep(.085+fw,.085-fw*.5,d),knot=smoothstep(.20,.16,kn),al=max(line,knot);
     if(hem>.010&&al<.5&&w>.02&&fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)<w+.35)discard;c*=.70+.45*sin((g.x+g.y)*22.)*w*.3+.35*knot;h=al*.0022;ro=.95;
   }else if(k<8.5){ /* wood */
-    float g=cn(vec3(p.x*26.,p.y*26.,p.z*5.)).r*7.+p.x*60.,r_=.5+.5*sin(g*6.2832);c*=.66+.25*r_+.24*cn(vec3(p.x*210.,p.y*210.,p.z*14.)).g;h=r_*.0004+b.r*.0002;ro=.66;
+    float g=cn(vec3(p.x*26.,p.y*26.,p.z*5.)).r*7.+p.x*60.,r_=.5+.5*sin(g*6.2832);c*=.76+.13*r_+.20*cn(vec3(p.x*210.,p.y*210.,p.z*14.)).g;h=r_*.0003+b.r*.0002;ro=.66;
   }else if(k<9.5){ /* a coconut shell with the last fibres of the husk on it */
     float f_=cn(vec3(p.x*190.,p.y*42.,p.z*190.)).r,g_=cn(p*60.).g;c*=.52+.59*f_+.22*g_;h=f_*.0011;ro=.72;
   }else if(k<10.5){ /* jersey: plain, matt, opaque */
@@ -202,8 +202,8 @@ export function pearls(rider) {
 }
 
 /** straw: plaited round and round the brim, up and down the crown; dark where the head has been, pale at the edge, and the sun comes through it a little */
-export function strawMat() {
-  const m = new THREE.MeshStandardMaterial({ color: '#b89c6c', roughness: .88, side: THREE.DoubleSide }); m.onBeforeCompile = s => { lamp(s); s.uniforms.uFur = { value: furNoise() }; s.uniforms.uDamp = wind.uDamp; s.uniforms.uRide = wind.uRide; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG).replace('#include <color_fragment>', `float hH;{vec3 p=vP;float r=length(p.xz/vec2(.93,1.)),a=atan(p.z,p.x),cr=step(p.y,.115)*step(r,.1005)*smoothstep(.0,.006,p.y),u=mix(r*105.,p.y*105.,cr),row=floor(u),f=fract(u),n=a*74.+row*1.57,tw=.5+.5*sin(n);float h=sin(f*3.1416)*(.55+.45*tw);hH=h*.0011;vec4 q=cn(vec3(p*21.)),q2=cn(vec3(row*3.7,a*9.,4.));vec3 c=diffuseColor.rgb*(.66+.42*h)*(.82+.34*q2.r);c=mix(c,c*vec3(1.12,1.04,.86),q.g*.5);c=mix(c,c*vec3(.50,.38,.27),smoothstep(.030,.0,abs(p.y-.036)-.004)*cr*(.55+.35*q.b));c*=mix(1.,.62,smoothstep(.122,.098,r)*(1.-cr));c=mix(c,vec3(.23,.12,.055),smoothstep(.197,.201,r)*.9);c*=mix(1.,.66,uDamp);diffuseColor.rgb=c;}`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);').replace('#include <opaque_fragment>', '{float bk=max(0.,-dot(normalize(vNormal),directionalLights[0].direction)*(gl_FrontFacing?1.:-1.));outgoingLight+=diffuseColor.rgb*vec3(1.,.72,.38)*directionalLights[0].color*bk*.055;}\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'straw2'; return m;
+export function strawMat(edge = .197) { /* edge: where the brim ends in a dark cord */
+  const m = new THREE.MeshStandardMaterial({ color: '#b89c6c', roughness: .88, side: THREE.DoubleSide }); m.onBeforeCompile = s => { lamp(s); s.uniforms.uFur = { value: furNoise() }; s.uniforms.uDamp = wind.uDamp; s.uniforms.uRide = wind.uRide; s.uniforms.uEdge = { value: edge }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uEdge;' + FRAG).replace('#include <color_fragment>', `float hH;{vec3 p=vP;float r=length(p.xz/vec2(.93,1.)),a=atan(p.z,p.x),cr=step(p.y,.115)*step(r,.1005)*smoothstep(.0,.006,p.y),u=mix(r*105.,p.y*105.,cr),row=floor(u),f=fract(u),n=a*74.+row*1.57,tw=.5+.5*sin(n);float h=sin(f*3.1416)*(.55+.45*tw);hH=h*.0011;vec4 q=cn(vec3(p*21.)),q2=cn(vec3(row*3.7,a*9.,4.));vec3 c=diffuseColor.rgb*(.66+.42*h)*(.82+.34*q2.r);c=mix(c,c*vec3(1.12,1.04,.86),q.g*.5);c=mix(c,c*vec3(.50,.38,.27),smoothstep(.030,.0,abs(p.y-.036)-.004)*cr*(.55+.35*q.b));c*=mix(1.,.62,smoothstep(.122,.098,r)*(1.-cr));c=mix(c,vec3(.23,.12,.055),smoothstep(uEdge,uEdge+.004,r)*.9);c*=mix(1.,.66,uDamp);diffuseColor.rgb=c;}`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);').replace('#include <opaque_fragment>', '{float bk=max(0.,-dot(normalize(vNormal),directionalLights[0].direction)*(gl_FrontFacing?1.:-1.));outgoingLight+=diffuseColor.rgb*vec3(1.,.72,.38)*directionalLights[0].color*bk*.055;}\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'straw2'; return m;
 }
 export function hatShape(loft) {
   const brim = loft([[.004, .088, .103], [.0, .115, .130], [-.006, .150, .165], [-.012, .180, .196], [-.014, .203, .219], [-.0165, .206, .222], [-.019, .203, .219], [-.017, .180, .196], [-.010, .150, .165], [.001, .115, .130], [.010, .088, .103]], 48, 2), p = brim.attributes.position;
