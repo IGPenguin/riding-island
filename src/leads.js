@@ -9,7 +9,7 @@ export class Leads {
   get room() { const a = this.active; return a.some(l => l.A.neck) ? 1.7 : a.length ? .6 : 0; }
   get active() { return this.list.filter(l => !l.tie); }
   name(A) { return A.neck ? (A.tame ? A.name : 'the wild horse') : A.kid ? 'the kid' : 'the goat'; }
-  can(A) { return !A.dead && !A.lead && (A.neck ? A !== this.c.ridden() && A.age >= 1 : true); }
+  can(A) { return !A.dead && !A.lead && A.ward !== 1 && (A.neck ? A !== this.c.ridden() && A.age >= 1 : true); }
   neck(A, out = new V()) { if (A.neck) return A.neck[1].getWorldPosition(out).add(new V(0, -.08, 0)); const s = A.root.scale.x; return out.set(A.pos.x + Math.sin(A.yaw) * .36 * s, A.root.position.y + .70 * s, A.pos.z + Math.cos(A.yaw) * .36 * s); }
   take(A, quiet) {
     if (!this.can(A)) return false; if (this.active.length >= MAX) { this.c.toast('Three on a rope is plenty. I have two hands.'); return false; } const rope = this.pool.pop() || (() => { const r = new Rope(); this.group.add(r.group); return r; })();

@@ -65,6 +65,9 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | how fast a horse learns, and how much on one day | the numbers in `practise()`, and `DAY` in `src/school.js` |
 | how near a horse dares to go to what it fears; looks per day | `RING` and `H.eyed` in `src/ground.js` |
 | thirst, heat, stiffness, stones | `tick()` and `riding()` in `src/body.js` (from day 3, not in races or on the night of the volcano) |
+| the hurt wild horse: from which day, how far away, how near it lets her come, how lame, how much care brings it home | `FROM`, `FAR`, `RING`, `LAME`, `THICK`, `HOME` in `src/healer.js`; pause until the next one: `end()` (never in chapters 7 and 8) |
+| where herbs grow, how many, how long until they are back | `HERB` and `lay()` in `src/herbs.js` |
+| hot legs, sour stomachs, growing hooves | `LEG`, `BELLY`, `GROW`, `LONG`, `WALK` in `src/ails.js` |
 | how fast a horse becomes a friend: what one day can bring, by riding, care, lessons | `DAY` and `KIND` in `src/bond.js` |
 | how much a horse puts up with before it throws her | `cross()` and `TEMPER` in `src/body.js` |
 | what each breed of dog or cat is good at | `src/knack.js` |

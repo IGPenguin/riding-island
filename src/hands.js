@@ -79,7 +79,7 @@ export class Hands {
     R.act += '|' + (T || '') + (torch ? '|t' : '') + (this.stow ? '|s' : '');
     // ---- waiting: what she does with herself depends on the hour, the weather and what is near
     R.squint = 0; R.frown = 0; if (ride || walk) { const w = c.weather; R.squint = clamp((w.night < .2 && w.rain < .2 && w.cloud < .5 ? .35 : 0) + R.speed * .0 + (ride ? clamp((c.horse()?.speed || 0) / 12, 0, 1) * .4 : 0), 0, .8); flush.value += ((w.night < .3 ? .35 : 0) + R.puff * .6 - flush.value) * Math.min(1, dt * .3); }
-    if (walk && !hug && !action && !this.reach && !lead && !s.tiny.busy && this.eatT <= 0 && this.wh <= 0 && s.panel !== 'page' && R.speed < .05 && !s.torchOn && !bowL && !(s.busy > 0)) this.wait(dt, !T); else { this.ge = null; this.geT = 4; }
+    if (walk && !hug && !action && !this.reach && !lead && !s.tiny.busy && !s.healer?.posing && this.eatT <= 0 && this.wh <= 0 && s.panel !== 'page' && R.speed < .05 && !s.torchOn && !bowL && !(s.busy > 0)) this.wait(dt, !T); else { this.ge = null; this.geT = 4; }
     // ---- small things for a free hand
     { const on = s.hunt?.tune > 0 && walk; if (on) this.organ(s.hunt.tune); if (this.mo) this.mo.visible = !!on; }
     if (s.cats?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.cats.pose(R, v, palm); R.act += '|cat'; R.settle = .30; }
@@ -87,7 +87,8 @@ export class Hands {
     if (s.ring.on && walk && !action) { if (s.ring.on.m !== 'rope') { this.busyHand(0); this.busyHand(1); this.stow = true; } s.ring.pose(R, palm, frame); R.act += '|ring' + s.ring.on.m + (s.ring.on.d > 0 ? 1 : 0); }
     if (s.body?.g && s.body.g.p !== 'walk' && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; s.body.pose(R, v, palm); R.act += '|hoof' + s.body.g.n; }
     if (s.family?.still && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; s.family.pose(R, v, palm); R.act += '|foal' + (s.family.g ? 1 : 0); R.settle = .34; }
-    if (s.flint?.on && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; s.flint.pose(R, v, palm); R.act += '|flint' + s.flint.on.low; }
+    if (s.flint?.on && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; this.on.pail = 0; s.flint.pose(R, v, palm); R.act += '|flint' + s.flint.on.low; }
+    if (s.healer?.posing && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; this.on.pail = 0; s.healer.pose(R, v, palm); }
     if (s.bucket?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.bucket.pose(R, v, palm); R.act += '|bucket'; R.settle = .30; }
     if (s.drink?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.drink.pose(R, v, palm); R.act += '|drink'; R.settle = .30; }
     else if (this.wh > 0 && !action && mode !== 'trans') this.lips(torch || bowL || lead && s.ropeSide === 1 && !ride ? 0 : 1);

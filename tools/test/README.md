@@ -66,6 +66,8 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `WHAT="legs poles barrel learn save" school.py` | schooling: stepping back and aside, ground poles, barrels, how fast a horse learns, and that it is kept |
 | `WHAT="tent fire goat crab bird puddle tied saddle ridden save" ground.py` | groundwork: each of the six fears from the first look to the last, standing tied, the first saddle, riding past the thing |
 | `WHAT="hooves stone water hot scrape salt burst temper food home save" horsecare.py` | hooves, a stone and the limp, the bucket, cooling down, salve, the salt rock from the shore to the last lick, being thrown off and every way of making up |
+| `healer.py [wild] [young] [up]` | the hurt wild horse from the first call to the day it decides, five days with pictures (`wild`: it stays wild; `young`: the second patient; `HZ=60`: in finer steps) |
+| `ails.py [side]` | a hot leg, a sour stomach and long hooves of her own horse, and a save with all of it in the middle |
 | `coop.py` | six hens go to bed, hatch, morning, eggs, a wild nest |
 | `wildfood.py` | wild plants: found, picked, cooked, sown, harvested, saved |
 | `trust.py` | how fast a horse goes and how often it jumps, by hearts; film of a refusal (`WHAT=speed`, `jump`, `film`) |

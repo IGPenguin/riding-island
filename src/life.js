@@ -8,7 +8,7 @@ const { sin, cos, hypot, atan2, abs, PI, min, max } = Math, R = Math.random, wra
 const PAIRS = [[2, 4], [5, 3]];
 export class Life {
   constructor() { this.wait = 6; this.watchT = 0; this.dir = { x: 0, y: 0, z: 0 }; this.gT = 0; }
-  calm(H, me, v) { const d = hypot(H.pos.x - me.x, H.pos.z - me.z); return !(H.scare > 0) && !(H.bolt > 0) && !(H.calmed > 0) && !H.lead && !(H.flee > 0) && !H.with && !(H.away > 0) && !H.greet && !H.first && !(H.nosy > 0) && !(H.nerve > .3) && !H.ridden && !H.air && !(H.swim > .1) && !(H.depth > .15) && !(H.comeT > 0) && !(H.arrived > 0) && !H.act && d > (v > 3.1 ? 24 : 10.5) * (H.tame ? H.task?.k === 'lie' ? .9 : .45 : 1); }
+  calm(H, me, v) { const d = hypot(H.pos.x - me.x, H.pos.z - me.z); return !(H.scare > 0) && !(H.bolt > 0) && !(H.calmed > 0) && !H.lead && !(H.flee > 0) && !H.with && !(H.away > 0) && !H.greet && !H.first && H.ward !== 1 && !(H.nosy > 0) && !(H.nerve > .3) && !H.ridden && !H.air && !(H.swim > .1) && !(H.depth > .15) && !(H.comeT > 0) && !(H.arrived > 0) && !H.act && d > (v > 3.1 ? 24 : 10.5) * (H.tame ? H.task?.k === 'lie' ? .9 : .45 : 1); }
   step(dt, t, g) {
     this.g = g; const { herd, me } = g; this.near = null; let nd = 99;
     for (const H of herd) {

@@ -1,5 +1,6 @@
 // The big button says one or two words. The full sentence stays what the game works with.
 const SAY = [
+  [/^Hold out (grass|a )/, 'Offer'], [/^Sit down/, 'Sit down'], [/^Take off the ban/, 'Unwrap'], [/^Tea for/, 'Give tea'],
   [/^Sleep/, 'Sleep'], [/^Rest/, 'Rest'], [/^Water for/, 'Water'], [/^Water .* horses/, 'Water'], [/^Set up/, 'Set up'], [/^Yes, take/, 'Yes'], [/^Take .* down$/, 'Take down'], [/^Take it down/, 'Take down'], [/^Take in hand/, 'Take'],
   [/^Build it/, 'Build'], [/^Start the f/, 'Start here'], [/^Finish/, 'Finish'], [/^P(ut|lace) a gate/, 'Add gate'], [/^Put it in my/, 'Keep it'], [/^Put it here/, 'Put here'], [/^Put it out|^Put out/, 'Put out'], [/^Put /, 'Put down'], [/^Pick up/, 'Pick up'], [/^Let it be/, 'Leave it'],
   [/^Look/, 'Look'], [/^(Hold out|Let it sniff)/, 'Offer hand'], [/^Throw in/, 'Add coconut'], [/^Throw it/, 'Throw'], [/^Send it on/, 'Send on'], [/^Send it out/, 'Send out'], [/^Click/, 'Click'], [/^Enough/, 'Enough'], [/^Get up/, 'Get up'], [/^Set it on/, 'Burn'],
