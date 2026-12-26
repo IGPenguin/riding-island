@@ -15,7 +15,7 @@ function reach(T, o, d) {
     const tx = o.x - ax, ty = o.y - ay, tz = o.z - az, u = (tx * px + ty * py + tz * pz) / D; if (u < -1e-4 || u > 1.0001) continue; const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, w = (d.x * qx + d.y * qy + d.z * qz) / D; if (w < -1e-4 || u + w > 1.0001) continue; far = max(far, (e2x * qx + e2y * qy + e2z * qz) / D);
   } return far;
 }
-const tris = (R, names, keep) => { const L = []; R.body.traverse(m => { if (!m.isSkinnedMesh || !names.includes(m.material.name)) return; const P = m.geometry.attributes.position, I = m.geometry.index; for (let i = 0; i + 2 < I.count; i += 3) { const t = [0, 1, 2].map(q => new V().fromBufferAttribute(P, I.getX(i + q))); if (keep(t[0])) L.push(t); } }); return pack(L); };
+const tris = (R, names, keep) => { const L = []; R.body.traverse(m => { if (!m.isSkinnedMesh || !names.includes(m.material.name)) return; const P = m.geometry.userData.full || m.geometry.attributes.position, I = m.geometry.index; for (let i = 0; i + 2 < I.count; i += 3) { const t = [0, 1, 2].map(q => new V().fromBufferAttribute(P, I.getX(i + q))); if (keep(t[0])) L.push(t); } }); return pack(L); }; /* full: her head with the hair on it (scalp.js) */
 /** made once, then only copied: she changes her clothes in no time */
 const KEEP = new Map();
 const kept = (id, f, key = () => '') => (K, F, R, w) => {

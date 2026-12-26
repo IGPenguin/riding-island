@@ -26,6 +26,19 @@ function strands() {
   TEX = new THREE.DataTexture(D, W, H); TEX.generateMipmaps = true; TEX.minFilter = THREE.LinearMipmapLinearFilter; TEX.magFilter = THREE.LinearFilter; TEX.anisotropy = 4; TEX.needsUpdate = true; return TEX;
 }
 
+let FINE = null;
+/** the same for her own hair, seen from half a metre: many fine strands, no solid edge. Rows as above; blue: how far from the start of a lock each strand has its own root */
+function fine() {
+  if (FINE) return FINE; const W = 512, H = 512, C = 128, r = rng(4242), D = new Uint8Array(W * H * 4), L = new Float32Array(W * H).fill(.27), A = new Float32Array(W * H), I = new Float32Array(W * H).fill(.5), O = new Float32Array(W * H).fill(1);
+  for (let c = 0; c < 4; c++) { const clumps = [[.24, .52, .80], [.18, .42, .66, .86], [.32, .70], [.22, .47, .62, .84]][c], ph = r() * 9;
+    for (let y = 0; y < H; y++) { const t = y / H, l = .13 + .05 * sin(t * 9 + ph) + .03 * sin(t * 23 + ph * 2), q = .87 + .05 * sin(t * 7 + ph * 3) + .03 * sin(t * 19 + ph), full = ss(.62, .20, t); if (full > 0) for (let x = 0; x < C; x++) { const u = x / C; A[y * W + c * C + x] = ss(l - .05, l + .03, u) * ss(q + .05, q - .03, u) * full; } }
+    for (let s = 0; s < 118; s++) { const a0 = r(), x0 = .035 + .93 * a0, m = clumps.reduce((a, b) => abs(b - x0) < abs(a - x0) ? b : a), end = s % 5 === 0 ? .30 + .5 * r() : .74 + r() * .26, w = .75 + r() * 1.15, li = .42 + r() * .58, id = r(), own = r() ** .38 * .97, wa = (r() - .5) * .045, wf = 4 + r() * 9, wp = r() * 6, pull = .45 + .4 * r(), rim = min(1, min(x0, 1 - x0) * 9);
+      for (let y = 0; y < H; y++) { const t = y / H; if (t > end) break; const k = t / end, X = (x0 + (m - x0) * k ** 1.8 * pull + wa * (sin(t * wf + wp) - sin(wp))) * C, hw = w * (1 - .60 * k * k), a = max(1, Math.floor(X - hw - 1)), b = min(C - 2, Math.ceil(X + hw + 1)), dim = mix1(.80, 1, min(1, abs(X / C - m) < .09 ? 1 : .4)); for (let x = a; x <= b; x++) { const d = abs(x - X) / hw, cov = min(1, max(0, hw - abs(x - X) + .5)) * mix1(.75, 1, rim); if (!cov) continue; const i = y * W + c * C + x; A[i] = max(A[i], cov); L[i] += (li * dim * (1 - .35 * min(1, d * d)) - L[i]) * cov * .9; I[i] += (id - I[i]) * cov; O[i] += (own - O[i]) * cov; } } } }
+  for (let i = 0; i < W * H; i++) { D[i * 4] = min(255, L[i] * 255); D[i * 4 + 1] = I[i] * 255; D[i * 4 + 2] = O[i] * 255; D[i * 4 + 3] = A[i] * 255; }
+  FINE = new THREE.DataTexture(D, W, H); FINE.generateMipmaps = true; FINE.minFilter = THREE.LinearMipmapLinearFilter; FINE.magFilter = THREE.LinearFilter; FINE.anisotropy = 8; FINE.needsUpdate = true; return FINE;
+}
+const mix1 = (a, b, t) => a + (b - a) * t;
+
 /** grows ribbons one after another into flat lists */
 export class Locks {
   constructor() { this.p = []; this.n = []; this.uv = []; this.h = []; this.r = []; this.si = []; this.sw = []; this.i = []; this.ends = []; }
@@ -158,22 +171,42 @@ transformed=hair(transformed,(hs*vec4(normal,0.)).xyz,hs);`;
 /** what a head of hair needs to know each frame. root, tip and odd are its colours: at the skin, sun-bleached at the end, and the few locks of another shade */
 export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, .45, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(1, 1, 0, 0) }, uBow: { value: 0 }, uZeb: { value: 0 }, uSd: { value: 0 } });
 export function hairMaterial(U, key = '') {
-  const m = new THREE.MeshStandardMaterial({ map: strands(), roughness: .72, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: .8 }); m.name = 'Hair'; if (key === 'p') m.defines = { ...m.defines, HERS: '' };
+  const m = new THREE.MeshStandardMaterial({ map: key === 'p' ? fine() : strands(), roughness: .72, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: .8 }); m.name = 'Hair'; if (key === 'p') m.defines = { ...m.defines, HERS: '' };
   m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK + '\nvNormal=normalize(normalMatrix*hairN);vT=normalize(normalMatrix*hairT);vH=vec4(aH.y,aH.z,hairA,aH.w);vNk=dot(position.zy-aR.zy-vec2(.60,1.5),vec2(.72,.69));');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow,uZeb,uSd;\n#ifdef HERS\nuniform float uEnds;\n#endif\nfloat hSh,hTh;float zNeck(float s,float sd){return -42.6-s*58.+.8*sin(s*17.+sd)+.45*sin(s*39.+sd*2.);}')
-      .replace('#include <map_fragment>', `vec4 hx=texture2D(map,vMapUv);{float a=(hx.a-.42)/max(fwidth(hx.a),.02)+.5;if(a<=.02)discard;hTh=1.-smoothstep(.3,1.,hx.a)*.6;diffuseColor.a=min(a,1.);
-        vec3 c=mix(uRoot,uTip,smoothstep(.15,1.,vH.x+(hx.g-.5)*.3));float odd=smoothstep(-.06,.06,fract(vH.y*17.31)*.8+hx.g*.2-1.+uOdd.w);if(uZeb>.9&&vH.w<1.5){float d=smoothstep(-.3,.3,sin(zNeck(vNk,uSd))+.06+(vH.x-.55)*.5);c=mix(uRoot,uTip,max(d,smoothstep(.72,1.,vH.x)*.75));odd*=.2;}else if(uZeb>.9)c=mix(uRoot,uTip,smoothstep(.30,.52,vH.x+(hx.g-.5)*.2));c=mix(c,uOdd.rgb,odd*.80);
+      .replace('#include <map_fragment>', `vec4 hx=texture2D(map,vMapUv);{
+        #ifdef HERS
+        float rt=vH.w>5.5?clamp(vH.w-6.,0.,1.):1.,far=clamp(fwidth(vMapUv.x)*170.-.2,0.,1.);if(rt<1.)hx.a*=smoothstep(-.45*far,.16+.45*far,rt*1.18-hx.b); /* every strand has its root in a place of its own */
+        #endif
+        float a=(hx.a-.42)/max(fwidth(hx.a),.02)+.5;
+        #ifdef HERS
+        if(rt<1.)a=mix(hx.a*1.2+(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)*.16*step(.03,hx.a),a,smoothstep(.7,1.,rt));
+        #endif
+        if(a<=.02)discard;hTh=1.-smoothstep(.3,1.,hx.a)*.6;diffuseColor.a=min(a,1.);
+        
+        #ifdef HERS
+        vec3 c=mix(uRoot,uTip,smoothstep(.02,.74,vH.x+(hx.g-.5)*.26));
+        #else
+        vec3 c=mix(uRoot,uTip,smoothstep(.15,1.,vH.x+(hx.g-.5)*.3));
+        #endif
+        
+        #ifdef HERS
+        float odd=smoothstep(-.06,.06,fract(vH.y*17.31)*.25+hx.g*.75-1.+uOdd.w);
+        #else
+        float odd=smoothstep(-.06,.06,fract(vH.y*17.31)*.8+hx.g*.2-1.+uOdd.w);
+        #endif
+        if(uZeb>.9&&vH.w<1.5){float d=smoothstep(-.3,.3,sin(zNeck(vNk,uSd))+.06+(vH.x-.55)*.5);c=mix(uRoot,uTip,max(d,smoothstep(.72,1.,vH.x)*.75));odd*=.2;}else if(uZeb>.9)c=mix(uRoot,uTip,smoothstep(.30,.52,vH.x+(hx.g-.5)*.2));c=mix(c,uOdd.rgb,odd*.80);
         #ifdef HERS
         /* only the ends: her own blond down to the middle, then the dye. All colours: soft bands down the hair */
         if(uEnds>.5&&uBow<.5)c=mix(vec3(.300,.172,.074)*mix(1.,1.45,vH.x),uTip*mix(.8,1.,hx.g),smoothstep(.44,.66,vH.x+(hx.g-.5)*.22+(vH.y-.5)*.10));
-        if(uBow>0.){float hu=fract(vH.y*.16+vH.x*1.05+hx.g*.06);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);rb=mix(vec3(.20),rb*rb,.84)*.78;c=mix(c,rb,uBow*(uEnds>.5?smoothstep(.42,.62,vH.x+(hx.g-.5)*.2):1.));}
+        if(uBow>0.){float hu=fract(vH.y*.10+vH.x*1.05+hx.g*.06-.07);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);rb=mix(vec3(.20),rb*rb,.84)*.78;c=mix(c,rb,uBow*(uEnds>.5?smoothstep(.42,.62,vH.x+(hx.g-.5)*.2):1.));}
         #else
         if(uBow>0.){float hu=fract(vH.y*.92+vH.x*.40);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);c=mix(c,mix(vec3(.20),rb*rb,.86)*.80,uBow);}
         #endif
         
         #ifdef HERS
-        diffuseColor.rgb=c*mix(.60,1.10,hx.r)*(.91+.13*fract(vH.y*5.77))*vH.z*mix(1.,.50,uHair.y);
+        diffuseColor.rgb=c*mix(.46,1.44,mix(hx.r,.62,(1.-rt)*far*.8))*(.90+.18*fract(vH.y*5.77))*(.88+.24*fract(hx.g*3.7))*vH.z*mix(1.,.50,uHair.y);
         #else
         diffuseColor.rgb=c*mix(.50,1.12,hx.r)*(.80+.34*fract(vH.y*5.77))*vH.z*mix(1.,.42,uHair.y);
         #endif
