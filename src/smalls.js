@@ -67,3 +67,24 @@ export function dolphin() {
 }
 /** three toes of a flipper and the drag of a shell in the sand, for turtle tracks */
 export function trackTex() { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'), im = x.createImageData(128, 64); for (let j = 0; j < 64; j++) for (let i = 0; i < 128; i++) { const u = i / 127 * 2 - 1, v = j / 63, a = abs(u), n = noise(i * .3, j * .3), pl = a < .34 ? ss(.34, .20, a) * .45 * (.7 + .5 * n) : 0, w = (v - .5 - (a - .7) * .75), fl = ss(.20, .06, abs(w)) * ss(.36, .48, a) * ss(1, .84, a), e = ss(0, .12, v) * ss(1, .88, v), d = Math.max(pl * e, fl * (.75 + .4 * n)), rim = ss(.32, .20, w) * ss(.10, .20, w) * ss(.4, .5, a) * ss(1, .88, a); im.data.set([112 + rim * 130, 88 + rim * 130, 58 + rim * 125, 255 * min(1, d * .36 * (.6 + .8 * n) + rim * .14)], (j * 128 + i) * 4); } x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+
+// ---- mouse: round behind, pointed in front, two ears too large for it, and a tail as long as the rest
+export function mouse() {
+  const g = [], fur = (k, x, y, z) => { k.set('#7a5d40').lerp(C('#4e3a28'), ss(.022, .032, y) * .55).lerp(C('#cbb598'), ss(.013, .006, y) * .9).multiplyScalar(.86 + .28 * noise(z * 420, x * 420 + y * 260)); };
+  g.push(dress(tubeZ([[-.043, .0012, .0012, .012], [-.040, .0068, .0070, .0135], [-.033, .0118, .0125, .0155], [-.022, .0148, .0155, .0172], [-.008, .0140, .0145, .0165], [.006, .0112, .0118, .0160], [.016, .0092, .0098, .0172], [.024, .0094, .0096, .0190], [.032, .0076, .0076, .0184], [.040, .0044, .0046, .0165], [.046, .0022, .0022, .0156], [.048, .0006, .0006, .0154]], 12, 2), fur, 0));
+  g.push(dress(new THREE.SphereGeometry(.0018, 6, 5).translate(0, .0162, .0476), '#c98d80', 0), dress(tubeZ([[-.110, .0005, .0005, .004], [-.085, .0009, .0009, .003], [-.062, .0013, .0013, .005], [-.046, .0019, .0019, .009], [-.038, .0030, .0030, .012]], 6, 2), '#a5806c', 9));
+  for (const s of [-1, 1]) {
+    const e = new THREE.SphereGeometry(.0074, 10, 7); e.scale(1, 1.08, .20).rotateY(s * .55).rotateX(-.30).translate(s * .0086, .0312, .0205); g.push(dress(e, (k, x, y, z) => { k.set('#5a4330').lerp(C('#c9998a'), ss(.0205, .0218, z) * .75); }, 0)); g.push(dress(new THREE.SphereGeometry(.0021, 7, 6).translate(s * .0070, .0222, .0318), '#0b0807', 0));
+    g.push(dress(stick([[s * .0062, .012, .012], [s * .0076, .0058, .0165], [s * .0070, .0012, .0185], [s * .0072, .0008, .0225]], .0030, .0011, 6, 5), (k, x, y) => { k.set('#c4a083').lerp(C('#7a5d40'), ss(.006, .011, y)); }, s)); // a hand
+    g.push(dress(stick([[s * .0092, .0125, -.024], [s * .0128, .0078, -.0165], [s * .0118, .0022, -.0225], [s * .0118, .0010, -.0100]], .0062, .0016, 7, 6), (k, x, y) => { k.set('#c4a083').lerp(C('#7a5d40'), ss(.003, .009, y)); }, s * 2)); // a foot
+  }
+  for (const s of [-1, 1]) for (const [y, a] of [[.0172, .1], [.0160, -.25], [.0182, .4]]) g.push(dress(geo([s * .0030, y, .0430, s * .0030, y - .0004, .0424, s * .0170, y + a * .012, .0400], [0, 1, 2, 0, 2, 1]), '#e8dcc6', 0)); // whiskers
+  return mergeGeometries(g.map(q => q.index ? q.toNonIndexed() : q));
+}
+export const MOUSE = `// dat: steps, stride 0..1, sitting up 0..1, nibbling 0..1
+  float a=abs(tag),z=position.z,w=dat.x*6.283,up=dat.z;
+  if(a>8.){float k=smoothstep(-.036,-.11,z);transformed.x+=k*(.012*sin(w*.5+z*30.)*dat.y+.010*sin(uTime*1.1+dat.x*3.));transformed.y+=k*.012*dat.y;}
+  else if(a>1.5){transformed.z+=sin(w+(tag>0.?.5:0.))*.011*dat.y*smoothstep(.014,.002,position.y);transformed.y+=max(0.,cos(w))*.006*dat.y*smoothstep(.014,.002,position.y);}
+  else if(a>.5){float o=smoothstep(.013,.002,position.y);transformed.z+=sin(w+3.1416+(tag>0.?.5:0.))*.011*dat.y*o;transformed.y+=max(0.,-cos(w))*.006*dat.y*o;transformed.x-=sign(tag)*o*.0040*up;transformed.y-=o*up*(.0066+.0012*sin(uTime*26.)*dat.w);transformed.z+=o*up*.0035;}
+  if(a<1.5){float s=smoothstep(-.036,.012,z)*up;float r=.95*s;vec2 q=transformed.yz-vec2(.010,-.026);transformed.yz=mat2(cos(r),-sin(r),sin(r),cos(r))*q+vec2(.010,-.026);if(a<.5&&z>.014){float h=.95*up;vec2 p=vec2(.020,.014)-vec2(.010,-.026);p=mat2(cos(r),-sin(r),sin(r),cos(r))*p+vec2(.010,-.026);vec2 e=transformed.yz-p;float n=-h+.05*sin(uTime*26.)*dat.w;transformed.yz=mat2(cos(n),-sin(n),sin(n),cos(n))*e+p;}}
+  transformed.y+=.0018*dat.y*abs(sin(w));`;

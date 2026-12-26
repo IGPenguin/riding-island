@@ -3,7 +3,7 @@
 import { smooth as ss } from './island.js';
 const { sin, cos, min, max, abs, hypot, atan2, PI } = Math, R = Math.random, wrap = a => atan2(sin(a), cos(a)), P = d => `<path d="${d}"/>`, dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
 /** lessons in a row; seconds until a full head is clear again, when nothing else happens; how many lessons a trick takes, by how hard it is */
-export const ROW = 3, BREAK = 300, NEED = [0, 3, 4, 6];
+export const ROW = 3, BREAK = 300, NEED = [0, 3, 4, 6, 8];
 /** name, how hard (for a horse: how many hearts it takes), and a line for when it has got it */
 export const TRICKS = {
   yes: ['Say yes', 1, 'agrees with everything I say now.'], no: ['Say no', 1, 'has opinions, and a way to say so.'], hand: ['Shake', 1, 'shakes hands like a banker.'], smile: ['Smile', 1, 'smiles. All the teeth.'], spin: ['Spin', 1, 'dances. I hum.'], back: ['Step back', 1, 'steps back. A gentleman, or a lady.'], count: ['Count', 1, 'can count. Not always the same as me.'],
@@ -20,6 +20,7 @@ export const ARROW = {
   back: P('M20 6v12M16 12H4M9 7l-5 5 5 5'), count: P('M5 5v14M9.500 5v14M14 5v14M18.500 5v14M3 16 20.500 8'), side: P('M9 4l5 15M15 4l-5 15M5.500 9 3 11.500 5.500 14M18.500 9l2.500 2.500-2.500 2.500'), march: P('M4 20V9.500h8L16 5l3.500 1M12 9.500 13 14l5.500-1.500V17M8.500 9.500V20M2.500 20h19'), round: dot(12, 12, 1.7) + P('M20 12a8 8 0 1 1-2.600-5.900M17.700 2v4.400h-4.400'), sit: P('M4 20h16M8.500 20C6 17 7.500 12.500 11 11l1.500-5.500 3 1L18 9l-2.500 1.500V20M8.500 20c-2.500 0-4-1.500-4-3.500'), dance: dot(7, 18, 2.2) + dot(16.5, 16, 2.2) + P('M9.200 18V6.500l9.500-2.300V16M9.200 10l9.500-2.300'), tall: P('M6 21h9M9 21l.5-7L13 8l5-3.500-.5 4.500-3 2.500M9.500 14l-4-1M13 10.500l4.500 3M20.500 21V15M18.500 17l2-2 2 2'), dead: P('M3 18h18M4.500 15.500c3-3.500 8-3.500 11 0l4-1M8 12.500 7 8M12 12.500 13 8M17 6l3 3M20 6l-3 3'),
   paw: P('M12 12.500c-2.800 0-5 2.500-5 4.500 0 3 3 2.500 5 2.500s5 .5 5-2.500c0-2-2.200-4.500-5-4.500z') + dot(5.8, 11, 1.6) + dot(9.7, 7.3, 1.7) + dot(14.3, 7.3, 1.7) + dot(18.2, 11, 1.6), down: P('M3 18.500h18M4.500 18.500c0-4 2.500-6 6.500-6h4l2-4 3.500 2-1 3c0 3-.5 5-2.500 5'), speak: P('M4 5h16v10.500h-8.500L7 19.500v-4H4zM8 9h8M8 12h5'), roll: P('M3.500 20h17M12 16a5 5 0 1 1 5-5M19.800 8.500 17 11.300 14.200 8.500'), beg: P('M7 20.500h9M9.500 20.500C8 16 8.500 12 10.500 9.500l.5-5 3 1.500 2 2.500-2.500 1c.5 4 .5 7.500 1.500 11M12.500 13l4-1.500M12.500 15.500l4-1.500'),
 };
+ARROW.cap = P('M3 13.500 8 11.500M3 16.500l5.500-2.500M8 11.500c2-2 6-2.500 8.500-1.500L19 5l2 2.500-1.500 4c-.5 2-2 3-4 3H9M16 14.500l1.500 2.500-2.500 1.500M4 21h16');
 ARROW.five = ARROW.paw; ARROW.flop = ARROW.roll; ARROW.up = ARROW.beg;
 const WORD = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'], TREAT = ['berry', 'carrot', 'corn', 'banana', 'coconut', 'cooked', 'meat', 'fish', 'crab'];
 /** has it got this one? lessons are stored in thirds, so that whatever an old save knows stays known */

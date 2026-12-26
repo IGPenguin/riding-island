@@ -12,7 +12,8 @@ import { saddle as saddleShape } from './tack.js';
 import { CHAR, FOOD, SPOT, FEAR, nature, he, him, his } from './nature.js';
 import { HorseBook } from './horsebook.js';
 import { Pals, FACE } from './pals.js';
-import { TRICKS, ARROW, sure } from './tricks.js';
+import { TRICKS, ARROW, NEED, sure } from './tricks.js';
+import { CAP, HEART } from './kick.js';
 const V = THREE.Vector3, $ = id => document.getElementById(id), hyp = Math.hypot, clamp = THREE.MathUtils.clamp, rr = (a, b) => a + Math.random() * (b - a), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, P = d => `<path d="${d}"/>`;
 export const GEAR = {
@@ -124,11 +125,13 @@ body.grooming .pad,body.grooming .left,body.grooming .low,body.grooming .right,b
   /** hair grows. Slowly, and only what was cut */
   grow(dt) { for (const H of this.c.herd()) { const o = H.hr; if (!o) continue; const m = o.m < 2 && o.ml < 1, t = o.t < 2 && o.tl < 1; if (m) o.ml = Math.min(1, o.ml + dt / 1500); if (t) o.tl = Math.min(1, o.tl + dt / 1500); if (m || t) wearHair(H); } }
   bloom(H) { const s = this.s; setTimeout(() => wearHair(H)); if (H.mf) { H.mf = 0; H.wearMane(0); this.c.sound.rustle(); s.dirty = true; return; } if (!(s.items.flower >= 3)) return this.c.note(`Three flowers would do. I have ${s.items.flower || 0}.`, 2600); s.items.flower -= 3; H.mf = 1; H.bloomG = this.c.bloom; H.wearMane(this.c.bloom); this.c.sound.rustle(); s.hearts(H); s.nature.kind(H, .6); s.bond.add(H, 2, 'mane', 120); s.dirty = true; this.c.note(nature(H).c === 'proud' ? `${H.name} has never looked better, and agrees.` : `${H.name} looks like spring.`, 2600); }
+  /** the one that is learned in the saddle: the tile only tells how */
+  air(H, k, full, heart) { const s = this.s, knows = sure(H, 'cap'), open = knows || s.kick.ready(H), c = this.c; return this.tile(ARROW.cap, CAP[0], knows ? 'in the air' : k < HEART ? heart(HEART) : `${Math.round((H.tl?.cap || 0) / 3 * NEED[CAP[1]])} of ${NEED[CAP[1]]}`, () => c.note(knows || open ? c.K('In the saddle: Space, and Space again in the air.', 'In the saddle: A, and A again in the air.', 'In the saddle: Jump, and Jump again in the air.') : k < HEART ? `${H.name} doesn’t know me well enough. Three hearts, then.` : `First ${H.name} has to be a better jumper.`, 3600), !open || full && !knows ? 'no' : knows ? 'knows' : ''); }
   /** teach, then ask. Dots are lessons; a filled tile is a trick it knows */
   tabTricks(H, n, kn, k) {
     const s = this.s, Q = s.tricks, E = (...a) => this.E(...a); if (H.age < 3) return [E('p', 'say', 'Later. First it has to find out how legs work.')]; const f = this.bait(H), ids = Object.keys(TRICKS), any = ids.some(q => sure(H, q)), full = Q.full(H); const heart = q => { const e = E('span', 'hts'); e.innerHTML = svg('<path d="M12 20.500S3.500 15 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 6-8.500 11.500-8.500 11.500z" fill="#d9573f" stroke="none"/>').repeat(q); return e; };
     return [E('p', 'say', any ? `Tap a green one. From afar: ${this.c.K('hold H', 'hold D-pad up', 'the Tricks button')}.` : 'Tap a trick to teach it.'), ids.every(q => sure(H, q)) ? null : E('p', 'hint' + (f && !full ? '' : ' bad'), full ? Q.say(H) : f ? 'One bite per lesson. Three lessons, then a break.' : 'A lesson costs food. Grass would do.'),
-      this.tiles(['wait', 'heel'].map(q => this.tile(DO[q][1], DO[q][0], 'any time', () => { s.closePanel(); s.call.pick(q, H); }, 'knows')).concat(ids.map(id => { const t = TRICKS[id], knows = sure(H, id), open = knows || k >= t[1]; return this.tile(ARROW[id], t[0], !open ? heart(t[1]) : knows ? 'knows it' : Q.dots(H, id, t), () => open ? Q.horse(H, id) : this.c.note(`${H.name} doesn’t know me well enough. ${['', 'One heart', 'Two hearts', 'Three hearts'][t[1]]}, then.`, 2800), !open || full && !knows ? 'no' : knows ? 'knows' : ''); })), 1)];
+      this.tiles(['wait', 'heel'].map(q => this.tile(DO[q][1], DO[q][0], 'any time', () => { s.closePanel(); s.call.pick(q, H); }, 'knows')).concat(ids.map(id => { const t = TRICKS[id], knows = sure(H, id), open = knows || k >= t[1]; return this.tile(ARROW[id], t[0], !open ? heart(t[1]) : knows ? 'knows it' : Q.dots(H, id, t), () => open ? Q.horse(H, id) : this.c.note(`${H.name} doesn’t know me well enough. ${['', 'One heart', 'Two hearts', 'Three hearts'][t[1]]}, then.`, 2800), !open || full && !knows ? 'no' : knows ? 'knows' : ''); }), this.air(H, k, full, heart)), 1)];
   }
   tabAbout(H, n, kn, k) {
     const s = this.s, E = (...a) => this.E(...a), li = (a, b, un) => { const e = E('li', un ? 'un' : ''); e.append(E('b', '', a), E('span', '', b)); return e; }, U = E('ul'), pal = s.nature.pal(H), Hs = his(H), c = horseCoat(H.g, H.age), hb = [kn.rub && 'scratches on palm trees', kn.ball && 'plays football with coconuts', kn.camp && 'sleeps by my fire'].filter(Boolean), two = E('div', 'two');

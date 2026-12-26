@@ -58,6 +58,10 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | length of day and night | `rate` in `src/weather.js` |
 | how often each kind of weather comes, how long it stays | `NEXT`, `LAST` in `src/weather.js`; what she thinks about it, and her hat: `src/skies.js` |
 | herds on the plains: how many, how long they stay, from where the simple far shapes take over, arrows per ox | `OXEN`, `GOATS`, `STAY`, `FAR`, `END`, `HITS` in `src/plains.js` |
+| how fast an ox becomes tame; nights until a calf, pause after it, how fast it grows, oxen of her own at most | `FEED`, `BRUSH`, `HAND`, `MEALS`, `NIGHTS`, `PAUSE`, `GROW`, `MOST` in `src/cattle.js` |
+| the kick in mid-air: hearts and jumping it takes, how long it lasts; lessons | `HEART`, `JUMP`, `LEN` in `src/kick.js`; `NEED[4]` in `src/tricks.js`; the pose: `SKY` in `src/gait.js` |
+| mice: from which day, how many, how often, what they eat, how often a cat gets one | `FROM`, `MANY`, `VISIT`, `BITE`, `CATCH` in `src/mice.js` |
+| how near a wild herd has to be for a dog to bring it in, how long it tries | `NEAR`, `HERDING` in `src/knack.js` |
 | tricks: lessons in a row, the break after them, lessons per trick; and all their names | `ROW`, `BREAK`, `NEED`, `TRICKS`, `DOG`, `CAT` in `src/tricks.js`; what clears a full head: calls of `ease()` |
 | fetch: throws until a dog brings it back every time, throws until it is tired, sticks on the island | `KNOW`, `TIRED`, `MANY` in `src/sticks.js` |
 | dog breeds, and what puppies inherit | `BREEDS` and `cross()` in `src/dogbody.js`; which strays turn up: `genes()` in `src/dogs.js` |
@@ -108,6 +112,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 - A lookup in a map of the whole island goes through `onMap()` (GLSL) or `SPAN` and `MIDX` in `src/shade.js`: the maps are not centred on 0.
 - The cave and the dunes (`now: 1` in `PLACES`) are written as the island is today. Other fixed places are written in old coordinates and pass through `wide()`; things measured on the island before its last growth pass through `grow()`. A save knows its island by `w` (`WORLD` in `src/migrate.js`). What stood in the old cave moves with it (`moved()`, `carry()`). If hills or landmarks move, or the plants of the island are laid out anew, run `tools/drawings.py`, because Ida's drawings show real places.
 - `Ox` is a `Goat` with another `rig` (skeleton, skin, carriage: `RIG` in `src/goat.js`). Oxen are in `s.plains.oxen`, not in `animals.goats`. Goats with an `id` from `WILD` on belong to a herd of the plains and are not saved until they are hers.
+- An ox inherits every field of `Goat`: `wait` there is seconds until the next walk (the pause after a calf is `calm_`).
 - `goat.lead` is the rope, `goat.chief` the goat it follows. A butterfly's `v` is a vector, a lizard's a number.
 - Two thoughts at once: `Think.say()` keeps the second (over 2600 ms) until the first can have been read; short ones come at once.
 - `act` on a line of a chapter's list: what the big button prefers while that line is next.

@@ -89,8 +89,9 @@ const mat = () => skinMat(FRAG, 'ox1');
 export { mat as skinMat };
 const fr = x => x - floor(x), pick = (l, r) => l[min(l.length - 1, floor(r * l.length))];
 /** red cows and dark bulls like their wild forefathers; black, dun and spotted ones where a ship's cow has come through */
-export function dress(m, { sex, id: n, kid }) {
-  const u = m.userData.u, r = k => fr(sin(n * 91.7 + k * 271.3) * 43758.5453), c = (k, h) => u[k].value.set(h), T = r(1); let pts = .9, ring = .85, bel = .35, pat = 0, th = 0, face = 0, pink = 0;
+/** g: whose colour (a) and whose markings (b) it has. One from the wild has its own */
+export function dress(m, { sex, id, g, kid }) {
+  const u = m.userData.u, r = k => fr(sin((g ? k < 4 ? g.a : g.b : id) * 91.7 + k * 271.3) * 43758.5453), c = (k, h) => u[k].value.set(h), T = r(1); let pts = .9, ring = .85, bel = .35, pat = 0, th = 0, face = 0, pink = 0;
   c('uE', '#4a2c18'); c('uS', '#8a6a5c'); c('uB', '#cdc0aa'); c('uC', '#1f1713'); c('uD', '#b9a284');
   if (T < .40) c('uA', sex === 'm' && !kid ? pick(['#2e1f18', '#35241b'], r(2)) : pick(['#5e3a28', '#6d4530', '#4e3023'], r(2))); // the old colour
   else if (T < .55) { c('uA', '#2a2321'); pts = .4; ring = r(3) < .4 ? .5 : 0; bel = .1; }

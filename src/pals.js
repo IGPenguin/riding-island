@@ -1,4 +1,4 @@
-// The page about a dog, a cat, a goat or a hen: the same button as for the horses, with the animal on it that she is looking at.
+// The page about a dog, a cat, a goat, an ox or a hen: the same button as for the horses, with the animal on it that she is looking at.
 import { DO } from './call.js';
 import { ARROW, sure } from './tricks.js';
 const hyp = Math.hypot, P = d => `<path d="${d}"/>`, ang = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), cap = t => t[0].toUpperCase() + t.slice(1);
@@ -7,6 +7,7 @@ export const FACE = {
   dog: P('M8 5.500C6.300 4.300 4 5 3.300 7.200c-.6 2 0 5 1 6.300.8 1 2 .6 2.300-.7L8 7.500M16 5.500c1.700-1.200 4-.5 4.700 1.700.6 2 0 5-1 6.300-.8 1-2 .6-2.300-.7L16 7.500M8 5.500c2.500-1.200 5.500-1.200 8 0M6.700 13c0 4 2 7 5.300 7s5.300-3 5.300-7M9.600 10.300v.01M14.400 10.300v.01M10.300 14h3.400L12 15.900zM12 15.900v1.600'),
   cat: P('M5 10.500 4.600 3.500l4.300 3c2-.6 4.200-.6 6.200 0l4.300-3L19 10.500c1 5-2.500 9-7 9s-8-4-7-9zM9.200 11.200v1.200M14.800 11.200v1.200M11 14.700h2l-1 1zM12 15.700v.9M1.800 13.200l3.200.5M2.200 16.800l3.200-.9M22.200 13.200l-3.200.5M21.800 16.800l-3.200-.9'),
   goat: P('M9.300 7.200C8.800 4.200 7 2.300 4.300 2.500 5.900 3.700 6.300 5.500 7 8M14.700 7.200c.5-3 2.300-4.900 5-4.700-1.600 1.200-2 3-2.700 5.500M9.300 7.200c1.800-.7 3.600-.7 5.400 0l1.200 4.300-1.900 6c-.6 1.400-3.400 1.400-4 0l-1.900-6zM8.100 10 3.800 11.300c1.200 1.600 3 1.900 4.700.9M15.900 10l4.300 1.300c-1.200 1.600-3 1.900-4.700.9M10.500 11v.01M13.500 11v.01M11 18.600l1 3.200 1-3.200M11.200 15.800h1.600'),
+  ox: P('M7.700 7.800C5.200 7.600 3 6 2.800 2.800M16.300 7.800c2.500-.2 4.700-1.800 4.900-5M7.700 7.800c2.700-1 5.900-1 8.600 0l-.6 6.400c.7 1 1 2 .8 3.200-.4 2.400-2 3.800-4.500 3.800s-4.100-1.400-4.500-3.800c-.2-1.200.1-2.200.8-3.200zM7.600 9.700l-4.100.3c.9 1.700 2.400 2.400 4.400 2M16.400 9.700l4.100.3c-.9 1.700-2.400 2.400-4.400 2M10 11.300v.01M14 11.300v.01M10.300 17.300v.01M13.700 17.300v.01M8.300 14.600c2.400-.8 5-.8 7.400 0'),
   hen: P('M4.900 8.200C4.900 6 6.300 4.700 8 4.700S10.900 6 10.900 8c0 2 1.500 3 3.600 3 2.200 0 3.900-1.100 6-3.500.9 5.200-1.500 10-7.300 10S4.900 14 4.900 8.200zM4.900 7.800 2.700 8.900l2.300.9M6.300 5c-.3-1.500 1.200-2.200 1.700-.8.5-1.300 2-.8 1.800.8M7.800 7.700v.01M11 17.500V21M14.300 17.500V21M9.600 21H12M12.900 21h2.400M12 13.300c1.500.9 3.200.7 4.500-.3'),
 };
 const AGE = ['newborn', 'small', 'half grown', 'grown up'], ORDER = { heel: 'Follow', guard: 'Guard' };
@@ -18,19 +19,19 @@ export class Pals {
   near(was) {
     const s = this.s, c = this.c; if (c.mode() !== 'walk') return null; const me = c.me(), y = c.rider.yaw; let b = null, m = 1e9;
     const see = (k, o, p, r) => { const d = hyp(p.x - me.x, p.z - me.z); if (d > (was?.o === o ? r * 1.6 : r)) return; const e = d + (d > .5 ? ang(Math.atan2(p.x - me.x, p.z - me.z) - y) * .8 : 0) - (was?.o === o ? .5 : 0); if (e < m) { m = e; b = { k, o, p, pos: p, e }; } };
-    for (const D of s.dogs.mine) see('dog', D, D.pos, 2.8); for (const D of s.cats.mine) see('cat', D, D.pos, 2.4); for (const g of c.animals().goats) if (g.friend && !g.dead) see('goat', g, g.pos, 2.4); for (const q of s.hens.L) if (q.tame && q.k !== 4 && !q.dead && q !== s.hens.held) see('hen', q, q.p, 1.7); return b;
+    for (const D of s.dogs.mine) see('dog', D, D.pos, 2.8); for (const D of s.cats.mine) see('cat', D, D.pos, 2.4); for (const g of c.animals().goats) if (g.friend && !g.dead) see('goat', g, g.pos, 2.4); for (const o of s.plains.oxen) if (o.friend && !o.dead) see('ox', o, o.pos, 3.1); for (const q of s.hens.L) if (q.tame && q.k !== 4 && !q.dead && q !== s.hens.held) see('hen', q, q.p, 1.7); return b;
   }
-  name(P) { return P.o.name || (P.k === 'goat' ? P.o.kid ? 'Kid' : P.o.sex === 'm' ? 'Billy goat' : 'Nanny goat' : P.k === 'hen' ? P.o.k === 3 ? 'Cock' : 'Hen' : cap(P.k)); }
+  name(P) { return P.k === 'ox' ? this.s.cattle.who(P.o) : P.o.name || (P.k === 'goat' ? P.o.kid ? 'Kid' : P.o.sex === 'm' ? 'Billy goat' : 'Nanny goat' : P.k === 'hen' ? P.o.k === 3 ? 'Cock' : 'Hen' : cap(P.k)); }
   /** would like something from her */
-  want(P) { return (P.k === 'dog' || P.k === 'cat') && P.o.fed < .3 ? 'food' : P.k === 'goat' && !P.o.kid && !P.o.brushed ? 'brush' : ''; }
+  want(P) { return (P.k === 'dog' || P.k === 'cat') && P.o.fed < .3 ? 'food' : P.k === 'goat' && !P.o.kid && !P.o.brushed ? 'brush' : P.k === 'ox' && !this.s.cattle.tame(P.o) && (!P.o.brushed || !(P.o.ate >= 2) && this.s.cattle.food()) ? 'brush' : ''; }
   /** the page is drawn again when one of these changes */
-  sig(P) { const D = P.o; return `${P.k}${D.name}${Math.ceil((D.fed ?? 0) * 6)}${D.mode}${D.sulk > 0}${D.happy > 0}${D.brushed}${D.follow > 60}${!!D.job}${!!D.lead}${this.busy(P)}${!!D.trick}${s_(D)}`; }
+  sig(P) { const D = P.o; return `${P.k}${D.name}${Math.ceil((D.fed ?? 0) * 6)}${D.mode}${D.sulk > 0}${D.happy > 0}${D.brushed}${D.ate}${D.trust}${D.follow > 60}${!!D.job}${!!D.lead}${this.busy(P)}${!!D.trick}${s_(D)}`; }
   busy(P) { const s = this.s, o = P.k === 'dog' ? s.dogs.on : P.k === 'cat' ? s.cats.on : null; return !!o || s.busy > 0; }
   /** what stands on it, top to bottom */
   page(P, C) {
     const s = this.s, D = P.o, E = (...a) => C.E(...a); let seg = null; if (/dog|cat/.test(P.k)) { seg = E('div', 'seg'); for (const t of ['Care', 'Tricks']) { const b = E('button', (this.leaf || 'Care') === t ? 'on' : '', t); b.onclick = () => { this.leaf = t; this.c.sound.tick(); C.draw(); }; seg.append(b); } if (this.leaf === 'Tricks') return [seg, ...this.tricks(P, C)]; } const w = this.want(P), U = E('ul'), li = (a, b) => { if (!b) return; const e = E('li'); e.append(E('b', '', a), E('span', '', b)); U.append(e); }, [mood, tiles, orders, hint] = this[P.k](P, C, w, li);
     const out = [seg, E('p', 'say', `${P.k === 'goat' ? P.o.kid ? 'The kid' : 'The goat' : this.name(P)} ${mood}.`), C.tiles([...tiles, ...orders || []]), hint ? E('p', 'hint', hint) : null, U];
-    if (P.k !== 'goat') { const two = E('div', 'two'), b = E('button', 'do soft', 'Rename'); b.onclick = () => this.rename(P); two.append(b); out.push(two); } return out.filter(Boolean);
+    if (P.k !== 'goat' && (P.k !== 'ox' || D.name)) { const two = E('div', 'two'), b = E('button', 'do soft', 'Rename'); b.onclick = () => this.rename(P); two.append(b); out.push(two); } return out.filter(Boolean);
   }
   /** what it can learn, and what it can do already */
   tricks(P, C) {
@@ -38,7 +39,7 @@ export class Pals {
     return [E('p', 'say', all ? cat ? 'Knows everything. Does some of it.' : 'Knows everything I know.' : any ? 'Tap a green one, or teach another.' : 'Tap a trick to teach it.'), all ? null : E('p', 'hint' + (f && !full ? '' : ' bad'), full ? Q.say(D) : f ? `One bite per lesson (${C.name(f).toLowerCase()}). Three lessons, then a break.` : cat ? 'A lesson costs fish, or meat.' : 'A lesson costs a bite of anything.'),
       C.tiles(ids.map(k => { const knows = sure(D, k); return C.tile(ARROW[k], T[k][0], knows ? 'knows it' : Q.dots(D, k, T[k]), () => { if (!this.busy(P)) Q.pal(D, k); }, full && !knows ? 'no' : knows ? 'knows' : ''); }), 1)].filter(Boolean);
   }
-  rename(P) { const s = this.s, D = P.o, o = P.k === 'dog' ? s.dogs.card(D) : P.k === 'cat' ? s.cats.card(D) : Object.defineProperty({ bird: 1, sex: D.k === 3 ? 'm' : 'f', look: { name: this.name({ k: 'hen', o: { k: D.k } }) } }, 'name', { get: () => D.name, set: v => { D.name = v; } }); s.closePanel(); s.nameHorse(o, `A new name for ${D.name}?`); }
+  rename(P) { const s = this.s, D = P.o; if (P.k === 'ox') return s.cattle.rename(D); const o = P.k === 'dog' ? s.dogs.card(D) : P.k === 'cat' ? s.cats.card(D) : Object.defineProperty({ bird: 1, sex: D.k === 3 ? 'm' : 'f', look: { name: this.name({ k: 'hen', o: { k: D.k } }) } }, 'name', { get: () => D.name, set: v => { D.name = v; } }); s.closePanel(); s.nameHorse(o, `A new name for ${D.name}?`); }
   /** once she is busy with one of them, the next thing waits */
   free(P, f) { return () => { if (!this.busy(P)) f(); }; }
   stroke(P, C) { const g = this.s[P.k === 'dog' ? 'dogs' : 'cats']; return C.tile(this.s.ICONPET, 'Stroke', '', this.free(P, () => g.stroke(P.o))); }
@@ -61,6 +62,7 @@ export class Pals {
       !g.kid && C.tile(C.icon('fur'), 'Brush', g.brushed ? 'done today' : '2 fur', this.free(P, () => { if (g.brushed) return; g.brushed = true; s.busy = .5; s.add('fur', 2); s.log('fur', 2); c.sound.rustle(); joy(); }), g.brushed ? 'no' : 'want'),
       s.items.lasso > 0 && !g.lead ? C.tile(DO.heel[1], 'Lead', 'on the rope', () => { s.closePanel(); if (s.leads.take(g)) c.sound.bleat(g.kid, .5); }) : C.tile(DO.heel[1], 'Follow', '', () => { g.follow = 90; joy(); }, g.follow > 60 ? 'no' : '')]];
   }
+  ox(P, C, w, li) { return this.s.cattle.page(P, C, li, f => this.free(P, f)); }
   hen(P, C, w, li) {
     const s = this.s, b = P.o, cock = b.k === 3, B = s.cats.base(); li('Lives', B && hyp(b.home.x - B.x, b.home.z - B.z) < 45 ? 'Here, with me' : 'Where I found her'.replace('her', cock ? 'him' : 'her')); li(cock ? 'Job' : 'Eggs', cock ? 'Mornings' : 'In the nest, early');
     return [cock ? 'has opinions about me' : 'tilts her head at me', [C.tile(s.ICONPET, 'Pick up', '', () => { s.closePanel(); s.hens.lift(b); }), C.tile(C.icon(s.hens.seed || 'corn'), { berry: 'Berries', tomato: 'Tomato' }[s.hens.seed] || 'Corn', s.hens.seed ? 'scatter some' : 'none left', () => { if (s.hens.seed) { s.closePanel(); s.hens.scatter(); } }, s.hens.seed ? '' : 'no', s.items[s.hens.seed])]];

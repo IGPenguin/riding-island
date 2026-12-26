@@ -84,6 +84,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `dogbody.py`, `dogmoves.py`, `WHAT="den feed raid guard pups" dogs.py` | a dog up close at every age; every movement; den, making friends, a raid with and without a guard, puppies |
 | `WHAT="den feed camp night dog kittens save" cats.py` | cats at the Homestead, being fed until one moves in, a day at her camp, a night beside her bed, a dog, kittens, saving |
 | `beds.py`, `timber.py`, `grazing.py`, `mouth.py`, `hair.py`, `drink.py`, `call.py` | digging beds and the ring on the ground; falling trees; grazing; jaws; mane and tail; drinking; the menu of orders |
+| `cattle.py` | oxen that become tame and have calves, the kick in mid-air, a dog that brings a whole herd in, mice and the cat (`WHAT="tame breed kick dog mice"`) |
 | `plains.py` | how much of the grass has an animal near, herds near and far, stampede, bull, driving into a pen, hunting, saving (`WHAT="map views run bull pen hunt save"`) |
 | `webapp.py` | started from the home screen of an iPhone, upright and sideways: the picture fills the screen, the lowest buttons are whole |
 | `tricks.py` | how fast tricks are learned, the stroke button, saves, fetch, and films of every trick of horse, dog and cat (`WHAT="learn button save fetch horse dog cat"`, `ONLY=sit`, `NEAR=.7`, `UP=1`) |

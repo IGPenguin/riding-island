@@ -142,7 +142,13 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **The plains** (`src/plains.js`, `src/ox.js`, `src/oxbody.js`). Five herds of oxen and nine of goats live on the grass and belong to nobody. They graze, lie down to chew, and after a few minutes walk on to the next good place, so that hardly any stretch stays empty. White egrets walk between the oxen and ride on their backs. Somebody who comes slowly is looked at; somebody who gallops at them sees them run, and can ride along. A bull lowers his head and paws the ground at people on foot, then comes, and stops one step short.
 
-*Driving:* a horse at a walk right behind a herd makes it walk ahead, and near an open gate it finds the way in. Who is inside when the gate shuts is hers. *The lasso* holds them too: on foot an ox pulls her along, from the saddle the horse holds it. Once it is calm it walks on the rope like any goat, and is hers. *Hunting:* a cow takes three arrows, a bull five, and he answers the first one. Calves and her own are never shot. From about seventy metres on whole herds are drawn at once with simple shapes.
+*Driving:* a horse at a walk right behind a herd makes it walk ahead, and near an open gate it finds the way in. Who is inside when the gate shuts is hers. *The lasso* holds them too: on foot an ox pulls her along, from the saddle the horse holds it. Once it is calm it walks on the rope like any goat, and is hers. *Hunting:* a cow takes three arrows, a bull five, and he answers the first one. Calves and her own are never shot. *Dogs:* a shepherd or a collie that hears "Gather" goes round a herd and brings all of it in, her own oxen first, then wild goats, then wild oxen, as long as a gate is open. From about seventy metres on whole herds are drawn at once with simple shapes.
+
+**Cattle of her own** (`src/cattle.js`). An ox that was roped or penned is hers, but not her friend yet: two meals and a brush a day, for about three days. Then it gets a name and follows without a rope. A cow and a bull behind the same fence have a calf after three nights; it has the colour and the markings of its parents, stays by its mother and grows up.
+
+**The kick** (`src/kick.js`). The highest thing a horse can learn: Jump, and Jump again in the air, and it kicks out straight behind. It takes three hearts, a good jumper and eight tries, three in a row at most.
+
+**Mice** (`src/mice.js`). From the fourth day on they find the garden, mostly in the evening, and sit in it eating with both hands. The plants only lose time. They run from her, from dogs and from horses, and a cat of hers hunts them.
 
 **Fetch** (`src/sticks.js`). Sticks lie under trees and along the beach, or are cut from wood. With one in her hand the dogs come round to the front and stare at it, crouch when she winds up, and run while it is still in the air. Every dog runs; labradors bring it back from the start, the others tease her with it first and learn the rest by playing. What falls into the sea is washed back. After ten in a row a dog has had enough.
 
@@ -197,6 +203,7 @@ How to work on the game is in [CLAUDE.md](CLAUDE.md).
 - `src/map.js`, `src/icons.js`, `src/savecode.js` hand-drawn map, icons, save codes
 - `src/hunt.js`, `src/farm.js`, `src/bond.js` buried things, the garden, what grows between her and a horse
 - `src/nature.js`, `src/care.js`, `src/tack.js`, `src/mane.js`, `src/mouth.js`, `src/drink.js` who a horse is and what it does by itself; its page; saddle and bridle; mane and tail; jaws; drinking
+- `src/cattle.js` oxen of her own: trust, names, calves; `src/kick.js` the kick in mid-air; `src/mice.js` mice in the garden
 - `src/plains.js`, `src/ox.js`, `src/oxbody.js` the herds on the grass, near and far; an ox moves with the legs of `src/goat.js`
 - `src/tricks.js`, `src/sticks.js` what animals can be taught, and fetch
 - `src/call.js`, `src/think.js`, `src/bang.js` the menu behind the stroke button; her thoughts and the pin; the "!" over a frightened horse

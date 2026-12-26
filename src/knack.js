@@ -5,8 +5,10 @@ import { height, offshore, fresh } from './island.js';
 const V = THREE.Vector3, { sin, cos, min, max, hypot: hyp, atan2, PI } = Math, rnd = Math.random, rr = (a, b) => a + rnd() * (b - a), pick = l => l[(rnd() * l.length) | 0], UP = new V(0, 1, 0);
 /** how much of a breed it takes */
 const SOME = .2;
+/** how near a herd of wild goats, of oxen has to be for a shepherd to go and get it; seconds it tries */
+const NEAR = [45, 55], HERDING = 200;
 /** in the order of BREEDS in dogbody.js */
-const DOG = ['finds its own supper', 'walks the goats home', 'brings things back', 'gathers the hens', 'calms the horses', 'follows a scent'];
+const DOG = ['finds its own supper', 'brings goats and oxen home', 'brings things back', 'gathers the hens', 'calms the horses', 'follows a scent'];
 /** by k in catbody.js: ship's cat, Maine Coon, manul, ragdoll */
 const CAT = ['a real hunter', 'comes along on walks', 'keeps watch', 'calms the horses, and me'];
 const MEET = {
@@ -27,7 +29,7 @@ export class Knacks {
   /** what this dog can be asked for */
   calls(D) { const o = []; if (this.dog(D, 1) >= SOME || this.dog(D, 3) >= SOME) o.push('gather'); o.push('fetch'); if (this.dog(D, 5) >= SOME) o.push('seek'); return o; }
   order(D, k) {
-    const c = this.c, n = D.name; D.sulk = 0; this.end(D); this.s.dogs.woof(D, 1); if (k === 'gather') { if (this.gather(D)) return c.toast(`Bring them in, ${n}.`, 2000); return c.toast(this.stray(D).length ? 'Bring them where? An open gate would help.' : `${n} looked round. Everybody is where they should be.`, 3000); }
+    const c = this.c, n = D.name; D.sulk = 0; this.end(D); this.s.dogs.woof(D, 1); if (k === 'gather') { if (this.gather(D)) return c.toast(`Bring them in, ${n}.`, 2000); const h = this.wild(D), F = h && this.fold(h.p); if (F?.id) { this.begin(D, { k: 'flock', h, F, T: HERDING, p: new V(), to: new V(), n0: 0 }); return c.toast(h.own ? `The big ones, ${n}. Bring them in.` : h.ox ? `All of them, ${n}. Slowly.` : `Those goats, ${n}. Bring them in.`, 2200); } return c.toast(this.stray(D).length || h ? 'Bring them where? An open gate would help.' : `${n} looked round. Everybody is where they should be.`, 3000); }
     if (k === 'fetch') { const lab = this.dog(D, 2) >= SOME, w = !(lab && this.arrow(D)) && this.s.sticks.again(D); if (w === 2) return c.toast(D.mode === 'follow' ? 'One stick, one dog. Ready.' : `${n} is on guard. That comes first.`, 2200); if (w || D.job || lab && this.sea(D)) return c.toast(`Fetch, ${n}!`, 1600); return c.toast(`${n} looks at me, and at my hands. There is nothing to bring. A stick would do.`, 3000); } if (this.scent(D, 420)) return c.toast(`Seek, ${n}!`, 1600); c.toast(`Nose up, nose down. Nothing new for ${n} today.`, 3000);
   }
   begin(D, j) { D.job = { t: 0, ...j }; D.st = 'job'; D.do = {}; D.nap = 0; D.goal = null; D.at = null; }
@@ -62,6 +64,29 @@ export class Knacks {
     // it stays behind them, swings from side to side, and low: that is all it takes
     const back = this.cut(p.x, p.z, p.x - sin(a) * 2.4, p.z - cos(a) * 2.4) ? .5 : T.k === 'hen' ? 1.5 : 2.2, sw = sin(D.t * 1.5) * back * .5, X = p.x - sin(a) * back + cos(a) * sw, Z = p.z - cos(a) * back - sin(a) * sw, e = D.pos.distanceTo(p), dog = atan2(p.x - D.pos.x, p.z - D.pos.z), behind = cos(dog - a) > -.1; D.at = p; j.near = e < back + 2.4 && behind; D.do.low = e < back + 1.6 ? 1 : 0; if ((j.dt = (j.dt || 0) - dt) < 0) { j.dt = .2; j.dv = this.leave(D.pos, F, X, Z) || (e > 2 ? this.round(D.pos.x, D.pos.z, X, Z) : null); } G.go(D, j.dv ? j.dv[0] : X, j.dv ? j.dv[1] : Z, e > 6 ? 6 : e > 3.5 ? 3.4 : 2.6, .25); if (rnd() < dt * .10) G.woof(D, 1); if (!j.near) return true;
     const g = j.go ??= new V(); g.set(p.x + sin(a) * 3, 0, p.z + cos(a) * 3); if (T.k === 'goat') { g.run = 2.1; for (const o of [T.o, ...s.ranch.goats()]) if (o === T.o || o.friend && !o.pen && !o.lead && !o.hand && hyp(o.pos.x - p.x, o.pos.z - p.z) < 6 && !this.cut(o.pos.x, o.pos.z, p.x, p.z)) { o.goal = g; o.gt = 0; o.wait = 0; o.butt = null; o.act = null; } } else for (const q of s.hens.L) if (q.tame && !q.dead && q !== s.hens.held && !q.snatch && hyp(q.p.x - p.x, q.p.z - p.z) < 6 && !this.home(q.p, F)) s.hens.led(q, g.x + (q.id % 3 - 1) * .4, g.z + (q.id % 2) * .4, 1.5); return true;
+  }
+  /** the herd nearest to this dog that could come in: her own oxen that are out, wild goats, wild oxen */
+  wild(D) {
+    if (this.dog(D, 1) < SOME) return null; const s = this.s, P = s.plains, out = (o, F) => !o.dead && !o.lead && !(o.follow > 0) && !s.ranch.pen(o.pos), o = [];
+    for (const h of P.H) { const ox = h.k === 'ox', L = (h.L || []).filter(q => out(q)); if (!L.length || h.run > 0) continue; let x = 0, z = 0; for (const q of L) { x += q.pos.x / L.length; z += q.pos.z / L.length; } const e = hyp(x - D.pos.x, z - D.pos.z), r = h.own ? 75 : ox ? NEAR[1] : NEAR[0]; if (e < r) o.push({ h, L, ox, own: h.own, p: { x, z }, e: e + (h.own ? 0 : ox ? 200 : 100) }); }
+    return o.sort((a, b) => a.e - b.e)[0] || null;
+  }
+  /** a whole herd: from behind, from side to side, never closer than it takes, all the way through the gate */
+  flock(D, j, dt) {
+    const s = this.s, W = j.h, h = W.h, F = j.F, G = s.dogs, L = W.L.filter(o => !o.dead && !o.lead && !(this.home(o.pos, F)) && (W.own || !o.friend)), all = W.L.length; if (!L.length || j.t > HERDING - 1 || h.run > 4) return this.penned(D, j, all - L.length, all);
+    let x = 0, z = 0; for (const o of L) { x += o.pos.x / L.length; z += o.pos.z / L.length; } const p = j.p.set(x, 0, z), t = this.way(p, F, j.to); if ((j.rt = (j.rt || 0) - dt) < 0) { j.rt = .5; j.via = this.round(x, z, t.x, t.z); } if (j.via) t.set(j.via[0], 0, j.via[1]);
+    const a = atan2(t.x - x, t.z - z), sa = sin(a), ca = cos(a); let m = 1e9, r = 0, w = null; for (const o of L) { const q = (o.pos.x - x) * sa + (o.pos.z - z) * ca; if (q < m) { m = q; w = o; } r = max(r, Math.abs((o.pos.x - x) * ca - (o.pos.z - z) * sa)); }
+    const along = (D.pos.x - x) * sa + (D.pos.z - z) * ca, side = (D.pos.x - x) * ca - (D.pos.z - z) * sa, k = side < 0 ? -1 : 1, behind = along < m - .6, gap = W.ox ? 3.0 : 2.0, sw = sin(D.t * .8) * min(4, r * .8); let X, Z;
+    if (behind) { X = x + sa * (m - gap) + ca * sw; Z = z + ca * (m - gap) - sa * sw; } else { const u = r + (W.ox ? 5 : 4); X = x + sa * (m - gap - 1.5) + ca * k * u; Z = z + ca * (m - gap - 1.5) - sa * k * u; if (Math.abs(side) < r + 2 && along > m) { X = D.pos.x + ca * k * 6; Z = D.pos.z - sa * k * 6; } }
+    const e = hyp(X - D.pos.x, Z - D.pos.z), n = D.pos.distanceTo(w.pos); D.at = w.pos; D.do.low = behind && n < 6 ? 1 : 0; if ((j.dt = (j.dt || 0) - dt) < 0) { j.dt = .25; j.dv = this.leave(D.pos, F, X, Z) || (e > 2 ? this.round(D.pos.x, D.pos.z, X, Z) : null); } G.go(D, j.dv ? j.dv[0] : X, j.dv ? j.dv[1] : Z, e > 7 ? 6 : e > 3 ? 3.6 : 2.2, .3); if (rnd() < dt * .16) G.woof(D, 1);
+    if (!behind || n > (W.ox ? 9 : 7)) return true; const gate = hyp(F.x - x, F.z - z);
+    if (W.ox) { h.drive = 1.2; h.go = 0; h.to = null; if (h.run > 0) h.run = 0; h.dir += atan2(sin(a - h.dir), cos(a - h.dir)) * min(1, dt * 1.8); h.dv = n < 5 ? 1.9 : 1.5; h.gate = gate < 16 && !j.via ? q => this.way(q, F, this.v) : null; }
+    else for (const o of L) { const q = gate < 14 ? this.way(o.pos, F, this.v) : null, b = q ? atan2(q.x - o.pos.x, q.z - o.pos.z) : a + atan2(sin(atan2(x - o.pos.x, z - o.pos.z) - a), cos(atan2(x - o.pos.x, z - o.pos.z) - a)) * (hyp(x - o.pos.x, z - o.pos.z) > 4 ? .5 : 0), g = o.goal?.by === j ? o.goal : Object.assign(new V(), { by: j }); g.set(o.pos.x + sin(b) * 3, 0, o.pos.z + cos(b) * 3); g.run = 2.2; o.goal = g; o.gt = 0; o.wait = 0; o.butt = null; o.act = null; }
+    return true;
+  }
+  penned(D, j, n, all) {
+    const s = this.s, c = this.c, N = D.name; j.h.h.gate = null; this.end(D); for (const o of j.h.L) if (o.goal?.by === j) o.goal = null; if (n < all * .5) { if (n || j.t > 20) c.toast(`${N} did what a dog can. They had other plans.`, 3000); return false; }
+    D.happy = max(D.happy, 60); s.log('herded', N); s.flag('kw_1'); s.dogs.hearts(D, 6); c.toast(n < all ? `Most of them are in. ${N} looks at me, and at the gate.` : `${N} has them all in. The gate is mine.`, 3400); return false;
   }
   settle(b, F) { const H = this.s.hens; for (const q of H.L) if (q === b || q.mum === b) if (hyp(q.home.x - F.x, q.home.z - F.z) < 45) q.home = { x: F.cx ?? F.x, z: F.cz ?? F.z }; }
   /** the next one, or a look at what has been done */

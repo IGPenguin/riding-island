@@ -40,7 +40,7 @@ const add = (tab, u, w, out) => { const x = fr(u) * K, k = floor(x), f = x - k, 
 /** folded away: on the breastbone, elbows drawn back, the forearm on the ground and the cannon bone under it; the hind legs flat beside the belly. And paddling in the air on her back */
 const LYING = [[.32, -1.42, 1.37, 2.19], [-.39, .55, -1.42, -.90]], PADDLE = [[-.75, -1.25, .35, 1.4], [-.55, .95, .25, 1.0]];
 /** poses in the air, as angles: upper, lower, cannon, hoof. Fore legs then hind legs */
-const FOLD = [[-.98, -1.50, 1.10, 2.10], [-.78, .74, .42, 1.5]], PUSH = [[-.55, -.75, .55, 1.2], [.30, .42, .55, 1.15]], REACHOUT = [[-.42, -.52, -.42, -.10], [-.55, .20, -.42, .25]], KICK = [[-.10, -.12, .02, .1], [.75, 1.35, 1.75, 2.3]];
+const FOLD = [[-.98, -1.50, 1.10, 2.10], [-.78, .74, .42, 1.5]], PUSH = [[-.55, -.75, .55, 1.2], [.30, .42, .55, 1.15]], REACHOUT = [[-.42, -.52, -.42, -.10], [-.55, .20, -.42, .25]], KICK = [[-.10, -.12, .02, .1], [.75, 1.35, 1.75, 2.3]], SKY = [1.05, 1.45, 1.62, 1.95];
 /** flat on its side, as only foals sleep; [upper, lower, cannon, hoof] */
 const FLAT = [[-.34, -.42, -.10, .55], [-.12, .52, .05, .62]];
 const mixA = (o, a, b, k) => { for (let i = 0; i < 4; i++) o[i] = a[i] + (b[i] - a[i]) * k; return o; };
@@ -228,7 +228,7 @@ export class Motion {
   }
   /** jumping and bucking: the trunk */
   leap(H, dt, t) {
-    if (H.air) { if (!this.up) { this.up = 1; this.v0y = max(1, H.vy); this.air = 0; } this.air += dt; const u = this.u = clamp((this.v0y - H.vy) / (2 * this.v0y), 0, 1.1), arc = sin(min(1, u) * Math.PI); if (H.buck > .02) { const k = H.buck; B[ROOT + 1] += .42 * max(0, H.pitch); B[N1] += .42 * k; B[N2] += .30 * k; B[N3] += .14 * k; B[HEAD] -= .30 * k; B[HIPS] += .16 * k; B[SPINE] += .10 * k; B[HIPS + 2] += .12 * k * (H.buckS || 1); } else { B[N1] += -.12 * ss(.35, 0, u) + .24 * arc; B[N2] += .10 * arc; B[HEAD] -= .24 * arc; B[HIPS] += -.10 * arc + .16 * ss(.55, .95, u); B[SPINE] += .10 * arc; B[N1] -= .20 * ss(.7, 1, u); } }
+    if (H.air) { if (!this.up) { this.up = 1; this.v0y = max(1, H.vy); this.air = 0; } this.air += dt; const u = this.u = clamp((this.v0y - H.vy) / (2 * this.v0y), 0, 1.1), arc = sin(min(1, u) * Math.PI); if (H.buck > .02) { const k = H.buck; B[ROOT + 1] += .42 * max(0, H.pitch); B[N1] += .42 * k; B[N2] += .30 * k; B[N3] += .14 * k; B[HEAD] -= .30 * k; B[HIPS] += .16 * k; B[SPINE] += .10 * k; B[HIPS + 2] += .12 * k * (H.buckS || 1); } else { B[N1] += -.12 * ss(.35, 0, u) + .24 * arc; B[N2] += .10 * arc; B[HEAD] -= .24 * arc; B[HIPS] += -.10 * arc + .16 * ss(.55, .95, u); B[SPINE] += .10 * arc; B[N1] -= .20 * ss(.7, 1, u); if (H.capW > .01) { const k = H.capW; B[HIPS] += .20 * k; B[SPINE] += .07 * k; B[N1] -= .16 * k; B[HEAD] += .10 * k; } } }
     else if (this.up) { this.up = 0; this.landed = 1; this.dipV = -min(1.9, .34 + abs(this.v0y) * .21) * (H.swim > .3 ? .2 : 1); } // the legs take the weight
     this.dipV += (-this.dip * 95 - this.dipV * 13) * dt; this.dip += this.dipV * dt; B[ROOT + 1] += this.dip; B[HIPS] -= this.dip * .85; B[SPINE] += this.dip * .5; B[N1] -= this.dip * 1.9; B[HEAD] += this.dip * .6;
   }
@@ -236,8 +236,8 @@ export class Motion {
   pose(H, i, rw, o) {
     const hind = i >> 1, Y = this.life; { const w = hind ? Y.lh : Y.lf; if (w > (Y.rise ? .80 : .42)) { const p = Y.roll; mixA(o, LYING[hind], PADDLE[hind], p); if (!hind) o[0] -= .25 * H.uFoal.value * (1 - p); if (Y.fl > .01) mixA(o, o, FLAT[hind], Y.fl); if (p > .01) { const a = sin(Y.lt2 * 5.2 + i * 1.7) * p; o[0] += a * .26; o[1] += a * (hind ? .30 : -.34); o[2] += a * .3; o[3] += a * .3; } if (p < .01 && !(Y.fl > .01) && (i % 2 ? Y.side < 0 : Y.side > 0)) { /* the side that lies higher */ if (hind) { o[0] += .28 - .20 * H.uFoal.value; o[1] -= .06; } else { o[0] -= .18; o[1] += .04; o[2] += .07; } } return 9; } } if (H.air) {
       if (H.swim > .3) return 0; if (H.buck > .02 || this.v0y < 3.6) { if (!hind) return 0; mixA(o, FOLD[1], KICK[1], ss(.15, .75, H.buck) * (i % 2 ? .9 : 1)); return 12; }
-      const u = this.u, lag = i === (this.lead > .5 ? 1 : 0) ? .06 : 0; if (hind) { if (this.air < .10) return 0; const a = ss(.05, .42, u - lag * .5), b = ss(.62, 1, u); mixA(o, PUSH[1], FOLD[1], a); mixA(o, o, REACHOUT[1], b); return 13; }
-      const a = ss(-.06, .2, u), b = ss(.56 - lag, .92 - lag, u); mixA(o, PUSH[0], FOLD[0], a); mixA(o, o, REACHOUT[0], b); if (lag) o[1] -= .10; return 17;
+      const u = this.u, lag = i === (this.lead > .5 ? 1 : 0) ? .06 : 0; if (hind) { if (this.air < .10) return 0; const a = ss(.05, .42, u - lag * .5), b = ss(.62, 1, u); mixA(o, PUSH[1], FOLD[1], a); mixA(o, o, REACHOUT[1], b); if (H.capW > .01) { mixA(o, o, SKY, H.capW * (i % 2 ? 1 : .96)); return 24; } return 13; }
+      const a = ss(-.06, .2, u), b = ss(.56 - lag, .92 - lag, u); mixA(o, PUSH[0], FOLD[0], a); mixA(o, o, REACHOUT[0], b); if (lag) o[1] -= .10; if (H.capW > .01) mixA(o, o, FOLD[0], H.capW); return 17;
     }
     if (rw > .25 && !hind) { const x = clamp(H.rearT / this.T.rearD, 0, .999) * K, k = floor(x), f = x - k, tb = this.T.rear[i]; for (let j = 0; j < 4; j++) { const a = tb[k * 4 + j]; o[j] = a + (tb[k * 4 + 4 + j] - a) * f; } const paw = sin(H.rearT * 9 + (i % 2) * 2.4) * rw; o[1] += paw * .20; o[2] += paw * .34; o[3] += paw * .30; return rw > .9 || H.rearT < 1 ? 20 : ss(.25, .6, rw) * 20 + .01; } return 0;
   }

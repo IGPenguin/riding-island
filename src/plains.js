@@ -9,6 +9,7 @@ import { hidden } from './ridge.js';
 import { Flock, egret } from './birds.js';
 import { steer, flare } from './flocks.js';
 import { carrion } from './animals.js';
+import { ROPED } from './cattle.js';
 const V = THREE.Vector3, { sin, cos, abs, min, max, hypot, atan2, PI } = Math, { damp, clamp, lerp } = THREE.MathUtils, rnd = Math.random, rr = (a, b) => a + rnd() * (b - a), wrap = a => atan2(sin(a), cos(a)), pick = l => l[(rnd() * l.length) | 0], fr = x => x - Math.floor(x);
 /** how many in each herd of oxen, of goats; metres from which the simple shapes take over, and from which there is nothing; seconds a herd stays in one place */
 export const OXEN = [7, 5, 6, 6, 5], GOATS = [5, 4, 5, 4, 5, 4, 4, 5, 4], FAR = { ox: 78, goat: 72 }, END = 400, STAY = [100, 260];
@@ -55,11 +56,11 @@ export class Plains {
       if (OXEN[i]) { const p = place(1), h = { k: 'ox', i, x: p.x, z: p.z, L: [], t: rr(...STAY) * .6, run: 0, dir: 0, push: 0 }; this.H.push(h); for (let j = 0; j < OXEN[i]; j++) { const n_ = 101 + i * 20 + j; if (away.has(n_)) continue; const kid = j >= OXEN[i] - (i % 2 ? 1 : 2), o = this.make({ id: n_, g: null, sex: j ? 'f' : 'm', age: kid ? j % 2 : 3 }); o.pos.set(h.x + rr(-8, 8), 0, h.z + rr(-8, 8)); h.L.push(o); } this.spread(h, 1); }
       if (GOATS[i]) { const p = place(0), h = { k: 'goat', i, x: p.x, z: p.z, ids: [], t: rr(...STAY), run: 0 }; this.H.push(h); for (let j = 0; j < GOATS[i]; j++) { const k = id++, r = q => fr(sin(k * 12.9898 + q * 78.233) * 43758.5453), g = (a, q, v) => r(q) < v ? a + 'n' : 'nn'; h.ids.push(k); if (had.has(k)) continue; A.addGoat({ id: k, sex: j === 1 ? 'm' : 'f', g: { W: g('W', 1, .35), B: g('B', 2, .4), S: g('S', 3, .4), P: g('P', 4, .25) }, age: j === GOATS[i] - 1 ? 1 : 3, x: p.x + rr(-7, 7), z: p.z + rr(-7, 7) }); } }
     }
-    for (const [k, x, z, sex, age] of own) { const o = this.make({ id: k, g: null, sex: sex ? 'm' : 'f', age: age ? 3 : 0 }); o.pos.set(x, 0, z); this.keep(o, 1); }
+    for (const [k, x, z, sex, age, ...q] of own) { const o = this.make({ id: k, g: q[3] ? { a: q[3], b: q[4] } : null, sex: sex ? 'm' : 'f', age: q[0] ?? (age ? 3 : 0), dam: q[5] | 0, sire: q[6] | 0 }); o.pos.set(x, 0, z); this.s.cattle.unpack(o, q); this.keep(o, 1); } for (const o of this.oxen) if (o.dam) o.mum = this.oxen.find(m => m.id === o.dam);
     A.oxen = this.oxen; this.birds(A.group); this.kin(); this.shapes(A.group);
   }
   make(q) { const o = new Ox(q); o.env = this.s.ranch; o.home = new V(); o.goal = null; this.oxen.push(o); this.c.animals().group.add(o.root); return o; }
-  data() { const n = v => +v.toFixed(1); return { o: this.mineH.flatMap(h => h.L).filter(o => !o.dead).map(o => [o.id, n(o.pos.x), n(o.pos.z), o.sex === 'm' ? 1 : 0, o.kid ? 0 : 1]), d: this.lost }; }
+  data() { const n = v => +v.toFixed(1); return { o: this.mineH.flatMap(h => h.L).filter(o => !o.dead).map(o => [o.id, n(o.pos.x), n(o.pos.z), o.sex === 'm' ? 1 : 0, o.kid ? 0 : 1, ...this.s.cattle.pack(o)]), d: this.lost }; }
   /** it is behind her fence now: hers. Those that live in one pen are a herd of their own */
   keep(o, quiet) {
     const s = this.s, id = s.ranch.pen(o.pos), at = o.pos; for (const h of this.H) { const i = h.k === 'ox' ? h.L.indexOf(o) : -1; if (i >= 0) h.L.splice(i, 1); } let h = this.mineH.find(h => id ? h.pen === id : !h.pen && hypot(h.x - at.x, h.z - at.z) < 25); if (!h) { h = { k: 'ox', own: 1, i: 9, x: at.x, z: at.z, L: [], t: 1e9, run: 0, dir: 0, pen: id }; this.mineH.push(h); this.H.push(h); } h.L.push(o); o.friend = true; o.mad = null; o.spot.copy(o.pos); if (quiet) return; s.dirty = true; s.log('ox');
@@ -67,7 +68,7 @@ export class Plains {
   }
   /** the small far shapes are cast from real animals: one grazing, one that looks up */
   shapes(group) {
-    const o = this.oxen[1], g = this.c.animals().goats.find(g => !g.kid && g.horned && g.sex === 'f') || this.c.animals().goats.find(g => !g.kid), cast = (A, eat) => { const at = A.pos.clone(), y = A.yaw, p = this.P[0]; A.pos.set(p.x, 0, p.z); A.fresh = true; A.act = null; A.actT = 99; for (let i = 0; i < 70; i++) { A.t += 1 / 30; A.eatW = eat; A.eatT = 9; A.lookW = 0; A.lookT = 9; A.lieW = 0; A.stir(1 / 30, 0, null, false, 99, at, null, true); } const s = still(A); A.pos.copy(at); A.yaw = y; A.fresh = true; return s; }; this.D = { ox: new Distant([cast(o, 1), cast(o, 0)], this.oxen.length, group), goat: new Distant([cast(g, 1), cast(g, 0)], 80, group) };
+    const o = this.oxen[1], g = this.c.animals().goats.find(g => !g.kid && g.horned && g.sex === 'f') || this.c.animals().goats.find(g => !g.kid), cast = (A, eat) => { const at = A.pos.clone(), y = A.yaw, p = this.P[0]; A.pos.set(p.x, 0, p.z); A.fresh = true; A.act = null; A.actT = 99; for (let i = 0; i < 70; i++) { A.t += 1 / 30; A.eatW = eat; A.eatT = 9; A.lookW = 0; A.lookT = 9; A.lieW = 0; A.stir(1 / 30, 0, null, false, 99, at, null, true); } const s = still(A); A.pos.copy(at); A.yaw = y; A.fresh = true; return s; }; this.D = { ox: new Distant([cast(o, 1), cast(o, 0)], this.oxen.length + 14, group), goat: new Distant([cast(g, 1), cast(g, 0)], 80, group) };
   }
   /** goats may have been tamed, shot or grown up since: who is still in the herd, and who leads it */
   kin() { const G = this.c.animals().goats, by = new Map(G.map(g => [g.id, g])); for (const h of this.H) if (h.k === 'goat') { const L = h.L = h.ids.map(i => by.get(i)).filter(g => g && !g.friend && !g.pen && !g.lead && !g.dead); h.chief = L.find(g => !g.kid) || null; for (const g of L) { g.chief = g === h.chief ? null : h.chief; if (!h.set && g === h.chief) g.home.set(h.x, 0, h.z); } h.set = 1; } }
@@ -95,7 +96,7 @@ export class Plains {
       // a horse at a run, somebody who runs at them, thunder
       if (!h.own && on && sp > (foot ? 3.4 : 5.2) && dm < (foot ? 6 : 13)) { const ax = x - me.x, az = z - me.z, l = hypot(ax, az) || 1; if ((ax * mv.x + az * mv.z) / l / sp > .3 || dm < 4) this.bolt(h, atan2(ax, az), rr(4.5, 7)); } if (h.fr > 0) h.fr -= dt;
       if (h.go) { const d = hypot(h.to.x - h.x, h.to.z - h.z); if (d < 1.5) { h.go = 0; h.to = null; h.t = rr(...STAY); this.spread(h); } else if (hypot(x - h.x, z - h.z) < 13) { h.x += (h.to.x - h.x) / d * .95 * dt; h.z += (h.to.z - h.z) / d * .95 * dt; const a = atan2(h.to.x - h.x, h.to.z - h.z); h.L.forEach((o, i) => { const b = (i ? 1.5 + i * 1.9 : 7), q = sin(i * 2.4 + 1) * 1.7; /* a cow leads, the bull comes last */ const k = i === 0 ? 1.5 + h.L.length * 1.9 : b; o.spot.set(h.x - sin(a) * k + cos(a) * q, 0, h.z - cos(a) * k - sin(a) * q); }); } }
-      if (vis && bull && !h.own) this.bull(h, bull, dt, me, mv, sp, foot);
+      if (vis && bull && !h.own && !(h.drive > 0)) this.bull(h, bull, dt, me, mv, sp, foot);
     }
     // they look up, one after the other, when somebody comes
     if (vis && !h.own && dm < 22 && !(h.known > 0)) { h.known = 40; for (const o of h.L) if (!o.lieW) o.up_ = rr(.1, 1.6); if (!s.flags.oxen && dm < 45) { s.flag('oxen'); c.toast('Oxen. The ship must have carried their grandmothers.', 3600); } } h.known = (h.known || 0) - dt; for (const o of h.L) if (o.up_ > 0 && (o.up_ -= dt) <= 0) { o.eatW = 0; o.eatT = rr(3, 7); o.lookW = null; o.lookT = 3.5; }
@@ -119,7 +120,7 @@ export class Plains {
     for (const o of this.oxen) if (o.friend && !o.dead && !o.lead) { const id = this.s.ranch.pen(o.pos), h = this.mineH.find(h => h.L.includes(o)); if (!h || (id ? h.pen !== id : h.pen || h.L.length > 1 && hypot(h.x - o.pos.x, h.z - o.pos.z) > 30)) { this.keep(o, 1); this.s.dirty = true; } }
     for (const h of this.mineH) { const P = h.pen && this.s.ranch.penOf(h.pen); if (h.L.length && !(h.drive > 0)) { if (!h.pen && h.L.length === 1 && !h.L[0].lead) { h.x = h.L[0].pos.x; h.z = h.L[0].pos.z; h.size = 5; } if (P) { h.x = P.x; h.z = P.z; h.size = min(9, Math.sqrt(P.area) * .36); } } } this.lost = this.lost.filter(q => day - q[1] < AGAIN);
     for (const h of this.H) { if (h.own || !(h.L?.length) || h.run > 0 || h.drive > 0 || h.go || (h.t -= 1) > 0) continue; const k = h.k === 'ox', L = this.P.map(p => ({ p, d: hypot(p.x - h.x, p.z - h.z) })).filter(q => q.d > 34 && q.d < (k ? 130 : 95) && !this.mine(q.p) && hypot(q.p.x - me.x, q.p.z - me.z) > 14).map(q => ({ ...q, v: min(110, this.room(q.p, h)) * .5 + q.p.q * 20 + rnd() * 26 })).sort((a, b) => b.v - a.v); const to = L.slice(0, 5).find(q => this.way(h, q.p))?.p; h.t = 30; if (!to || k && sky.uNight.value > .55) continue; if (k) { h.to = to; h.go = 1; for (const o of h.L) o.rest = 0; } else { h.x = to.x; h.z = to.z; h.t = rr(...STAY); for (const g of h.L) g.home.set(h.x + rr(-4, 4), 0, h.z + rr(-4, 4)); } }
-    for (const h of this.H) if (h.k === 'ox' && h.L.length && !h.go && !(h.run > 0) && !(h.drive > 0) && rnd() < .05) { const o = pick(h.L), a = rr(0, 6.28), r = h.own ? rr(0, h.size || 6) : rr(2, 11); if (!(o.rest > 0)) o.spot.set(h.x + cos(a) * r, 0, h.z + sin(a) * r); }
+    for (const h of this.H) if (h.k === 'ox' && h.L.length && !h.go && !(h.run > 0) && !(h.drive > 0) && rnd() < .05) { const o = pick(h.L), a = rr(0, 6.28), r = h.own ? rr(0, h.size || 6) : rr(2, 11); if (o.kid && o.mum && !o.mum.dead && h.L.includes(o.mum)) { o.spot.set(o.mum.pos.x + rr(-1.6, 1.6), 0, o.mum.pos.z + rr(-1.6, 1.6)); continue; } if (!(o.rest > 0)) o.spot.set(h.x + cos(a) * r, 0, h.z + sin(a) * r); }
     for (const h of this.H) if (h.k === 'ox') h.near = hypot(h.x - me.x, h.z - me.z) < 110 ? this.c.solids.filter(o => o.r > 0 && abs(o.x - h.x) < 30 && abs(o.z - h.z) < 30) : null;
   }
   /** trees, rocks, and each other */
@@ -134,7 +135,7 @@ export class Plains {
   /** a rope round one neck: the others do not wait to see how that ends */
   roped(o) { const h = this.H.find(h => h.k === 'ox' && h.L.includes(o)), me = this.c.me(); o.rest = 0; o.mad = null; if (h) this.bolt(h, atan2(h.x - me.x, h.z - me.z), rr(4, 6), 1); }
   /** it walks on her rope now, and that makes it hers */
-  led(o) { if (!this.mineH.some(h => h.L.includes(o))) this.keep(o, 1); this.s.dirty = true; }
+  led(o) { o.trust = max(o.trust || 0, ROPED); if (!this.mineH.some(h => h.L.includes(o))) this.keep(o, 1); this.s.dirty = true; }
   // ---- the bow. It takes more than one, the others leave, and a bull does not ----
   hit(o, a) {
     const s = this.s, c = this.c, h = this.H.find(h => h.L?.includes(o)); o.hurt = (o.hurt || 0) + 1; o.rest = 0; o.lieW = 0; o.B.body.attach(a.m); (o.arr ??= []).push(a.m); c.sound.thud(); const [v, p, f] = s.dogs.ear(o.pos), me = c.me(), bull = o.sex === 'm'; c.sound.moo(max(.4, v), p, f, bull ? .75 : 1.15); if (!h) return;
@@ -145,9 +146,11 @@ export class Plains {
   lies(o, h, dt, d) {
     const S = o.root.scale.x, k = min(1, (o.dead += dt) * 1.5), q = k * k; o.fur.uFur2.value = 1; o.root.visible = d < 90; o.root.rotation.z = q * 1.42 * o.side; o.root.position.y = height(o.pos.x, o.pos.z) + q * .165 * S; if (o.dead > 15 && !o.looted) { carrion.p.copy(o.pos); carrion.on = 1; } if (o.looted && (o.fade = (o.fade || 0) + dt * 1.4) > 1 || o.dead > 900 && d > 60) this.drop(o, h);
   }
+  /** o is no more; n is what it has grown into */
+  gone(o, n) { this.oxen.splice(this.oxen.indexOf(o), 1); o.root.removeFromParent(); o.mesh.skeleton.dispose(); o.mat.dispose(); for (const b of this.B) if (b.o === o) b.o = n; for (const q of this.oxen) if (q.mum === o) q.mum = n; }
   drop(o, h) { h.L.splice(h.L.indexOf(o), 1); this.oxen.splice(this.oxen.indexOf(o), 1); o.root.removeFromParent(); o.mesh.skeleton.dispose(); o.mat.dispose(); for (const b of this.B) if (b.o === o) { const L = h.L.filter(q => !q.dead); b.o = L.length ? pick(L) : pick(this.oxen); } }
   actions(near, R) {
-    const s = this.s; for (const o of this.oxen) { const d = hypot(o.pos.x - R.x, o.pos.z - R.z); if (d > 3.2) continue; if (o.dead > 1 && !o.looted) near(o.pos.x, o.pos.z, 3, 'Gather meat', () => { o.looted = true; s.busy = .7; const k = o.sex === 'm' ? 8 : 6; s.add('meat', k); s.add('hide', o.sex === 'm' ? 4 : 3); if (o.arr) s.add('arrows', o.arr.length); s.log('ox'); this.c.sound.rustle(); s.save(); }); else if (o.friend && !o.dead && d < 2.4 && !o.kid) near(o.pos.x, o.pos.z, 2.3, 'Stroke the ox', () => s.pet(o)); }
+    const s = this.s; for (const o of this.oxen) { const d = hypot(o.pos.x - R.x, o.pos.z - R.z); if (d > 3.2) continue; if (o.dead > 1 && !o.looted) near(o.pos.x, o.pos.z, 3, 'Gather meat', () => { o.looted = true; s.busy = .7; const k = o.sex === 'm' ? 8 : 6; s.add('meat', k); s.add('hide', o.sex === 'm' ? 4 : 3); if (o.arr) s.add('arrows', o.arr.length); s.log('ox'); this.c.sound.rustle(); s.save(); }); else if (o.friend && !o.dead && d < 2.4 && !o.kid) near(o.pos.x, o.pos.z, 2.3, `Stroke ${o.name || 'the ox'}`, () => s.pet(o)); }
   }
   // ---- cattle egrets: where an ox puts its foot, something jumps up that a bird can eat ----
   birds(group) { const O = this.H.filter(h => h.k === 'ox'); this.E = new Flock(egret(), 12, { bend: .05 }); group.add(this.E.mesh); this.B = Array.from({ length: 11 }, (_, i) => { const h = O.filter(h => h.L.length > 1)[i % O.filter(h => h.L.length > 1).length]; return { h, o: h.L[1 + i % (h.L.length - 1)], ride: i < 3, a: rr(0, 6.28), p: new V(h.x, 0, h.z), v: new V(), yaw: rr(0, 6), ph: rr(0, 6), up: 0, fold: 1, amp: 0, leg: 1, nod: 0, turn: 0, roll: 0, pitch: 0, wk: 0, vv: 0, t: rr(0, 9), s: rr(1.25, 1.45) }; }); }
