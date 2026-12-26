@@ -10,6 +10,8 @@ import { inSurf } from './ocean.js';
 import { Cave } from './cave.js';
 import { chimney, vertebra, rib as ribBone, paint } from './props.js';
 import { bone, fieldstone } from './matter.js';
+import { OldLight } from './oldlight.js';
+import { IdasBoat } from './idasboat.js';
 import { bake } from './bake.js';
 import { stoneMat } from './rock.js';
 import { Temple, inTemple } from './temple.js';
@@ -21,10 +23,12 @@ export const SIGHTS = [
   { id: 'stones', name: 'The Old Stones', note: 'Standing stones, and on every one a single line, wound up to the middle.' },
   { id: 'bones', name: 'The Bones', note: 'A whale, a long time ago. In the wind the ribs hum, nearly a tune.' },
   { id: 'temple', name: 'Temple of Poseidon', note: 'The sea, the earthquakes, the horses: all his. What is left of him is two feet and one hand.' },
+  { id: 'light', name: 'The Old Light', note: 'A lighthouse, or the lower half of one. The lamp is still up there, and nobody has lit it for a hundred years.' },
+  { id: 'boat', name: 'Ida’s Boat', note: 'It has a very good front. Behind that she seems to have lost interest.' },
   { id: 'cave', name: 'Painted Cave', note: 'Dry, and out of the wind. Somebody painted horses in here, long before me.' },
 ];
 /** saddle blankets: name, cloth, stripe */
-export const CLOTHS = [['Sea teal', '#0c5a66', '#0c5a66'], ['Homestead red', '#8e2c20', '#e6cfa0'], ['Desert mustard', '#c08a26', '#5a2a18'], ['Evening blue', '#28507e', '#d9dfe0'], ['Moss green', '#4a5a2a', '#c9b77e'], ['Bone and black', '#e2d8c2', '#231c18'], ['Royal plum', '#4d1f45', '#d9a940'], ['Deep water', '#14405e', '#d9c58c'], ['Winner’s blue', '#1c4c8c', '#f2c14a']];
+export const CLOTHS = [['Sea teal', '#0c5a66', '#0c5a66'], ['Homestead red', '#8e2c20', '#e6cfa0'], ['Desert mustard', '#c08a26', '#5a2a18'], ['Evening blue', '#28507e', '#d9dfe0'], ['Moss green', '#4a5a2a', '#c9b77e'], ['Bone and black', '#e2d8c2', '#231c18'], ['Royal plum', '#4d1f45', '#d9a940'], ['Deep water', '#14405e', '#d9c58c'], ['Winner’s blue', '#1c4c8c', '#f2c14a'], ['Harbour red', '#a8321f', '#efe4cc'], ['Sailcloth', '#d8c9a4', '#3d5a63']];
 
 /** banded sandstone, coloured by where it stands so neighbouring rocks share their layers */
 export function strata() {
@@ -45,11 +49,11 @@ float a=RH(vec3(0.)),x=RH(vec3(e,0.,0.)),y=RH(vec3(0.,e,0.)),z=RH(vec3(0.,0.,e))
 }
 
 /** which blanket lies where */
-export const GIFT = { home: 1, arch: 2, cave: 3, stones: 4, bones: 5, temple: 7 };
+export const GIFT = { home: 1, arch: 2, cave: 3, stones: 4, bones: 5, temple: 7, light: 9, boat: 10 };
 export class Sights {
   constructor(solids, tools) { // tools: { cyl, box, wood, mat }
     this.group = new THREE.Group(); this.spots = {}; this.solids = solids; this.t = 0; const S = this.rock = strata(), add = (g, m, p = this.group, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; p.add(o); return o; }; this.add = add; this.T = tools;
-    this.cave = new Cave(this); this.temple = new Temple(this);
+    this.cave = new Cave(this); this.temple = new Temple(this); this.light = new OldLight(this); this.boat = new IdasBoat(this);
     // what Ida drew must stay as she drew it: nothing grows on the spot, where she sat, or in between (tools/drawings.py)
     for (const [lx, lz, sx, sz, d] of [[119, 4, 138, 22, 11], [-101, 77, -84, 99, 11], [252, -153, 213, -133, 11], [-298, 203, -280, 170, 14], [-434, -124, -421, -106, 12], [-540, 50, -521, 60, 13]]) { const [X, Z] = grow(lx, lz), [x, z] = grow(sx, sz), l = Math.hypot(x - X, z - Z); for (const [t, r] of [[1 + d / l, 5], [1 + d / l * .5, 3], [1, 3.5], [.8, 4], [.6, 5], [.4, 5]]) this.clear(X + (x - X) * t, Z + (z - Z) * t, r); }
     this.arch(); this.home(); this.stones(); this.bones(); this.remains = new Remains(this); { const [x, z] = inTemple(-3.6, -1.7); this.gift('temple', x, this.temple.y + .06, z, 1.2); } { const [x, z] = this.cave.at(2.7, -3.3); this.gift('cave', x, this.cave.group.position.y + .02, z, .7); } this.group.traverse(m => { m.updateMatrix(); if (!m.userData.live) m.matrixAutoUpdate = false; }); this.group.updateMatrixWorld(true);
@@ -98,7 +102,7 @@ export class Sights {
   /** somebody mended the pump: it turns, and there is water */
   mend(on) { this.mended = on; for (const m of this.water) m.visible = on; }
   /** the cabin has a floor to walk on */
-  step(x, z, h) { const F = this.floor; if (Math.abs(x - F.x) > 5 || Math.abs(z - F.z) > 5) return h; const dx = x - F.x, dz = z - F.z, c = Math.cos(F.yaw), s = Math.sin(F.yaw), a = dx * c - dz * s, b = dx * s + dz * c; return Math.abs(a) < F.W && b > F.D0 && b < F.D1 ? Math.max(h, F.y) : h; }
+  step(x, z, h) { h = this.light.step(x, z, h); const F = this.floor; if (Math.abs(x - F.x) > 5 || Math.abs(z - F.z) > 5) return h; const dx = x - F.x, dz = z - F.z, c = Math.cos(F.yaw), s = Math.sin(F.yaw), a = dx * c - dz * s, b = dx * s + dz * c; return Math.abs(a) < F.W && b > F.D0 && b < F.D1 ? Math.max(h, F.y) : h; }
   stones() {
     const [x, z] = this.flat(...wide(12, -176), 10, 7), m = stoneMat(bake(), 'any', { vertexColors: true }), f0 = m.onBeforeCompile; m.onBeforeCompile = s => { f0(s); s.uniforms.uNight = sky.uNight; s.uniforms.uTime = sky.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 face;varying vec3 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=face;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vF;uniform float uNight,uTime;').replace('#include <opaque_fragment>', '{vec2 q=vF.xy;float r=length(q),a=atan(q.y,q.x);float sp=abs(fract(r*3.2-a/6.2832)-.5)*2.;float g=smoothstep(.72,.95,sp)*smoothstep(.98,.90,r)*smoothstep(.06,.14,r)*step(.5,vF.z);outgoingLight*=1.-g*.72;outgoingLight+=g*vec3(.10,.95,.80)*uNight*(.75+.25*sin(uTime*.8+vF.z*2.));}\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'glyph';
     const all = [], slab = (w, h, d, T, k, glyph) => { const g = new THREE.BoxGeometry(w, h, d, 9, 18, 4), p = g.attributes.position, sg = noise(k * 5.1, 77) < .5 ? -1 : 1, c = new Float32Array(p.count * 3), f = new Float32Array(p.count * 3), q = new THREE.Color(); for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), t = Y / h + .5; f.set([X / (w * .46), (Y - h * .12) / (w * .46), glyph && Z > d * .49 ? k + 1 : 0], i * 3); const e = 1 - .22 * t * t + .22 * (noise(Y * 1.6 + k * 9, k + Math.sign(X)) - .5); { /* corners worn round, one shoulder broken away, the top never level */ const rx = Math.abs(X) / w * 2, rz = Math.abs(Z) / d * 2, cn = Math.max(0, rx + rz - 1.5) ** 1.5, top = h > 1 ? ss(.70, 1, t) : 0, chip = .07 * ss(.55, .85, noise(X * 2.1 + k * 7, Y * 1.7 + Z * 3)) * (glyph && Z > d * .49 && rx < .75 ? 0 : 1); p.setXYZ(i, X * e * (1 - .26 * cn - chip) + .13 * (noise(Y * .8, k) - .5), Y - top * h * (.045 * rx * rx + .15 * Math.max(0, X * sg / w * 2 - .05) * (.5 + noise(k, 61)) + .03 * noise(X * 4 + k, Z * 5)), Z * e * (1 - .22 * cn - chip)); } const n = noise(X * 5 + k * 3, Y * 4 + Z * 5) * (.55 + .45 * ss(.02, .2, t)), mo = ss(.36, .62, noise(X * 2 + k, Y * 1.1 + Z * 2 + k * 3)) * ss(.0, .5, 1 - t * .6); q.set('#8b8579').multiplyScalar(.72 + .5 * n).lerp(new THREE.Color('#5b6a34'), mo * .8); c.set([q.r, q.g, q.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('face', new THREE.BufferAttribute(f, 3)); g.applyMatrix4(T); all.push(g); }, M = (X, Y, Z, rx, ry, rz) => new THREE.Matrix4().compose(v(X, Y, Z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), v(1, 1, 1));
@@ -114,7 +118,7 @@ export class Sights {
     this.add(mergeGeometries(g.map(q => q.attributes.color ? q : paint(q, () => 1))), m, G); for (const [X, Z, R] of [[0, -8.6, 1.1], [0, -10.6, .8], [0, 7.6, .35]]) { const w = G.localToWorld(v(X, 0, Z)); this.solids.push({ x: w.x, z: w.z, r: R }); } this.clear(x, z, 11); this.spot('bones', x, z, 20); this.gift('bones', 1.7, gy(1.7, -7.2) + .0, -7.2, .4, G);
   }
   update(dt, t, me, wv, fx, sound, inView) {
-    this.temple.update(t, me);
+    this.temple.update(t, me); this.light.update(dt, t, me, sky.uNight.value);
     this.t += dt; const w = windAt(this.head.parent.position.x, this.head.parent.position.z, t), ok = this.mended; this.rotor.rotation.z -= dt * (.6 + w * 2.6) * (ok ? 1 : this.spin ?? .05); // it hardly turns until somebody mends it
     this.head.rotation.y = ok ? Math.atan2(-wv.x, -wv.z) + Math.sin(t * .3) * .06 : (this.headYaw ?? .9) + Math.sin(t * .9) * .015;
     { const h = Math.hypot(me.x - this.head.parent.position.x, me.z - this.head.parent.position.z); if (h < 26 && Math.random() < dt * (ok ? .05 : .35)) sound.tone(620 + Math.random() * 60, 520, .30, .012 * (1 - h / 26), 'sawtooth'); if (ok && h < 14) { const [X, Z, Y] = this.spout; if (Math.random() < dt * 14) fx.emit(X + (Math.random() - .5) * .10, Y, Z + (Math.random() - .5) * .10, (Math.random() - .5) * .7, .5 + Math.random() * .5, (Math.random() - .5) * .7, .012, .35, [.85, .95, 1], .7, 5); if (Math.random() < dt * 6) sound.burst(900 + Math.random() * 900, .07, .035 * (1 - h / 14), 'bandpass', 3, 500); } }
