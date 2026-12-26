@@ -86,6 +86,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | when a horse finds home or water by itself, what its ears point at | `knows()`, `hear()` in `src/sense.js`; what ground costs it: `price()` in `src/way.js` |
 | which cats live where at the start | `START`, `SEX` and `lair()` in `src/cats.js` (add new ones at the end: old saves get them) |
 | how near a cat lets her come, how often it eats | `lim` and `D.ate` in `think()` of `src/cats.js` |
+| where the cave lies, how large it is, the red hill over it, the level yard in front | `CAVE`, `mound()`, `court()` in `src/island.js` |
 | height and width of the volcano; where pines grow | `CONE` and `pines()` in `src/island.js` |
 | growing times and harvest | `SOW` in `src/farm.js` |
 | hunger | `this.food` in `update()` of `src/survival.js` |
@@ -100,7 +101,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 - `Survival`, `Dog` and `Horse` are big. Check that a name is free before adding a field or a method.
 - Waves exist twice, in JS and in GLSL (`src/island.js`): change both. The GLSL coast is made from the numbers of the JS one.
 - A lookup in a map of the whole island goes through `onMap()` (GLSL) or `SPAN` and `MIDX` in `src/shade.js`: the maps are not centred on 0.
-- Fixed places are written in old coordinates and pass through `wide()`; things measured on the island before its last growth pass through `grow()`. A save knows its island by `w` (`WORLD` in `src/migrate.js`). If hills or landmarks move, run `tools/drawings.py`, because Ida's drawings show real places.
+- The cave and the dunes (`now: 1` in `PLACES`) are written as the island is today. Other fixed places are written in old coordinates and pass through `wide()`; things measured on the island before its last growth pass through `grow()`. A save knows its island by `w` (`WORLD` in `src/migrate.js`). What stood in the old cave moves with it (`moved()`, `carry()`). If hills or landmarks move, or the plants of the island are laid out anew, run `tools/drawings.py`, because Ida's drawings show real places.
 - `goat.lead` is the rope, `goat.chief` the goat it follows. A butterfly's `v` is a vector, a lizard's a number.
 - Two thoughts at once: `Think.say()` keeps the second (over 2600 ms) until the first can have been read; short ones come at once.
 - `act` on a line of a chapter's list: what the big button prefers while that line is next.

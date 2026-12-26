@@ -57,16 +57,20 @@ export const fresh = (x, z) => { const X = x - LAGOON.x, Z = z - LAGOON.z; const
 // ---- the lie of the land -----------------------------------------------------
 /** places with a character of their own: centre and reach in metres */
 export const PLACES = [
-  { id: 'high', name: 'The Lookout', x: -138, z: -108, r: 150 }, { id: 'dune', name: 'The Dunes', x: -160, z: 118, r: 150 }, { id: 'meadow', name: 'Flower Meadow', x: 62, z: 168, r: 152 },
+  { id: 'high', name: 'The Lookout', x: -138, z: -108, r: 150 }, { id: 'dune', name: 'The Dunes', x: -165, z: 365, r: 150, now: 1 }, { id: 'meadow', name: 'Flower Meadow', x: 62, z: 168, r: 152 },
   { id: 'jungle', name: 'The Deep Green', x: 12, z: -176, r: 154 }, { id: 'marsh', name: 'Heron Lagoon', x: 178, z: -108, r: 98 }, { id: 'oasis', name: 'The Oasis', x: 108, z: 4, r: 58 }, { id: 'volcano', name: 'Volcano', x: 0, z: 0, r: 168 }, { id: 'camp', name: 'Wreck Beach', x: 262, z: 111, r: 78 },
-].map(p => put(p, p.x, p.z));
+].map(p => p.now ? p : put(p, p.x, p.z));
 const P = Object.fromEntries(PLACES.map(p => [p.id, p]));
 /** how much (0..1) a spot belongs to a place; edges wander so nothing looks drawn with a compass */
 export const share = (id, x, z) => { const p = P[id], d = Math.hypot(x - p.x, z - p.z) / p.r; return d > 1.35 ? 0 : ss(1.06, .74, d + (noise(x * .025 + 40, z * .025 + 9) - .5) * .42); };
 export const placeAt = (x, z) => { let b = null, m = .55; for (const p of PLACES) { const s = share(p.id, x, z); if (s > m) { m = s; b = p; } } return b; };
 
-/** where the cave stands: centre of the hollow, height of its floor, and which way the mouth looks (radians from +x towards +z). The land is level within r0 and back to itself at r1 */
-export const CAVE = put({ y: 9.8, a: .10, r0: 14, r1: 30 }, -153, -10);
+/** where the cave stands: centre of the hollow, height of its floor, and which way the mouth looks (radians from +x towards +z), how much larger than it was drawn. It lies between the wreck and the volcano, in a hill of its own */
+export const CAVE = { x: 318, z: 165, y: 10.2, a: .26, s: 1.3 }; const cC = Math.cos(CAVE.a), cS = Math.sin(CAVE.a);
+/** the red hill over the cave, 0..1: it falls away in front of the mouth */
+export function mound(x, z) { const dx = x - CAVE.x, dz = z - CAVE.z; if (dx * dx + dz * dz > 11000) return 0; const w = (noise(x * .035 + 11, z * .035 + 3) - .5) * 16, X = dx * cS - dz * cC + w, Z = dx * cC + dz * cS + w * .6; return Math.min(1, Math.exp(-((X / 31) ** 2) - ((Z + 25) / (Z < -25 ? 33 : 25)) ** 2) + .50 * Math.exp(-(((X - 33) / 19) ** 2) - ((Z + 14) / 21) ** 2)) * ss(17, -5, Z); }
+/** 1 where the floor of the cave and the yard in front of it are level */
+function court(x, z) { const dx = x - CAVE.x, dz = z - CAVE.z; if (dx * dx + dz * dz > 2500) return 0; const s = CAVE.s, X = Math.abs(dx * cS - dz * cC), Z = dx * cC + dz * cS, d = Math.min((Math.hypot(X / (5.1 * s), (Z + .9 * s) / (6.7 * s)) - 1) * 5.1 * s, Math.max(X - 3 * s - .55 * Math.max(0, Z - 8 * s), Z - 23, 1.5 * s - Z)); return ss(5.4 + 9 * ss(9, 20, Z), 2.2, d); }
 let mesh = null;
 /** once the ground mesh exists, everything stands on that exact surface: feet never hover over or sink into a rib of rock */
 export const standOn = m => { mesh = m; };
@@ -106,7 +110,7 @@ export function height(x, z) {
   if (Math.abs(dx) < 220 && Math.abs(dz) < 190) { // the highland: a broad mountain with a shoulder and rocky ribs
     const m = Math.exp(-((dx / 76) ** 2 + (dz / 60) ** 2)), q = Math.exp(-(((dx - 80) / 44) ** 2 + ((dz + 44) / 38) ** 2)), rib = 1 - Math.abs(noise(x * .045 + 3, z * .045) * 2 - 1);
     h += ss(8, 60, inl) * (m * 43 + q * 15 + ss(.12, .5, m) * (rib * rib * 7 - 2.5)); }
-  { const q = Math.hypot(x - CAVE.x, z - CAVE.z); if (q < CAVE.r1) h += (CAVE.y - h) * ss(CAVE.r1, CAVE.r0, q); } // level ground for the cave
+  { const m = mound(x, z); if (m > 0) { const rib = 1 - Math.abs(noise(x * .05 + 3, z * .05) * 2 - 1); h += m * 25 + ss(.14, .5, m) * (rib * rib * 6 - 2); } const k = court(x, z); if (k > 0) h += (CAVE.y - h) * k; }
   { const q = Math.hypot(x - TEMPLE.x, z - TEMPLE.z); if (q < TEMPLE.r1) h += (TEMPLE.y - h) * ss(TEMPLE.r1, TEMPLE.r0, q); } // and for the temple, with sand blown against it
   const dn = share('dune', x, z); if (dn > 0) { const u = (x * .55 + z * .84) * .185 + noise(x * .03, z * .03) * 5; h += dn * ss(16, 50, inl) * (1.4 + 2.5 * (.5 + .5 * Math.sin(u + .55 * Math.sin(u))) * (.5 + noise(x * .02 + 9, z * .02))); }
   // fresh water lies flat, with a gentle bank

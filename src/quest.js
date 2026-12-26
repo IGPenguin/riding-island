@@ -32,7 +32,7 @@ export const CHAPTERS = [
     { id: 'home', text: 'Ride home to the fire', side: 'after a good name', ok: s => s.c.mode() === 'ride' && s.c.horse().tame && camp(s).some(b => Math.hypot(b.x - s.c.me().x, b.z - s.c.me().z) < 13) }, { id: 'sleep', text: 'Sleep well, for once', sleep: 1 } ] },
   { card: 'Making a home', note: 'One horse, one fire, and nobody in a hurry.', open: 'I didn’t check the horizon for ships until after breakfast. If I’m staying, I’m doing it properly:', doodle: 'tent', list: [
     { id: 'tent', text: 'Put up a real tent', side: 'sailcloth 2, logs 3, fur 2', ok: s => s.done.tent },
-    { id: 'saddle', text: 'Find something to sit on', side: 'the house below the red hill', ok: s => s.flags.oldsaddle || s.taken_('saddle') },
+    { id: 'saddle', text: 'Find something to sit on', side: 'the house west of the volcano', ok: s => s.flags.oldsaddle || s.taken_('saddle') },
     { id: 'mend', text: 'Saddle NAME', side: 'mend it: horsehair and fur', ok: s => mine(s).some(h => h.tk?.s) },
     { id: 'far', text: 'Fetch lost things', side: s => s.cast.rumour, count: s => [s.cast.far, FAR.length] },
     { id: 'move', text: 'Move camp', side: 'backpack button, by the bed', ok: s => s.flags.moved },
@@ -44,7 +44,7 @@ export const CHAPTERS = [
   { card: 'Good fences', note: 'Every morning there are more hoofprints around the camp.', open: 'NAME keeps looking up the hill, where the others are. I think SHE would like company. So, a proper paddock:', doodle: 'fence', list: [
     { id: 'pen', text: 'Fence in some good grass', side: 'bag, Make. boards: from logs', ok: s => s.ranch.pens.length > 0 },
     { id: 'goats', text: 'Bring two goats in', side: 'a rope, or something to eat', count: s => [Math.min(2, s.ranch.goats().filter(g => g.pen).length), 2] },
-    { id: 'spade', text: 'I need a spade', side: 'the house below the red hill', ok: s => s.items.shovel > 0 },
+    { id: 'spade', text: 'I need a spade', side: 'the house west of the volcano', ok: s => s.items.shovel > 0 },
     { id: 'sow', text: 'Plant three beds', side: 'carrots, corn, coconuts', count: s => [Math.min(3, sown(s)), 3] },
     { id: 'bridle', text: 'Braid a bridle', side: 'four strands of horsehair', ok: s => s.taken_('bridle') },
     { id: 'bond', opt: 1, text: 'Two hearts with a horse', side: 'the brush, food, a bit every day', ok: s => mine(s).some(h => level(h) >= 2) },

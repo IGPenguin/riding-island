@@ -48,6 +48,6 @@ def s(g):
     if 't' in W:
         ev("()=>{const [x,z]=__game.sights.temple.altarAt;go(x+1.6,z+.3,-1.6)}"); sim(g,.4); doit(g,'Read the altar'); print('  ',toast()); ev("()=>{for(const q of __game.sights.temple.rel)S.done['rel_'+q.id]=1;S.relics()}"); sim(g,.2); doit(g,'Read the altar'); g.wait_for_timeout(300); shot(g,'zd',True)
         ev("()=>[...document.querySelectorAll('#rdA button')].find(b=>b.textContent==='Oil lamp').click()"); print('  ',ev("()=>document.getElementById('rdN').textContent"))
-        for n in ['Painted jar','Dolphin tile','Silver coin','Oil lamp','Little bronze horse']: ev("n=>[...document.querySelectorAll('#rdA button')].find(b=>b.textContent===n).click()",n); print('  ',ev("()=>[document.getElementById('riddle').hidden,document.getElementById('rdQ').textContent,S.flags.favour]"))
+        for n in ['Painted jar','Dolphin tile','Silver coin','Oil lamp','Bronze horse']: ev("n=>[...document.querySelectorAll('#rdA button')].find(b=>b.textContent===n).click()",n); print('  ',ev("()=>[document.getElementById('riddle').hidden,document.getElementById('rdQ').textContent,S.flags.favour]"))
     ev("()=>S.save()"); print('solved',ev("()=>Object.keys(__game.surv.done).filter(k=>/boon|gift/.test(k))"))
 run(s,844,390,True,scale=1.5)
