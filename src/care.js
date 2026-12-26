@@ -33,7 +33,7 @@ export const FROM_ = { hair: 'brush a horse', oldsaddle: 'the old house inland',
 const TABS = ['Care', 'Tricks', 'Diary', 'Hair', 'Wear', 'About'];
 const LOOKS = { m0: P('M5 5c5-2 10 0 13 5M6 5.500c0 5-1 8-2.500 11M9 5c.5 5 0 9-1.500 13M12.500 6c.5 5 .5 8-1 12M16 8c.5 4 .5 7-.5 10'), m1: P('M4 6c5-3 11-2 16 2M7 5.500l-1.500 3L7 11l-1.500 3L7 17l-1 3M12.500 5.500 11 8.500l1.500 2.500-1.500 3 1.500 3-1 3M18 7.500l-1.500 3L18 13l-1.500 3 1 3'), m2: P('M4 8c5-3 11-2 16 2M6 7.500v4M9 6.500v4M12 6.500v4.500M15 7.500v4.500M18 9v4') , m3: P('M3 16c5-4 12-4 18 0M5 14.500 4 8M8 13l-.5-7.500M12 12.500V4.500M16 13l1-7.500M19 14.500l1.500-6'),
   t0: P('M10 3c-3 4-4 11-3 18M12 3c-1 5-2 12 0 18M14 3c2 4 3 11 2.500 18M10 3h4'), t1: P('M10 3h4M10 3l4 4-4 4 4 4-3.500 3.500M14 3l-4 4 4 4-4 4 3.500 3.500M10.500 18.500 12 22l1.500-3.500'), t2: P('M9.500 3h5M9.500 3C8 7 8 11 8 15h8c0-4 0-8-1.500-12M11 15V5M13.500 15V5'), f: P('M5 20c0-8 3-13 9-15M14 5l4-1-1 4') + '<circle cx="8" cy="13" r="1.700"/><circle cx="10.500" cy="9" r="1.700"/><circle cx="14" cy="6" r="1.700"/>' };
-const EAT = ['carrot', 'berry', 'blueberry', 'banana', 'corn', 'coconut', 'grass', 'flower'];
+const EAT = ['carrot', 'apple', 'berry', 'blueberry', 'banana', 'corn', 'coconut', 'grass', 'flower'];
 export class Care {
   constructor(s) { this.s = s; this.c = s.c; this.pals = new Pals(s); this.P = this.pal = null; this.H = null; this.g = null; this.pt = 0; this.ui(); this.old(); }
   // ---- the old saddle, on a stand in the house that somebody left ----

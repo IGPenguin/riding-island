@@ -86,6 +86,8 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `beds.py`, `timber.py`, `grazing.py`, `mouth.py`, `hair.py`, `drink.py`, `call.py` | digging beds and the ring on the ground; falling trees; grazing; jaws; mane and tail; drinking; the menu of orders |
 | `cattle.py` | oxen that become tame and have calves, the kick in mid-air, a dog that brings a whole herd in, mice and the cat (`WHAT="tame breed kick dog mice"`) |
 | `plains.py` | how much of the grass has an animal near, herds near and far, stampede, bull, driving into a pen, hunting, saving (`WHAT="map views run bull pen hunt save"`) |
+| `eva.py` | nobody says Eva before she is known |
+| `apple.py` | the apple tree, its snake, Eva's pages |
 | `wardrobe.py` | her own page: slots, on and off, the bathing tile, chests, effects, an old save, both ways up |
 | `frames.py` | the setting Frames 60 / 30 in the real loop, and what became of "Cool" |
 | `webapp.py` | started from the home screen of an iPhone, upright and sideways: the picture fills the screen, the lowest buttons are whole |

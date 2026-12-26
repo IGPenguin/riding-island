@@ -152,6 +152,8 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Flowers for dyes** (`src/wildfood.js`, `DYES` in `src/mane.js`): roses give red, sunflowers yellow, daisies white, purple bells violet, blueberries blue. Roses and sunflowers grow mostly round the old house. Blueberries are also food, for her, the horses, goats and hens.
 
+**The apple tree** (`src/apple.js`): one, in the tropics, a landmark not far from the old house. It bears all year, a snake lives under it that harms nobody, and Eva wrote about it. Whether she was a woman with a fitting name or the first of all is never said. The mountain is the god who lost his temper, and she had to go.
+
 **Eva** lived here sixty years ago. Until our castaway has read one of her pages or found the saddle with her name in it, all texts say "somebody" (`src/eva.js`).
 
 **Mice** (`src/mice.js`). From the fourth day on they find the garden, mostly in the evening, and sit in it eating with both hands. The plants only lose time. They run from her, from dogs and from horses, and a cat of hers hunts them.

@@ -7,7 +7,7 @@ files = sorted(glob.glob('src/*.js')); v = hashlib.sha1(b''.join(open(f, 'rb').r
 m = {'three': './lib/three.module.min.js', **{f'./{f}': f'./{f}?v={v}' for f in files}}
 s = open('index.html').read()
 s = re.sub(r'<script type="importmap">.*?</script>', '<script type="importmap">' + json.dumps({'imports': m}, separators=(',', ':')) + '</script>', s, flags=re.S)
-pre = '<!--pre-->' + ''.join(f'<link rel="preload" as="fetch" crossorigin href="assets/{a}">' for a in ('horse.glb', 'horse-lod.bin', 'rider.glb')) + ''.join(f'<link rel="modulepreload" href="{u}">' for u in m.values()) + '<!--/pre-->'  # everything is asked for at once, not one file after the other
+pre = '<!--pre-->' + ''.join(f'<link rel="preload" as="fetch" crossorigin href="assets/{a}">' for a in ('horse.glb', 'horse-lod.bin', 'rider.glb', 'rider-skin.glb')) + ''.join(f'<link rel="modulepreload" href="{u}">' for u in m.values()) + '<!--/pre-->'  # everything is asked for at once, not one file after the other
 s = re.sub(r'\n?<!--pre-->.*?<!--/pre-->', '', s, flags=re.S); i = s.index('</script>', s.index('<script type="importmap">')) + 9; s = s[:i] + '\n' + pre + s[i:]
 s = re.sub(r'src="\./src/main\.js[^"]*"', f'src="./src/main.js?v={v}"', s)
 now = datetime.datetime.now(zoneinfo.ZoneInfo('Europe/Prague')); when = f'{now.day} {now:%b %Y, %H:%M}'; s = re.sub(r'<small id="ver">.*?</small>', f'<small id="ver">Version {when}</small>', s)  # shown on the first screen

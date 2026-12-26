@@ -1,5 +1,7 @@
 Riding Island's rider is an altered avatar from the Microsoft Rocketbox Avatar Library
-(https://github.com/microsoft/Microsoft-Rocketbox), used under this licence:
+(https://github.com/microsoft/Microsoft-Rocketbox). rider.glb is her head, hair and riding clothes;
+rider-skin.glb is the skin of Sports_Female_01 (body, hands and feet) with its painted clothes taken off
+the picture and its shape evened out. Both are used under this licence:
 
 MIT License
 

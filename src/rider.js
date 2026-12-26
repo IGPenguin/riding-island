@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { wearShirt, wearBreeches, wearBoots, arms, kit, strawMat, hatShape, wind as gust } from './dress.js';
+import { wearShirt, wearBreeches, wearBoots, arms, strawMat, hatShape, wind as gust } from './dress.js';
+import { flesh, first, tuck } from './clothes.js';
 import { wearFace, wearSkin } from './face.js';
 import { lamp, ponytail, hairUniforms, hairMaterial, hairDepth, Strings } from './hair.js';
 const V = THREE.Vector3;
@@ -42,8 +43,8 @@ export class Rider {
     this.want = 0; this.blink = 3; this.clock = 0; this.wind = new V();
   }
   /** put the skinned woman on the rig */
-  dress(gltf) {
-    const W = this.body = gltf.scene; this.root.add(W); let sk; W.traverse(m => { if (!m.isSkinnedMesh) return; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; sk = m.skeleton; const part = m.material.name; if (part === 'head') this.face = m; if (m.material.map) m.material.map.anisotropy = 4; m.material.envMapIntensity = part === 'head' || part === 'skin' ? .7 : .8; });
+  dress(gltf, skin) {
+    this.skin_ = skin; const W = this.body = gltf.scene; this.root.add(W); let sk; W.traverse(m => { if (!m.isSkinnedMesh) return; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; sk = m.skeleton; const part = m.material.name; if (part === 'head') this.face = m; if (m.material.map) m.material.map.anisotropy = 4; m.material.envMapIntensity = part === 'head' || part === 'skin' ? .7 : .8; });
     W.updateMatrixWorld(true); const bones = sk.bones, name = b => b.name.replace(/_\d+$/, ''); this.N = bones.map((b, i) => { const m = sk.boneInverses[i].clone().invert(), p = new V(), q = new Q(), s = new V(); m.decompose(p, q, s); return { b, id: name(b), up: bones.indexOf(b.parent), bp: p, bq: q, lp: b.position.clone(), lq: b.quaternion.clone(), p: new V(), q: new Q(), f: -1 }; }); this.J = Object.fromEntries(this.N.map(n => [n.id, n]));
     this.clothe(sk); W.traverse(m => { if (m.isSkinnedMesh) m.material.name === 'head' ? this.uGaze = wearFace(m.material) : m.material.name === 'skin' && wearSkin(m.material); }); const J = this.J, basis = (d, f) => { const y = d.clone().normalize().negate(), z = f.clone().addScaledVector(y, -f.dot(y)).normalize(); return new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V().crossVectors(y, z), y, z)); }; this.basis = basis;
     this.off = {}; this.H = []; for (const [i, S] of [[0, 'Right'], [1, 'Left']]) { // offsets from plain limb frames to the skeleton's
@@ -158,13 +159,13 @@ export class Rider {
   /** a knock that runs through her: an axe that bites, a landing */
   jolt(k) { this.hatV += k * 1.1; this.blink = Math.min(this.blink, 0); }
   /** in a sleeping bag the legs are under the cover */
-  tuck(on) { this.body?.traverse(m => { if (['breeches', 'boots'].includes(m.material?.name)) m.visible = !on; }); }
+  tuck(on) { tuck(this, on); }
   /** cloth, leather, straw and hair on the plain shapes of the model. The painted ponytail is cut off and a real one tied in its place */
   clothe(sk) {
     const tl = ['Tail1', 'Tail2'].map(k => this.N.indexOf(this.J[k])), W = this.body; let bind = null; W.traverse(m => { if (!m.isSkinnedMesh) return; const k = m.material.name; bind ??= m.bindMatrix; if (k === 'shirt') wearShirt(m.material); if (k === 'breeches') wearBreeches(m.material); if (k === 'boots') wearBoots(m.material);
       if (k === 'skin') { const g = m.geometry, I = g.index, P = g.attributes.position, bad = i => Math.hypot(P.getX(i) - .5354, P.getY(i) - 1.0588, P.getZ(i) + .0089) < .004, o = []; for (let i = 0; i < I.count; i += 3) if (![0, 1, 2].some(q => bad(I.getX(i + q)))) o.push(I.getX(i), I.getX(i + 1), I.getX(i + 2)); g.setIndex(o); arms(m, q => this.N.indexOf(this.J[q])); } // without a scrap of the cuff she used to wear
       if (k === 'head' || k === 'hair') { const g = m.geometry, I = g.index, A = g.attributes.skinIndex, B = g.attributes.skinWeight, get = ['getX', 'getY', 'getZ', 'getW'], tail = i => { let w = 0; for (const f of get) if (tl.includes(A[f](i))) w += B[f](i); return w > .5; }, o = []; for (let i = 0; i < I.count; i += 3) { const a = I.getX(i), b = I.getX(i + 1), c = I.getX(i + 2); const P = g.attributes.position, y = (P.getY(a) + P.getY(b) + P.getY(c)) / 3, z = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3; if (tail(a) && tail(b) && tail(c) || k === 'hair' && z < -.135 || y < 1.52 && z < -.150) continue; /* loose wisps of the painted tail would hang in the air behind her neck */ o.push(a, b, c); } g.setIndex(o); } });
-    W.children[0].add(this.kit = kit(this, sk, bind)); const U = this.uH = hairUniforms({ shape: [.034, .021, 1.4, 0] }), h = this.pony = new THREE.Mesh(ponytail(), hairMaterial(U, 'p')); U.uRoot.value.setRGB(.300, .172, .074); U.uTip.value.setRGB(.56, .365, .170); U.uOdd.value.set(.185, .098, .040, .26); h.customDepthMaterial = hairDepth(U); h.castShadow = h.receiveShadow = true; h.frustumCulled = false; this.root.add(h); this.knot = new THREE.Mesh(new THREE.TorusGeometry(.0165, .0064, 8, 18), new THREE.MeshStandardMaterial({ color: '#5a2418', roughness: .8 })); this.root.add(this.knot); { const q = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshStandardMaterial({ color: new THREE.Color(.235, .132, .056), roughness: .85 })); q.position.set(0, .002, .004); q.scale.set(.0275, .0245, .016); this.knot.add(q); /* closes the hole that the painted tail leaves in the back of the head */ } this.str = new Strings({ seg: .037, pins: 2, half: [.012, .015, .018, .021, .024, .024, .022, .018, .012], drag: .13, stiff: .5 }); this.hI = new THREE.Matrix4(); this.hB = new THREE.Matrix4();
+    flesh(this, this.skin_, sk, bind); first(this, sk, bind); const U = this.uH = hairUniforms({ shape: [.034, .021, 1.4, 0] }), h = this.pony = new THREE.Mesh(ponytail(), hairMaterial(U, 'p')); U.uRoot.value.setRGB(.300, .172, .074); U.uTip.value.setRGB(.56, .365, .170); U.uOdd.value.set(.185, .098, .040, .26); h.customDepthMaterial = hairDepth(U); h.castShadow = h.receiveShadow = true; h.frustumCulled = false; this.root.add(h); this.knot = new THREE.Mesh(new THREE.TorusGeometry(.0165, .0064, 8, 18), new THREE.MeshStandardMaterial({ color: '#5a2418', roughness: .8 })); this.root.add(this.knot); { const q = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshStandardMaterial({ color: new THREE.Color(.235, .132, .056), roughness: .85 })); q.position.set(0, .002, .004); q.scale.set(.0275, .0245, .016); this.knot.add(q); /* closes the hole that the painted tail leaves in the back of the head */ } this.str = new Strings({ seg: .037, pins: 2, half: [.012, .015, .018, .021, .024, .024, .022, .018, .012], drag: .13, stiff: .5 }); this.hI = new THREE.Matrix4(); this.hB = new THREE.Matrix4();
   }
   /** the ponytail: strings tied to the back of her head, moved by the ride and the wind, never through the neck */
   hair(dt) {

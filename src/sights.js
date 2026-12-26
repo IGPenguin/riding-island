@@ -26,6 +26,7 @@ export const SIGHTS = [
   { id: 'light', name: 'The Old Light', note: 'A lighthouse, standing in the surf. The lamp is still up there, and nobody has lit it for a hundred years.' },
   { id: 'boat', name: 'Eva’s Boat', note: 'It has a very good front. Behind that she seems to have lost interest.' },
   { id: 'cave', name: 'Painted Cave', note: 'Dry, and out of the wind. Somebody painted horses in here, long before me.' },
+  { id: 'apple', name: 'The Apple Tree', note: 'One apple tree, in the tropics. The grass under it is short, as if somebody were expected.' },
 ];
 /** saddle blankets: name, cloth, stripe */
 export const CLOTHS = [['Sea teal', '#0c5a66', '#0c5a66'], ['Homestead red', '#8e2c20', '#e6cfa0'], ['Desert mustard', '#c08a26', '#5a2a18'], ['Evening blue', '#28507e', '#d9dfe0'], ['Moss green', '#4a5a2a', '#c9b77e'], ['Bone and black', '#e2d8c2', '#231c18'], ['Royal plum', '#4d1f45', '#d9a940'], ['Deep water', '#14405e', '#d9c58c'], ['Winner’s blue', '#1c4c8c', '#f2c14a'], ['Harbour red', '#a8321f', '#efe4cc'], ['Sailcloth', '#d8c9a4', '#3d5a63']];

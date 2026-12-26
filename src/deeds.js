@@ -3,8 +3,10 @@ import { ICON } from './icons.js';
 import { sky } from './island.js';
 import { FISH, FINDS } from './fishing.js';
 import { SIGHTS, CLOTHS } from './sights.js';
+import { BOONS } from './boons.js';
 import { RELICS } from './temple.js';
 import { PAGES } from './lore.js';
+const RIDDLES = Object.keys(BOONS).length;
 const P = d => `<path d="${d}"/>`, nut = '<circle cx="12" cy="12" r="6.500"/><path d="M10 9.500h.01M13.500 9h.01M12 12h.01"/>', tame = s => s.c.herd().filter(h => h.tame), r = s => Math.hypot(s.c.me().x, s.c.me().z), pens = s => s.ranch.pens || [];
 const KINDS = s => ['cats1', 'catcoon', 'catmanul', 'catdoll'].filter(k => s.flags[k]).length, LEFT = s => Math.min(10, Object.keys(s.flags).filter(k => k.startsWith('rm_')).length);
 /** id, title, what she writes once it is done, a hint until then, icon, test, progress */
@@ -45,7 +47,7 @@ export const DEEDS = [
   ['fish', 'Eleven kinds of wet', 'Met every fish there is to meet.', 'Every kind of fish', ICON.rod, s => FISH.every(f => s.fish.log[f.id]), s => [Object.keys(s.fish.log).length, FISH.length]],
   ['find', 'Finders keepers', 'Everything the sea had to give back.', 'The sea keeps treasure', P('M4 11h16v9H4zM4 11c0-7 16-7 16 0M10 11v4h4v-4'), s => FINDS.every(f => s.fish.finds[f.id]), s => [Object.keys(s.fish.finds).length, FINDS.length]],
   ['land', 'Everywhere there is', 'Seen every corner. Would see again.', 'Eight places worth the ride', P('M9 4 3 6.500v14L9 18l6 2.500 6-2.500V4l-6 2.500zM9 4v14M15 6.500v14'), s => SIGHTS.every(q => s.seen['s_' + q.id]), s => [SIGHTS.filter(q => s.seen['s_' + q.id]).length, SIGHTS.length]],
-  ['use', 'On good terms', 'Eight riddles solved. The island talks to me.', 'Every landmark hides a small riddle', P('M12 21s-8-5-8-11a4.500 4.500 0 0 1 8-3 4.500 4.500 0 0 1 8 3c0 6-8 11-8 11zM12 7v5l3 2'), s => s.boons.count >= SIGHTS.length, s => [s.boons.count, SIGHTS.length]],
+  ['use', 'On good terms', 'Eight riddles solved. The island talks to me.', 'Every landmark hides a small riddle', P('M12 21s-8-5-8-11a4.500 4.500 0 0 1 8-3 4.500 4.500 0 0 1 8 3c0 6-8 11-8 11zM12 7v5l3 2'), s => s.boons.count >= RIDDLES, s => [s.boons.count, RIDDLES]],
   ['move', 'Moved house', 'The whole camp on one horse. It has opinions.', 'A camp can travel', ICON.pack],
   ['race', 'Faster than Eva', 'Beat a woman who is not here. It still counts.', 'Eva timed her favourite rides', P('M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M9 2h6M12 2v3M19 6l1.500-1.500')],
   ['races', 'Three blue ribbons', 'All three of her rides, and all three faster.', 'Beat Eva on all three rides', P('M12 14a5.500 5.500 0 1 0 0-11 5.500 5.500 0 0 0 0 11zM9 13l-2 8 5-3 5 3-2-8M10 8.500l1.500 1.500 3-3')],

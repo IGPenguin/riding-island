@@ -114,7 +114,7 @@ export class Nature {
     if (!A.p) { if (M.speed > 1 && (A.go = (A.go || 0) + dt) > 1.4) { this.end(H); return [0, null]; } const q = this.behind(H, 1.62, A.k === 'thief' ? .26 : 0); if (q) return q; A.p = 1; A.u = 0; H.motion.do('nudge'); } const was = A.u; A.u += dt;
     if (was < .52 && A.u >= .52) { const f = [sin(M.yaw), cos(M.yaw)]; M.lkV = (M.lkV || 0) + (A.k === 'nudge' ? 2.6 : .7); this.shove = A.k === 'nudge' ? .30 : 0; this.sx = f[0]; this.sz = f[1]; c.sound.burst(300, .07, .12, 'lowpass', 1, 140);
       if (A.k === 'nudge') { c.sound.snort(); c.input.rumble(.4, 110); this.say(H.fed < .35 ? 'hungry' : 'nudge', H); s.bond.add(H, 1, 'nudge', 60); }
-      else if (A.k === 'thief') { const k = ['carrot', 'berry', 'blueberry', 'banana', 'corn'].filter(k => s.items[k] > 1).sort((a, b) => (b === nature(H).like) - (a === nature(H).like))[0]; if (k) { s.items[k]--; s.dirty = true; H.fed = min(1, H.fed + .2); c.sound.munch(); this.say('thief', H, { ms: 3600 }); this.learn(H, 'char'); s.deeds.hit('thief'); } }
+      else if (A.k === 'thief') { const k = ['carrot', 'apple', 'berry', 'blueberry', 'banana', 'corn'].filter(k => s.items[k] > 1).sort((a, b) => (b === nature(H).like) - (a === nature(H).like))[0]; if (k) { s.items[k]--; s.dirty = true; H.fed = min(1, H.fed + .2); c.sound.munch(); this.say('thief', H, { ms: 3600 }); this.learn(H, 'char'); s.deeds.hit('thief'); } }
       else if (s.hatted && M.hat.visible && !s.rest) { this.takeHat(H, A); return [0, null]; } }
     if (A.u > 1.7) { this.end(H); H.arrived = 3; } return [0, null];
   }

@@ -22,7 +22,7 @@ export const ARROW = {
 };
 ARROW.cap = P('M3 13.500 8 11.500M3 16.500l5.500-2.500M8 11.500c2-2 6-2.500 8.500-1.500L19 5l2 2.500-1.500 4c-.5 2-2 3-4 3H9M16 14.500l1.500 2.500-2.500 1.500M4 21h16');
 ARROW.five = ARROW.paw; ARROW.flop = ARROW.roll; ARROW.up = ARROW.beg;
-const WORD = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'], TREAT = ['berry', 'blueberry', 'carrot', 'corn', 'banana', 'coconut', 'cooked', 'meat', 'fish', 'crab'];
+const WORD = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'], TREAT = ['apple', 'berry', 'blueberry', 'carrot', 'corn', 'banana', 'coconut', 'cooked', 'meat', 'fish', 'crab'];
 /** has it got this one? lessons are stored in thirds, so that whatever an old save knows stays known */
 export const sure = (X, id) => (X?.tl?.[id] || 0) > 2.99;
 export class Tricks {

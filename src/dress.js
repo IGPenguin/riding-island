@@ -64,17 +64,55 @@ export function wearBoots(m) {
     rough: 'roughnessFactor=clamp(roughnessFactor+(cn(vP*31.).b-.5)*.35+.35*smoothstep(.16,.0,vP.y),.2,1.);'
   });
 }
-/** cloth, skin, leather or metal, by the fourth number of the colour */
+/** What a piece is made of is the fourth number of its colour: 0 to .22 cloth (and how far the wind lifts it), .5 skin, 1 leather, 2 metal, 3 denim, 4 snakeskin, 5 fur, 6 plaited palm, 7 net, 8 wood, 9 coconut, 10 jersey, 11 linen, 12 striped linen */
+const KINDS = `
+vec2 flatOn(vec3 p,vec3 n){vec3 a=abs(n);return a.z>a.x&&a.z>a.y?p.xy:a.x>a.y?p.zy:p.xz;}
+float thin(float w){return smoothstep(1.4,.45,w);} /* a pattern goes before it is smaller than a dot */
+void stuff(float k,vec3 p,vec3 n,float hem,inout vec3 c,out float h,out float ro){
+  vec4 a=cn(p*34.),b=cn(p*90.),l=cn(p*11.);vec2 q=flatOn(p,n);h=0.;ro=.9;float st=0.;
+  if(k<3.5){ /* denim: a twill of blue over white, worn pale where it rubs, stitched twice along every hem */
+    float d=(q.x+q.y)*2300.,w=thin(fwidth(d)),tw=mix(.5,.5+.5*sin(d),w),wear=smoothstep(.45,.85,l.r*.6+a.g*.5)*.55+smoothstep(.012,.0,hem)*.5;
+    c=mix(c,vec3(dot(c,vec3(.4)))*1.7+vec3(.05,.07,.09),clamp(wear*.55,0.,.6));c*=mix(.80,1.16,tw)*(.86+.28*l.b);h=(crease(a.r)*.0020+crease(l.g)*.0045)+tw*.00010*w;st=1.;ro=.92;
+  }else if(k<4.5){ /* snakeskin: scales like roof tiles, dark diamonds over them */
+    vec2 g=q*vec2(150.,105.);float r_=floor(g.y),x=fract(g.x+.5*mod(r_,2.)),y=fract(g.y);vec2 e=vec2(x-.5,y-.5);float ed=max(abs(e.x)*1.05,abs(e.y))*2.,w=thin(max(fwidth(g.x),fwidth(g.y))*1.6),id=fract(sin(dot(vec2(floor(g.x+.5*mod(r_,2.)),r_),vec2(12.9,78.2)))*43758.5);
+    vec2 z=vec2(q.x*9.,q.y*7.5);float dm=abs(fract(z.x)-.5)+abs(fract(z.y)-.5),pat=smoothstep(.36,.32,dm)-.55*smoothstep(.20,.16,dm);c=mix(c,c*vec3(.30,.24,.20),pat*.85);c*=.86+.28*id;c*=mix(1.,1.-.50*smoothstep(.72,1.,ed),w);h=mix(0.,(1.-ed*ed)*.0009+(.5-y)*.0005,w)+crease(l.g)*.0018;ro=.42+.18*b.r;
+  }else if(k<5.5){ /* fur: hairs that lie downwards in tufts */
+    vec3 g=vec3(p.x*330.,p.y*34.+l.r*3.,p.z*330.)+(a.rgb-.5)*7.;float s_=cn(g).r,t_=cn(vec3(p.x*70.,p.y*16.,p.z*70.)+(l.rgb-.5)*3.).g;c*=.50+.62*s_+.34*t_;c=mix(c,c*vec3(1.25,1.18,1.05),smoothstep(.55,.9,t_)*.6);h=s_*.0016+t_*.0050;ro=1.;
+  }else if(k<6.5){ /* strips of palm leaf, over and under */
+    vec2 g=mat2(.7071,.7071,-.7071,.7071)*q*112.;vec2 f=fract(g),o=floor(g);float ov=mod(o.x+o.y,2.),u=ov>.5?f.x:f.y,v=ov>.5?g.y:g.x,w=thin(max(fwidth(g.x),fwidth(g.y))*2.2),id=fract(sin(ov>.5?o.x*17.3+1.7:o.y*23.1)*437.58),rd=sin(u*3.1416);
+    c*=mix(1.,.52+.60*rd,w)*(.80+.36*id)*(.92+.16*sin(v*26.+u*3.));c=mix(c,vec3(.36,.25,.10),smoothstep(.62,.85,a.g)*.35);h=mix(0.,rd*.0016,w);ro=.74;
+  }else if(k<7.5){ /* a net of knotted cord. From far off it is only a tone */
+    vec2 g=mat2(.7071,.7071,-.7071,.7071)*q*46.;vec2 f=abs(fract(g)-.5);float d=.5-max(f.x,f.y),kn=length(f-.5),fw=max(fwidth(g.x),fwidth(g.y)),w=smoothstep(.55,.20,fw),line=smoothstep(.085+fw,.085-fw*.5,d),knot=smoothstep(.20,.16,kn),al=max(line,knot);
+    if(hem>.010&&al<.5&&w>.02&&fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)<w+.35)discard;c*=.70+.45*sin((g.x+g.y)*22.)*w*.3+.35*knot;h=al*.0022;ro=.95;
+  }else if(k<8.5){ /* wood */
+    float g=cn(vec3(p.x*26.,p.y*26.,p.z*5.)).r*7.+p.x*60.,r_=.5+.5*sin(g*6.2832);c*=.66+.25*r_+.24*cn(vec3(p.x*210.,p.y*210.,p.z*14.)).g;h=r_*.0004+b.r*.0002;ro=.66;
+  }else if(k<9.5){ /* a coconut shell with the last fibres of the husk on it */
+    float f_=cn(vec3(p.x*190.,p.y*42.,p.z*190.)).r,g_=cn(p*60.).g;c*=.52+.59*f_+.22*g_;h=f_*.0011;ro=.72;
+  }else if(k<10.5){ /* jersey: plain, matt, opaque */
+    float d=q.x*2600.,w=thin(fwidth(d)),ga=clamp((k-10.)*2.5,0.,1.),g=.5+.5*sin(q.x*560.+a.r*9.+p.y*30.);c*=.95+.07*a.b+.03*sin(d)*w;c*=1.-.16*ga*(1.-g);h=crease(l.g)*.0008+ga*g*.0014;h+=smoothstep(.009,.0,hem)*.0007;ro=.95; /* ga: gathered on a cord. No stitches, only an edge that is turned in */
+  }else{ /* linen, plain or with a sailor's stripes */
+    if(k>11.5){float y=p.y+(l.r-.5)*.004;c=mix(c,vec3(.075,.115,.20),smoothstep(.10,.0,abs(fract(y*42.)-.5)-.16)*.88);}
+    float w=thin(fwidth(q.x*1500.)+fwidth(q.y*1500.));c*=.94+.10*a.a+.05*sin(q.x*1500.)*sin(q.y*1500.)*w;h=crease(l.r)*.0040+crease(a.g)*.0018;c*=.80+.28*smoothstep(0.,.55,crease(l.r)*.7+crease(a.g)*.4);st=.7;ro=.94;
+  }
+  if(st>0.&&hem<.03){float along=(abs(n.y)>.75?p.x+p.z:q.x)*1500.,t1=smoothstep(.0011,.0005,abs(hem-.0065)),t2=k<3.5?smoothstep(.0011,.0005,abs(hem-.0105)):0.,s_=(t1+t2)*smoothstep(-.25,.35,sin(along))*thin(fwidth(along)*.8);c=mix(c,k<3.5?vec3(.52,.27,.09):c*.62,s_*st);h+=smoothstep(.0085,.0060,hem)*.0011;}
+}
+`;
+/** every small piece and everything new she puts on is drawn with this one */
 export function kitMat(skirt) {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .9 }); mat.onBeforeCompile = s => { lamp(s); s.uniforms.uFur = { value: furNoise() }; s.uniforms.uDamp = wind.uDamp; s.uniforms.uRide = wind.uRide; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;uniform vec4 uRide;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;' + (skirt ? '{float f=color.a<.25?color.a*4.5:0.;transformed+=vec3(position.x*2.,.30,.92)*f*uRide.x*(.010+.010*sin(uRide.y*21.+position.y*45.+position.x*18.));}' : '')); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG).replace('#include <color_fragment>', `float kd=vColor.a,hH;{vec4 a=cn(vP*34.),b=cn(vP*90.);float cl=step(kd,.25),le=step(.75,kd);hH=(crease(a.r)*.0022+crease(b.g)*.0008)*cl+(b.r-.5)*.0007*le;diffuseColor.rgb=vColor.rgb*(cl>0.?.80+.30*smoothstep(0.,.6,crease(a.r)*.7+crease(b.g)*.3):.84+.26*a.b)*mix(1.,.6,uDamp*cl);diffuseColor.a=1.;}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=kd<.25?.94:kd<.75?.56:kd<1.5?.48:.28;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=step(1.5,kd)*.9;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);'); }; mat.customProgramCacheKey = () => 'kit' + (skirt ? 1 : 0); return mat;
+  const mat = new THREE.MeshStandardMaterial({ name: skirt ? 'kit' : 'tack', vertexColors: true, side: THREE.DoubleSide, roughness: .9 }); mat.onBeforeCompile = s => { lamp(s); s.uniforms.uFur = { value: furNoise() }; s.uniforms.uDamp = wind.uDamp; s.uniforms.uRide = wind.uRide; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;uniform vec4 uRide;' + (skirt ? 'attribute float hem;varying float vHem;varying vec3 vNo;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;' + (skirt ? 'vHem=hem;vNo=normal;if(hem<0.)transformed+=normal*max(0.,length((modelViewMatrix*vec4(position,1.)).xyz)*.00062+hem);/* a cord is never thinner than a dot */{float f=color.a<.25?color.a*4.5:0.;transformed+=vec3(position.x*2.,.30,.92)*f*uRide.x*(.010+.010*sin(uRide.y*21.+position.y*45.+position.x*18.));}' : '')); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG + (skirt ? 'varying float vHem;varying vec3 vNo;' + KINDS : '')).replace('#include <color_fragment>', `float kd=vColor.a,hH,kRo=-1.;${skirt ? 'if(kd>2.5){vec3 c=vColor.rgb;stuff(kd,vP,normalize(vNo),vHem,c,hH,kRo);diffuseColor=vec4(c*mix(1.,kd>3.5&&kd<4.5?.85:.62,uDamp),1.);}else' : ''}{vec4 a=cn(vP*34.),b=cn(vP*90.);float cl=step(kd,.25),le=step(.75,kd);hH=(crease(a.r)*.0022+crease(b.g)*.0008)*cl+(b.r-.5)*.0007*le;diffuseColor.rgb=vColor.rgb*(cl>0.?.80+.30*smoothstep(0.,.6,crease(a.r)*.7+crease(b.g)*.3):.84+.26*a.b)*mix(1.,.6,uDamp*cl);diffuseColor.a=1.;}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=kRo>0.?mix(kRo,kRo*.6,uDamp):kd<.25?.94:kd<.75?.56:kd<1.5?.48:.28;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=kRo>0.?0.:step(1.5,kd)*.9;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);'); }; mat.customProgramCacheKey = () => 'kit' + (skirt ? 1 : 0); return mat;
 }
 /** flat lists of points that belong to bones; everything here is one mesh with one material */
-class Kit {
-  constructor(rider) { this.J = rider.J; this.N = rider.N; this.p = []; this.c = []; this.si = []; this.sw = []; this.i = []; }
+export class Kit {
+  constructor(rider) { this.J = rider.J; this.N = rider.N; this.p = []; this.c = []; this.n = []; this.h = []; this.si = []; this.sw = []; this.i = []; }
   bone(k) { return this.N.indexOf(this.J[k]); }
   /** a sheet of (u, v): at(u, v) -> [x, y, z], col, weights(p) -> [[bone, w], ...] */
   sheet(nu, nv, at, col, wt, closed) { const b = this.p.length / 3, W = nu + (closed ? 0 : 1); for (let j = 0; j <= nv; j++) for (let i = 0; i < W; i++) { const p = at(i / nu, j / nv); this.p.push(...p); const c = typeof col === 'function' ? col(i / nu, j / nv, p) : col; this.c.push(...c); const w = wt(p).slice(0, 4); while (w.length < 4) w.push([0, 0]); this.si.push(...w.map(q => q[0])); this.sw.push(...w.map(q => q[1])); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = b + j * W + i, d = b + j * W + (i + 1) % W; this.i.push(a, d, a + W, d, d + W, a + W); } }
-  mesh(mat, sk, bind) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 4)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4)); g.setIndex(this.i); g.computeVertexNormals(); const m = new THREE.SkinnedMesh(g, mat); m.bind(sk, bind); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; }
+  /** one more point with everything it has: place, normal (or null: from its triangles), colour, bones, how far from the hem */
+  point(p, n, c, w, hem = 9) { const k = this.p.length / 3; this.p.push(p.x, p.y, p.z); if (n) { this.n[k] = n; } this.c.push(...c); if (hem < 9) this.h[k] = hem; for (let q = 0; q < 4; q++) { this.si.push(w[q]?.[0] ?? 0); this.sw.push(w[q]?.[1] ?? 0); } return k; }
+  shape() {
+    const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n), N = this.p.length / 3, h = new Float32Array(N).fill(9); for (const k in this.h) h[k] = this.h[k]; g.setAttribute('position', F(this.p, 3)); g.setAttribute('color', F(this.c, 4)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', F(this.sw, 4)); g.setAttribute('hem', new THREE.BufferAttribute(h, 1)); g.setIndex(this.i); g.computeVertexNormals(); const A = g.attributes.normal; for (const k in this.n) A.setXYZ(k, this.n[k].x, this.n[k].y, this.n[k].z); return g;
+  }
+  mesh(mat, sk, bind) { const m = new THREE.SkinnedMesh(this.shape(), mat); m.bind(sk, bind); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; }
 }
 /** bare forearms, grown out of the edge of her hands: the same mesh, the same picture, so there is neither a gap nor another tone */
 export function arms(m, bone) {
@@ -93,13 +131,13 @@ export function arms(m, bone) {
     E.forEach(([a, b], i) => { const o = P.length / 3; for (let q = 0; q < 3; q++) for (let r = 0; r <= ROWS; r++) { const c = (i * 2 + q) % n, p = G[c][r], t = p.clone().sub(e).dot(d), k = r ? ss(L - .055, L + .005, t) : 1, f = q / 2; P.push(...p.toArray()); N.push(...M[c][r].toArray()); U.push(A.uv.getX(a) * (1 - f) + A.uv.getX(b) * f + .006 * (A.uv.getX(a) < .5 ? -1 : 1), A.uv.getY(a) * (1 - f) + A.uv.getY(b) * f); SI.push(ha, fa, 0, 0); SW.push(k, 1 - k, 0, 0); if (!r && q !== 1) for (let z = 0; z < 4; z++) { const id = q ? b : a; SI[SI.length - 4 + z] = A.skinIndex[get[z]](id); SW[SW.length - 4 + z] = A.skinWeight[get[z]](id); } }
       const W = ROWS + 1; for (let q = 0; q < 2; q++) for (let r = 0; r < ROWS; r++) { const v = o + q * W + r; X.push(v + W, v, v + 1, v + W, v + 1, v + W + 1); } });
   }
-  const F = (a, n) => new THREE.Float32BufferAttribute(a, n), H = new THREE.BufferGeometry(); H.setAttribute('position', F(P, 3)); H.setAttribute('normal', F(N, 3)); H.setAttribute('uv', F(U, 2)); H.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); H.setAttribute('skinWeight', F(SW, 4)); H.setIndex(X); m.geometry = H;
+  const F = (a, n) => new THREE.Float32BufferAttribute(a, n), H = new THREE.BufferGeometry(); H.setAttribute('position', F(P, 3)); H.setAttribute('normal', F(N, 3)); H.setAttribute('uv', F(U, 2)); H.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); H.setAttribute('skinWeight', F(SW, 4)); H.setIndex(X); H.userData.hands = I.count; m.geometry = H;
 }
 /** the skin and the shirt as she was modelled: how far out a ray meets them, and which bones move that very spot. near(v): which corners matter */
 export function layers(rider, near) {
   const T = { shirt: [], skin: [] }, v = new V(), h = new V(), s = new V(), q = new V(), get = ['getX', 'getY', 'getZ', 'getW'];
-  rider.body.traverse(m => { const k = m.isSkinnedMesh && m.material.name; if (k !== 'shirt' && k !== 'head' && k !== 'skin') return; const A = m.geometry.attributes, I = m.geometry.index;
-    for (let i = 0; i < I.count; i += 3) { const t = [0, 1, 2].map(q => I.getX(i + q)); if (!t.some(q => near(v.fromBufferAttribute(A.position, q)))) continue; const [a, b, c] = t.map(q => new V().fromBufferAttribute(A.position, q)); T[k === 'shirt' ? k : 'skin'].push({ a, e: b.sub(a), f: c.sub(a), w: t.map(i => get.map(f => [A.skinIndex[f](i), A.skinWeight[f](i)])) }); } });
+  const bare = rider.parts && !rider.parts.Shirt.visible; rider.body.traverse(m => { let k = m.isSkinnedMesh && m.material.name; if (bare) k = k === 'shirt' || k === 'skin' ? '' : k === 'bare' || k === 'kit' ? 'shirt' : k; if (k !== 'shirt' && k !== 'head' && k !== 'skin') return; const A = m.geometry.attributes, I = m.geometry.index, n = min(I.count, m.geometry.drawRange.count);
+    for (let i = 0; i < n; i += 3) { const t = [0, 1, 2].map(q => I.getX(i + q)); if (!t.some(q => near(v.fromBufferAttribute(A.position, q)))) continue; const [a, b, c] = t.map(q => new V().fromBufferAttribute(A.position, q)); T[k === 'shirt' ? k : 'skin'].push({ a, e: b.sub(a), f: c.sub(a), w: t.map(i => get.map(f => [A.skinIndex[f](i), A.skinWeight[f](i)])) }); } });
   return {
     /** the first thing a ray meets, or with far the last one: how far, and the weights there */
     ray(k, o, d, far) { const r = { t: far ? 0 : Infinity, w: null }; let n; for (const c of T[k]) { h.crossVectors(d, c.f); const D = c.e.dot(h); if (abs(D) < 1e-12) continue; s.subVectors(o, c.a); const u = s.dot(h) / D; if (u < -1e-4 || u > 1.0001) continue; q.crossVectors(s, c.e); const w = d.dot(q) / D; if (w < -1e-4 || u + w > 1.0001) continue; const t = c.f.dot(q) / D; if (t > 0 && (far ? t > r.t : t < r.t)) { r.t = t; n = [c, u, w]; } } if (n) r.w = this.mix([n[0].w[0], 1 - n[1] - n[2]], [n[0].w[1], n[1]], [n[0].w[2], n[2]]); return r; },
@@ -131,25 +169,25 @@ function neckerchief(K, rider, red) {
     // over the edge in one bend, not down into the opening and up again; where nothing lies under it, it goes with the breast and the cloth below
     const Z = G.map((R, j) => R.map(c => max(c.t, mix(c.l, c.t < 0 ? c.l : c.t, ss(.05, .3, j / nv))))); for (let k = 0; k < 12; k++) { const O = Z.map(r => r.slice()); for (let j = 1; j < nv; j++) for (let i = 0; i <= nu; i++) Z[j][i] = max(G[j][i].t, (O[j - 1][i] + O[j + 1][i] + O[j][max(0, i - 1)] + O[j][min(nu, i + 1)]) / 4); }
     for (let i = 0; i <= nu; i++) { let n = 0; while (!G[n][i].on) n++; const w = G[n][i].on; for (let j = 0; j < n; j++) G[j][i].on = N.mix([breast, 1 - j / n], [w, j / n]); G[0][i].on = breast; }
-    const col = u => Math.round((s > 0 ? 1 - u : u) * nu); K.sheet(nu, nv, (u, v) => { const j = Math.round(v * nv), c = G[j][col(u)]; W = c.on; return [c.x, c.y, Z[j][col(u)]]; }, (u, v) => { const q = (s > 0 ? 1 - u : u) * 2 - 1, e = abs(q) > .9 && v > .15 || v > .97; return [...red.map(c => c * (.86 + .26 * cos(q * 5.6 + n * 1.3 + v * 1.8) * (1 - .5 * v) - .3 * (1 - ss(0, .18, v)) - (e ? .10 : 0))), .22 * ss(.12, 1, v)]; }, wt);
+    const col = u => Math.round((s > 0 ? 1 - u : u) * nu); K.sheet(nu, nv, (u, v) => { const j = Math.round(v * nv), c = G[j][col(u)]; W = c.on; return [c.x, c.y, Z[j][col(u)]]; }, (u, v) => { const q = (s > 0 ? 1 - u : u) * 2 - 1, e = abs(q) > .9 && v > .15 || v > .97; return [...red.map(c => c * (.86 + .26 * cos(q * 5.6 + n * 1.3 + v * 1.8) * (1 - .5 * v) - .3 * (1 - ss(0, .18, v)) - (e ? .10 : 0))), .22 * ss(.12, 1, v) * (n ? .3 : 1)]; }, wt); // the strap of the quiver lies on the right one
   }
 }
 /** rolled sleeves over bare forearms, a neckerchief, a pouch on the belt, a buckle. The fourth number of a colour says how it shines: 0 cloth (up to .22: how far the wind lifts it), .5 skin, 1 leather, 2 metal */
-export function kit(rider, sk, bind) {
-  const K = new Kit(rider), lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, shirt = [.70, .655, .575], red = lin('#7e3026'), B = k => K.bone(k);
-  for (const [s, S] of [[1, 'Left'], [-1, 'Right']]) {
+/** w: what she wears (dress() in clothes.js). Only what belongs to it is made */
+export function kit(K, rider, w) {
+  const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, shirt = [.70, .655, .575], red = lin('#7e3026'), B = k => K.bone(k);
+  if (w.rolled) for (const [s, S] of [[1, 'Left'], [-1, 'Right']]) {
     const e = new V(s * .359, 1.210, -.063), h = new V(s * .524, 1.063, .031), d = h.clone().sub(e), L = d.length(); d.normalize(); const x = new V(0, 0, 1).addScaledVector(d, -d.z).normalize(), y = new V().crossVectors(d, x), fa = B(S + 'ForeArm'), ha = B(S + 'Hand'), ua = B(S + 'Arm'), pt = (a, t, r, k = 1, sag = 0) => { const q = e.clone().addScaledVector(d, t).addScaledVector(x, cos(a) * r).addScaledVector(y, sin(a) * r * k); q.y -= sag; return q.toArray(); };
     // three turns of the sleeve, each a little wider than the last, none quite straight
     for (let n = 0; n < 3; n++) K.sheet(22, 8, (u, v) => { const a = u * 6.2832, w = v * PI, t0 = .047 + n * .019 + .005 * sin(a * 2 + n * 2.1 + s), r = .0500 + .0035 * n + .0025 * sin(a * 3 + n * 1.7), b = .0085; return pt(a, t0 - cos(w * 1.55) * .015, r + sin(w * 1.15) * b + .0015 * sin(a * 7 + n * 3), 1); }, (u, v) => { const k = (.70 + .34 * sin(v * PI)) * (.95 + .07 * sin(u * 40 + n)); return [...shirt.map(q => q * k), 0]; }, p => { const t = new V(...p).sub(e).dot(d), k = ss(.0, -.03, t); return [[fa, 1 - k], [ua, k]]; }, true);
   }
-  neckerchief(K, rider, red);
+  if (w.neck === 'scarf') neckerchief(K, rider, red);
   // belt: a brass buckle, and a pouch behind the left hip
-  { const hi = B('Hips'), wt = () => [[hi, 1]], lea = lin('#4a2816'), brass = [.55, .38, .14]; const bx = (a, w, h) => { const c = cos(a), q = sin(a), k = (abs(c) ** 5 + abs(q) ** 5) ** -.2; return [c * k * w, .9655 + q * k * h]; }; // a frame of brass, the end of the belt in it and a tongue across
+  if (w.belt === 'belt') { const hi = B('Hips'), wt = () => [[hi, 1]], lea = lin('#4a2816'), brass = [.55, .38, .14]; const bx = (a, w, h) => { const c = cos(a), q = sin(a), k = (abs(c) ** 5 + abs(q) ** 5) ** -.2; return [c * k * w, .9655 + q * k * h]; }; // a frame of brass, the end of the belt in it and a tongue across
     K.sheet(2, 2, (u, v) => { const a = u * 2 - 1; return [a * .0205, .9655 + (v - .5) * .030, .1282 + .0015 * (1 - a * a)]; }, [...lea.map(q => q * .8), 1], wt);
     K.sheet(20, 5, (u, v) => { const t = v * PI, [x, y] = bx(u * 6.2832 + .1571, .0225 - cos(t) * .0030, .0178 - cos(t) * .0030); return [x, y, .1275 + sin(t) * .0042 + .0015 * (1 - (x / .0255) ** 2)]; }, (u, v) => [...brass.map(q => q * (.7 + .45 * sin(v * PI))), 2], wt, true);
     K.sheet(5, 3, (u, v) => { const t = v * PI; return [-.0235 + u * .0465, .9655 - cos(t) * .0020 * (1 - .4 * u), .1290 + sin(t) * .0028 + .0030 * sin(u * PI)]; }, (u, v) => [...brass.map(q => q * (.65 + .5 * sin(v * PI))), 2], wt);
     K.sheet(12, 8, (u, v) => { const a = u * 6.2832, b = v, sx = .034 * (abs(cos(a)) ** .5) * Math.sign(cos(a)), sz = .017 * (abs(sin(a)) ** .6) * Math.sign(sin(a)), k = sin(min(1, b * 1.15) * PI * .5) ** .5 * (1 - .15 * b); return [.103 + sx * k * .93 + sz * .55, .985 - b * .075, -.108 + sz * k * 1.05 + sx * .55 - .022]; }, (u, v) => { const flap = v < .46, k = (flap ? 1.15 : .85) * (abs(v - .46) < .04 ? .5 : 1); return [...lea.map(q => q * k), 1]; }, wt, true); }
-  return K.mesh(kitMat(true), sk, bind);
 }
 
 /** pearls on a string: out from under the points of the collar and down the shirt, round the ends of the neckerchief. One mesh, moved by the same bones as the cloth below */

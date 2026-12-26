@@ -29,9 +29,9 @@ function skin(m, key, face) {
           float cheek=exp(-(pow((X-.040)/.020,2.)+pow((P.y-1.575)/.020,2.)))*step(.0,P.z),nose=exp(-(pow(X/.014,2.)+pow((P.y-1.582)/.014,2.)))*step(.05,P.z),lip=smoothstep(.10,.22,diffuseColor.r-diffuseColor.g*1.35)*smoothstep(.030,.022,X)*step(1.530,P.y)*step(P.y,1.566);
           diffuseColor.rgb*=mix(vec3(1.),vec3(1.05,.82,.78),clamp(cheek*(.32+.60*uFlush)+nose*(.28+.4*uFlush),0.,1.));
           float fr=smoothstep(.80,.92,np.r)*(cheek*.8+nose*.6);diffuseColor.rgb*=1.-fr*.22; /* freckles: she has been here for a while */ sheenK=lip*.9;}` : ''}
-        if(eyeK<.5){diffuseColor.rgb*=.96+.08*nz.g;sheenK=max(sheenK,max(uDamp,uFlush*.6)*(.4+.6*smoothstep(.45,.7,nz.r)));diffuseColor.rgb*=1.-.12*uDamp;}`)
+        if(eyeK<.5){diffuseColor.rgb*=.96+.08*nz.g;sheenK=max(sheenK,max(uDamp,uFlush*.6)*(.4+.6*smoothstep(.45,.7,nz.r)));diffuseColor.rgb*=1.-.12*uDamp;${key === 'bare' ? 'float so=smoothstep(.030,.004,P.y+(np.r-.5)*.028)*(.35+.65*smoothstep(.35,.62,np.b));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.385,.245),so*.62*(1.-.85*uDamp));sheenK*=1.-so;' : ''}}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=eyeK>.5?mix(.22,.07,irisK):clamp(roughness*(.90+.24*np.g)-.20*sheenK,.2,1.);')
-      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + LIGHT)
+      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + (key === 'bare' ? LIGHT.replace('-.42,.02', '-.20,.02').replace('.02,.55', '.02,.30').replace('.42,.135,.07', '.19,.075,.043') : LIGHT))
       .replace('#include <opaque_fragment>', `if(eyeK>.5){vec3 e=normalize(vNormal),E=normalize(vViewPosition),R=reflect(-E,e);R=normalize((vec4(R,0.)*viewMatrix).xyz);vec3 sky=vec3(0.);
         #ifdef USE_ENVMAP
         sky=textureCubeUV(envMap,normalize(vec3(R.x,max(R.y,.15),R.z)),.05).rgb;
@@ -46,3 +46,5 @@ function skin(m, key, face) {
 }
 export const wearFace = m => { m.roughness = .60; return skin(m, 'face', true); };
 export const wearSkin = m => skin(m, 'body', false);
+/** the skin under her clothes: large, even planes, so the red in the shade stays a narrow line */
+export const wearBare = m => skin(m, 'bare', false);
