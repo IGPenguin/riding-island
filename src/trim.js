@@ -2,7 +2,7 @@
 // All but the hats become part of her one kit mesh; the hats hang on R.hat, because the wind and horses take that.
 import * as THREE from 'three';
 import { Kit, kitMat, strawMat } from './dress.js';
-import { tint } from './dye.js';
+import { tint, soften } from './dye.js';
 const { PI, sin, cos, abs, max, min, hypot, sqrt, sign } = Math, V = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V(x, y, z), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, RAD = PI / 180;
 /** kinds of stuff, see KINDS in dress.js */
 const CLOTH = .02, LEATHER = 1, PALM = 6, WOOD = 8, COCO = 9, PLAIN = 10;
@@ -130,13 +130,13 @@ export const SHOES = {
 };
 
 /** leather shoes are her riding boots, cut lower: height at the sides, how much more at the heel and on the instep, colour against that of the boots */
-export const CUT = { ankleboots: [.176, .014, .016, '#c9a183'], lowshoes: [.060, .022, .030, '#ffd9a8'] };
+export const CUT = { ankleboots: [.150, .012, .012, '#e9cdb4'], lowshoes: [.060, .022, .030, '#ffd9a8'] };
 export const rim = ([A, H, I], z) => A + H * ss(-.075, -.115, z) + I * ss(-.015, .045, z);
 /** a rolled edge that closes the gap between shoe and leg, and laces */
 const laced = id => kept(id, (K, F, R) => {
-  const A = CUT[id][0], top = z => rim(CUT[id], z), low = id === 'lowshoes', boot = tris(R, ['boots'], p => p.x > .02 && p.y < .30), leg = pack(F.T.map(t => t.map(q => F.P[q])).filter(t => t[0].x > .03 && t[0].y < .30)), cz = low ? -.040 : -.052, N = 32, leather = q => [...lin(low ? '#6f4424' : '#4a2f1d').map(c => c * q), LEATHER];
+  const A = CUT[id][0], top = z => rim(CUT[id], z), low = id === 'lowshoes', boot = tris(R, ['boots'], p => p.x > .02 && p.y < .30), leg = pack(F.T.map(t => t.map(q => F.P[q])).filter(t => t[0].x > .03 && t[0].y < .30)), cz = low ? -.040 : -.052, N = 32, leather = q => [...lin(low ? '#6f4424' : '#643c25').map(c => c * q), LEATHER];
   const RIM = Array.from({ length: N }, (_, i) => { const a = i / N * 2 * PI, d = v(cos(a), 0, sin(a)); let y = A, r = .04; for (let k = 0; k < 6; k++) { r = reach(boot, v(.128, y, cz), d) || r; y = mix(y, top(cz + d.z * r), .7); } return { d, y, r, q: min(r - .001, reach(leg, v(.128, y, cz), d) || r - .012) }; });
-  const ROW = [[1, .0012, -.0080], [1, .0030, -.0010], [1, .0014, .0026], [0, .0016, .0012], [0, .0004, -.0060], [0, -.0040, -.0180]];
+  const ROW = [[1, .0008, -.0060], [1, .0016, -.0010], [1, .0004, .0014], [0, .0014, .0006], [0, .0004, -.0060], [0, -.0040, -.0180]];
   both(s => { const S = s > 0 ? 'Left' : 'Right', leg_ = K.bone(S + 'Leg'), ft = onFoot(K, s), wt = p => { const t = ss(.105, .165, p[1]); return t > 0 ? [[leg_, t], ...ft(p).map(([b, w]) => [b, w * (1 - t)])] : ft(p); };
     K.sheet(N, 5, (u, t) => { const e = RIM[Math.round(u * N) % N], [o, h, y] = ROW[Math.round(t * 5)], r = (o ? e.r : e.q) + h; return [s * (.128 + e.d.x * r), e.y + y, cz + e.d.z * r]; }, (u, t) => leather(t > .5 ? .55 : .9), wt, true);
     const o = v(.139, .035, -.030), at = (x, e, h = .0024) => { const d = v(x, sin(e * RAD), cos(e * RAD)).normalize(); return o.clone().addScaledVector(d, reach(boot, o, d) + h); }, flip = L => L.map(p => v(p.x * s, p.y, p.z)), cord = [...lin(low ? '#a08a68' : '#7d6a50'), CLOTH], E = low ? [22, 30, 38] : [27, 36, 45, 54, 62], X = .20;
@@ -176,7 +176,7 @@ const MAKE = {
 /** which hat hangs on R.hat. Whether it is on her head at all is decided in wardrobe.js */
 export function hat(R, id, d) {
   const H = R.hat, own = R.hats ??= { hat: [...H.children] }, k = own[id] || MAKE[id] ? id : 'hat'; if (!own[k]) { const o = MAKE[k](); o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); H.add(o); own[k] = [o]; } for (const q in own) for (const o of own[q]) o.visible = q === k;
-  const key = k + (d || ''); if (R.hatD === key) return; R.hatD = key; if (k === 'hat') { R.bandM.color.set('#b8483c'); if (d) R.bandM.color.setRGB(...(d === 'rainbow' ? [.6, .1, .45] : d)); return; } /* of a straw hat only the ribbon takes colour */
+  const key = k + (d ? [...d, d.k, d.rain] : ''); if (R.hatD === key) return; R.hatD = key; if (k === 'hat') { R.bandM.color.set('#b8483c'); if (d) R.bandM.color.setRGB(...soften(R.bandM.color.toArray(), d.rain ? Object.assign([.6, .1, .45], { k: d.k }) : d)); return; } /* of a straw hat only the ribbon takes colour */
   own[k][0].traverse(m => { const g = m.geometry, C = g?.attributes.color; if (!C || m.material === SUN) return; const o = g.userData.c ??= C.array.slice(), n = o.slice(); tint(n, g.attributes.position.array, 0, d); C.array.set(n); C.needsUpdate = true; });
 }
 /** for the loading bar: what the graphics card needs to know before the first hat goes on */

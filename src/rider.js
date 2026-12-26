@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sewn } from './boots.js';
 import { wearShirt, wearBreeches, wearBoots, arms, strawMat, hatShape, wind as gust } from './dress.js';
 import { flesh, first, tuck } from './clothes.js';
 import { wearFace, wearSkin } from './face.js';
@@ -163,7 +164,7 @@ export class Rider {
   tuck(on) { tuck(this, on); }
   /** cloth, leather, straw and hair on the plain shapes of the model. The painted ponytail is cut off and a real one tied in its place */
   clothe(sk) {
-    const tl = ['Tail1', 'Tail2'].map(k => this.N.indexOf(this.J[k])), W = this.body; let bind = null; W.traverse(m => { if (!m.isSkinnedMesh) return; const k = m.material.name; bind ??= m.bindMatrix; if (k === 'shirt') wearShirt(m.material); if (k === 'breeches') wearBreeches(m.material); if (k === 'boots') wearBoots(m.material);
+    const tl = ['Tail1', 'Tail2'].map(k => this.N.indexOf(this.J[k])), W = this.body; let bind = null; W.traverse(m => { if (!m.isSkinnedMesh) return; const k = m.material.name; bind ??= m.bindMatrix; if (k === 'shirt') wearShirt(m.material); if (k === 'breeches') wearBreeches(m.material); if (k === 'boots') { sewn(m); wearBoots(m.material); }
       if (k === 'skin') { const g = m.geometry, I = g.index, P = g.attributes.position, bad = i => Math.hypot(P.getX(i) - .5354, P.getY(i) - 1.0588, P.getZ(i) + .0089) < .004, o = []; for (let i = 0; i < I.count; i += 3) if (![0, 1, 2].some(q => bad(I.getX(i + q)))) o.push(I.getX(i), I.getX(i + 1), I.getX(i + 2)); g.setIndex(o); arms(m, q => this.N.indexOf(this.J[q])); } // without a scrap of the cuff she used to wear
       if (k === 'head' || k === 'hair') { const g = m.geometry, I = g.index, A = g.attributes.skinIndex, B = g.attributes.skinWeight, get = ['getX', 'getY', 'getZ', 'getW'], tail = i => { let w = 0; for (const f of get) if (tl.includes(A[f](i))) w += B[f](i); return w > .5; }, o = []; for (let i = 0; i < I.count; i += 3) { const a = I.getX(i), b = I.getX(i + 1), c = I.getX(i + 2); const P = g.attributes.position, y = (P.getY(a) + P.getY(b) + P.getY(c)) / 3, z = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3; const band = q => Math.hypot(P.getX(q) + .0083, P.getY(q) - 1.6525) < .0375; if (tail(a) && tail(b) && tail(c) || k === 'hair' && z < -.135 || y < 1.52 && z < -.150 || z < -.140 && band(a) && band(b) && band(c)) continue; /* the painted band where the tail began, and loose wisps of the painted tail would hang in the air behind her neck */ o.push(a, b, c); } g.setIndex(o); } });
     flesh(this, this.skin_, sk, bind); first(this, sk, bind); this.mane = new HerHair(this); this.pony = this.mane.mesh;

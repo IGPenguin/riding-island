@@ -31,9 +31,12 @@ export class Trust {
     const l = level(H), j = skill(H, 'jump'), f = skill(H, 'feet'), v = H.speed, F = o?.L?.userData.fence; let k = [.0, .50, 1.06, 1.3, 1.5][l] + j * 1.5 + f * .5 + (H.tr === 'jumper' || isZebra(H) ? .25 : 0) - this.own(H) * .5; if (F) k -= .22; const why = { a: 0, v: 0 };
     if (o) { const e = o.L.matrixWorld.elements, n = hypot(e[8], e[10]) || 1, c = abs((sin(H.yaw) * e[8] + Math.cos(H.yaw) * e[10]) / n); why.a = c < .80 ? .35 : 0; why.v = v < 2.2 ? .15 : v > 9 ? .20 : 0; k -= why.a + why.v; } if (H.sour > .4 || H.huff > 0) k -= .3; return [k, why];
   }
+  /** two hearts, before that no jumping at all; the first jumps are low ones */
+  shy(H) { return !!H?.tame && level(H) < 2 && !this.danger(H) && !this.s.rides?.run; }
+  low(H) { return H?.tame && level(H) === 2 && !this.danger(H) && !this.s.rides?.run ? .82 : 1; }
   /** will it jump? Asked once for each approach */
   will(H, o) {
-    const s = this.s; if (!H.tame || s.sense.on || s.c.combo() || this.danger(H)) return true; if (this.no) return false; if (!o || o.d > 5) { if (level(H) > 0 || skill(H, 'jump') > .08) return true; H.motion.do('no', { len: .9 }); s.hbook.once('hop0', 'Hop? NAME doesn’t see what for. Not with me, not yet.', H, 3600); return false; }
+    const s = this.s; if (!H.tame || s.sense.on || s.c.combo() || this.danger(H)) return true; if (this.no) return false; if (this.shy(H)) { H.motion.do('no', { len: .9 }); if (!(this.said > s.c.time())) { this.said = s.c.time() + 9; this.say(s.flags.hop0 ? 'Not yet. Two hearts, then NAME jumps.' : 'Hop? NAME doesn’t see what for. Two hearts, then we’ll talk.', H, 3400); s.flag('hop0'); } return false; } if (!o || o.d > 5) return true;
     const [k, why] = this.sure(H, o); if (k >= .85 || k > .28 && rnd() < k) return true; this.refuse(H, o, why, k); return false;
   }
   refuse(H, o, why, k) {

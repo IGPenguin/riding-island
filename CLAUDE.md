@@ -98,8 +98,11 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | what she thinks about a line in the diary that was tapped, and where the pin goes | `TIPS`, `where()` in `src/tips.js` |
 | the zebra: how fast, how high, how hard to rope and to sit, how often it stops by itself, how it learns; where it lives; its pattern | `ZEBRA`, `whereabouts()`, `STRIPES` in `src/zebra.js` (gene `Z`: `ZZ` is the zebra, `Zn` a foal with a few stripes) |
 | how long a tail gets: short, normal, long | `TAIL` in `src/mane.js`; how fast it grows: `grow()` in `src/care.js` |
-| how fast a horse goes and what it jumps, by hearts and practice | `FAST`, `pace()`, `sure()` in `src/trust.js` |
-| when a horse finds home or water by itself, what its ears point at | `knows()`, `hear()` in `src/sense.js`; what ground costs it: `price()` in `src/way.js` |
+| how fast a horse goes and what it jumps, by hearts and practice | `FAST`, `pace()`, `sure()`, `shy()` (no jump before two hearts), `low()` (small jumps at two) in `src/trust.js` |
+| how strong a dye is before she moves the slider | `MILD` in `src/dye.js` (each piece its own: `col.k`; a horse: `hr.k`) |
+| what she does in front of the mirror, and how long | `MIRROR` in `src/wardrobe.js`, the poses in `wait()` of `src/hands.js` |
+| her own eyes: where the camera sits | `view()` in `src/eyes.js`; the button under the cog, held: how far the camera is |
+| when a horse finds home (four hearts) or water by itself, what its ears point at | `knows()`, `hear()` in `src/sense.js`; what ground costs it: `price()` in `src/way.js` |
 | which cats live where at the start | `START`, `SEX` and `lair()` in `src/cats.js` (add new ones at the end: old saves get them) |
 | how near a cat lets her come, how often it eats | `lim` and `D.ate` in `think()` of `src/cats.js` |
 | where the lighthouse and Eva's boat stand along the shore (an angle), how far inland, how high the stairs go | `BEARING`, `INLAND`, `TOP`, `TURN` in `src/oldlight.js`, `src/idasboat.js`; where she can walk on the tower: `step()` and `hold()`; their riddles: `lampDo()`, `boatDo()` in `src/puzzles.js` |
@@ -131,6 +134,9 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 - As an app on the home screen the page has to lie in the normal flow at `100vh`: with a fixed root iOS leaves a black bar at the bottom.
 - `s.hatted` means she wears a hat now, not that she owns one. All hats are shown through `R.hat`, because wind and horses take that object.
 - Dye on clothes (`src/dye.js`): all of a piece that has the shade of its first point takes the colour, buckles and laces keep theirs. So the main cloth of a new piece comes first. Blouse, breeches, boots and belt take it in their shader (`uDye`, `uBelt`).
+- Her boots are two shells, a shoe and a tube. `sewn()` in `src/boots.js` draws the tube out onto the shoe while loading.
+- Scrolling with a finger works only inside what `page()` in `src/screen.js` knows.
+- The diamond at the bottom of the settings lends her every piece and colour (`ward.all`) until the game is loaded again. `own()` is what she may wear, `hers()` what she really has.
 - Low leather shoes and ankle boots are her riding boots, cut lower in the shader (`CUT` in `src/trim.js`, `uTop` in `src/dress.js`); without high boots the breeches end at `uHem`.
 - Names in `WEAR` share `s.items` with the bag: a new one must not be called like something in `ITEMS`.
 - Eva's name may stand in any text: `src/eva.js` replaces it on the page by "somebody" until she is known. Texts must still read well then.

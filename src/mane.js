@@ -7,17 +7,18 @@ export const DYES = {
   red: ['Red', [.25, .008, .012], [.58, .030, .034], 'rose', 3, 'Red takes three roses. They grow wild, most of them round the old house.'], yellow: ['Yellow', [.60, .38, .012], [.98, .76, .070], 'sunflower', 2, 'Yellow takes two sunflowers. They stand in the meadows round the old house.'], gold: ['Gold', [.46, .25, .050], [.86, .60, .190], 'corn', 3, 'Gold takes the silk of three corn cobs.'], pink: ['Pink', [.56, .12, .23], [.92, .40, .53], 'flower', 5, 'Pink takes five flowers, crushed.'], blue: ['Blue', [.010, .040, .19], [.060, .20, .54], 'blueberry', 5, 'Blue takes five blueberries. And blue fingers.'], violet: ['Violet', [.110, .028, .21], [.33, .125, .50], 'bluebell', 4, 'Violet takes four purple bells. They like the shade of the trees.'], green: ['Green', [.045, .15, .035], [.20, .42, .11], 'grass', 8, 'Green takes eight handfuls of grass. Of course it does.'], rainbow: ['Rainbow', null, null, 'flower', 6, 'First every other colour once.'],
 };
 /** the last colour: open once all others have been used. Whoever had it before there was red keeps it */
-export const allDyes = s => !!s.flags.dye_rainbow || Object.keys(DYES).every(k => k === 'rainbow' || s.flags['dye_' + k]);
+export const allDyes = s => !!s.ward?.all || !!s.flags.dye_rainbow || Object.keys(DYES).every(k => k === 'rainbow' || s.flags['dye_' + k]);
 export const MANES = [['Loose', 'as it grew'], ['Plaits', 'a row'], ['Short', 'tidy'], ['Mohawk', 'not tidy']], TAILS = [['Normal', 'as it grew'], ['Plait', 'just one'], ['Short', 'cut'], ['Long', 'let it grow']];
 /** how long a tail gets, for each of TAILS: a horse, the zebra. 1 is what a horse grows by itself, and as long as the strands are; beyond that the strings are longer */
 const TAIL = [[1, 1, .56, 1.26], [.74, .74, .46, 1]];
 export const tailEnd = (H, t = H.hr?.t || 0) => TAIL[H.g?.Z === 'ZZ' ? 1 : 0][t] ?? 1;
+const _c = new THREE.Color(), _o = new THREE.Vector4();
 export const plain = () => ({ m: 0, t: 0, d: '', e: 0, ml: 1, tl: 1 });
 /** make what is seen fit what is written in H.hr */
 export function wearHair(H) {
   const o = H.hr ??= plain(), U = H.uH, pm = o.m === 1, pt = o.t === 1; H.tailK = pt ? Math.max(.6, o.tl) : Math.max(1, o.tl); U.uCut.value.set(o.ml, Math.min(1, o.tl), o.m === 3 ? 1 : 0, (pm ? 1 : 0) + (pt ? 2 : 0));
   H.uMnK.value = o.m ? 0 : 1; H.plaits ??= [null, null]; [pm, pt].forEach((on, i) => { let m = H.plaits[i]; if (on && !m) { const g = horsePlaits(H.coat.geometry); m = H.plaits[i] = new THREE.SkinnedMesh(i ? g.tail : g.mane, H.hair.material); m.bind(H.sk, H.hair.bindMatrix); m.customDepthMaterial = H.hair.customDepthMaterial || hairDepth(U); m.castShadow = m.receiveShadow = true; m.userData.ball = H.ball; H.hair.parent.add(m); } if (m) m.visible = on; });
-  const D = DYES[o.d], c = H.look; U.uBow.value = o.d === 'rainbow' ? 1 : 0; H.hairColour(c, 1); if (D?.[1]) { const [, r, t] = D; if (!o.e) { U.uRoot.value.setRGB(...r); U.uOdd.value.set(r[0] * .6, r[1] * .6, r[2] * .6, .16); } U.uTip.value.setRGB(...t); }
+  const D = DYES[o.d], c = H.look, k = o.k ?? .7; U.uBow.value = o.d === 'rainbow' ? k : 0; H.hairColour(c, 1); if (D?.[1]) { const [, r, t] = D; if (!o.e) { U.uRoot.value.lerp(_c.setRGB(...r), k); U.uOdd.value.lerp(_o.set(r[0] * .6, r[1] * .6, r[2] * .6, .16), k); } U.uTip.value.lerp(_c.setRGB(...t), k); }
   tailFlowers(H);
 }
 /** four blooms down the plait of the tail, when there are flowers in the mane as well */

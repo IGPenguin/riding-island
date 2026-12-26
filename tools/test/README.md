@@ -91,6 +91,8 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `zebra.py` | the zebra from all sides, stubborn first and fast later, its foals, saved once |
 | `tails.py` | short, normal and long tails and the plait, horse and zebra, growing and cutting |
 | `apple.py` | the apple tree, its snake, Eva's pages |
+| `hearts.py` | no jump at one heart, a small one at two, a high one at three, and home by itself at four |
+| `mirror.py` | her page with real fingers: scrolling, turning, pinching, her small movements, how strong a dye is, the diamond in the settings (`TALL=1` upright) |
 | `wardrobe.py` | her own page: slots, on and off, the bathing tile, chests, effects, an old save, both ways up |
 | `frames.py` | the setting Frames 60 / 30 in the real loop, and what became of "Cool" |
 | `webapp.py` | started from the home screen of an iPhone, upright and sideways: the picture fills the screen, the lowest buttons are whole |

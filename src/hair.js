@@ -167,7 +167,7 @@ export function hairMaterial(U, key = '') {
         #ifdef HERS
         /* only the ends: her own blond down to the middle, then the dye. All colours: soft bands down the hair */
         if(uEnds>.5&&uBow<.5)c=mix(vec3(.300,.172,.074)*mix(1.,1.45,vH.x),uTip*mix(.8,1.,hx.g),smoothstep(.44,.66,vH.x+(hx.g-.5)*.22+(vH.y-.5)*.10));
-        if(uBow>0.){float hu=fract(vH.y*.16+vH.x*1.05+hx.g*.06);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);rb=mix(vec3(.20),rb*rb,.84)*.78;c=mix(c,rb,uEnds>.5?smoothstep(.42,.62,vH.x+(hx.g-.5)*.2):1.);}
+        if(uBow>0.){float hu=fract(vH.y*.16+vH.x*1.05+hx.g*.06);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);rb=mix(vec3(.20),rb*rb,.84)*.78;c=mix(c,rb,uBow*(uEnds>.5?smoothstep(.42,.62,vH.x+(hx.g-.5)*.2):1.));}
         #else
         if(uBow>0.){float hu=fract(vH.y*.92+vH.x*.40);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);c=mix(c,mix(vec3(.20),rb*rb,.86)*.80,uBow);}
         #endif

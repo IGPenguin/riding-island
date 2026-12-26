@@ -1,5 +1,6 @@
 // A hooded cape of heavy wool. The cloth is a net of points hung round her neck: it falls, swings, flies out behind her when she runs or gallops,
 // and lies on whatever is under it (shoulders, arms, legs, the horse). Collar, clasp and hood belong to her kit mesh.
+import { soften } from './dye.js';
 import * as THREE from 'three';
 import { Kit, kitMat } from './dress.js';
 import { casters } from './warm.js';
@@ -54,8 +55,8 @@ export class Cape {
     this.C = [fix('Spine2', -.150, 1.384, -.062, .150, 1.384, -.062, .082), fix('Spine2', 0, 1.47, -.075, 0, 1.40, -.070, .064), fix('Spine2', -.062, 1.33, -.040, -.050, 1.12, -.036, .118), fix('Spine2', .062, 1.33, -.040, .050, 1.12, -.036, .118), fix('Hips', -.066, 1.05, -.030, -.082, .88, -.046, .128), fix('Hips', .066, 1.05, -.030, .082, .88, -.046, .128), /* the loose blouse over her belt, and between her shoulder blades */ fix('Hips', -.050, 1.03, -.070, .050, 1.03, -.070, .112), fix('Spine2', -.045, 1.33, -.080, .045, 1.33, -.080, .086),
       ...['Left', 'Right'].flatMap(s => [{ ...limb(s + 'Arm', s + 'ForeArm', .070), arm: s === 'Left' ? 1 : -1 }, { ...limb(s + 'ForeArm', s + 'Hand', .058), arm: s === 'Left' ? 1 : -1 }, limb(s + 'UpLeg', s + 'Leg', .088), limb(s + 'Leg', s + 'Foot', .066)])].map(c => ({ ...c, a: v(), d: v() })); this.H = [{ a: v(), d: v(), r: .33 }, { a: v(), d: v(), r: .37 }];
   }
-  /** c: a colour as light, or 'rainbow' */
-  shade(c) { const k = String(c); if (k === this.h) return; this.h = k; const A = this.mesh.geometry.attributes, C = A.color; for (let i = 0; i < C.count; i++) { const h = -A.rest.getY(i) * 1.1; C.setXYZ(i, ...(c === 'rainbow' ? [0, 2 / 3, 1 / 3].map(q => { const x = min(1, max(0, abs((h + q) % 1 * 6 - 3) - 1)); return .04 + .5 * x * x; }) : c)); } C.needsUpdate = true; }
+  /** c: its own colour as light, d: what it was dyed with (dye.js) */
+  shade(c, d) { const k = String([c, d, d?.k, d?.rain]), e = d && !d.rain ? soften(c, d) : c; if (k === this.h) return; this.h = k; const A = this.mesh.geometry.attributes, C = A.color; for (let i = 0; i < C.count; i++) { const h = -A.rest.getY(i) * 1.1; C.setXYZ(i, ...(d?.rain ? [0, 2 / 3, 1 / 3].map((q, j) => { const x = min(1, max(0, abs((h + q) % 1 * 6 - 3) - 1)); return c[j] + (.04 + .5 * x * x - c[j]) * d.k; }) : e)); } C.needsUpdate = true; }
   /** where bones and horse are now, in the world */
   bodies(W) {
     for (const c of this.C) { if (c.f) { c.a.copy(c.f.p).applyMatrix4(W); c.d.copy(c.g.p).applyMatrix4(W).sub(c.a); } else { q0.copy(c.b.q).multiply(q1.copy(c.b.bq).invert()); c.a.copy(c.a0).applyQuaternion(q0).add(c.b.p).applyMatrix4(W); c.d.copy(c.b0).applyQuaternion(q0).add(c.b.p).applyMatrix4(W).sub(c.a); } }
