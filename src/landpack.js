@@ -17,28 +17,28 @@ export function pack(parent, blocks, { geo, mat, from = 0, to = 1e5, cast = null
   const make = (g, m, cap, col) => { const o = new THREE.InstancedMesh(g, m, cap); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (col) { o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); o.instanceColor.setUsage(THREE.DynamicDrawUsage); } o.count = 1; o.renderOrder = order; o.userData.pack = 1; o.matrixAutoUpdate = false; parent.add(o); return o; };
   const P = { cells, from, to, out: from < to ? make(g, m, most(to), !!blocks[0].instanceColor) : null, cast: null, n: 0, ns: 0, v: -1, dull: 1 }; if (P.out) { P.out.frustumCulled = false; P.out.receiveShadow = true; }
   if (cast) { const c = P.cast = make(cast.geo || g, shadowMat(m), most(48), false); c.castShadow = true; c.customDepthMaterial = cast.depth || DEPTH; c.boundingSphere = new THREE.Sphere(new V(), .1); /* in the picture itself it counts as nothing */ c.onBeforeRender = () => { c.count = 0; }; c.onAfterRender = () => { c.count = P.ns; }; }
-  PACKS.push(P); return P;
+  P.kin = `${cells.length} ${cells[0]?.x} ${cells[0]?.z}`; /* near and far shapes of the same plants */ PACKS.push(P); return P;
 }
 /** where she has built, nothing grows: f(x, z, r) says whether something of that size stands in it. What is there already goes, and the ring of small things on the ground is laid again */
 const CLEAR = []; export const wiped = (x, z, r = 0) => CLEAR.some(f => f(x, z, r)), onWipe = [];
 export function wipe(f) { CLEAR.push(f); const met = new Set(), big = []; /* a big plant goes with all it has: its leaves reach further than its stem */ for (const P of PACKS) for (const c of P.cells) if (c.n && c.r > 1.3 && c.r < 5) { const a = c.b.instanceMatrix.array; for (let i = 0; i < c.n; i++) { const o = i * 16; if (a[o + 5] && f(a[o + 12], a[o + 14], 1.7)) big.push(a[o + 12], a[o + 14]); } } const gone = (x, z) => { for (let i = 0; i < big.length; i += 2) if (abs(big[i] - x) + abs(big[i + 1] - z) < .05) return true; return f(x, z, .9); }; for (const P of PACKS) for (const c of P.cells) { if (met.has(c.b)) continue; met.add(c.b); if (!c.n) continue; const a = c.b.instanceMatrix.array; let k = 0; for (let i = 0; i < c.n; i++) { const o = i * 16; if (gone(a[o + 12], a[o + 14]) && (a[o] || a[o + 1] || a[o + 2])) { a.fill(0, o, o + 12); k++; } } if (k) c.b.instanceMatrix.needsUpdate = true; } for (const h of onWipe) h(); return big; }
 export const unwipe = f => { const i = CLEAR.indexOf(f); if (i >= 0) CLEAR.splice(i, 1); for (const h of onWipe) h(); };
 const put = (a, o, b, i) => { for (let k = 0; k < 16; k++) a[o + k] = b[i + k]; }, send = (t, n) => { t.clearUpdateRanges(); t.addUpdateRange(0, n); t.needsUpdate = true; };
-let turn = 0, left = 0;
+let turn = -1, left = 0;
 /** others who want to know, before a picture is drawn, what can be seen in it (the grass) */
 export const eachView = [];
 /** runs at the start of every render, for whichever camera it is (the ponds have one of their own). While she rides and looks round, the lists are renewed a third at a time: they reach a little
- * further than the picture, so nobody sees it. After a jump of the camera, or when something was felled or picked, at once */
+ * further than the picture, so nobody sees it, and all lists of one plant in the same picture, or it is missing for a moment. After a jump of the camera, or when something was felled or picked, at once */
 function choose(r, scene, cam) { eachView.on = true;
   if (!(cam.layers.mask & 1)) return; at.setFromMatrixPosition(cam.matrixWorld); stand(at.x, at.y, at.z); for (const f of eachView) f(cam, r); dir.set(0, 0, -1).transformDirection(cam.matrixWorld); const e = cam.projectionMatrix.elements, S = sky.uSun.value, M = uMid.value, N = PACKS.length, far = at.distanceToSquared(was.p), co = dir.dot(was.d), zoom = abs(e[0] - was.a) + abs(e[5] - was.b) > .02;
   const jump = cam !== was.cam || zoom || far > 30 || co < .955, eye = jump || far > 2.2 || co < .9962, dm = abs(M.x - was.mx) + abs(M.y - was.mz), sun = dm > 2.5 || S.dot(was.s) < .9995;
   if (eye) { was.cam = cam; was.p.copy(at); was.d.copy(dir); was.a = e[0]; was.b = e[5]; PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); F.setFromProjectionMatrix(PM, r.coordinateSystem); left = N; } if (sun) { was.mx = M.x; was.mz = M.y; was.s.copy(S); for (const P of PACKS) P.dull = 1; }
   if (sun || was.y === undefined) { const h = hypot(S.x, S.z) || 1, ax = S.z / h, az = -S.x / h; Object.assign(was, { y: abs(M.x) < 5000 ? max(0, height(M.x, M.y)) : 0, ax, az, ux: S.y * az, uy: S.z * ax - S.x * az, uz: -S.y * ax }); }
-  if (jump) { left = 0; for (const P of PACKS) if (P.out) { view(P); P.v = version(P); } } else for (let n = min(left, Math.ceil(N / 3)); n > 0; n--, left--) { const P = PACKS[turn = (turn + 1) % N]; if (P.out) { view(P); P.v = version(P); } }
+  if (jump) { left = 0; for (const P of PACKS) if (P.out) { view(P); P.v = version(P); } } else for (let n = min(left, Math.ceil(N / 3)); left > 0 && (n > 0 || PACKS[(turn + 1) % N].kin === PACKS[turn].kin); n--, left--) { const P = PACKS[turn = (turn + 1) % N]; if (P.out) { view(P); P.v = version(P); } }
   let k = jump || dm > 12 ? 99 : 6; for (const P of PACKS) { const v = version(P); if (v !== P.v) { P.v = v; if (P.out) view(P); P.dull = 2; } if (P.cast && P.dull && (P.dull > 1 || k-- > 0)) { P.dull = 0; light(P, was.mx, was.y, was.mz, was.ax, was.az, was.ux, was.uy, was.uz); } }
   if (eye || sun) { /* somewhere inside the box of the shadows, but outside the picture */ const y = at.y; let k = 0; for (; k < 5; k++) { hide.set(M.x + [0, 0, 19, 0, -19][k], y, M.y + [0, 19, 0, -19, 0][k]); if (!k) hide.copy(at).addScaledVector(dir, -4); sp.center.copy(hide); sp.radius = .1; if (hypot(hide.x - M.x, hide.z - M.y) < 24 && !F.intersectsSphere(sp)) break; } if (k === 5) hide.set(M.x, y, M.y); for (const P of PACKS) if (P.cast) P.cast.boundingSphere.center.copy(hide); }
 }
-const version = P => { let v = 0; for (const c of P.cells) v += c.b.instanceMatrix.version; return v; };
+const version = P => { const l = P.all ??= P.cells.map(c => c.b.instanceMatrix); let v = 0; for (let i = 0; i < l.length; i++) v += l[i].version; return v; };
 function view(P) {
   const p = F.planes, X = at.x, Z = at.z, { from, to, out } = P, A = out.instanceMatrix.array, C = out.instanceColor?.array, cap = out.instanceMatrix.count, f2 = from * from, t2 = to * to; let n = 0; for (const c of P.cells) c.d = hypot(c.x - X, c.z - Z); P.cells.sort((a, b) => a.d - b.d); // nearest first: what stands behind it is then not painted at all
   for (const c of P.cells) {

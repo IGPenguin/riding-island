@@ -2,6 +2,7 @@
 // Swim out, take a breath, go down: she swims where you look. There are pearls in clams that shut when they feel like it, the ship's bell,
 // and an old turtle that does not mind company. Nothing can go wrong for good: with her breath gone she comes up by herself.
 import * as THREE from 'three';
+import { pearls } from './dress.js';
 import { height, offshore, waterY, REEF, sky } from './island.js';
 import { buildReef, bellGeo, U, LAYER } from './reefworld.js';
 const V = THREE.Vector3, $ = id => document.getElementById(id), { sin, cos, max, min, hypot, atan2, PI, abs } = Math, clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp, lerp = THREE.MathUtils.lerp, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, turn = (a, b) => { const d = (b - a) % 6.28318; return d > PI ? d - 6.28318 : d < -PI ? d + 6.28318 : d; }, UP = new V(0, 1, 0);
@@ -128,5 +129,5 @@ export class Reef {
     const f = (cam.aspect < 1 ? 68 : 56) + ss(2, 3.2, this.v.length()) * 4 + (this.tow ? 4 : 0); if (abs(cam.fov - f) > .02) { cam.fov = damp(cam.fov, f, 3, dt); cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
   }
   /** five pearls on a string round her neck */
-  necklace(now) { const R = this.c.rider; if (this.neck || !R.chest) return; const g = new THREE.SphereGeometry(.0068, 8, 6), n = 34, m = this.neck = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: '#f4ece0', roughness: .22, metalness: .1 }), n), O = new THREE.Object3D(); for (let i = 0; i < n; i++) { const a = i / n * PI * 2, f = max(0, cos(a)); O.position.set(sin(a) * (.066 + .018 * f), .400 - .052 * f * f - .004 * cos(2 * a), -.006 + cos(a) * (.062 + .030 * f)); O.scale.setScalar(.72 + .55 * f ** 3); O.updateMatrix(); m.setMatrixAt(i, O.matrix); } m.userData.asIs = 1; m.layers.enable(LAYER); R.chest.add(m); if (now) this.c.sound.chime(.3); }
+  necklace(now) { const R = this.c.rider; if (this.neck || !R.chest) return; const m = this.neck = pearls(R); m.userData.asIs = 1; m.layers.enable(LAYER); if (now) this.c.sound.chime(.3); }
 }

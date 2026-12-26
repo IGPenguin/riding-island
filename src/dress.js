@@ -10,6 +10,7 @@ export const wind = { uRide: { value: new THREE.Vector4() }, uDamp: { value: 0 }
 export const BUMP = `
 vec4 cn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return texture(uFur,(i+f+.5)/32.);}
 float ridge(float n){n=1.-abs(2.*n-1.);return n*n;}
+float crease(float n){n=2.*n-1.;n=max(0.,1.-sqrt(n*n+.05));return n*n*1.65;} /* a ridge with a round back, for cloth: a sharp one looks like scales up close */
 float seam(float d){d=abs(d);return -smoothstep(.0035,0.,d);}
 float stitch(float d,float along){return .6*smoothstep(.0012,.0004,abs(abs(d)-.005))*smoothstep(-.2,.3,sin(along*1500.));}
 vec3 bumped(vec3 N,float h){vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition),a=cross(Y,N),b=cross(N,X);float d=dot(X,a);vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b);return normalize(max(abs(d),1e-12)*N-g);}
@@ -24,24 +25,24 @@ function weave(m, key, { vert = '', height, colour, rough = '' }) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);'); };
   m.customProgramCacheKey = () => 'wear' + key;
 }
-const FOLDS = 'vec4 n1=cn(p*vec3(12.,8.,12.)+vec3(uRide.z*.7,uRide.w*.5,0.)),n2=cn(p*vec3(29.,17.,29.)+vec3(3.1,uRide.z*1.3,1.7));float fo=ridge(n1.r)*.6+ridge(n2.g)*.28+n1.b*.25;';
+const FOLDS = 'vec4 n1=cn(p*vec3(12.,8.,12.)+vec3(uRide.z*.7,uRide.w*.5,0.)),n2=cn(p*vec3(29.,17.,29.)+vec3(3.1,uRide.z*1.3,1.7));float fo=crease(n1.r)*.6+crease(n2.g)*.28+n1.b*.25;';
 export function wearShirt(m) {
   m.color.set('#fff'); m.normalScale?.setScalar(1.5); m.roughness = .93;
   weave(m, 'shirt', {
     vert: `float up=smoothstep(1.02,1.13,p.y),bk=smoothstep(.03,-.05,p.z)*up*smoothstep(1.40,1.28,p.y)*smoothstep(.17,.10,ax),rp=sin(p.y*41.+uRide.y*19.+p.x*11.)*.5+sin(p.y*27.-uRide.y*12.7-p.x*17.)*.5;
       transformed+=normal*uRide.x*bk*(.020+.008*rp);float bl=smoothstep(.972,1.0,p.y)*smoothstep(1.12,1.04,p.y)*smoothstep(.20,.17,ax);transformed+=normal*bl*.014;transformed.y-=bl*.018;`,
     height: `${FOLDS}
-      vec3 u=vec3(.688,-.624,0.);float sl=dot(vec2(ax-.172,p.y-1.38),u.xy);bool arm=sl>-.012&&dot(vec2(ax-.172,p.y-1.38),vec2(.624,.688))>-.085;
-      float back=smoothstep(.0,-.05,p.z)*(arm?0.:1.),low=smoothstep(1.17,1.03,p.y)*(arm?0.:1.),yo=p.y-1.338-.010*cos(p.x*22.);
-      hH=(fo-.4)*.0055*(arm?1.15:.75+.6*low);
+      vec3 u=vec3(.688,-.624,0.);float sl=dot(vec2(ax-.172,p.y-1.38),u.xy);float ar=smoothstep(-.022,-.004,sl)*smoothstep(-.095,-.075,dot(vec2(ax-.172,p.y-1.38),vec2(.624,.688)));bool arm=ar>.5; /* a soft border: a hard one shows as a dotted line in the light */
+      float back=smoothstep(.0,-.05,p.z)*(1.-ar),low=smoothstep(1.17,1.03,p.y)*(1.-ar),yo=p.y-1.338-.010*cos(p.x*22.);
+      hH=(fo-.4)*.0055*mix(.75+.6*low,1.15,ar);
       hH+=back*sin(atan(p.x,-.02-p.z)*30.+n1.g*3.)*.0022*low; // gathered into the belt
-      vec2 pit=vec2(ax-.150,p.y-1.285);float r=length(pit),fa=atan(pit.y,-pit.x);hH+=sin(fa*13.+n1.b*4.+uRide.z)*.0026*smoothstep(.17,.03,r)*smoothstep(.0,.025,r)*(arm?.6:1.); // drawn towards the arm
+      vec2 pit=vec2(ax-.150,p.y-1.285);float r=length(pit),fa=atan(pit.y,-pit.x);hH+=sin(fa*13.+n1.b*4.+uRide.z)*.0026*smoothstep(.17,.03,r)*smoothstep(.0,.025,r)*mix(1.,.6,ar); // drawn towards the arm
       hH+=back*sin((p.y+n1.r*.03)*85.+uRide.y*uRide.x*8.)*.0016*(.35+uRide.x)*smoothstep(1.06,1.14,p.y)*smoothstep(1.34,1.24,p.y);
       float ys=back*smoothstep(.17,.155,ax),pl=(ax-.017)+.0*p.y,pk=back*step(p.y,1.338-.0)*smoothstep(1.12,1.24,p.y);
       hH+=ys*(seam(yo)*.0022+step(0.,yo)*.0012);hH+=pk*seam(pl)*.0024*smoothstep(.02,.0,abs(pl));float so=smoothstep(1.24,1.27,p.y)*smoothstep(.128,.142,ax);hH+=seam(sl-.004)*.0020*so;
       st=ys*stitch(yo-.007,p.x)+stitch(sl-.004,p.y)*so;hC=smoothstep(.0,.55,fo)*(1.-.45*max(ys*smoothstep(.006,0.,abs(yo)),max(pk*smoothstep(.006,0.,abs(pl)),smoothstep(.006,0.,abs(sl-.004))*so)));
       if(sl>.296||(!arm&&p.y<.998+.0025*sin(atan(p.x,p.z)*9.)))discard; /* sleeves are rolled, and the shirt hangs over the belt in one clean line */`,
-    colour: `float lum=dot(c,vec3(.33)),hem=smoothstep(1.075,1.03,p.y)*(arm?0.:1.);lum=mix(lum,max(lum,.80),hem);/* the painted shade of a ponytail she no longer has */lum=mix(lum,max(lum,.88),smoothstep(1.20,1.27,p.y)*smoothstep(.045,.0,p.z)*(arm?0.:1.));c=mix(vec3(lum),c,.35*(1.-hem));c=min(c,vec3(1.))*vec3(.70,.655,.575);c*=mix(.70,1.04,hC);c*=.94+.10*n1.a+.05*sin(p.x*1500.)*sin((p.y-p.z)*1500.)*smoothstep(2.6,.8,length(vViewPosition));
+    colour: `float lum=dot(c,vec3(.33)),hem=smoothstep(1.075,1.03,p.y)*(1.-ar);lum=mix(lum,max(lum,.80),hem);/* the painted shade of a ponytail she no longer has */lum=mix(lum,max(lum,.88),smoothstep(1.20,1.27,p.y)*smoothstep(.045,.0,p.z)*(1.-ar));c=mix(vec3(lum),c,.35*(1.-hem));c=min(c,vec3(1.))*vec3(.70,.655,.575);c*=mix(.70,1.04,hC);c*=.94+.10*n1.a+.05*sin(p.x*1500.)*sin((p.y-p.z)*1500.)*smoothstep(2.6,.8,length(vViewPosition))*smoothstep(1.5,.5,fwidth(p.x*1500.)+fwidth((p.y-p.z)*1500.));
       c=mix(c,vec3(.50,.42,.31)*lum,.30*smoothstep(1.10,.98,p.y)*(arm?0.:1.)+.16*smoothstep(.55,.85,n2.r));c*=1.-.35*st;`
   });
 }
@@ -65,7 +66,7 @@ export function wearBoots(m) {
 }
 /** cloth, skin, leather or metal, by the fourth number of the colour */
 export function kitMat(skirt) {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .9 }); mat.onBeforeCompile = s => { lamp(s); s.uniforms.uFur = { value: furNoise() }; s.uniforms.uDamp = wind.uDamp; s.uniforms.uRide = wind.uRide; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;uniform vec4 uRide;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;' + (skirt ? '{float f=smoothstep(1.44,1.36,position.y)*step(abs(position.x),.12)*step(1.2,position.y);transformed+=normal*f*(uRide.x*.010+.010*uRide.x*sin(uRide.y*21.+position.y*60.+position.x*30.));}' : '')); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG).replace('#include <color_fragment>', `float kd=vColor.a,hH;{vec4 a=cn(vP*34.),b=cn(vP*90.);float cl=step(kd,.25),le=step(.75,kd);hH=(ridge(a.r)*.0022+ridge(b.g)*.0008)*cl+(b.r-.5)*.0007*le;diffuseColor.rgb=vColor.rgb*(cl>0.?.80+.30*smoothstep(0.,.6,ridge(a.r)*.7+ridge(b.g)*.3):.84+.26*a.b)*mix(1.,.6,uDamp*cl);diffuseColor.a=1.;}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=kd<.25?.94:kd<.75?.56:kd<1.5?.48:.28;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=step(1.5,kd)*.9;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);'); }; mat.customProgramCacheKey = () => 'kit' + (skirt ? 1 : 0); return mat;
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .9 }); mat.onBeforeCompile = s => { lamp(s); s.uniforms.uFur = { value: furNoise() }; s.uniforms.uDamp = wind.uDamp; s.uniforms.uRide = wind.uRide; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;uniform vec4 uRide;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;' + (skirt ? '{float f=color.a<.25?color.a*4.5:0.;transformed+=vec3(position.x*2.,.30,.92)*f*uRide.x*(.010+.010*sin(uRide.y*21.+position.y*45.+position.x*18.));}' : '')); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG).replace('#include <color_fragment>', `float kd=vColor.a,hH;{vec4 a=cn(vP*34.),b=cn(vP*90.);float cl=step(kd,.25),le=step(.75,kd);hH=(crease(a.r)*.0022+crease(b.g)*.0008)*cl+(b.r-.5)*.0007*le;diffuseColor.rgb=vColor.rgb*(cl>0.?.80+.30*smoothstep(0.,.6,crease(a.r)*.7+crease(b.g)*.3):.84+.26*a.b)*mix(1.,.6,uDamp*cl);diffuseColor.a=1.;}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=kd<.25?.94:kd<.75?.56:kd<1.5?.48:.28;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=step(1.5,kd)*.9;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);'); }; mat.customProgramCacheKey = () => 'kit' + (skirt ? 1 : 0); return mat;
 }
 /** flat lists of points that belong to bones; everything here is one mesh with one material */
 class Kit {
@@ -94,7 +95,46 @@ export function arms(m, bone) {
   }
   const F = (a, n) => new THREE.Float32BufferAttribute(a, n), H = new THREE.BufferGeometry(); H.setAttribute('position', F(P, 3)); H.setAttribute('normal', F(N, 3)); H.setAttribute('uv', F(U, 2)); H.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); H.setAttribute('skinWeight', F(SW, 4)); H.setIndex(X); m.geometry = H;
 }
-/** rolled sleeves over bare forearms, a neckerchief, a pouch on the belt, a buckle. The fourth number of a colour says how it shines: 0 cloth, .5 skin, 1 leather, 2 metal */
+/** the skin and the shirt as she was modelled: how far out a ray meets them, and which bones move that very spot. near(v): which corners matter */
+export function layers(rider, near) {
+  const T = { shirt: [], skin: [] }, v = new V(), h = new V(), s = new V(), q = new V(), get = ['getX', 'getY', 'getZ', 'getW'];
+  rider.body.traverse(m => { const k = m.isSkinnedMesh && m.material.name; if (k !== 'shirt' && k !== 'head' && k !== 'skin') return; const A = m.geometry.attributes, I = m.geometry.index;
+    for (let i = 0; i < I.count; i += 3) { const t = [0, 1, 2].map(q => I.getX(i + q)); if (!t.some(q => near(v.fromBufferAttribute(A.position, q)))) continue; const [a, b, c] = t.map(q => new V().fromBufferAttribute(A.position, q)); T[k === 'shirt' ? k : 'skin'].push({ a, e: b.sub(a), f: c.sub(a), w: t.map(i => get.map(f => [A.skinIndex[f](i), A.skinWeight[f](i)])) }); } });
+  return {
+    /** the first thing a ray meets, or with far the last one: how far, and the weights there */
+    ray(k, o, d, far) { const r = { t: far ? 0 : Infinity, w: null }; let n; for (const c of T[k]) { h.crossVectors(d, c.f); const D = c.e.dot(h); if (abs(D) < 1e-12) continue; s.subVectors(o, c.a); const u = s.dot(h) / D; if (u < -1e-4 || u > 1.0001) continue; q.crossVectors(s, c.e); const w = d.dot(q) / D; if (w < -1e-4 || u + w > 1.0001) continue; const t = c.f.dot(q) / D; if (t > 0 && (far ? t > r.t : t < r.t)) { r.t = t; n = [c, u, w]; } } if (n) r.w = this.mix([n[0].w[0], 1 - n[1] - n[2]], [n[0].w[1], n[1]], [n[0].w[2], n[2]]); return r; },
+    /** the highest point of the shirt within seven millimetres, seen from the front */
+    crest(x, y) { const S = .0012, X0 = -.08, Y0 = 1.32, W = 130, H = 90; if (!this.map) { const M = this.map = new Float32Array(W * H).fill(-1), { ceil, floor } = Math; for (const { a, e, f } of T.shirt) { const D = e.x * f.y - e.y * f.x; if (abs(D) < 1e-10) continue; const xs = [a.x, a.x + e.x, a.x + f.x], ys = [a.y, a.y + e.y, a.y + f.y]; for (let j = max(0, ceil((min(...ys) - Y0) / S)); j <= min(H - 1, floor((max(...ys) - Y0) / S)); j++) for (let i = max(0, ceil((min(...xs) - X0) / S)); i <= min(W - 1, floor((max(...xs) - X0) / S)); i++) { const px = X0 + i * S - a.x, py = Y0 + j * S - a.y, u = (px * f.y - py * f.x) / D, w = (e.x * py - e.y * px) / D; if (u >= 0 && w >= 0 && u + w <= 1) M[j * W + i] = max(M[j * W + i], a.z + e.z * u + f.z * w); } } }
+      const i = Math.round((x - X0) / S), j = Math.round((y - Y0) / S); let z = -1; for (let q = -6; q <= 6; q++) for (let p = -6; p <= 6; p++) if (p * p + q * q <= 38) z = max(z, this.map[(j + q) * W + i + p] ?? -1); return z; },
+    mix(...l) { const W = new Map(); let all = 0; for (const [w, k] of l) if (w) for (const [b, x] of w) if (x * k > 0) W.set(b, (W.get(b) || 0) + x * k); const o = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4); for (const e of o) all += e[1]; return o.map(([b, x]) => [b, x / all]); }
+  };
+}
+/** a square of red cotton, folded to a band: it lies between the skin and the collar, is tied in the opening, and its two ends lie on the shirt. Fitted to the model, moved by the same bones */
+function neckerchief(K, rider, red) {
+  const N = layers(rider, v => abs(v.x) < .12 && v.y > 1.28 && v.y < 1.54 && v.z > -.145), k0 = new V(-.0080, 1.4165, .0225), o = new V(), d = new V(), mix = (a, b, t) => a + (b - a) * t, dye = k => [...red.map(q => q * k), 0]; let W; const wt = () => W;
+  // the band. u runs from the knot round her left side, the nape and the right side; v from behind the upper edge over the front to behind the lower one
+  const out = (k, a, y) => N.ray(k, o.set(0, y, -.052), d.set(sin(a), 0, cos(a))), breast = N.ray('skin', o.set(k0.x, k0.y - .006, .3), d.set(0, 0, -1)).w;
+  const room = (a, y) => { let r, q = y; for (let i = 0; i < 9 && !(r?.t < .09); i++, q += .004) r = out('skin', a, q); if (q > y + .005) r.t += (q - y - .004) * .35; const m = out('shirt', a, y); for (const e of [-.10, 0, .10]) for (const g of [-.004, .003]) { const c = out('shirt', a + e, y + g); if (c.t < m.t) m.t = c.t; m.w ??= c.w; } return [r, m]; };
+  const way = u => { const c = u * 2 - 1, a = PI * (1 - .955 * Math.sign(-c) * abs(c) ** 1.35), f = abs(PI - a) / PI; return [a, f, a < PI ? 1 : -1]; }, fold = (a, f, side, v) => cos(v * 15 + sin(a * 2 + 1) * 1.3 + side * f * 2.2);
+  K.sheet(34, 12, (u, v) => {
+    const [a, f, side] = way(u), tie = ss(.80, .985, f), t = mix(-.62, PI + .62, v), h = mix(.0125, .0062, tie), y = mix(1.4200, 1.4660, ss(0, 1, 1 - f)) + cos(t) * h, g = sin(t), fo = fold(a, f, side, v) * (.0021 + .0012 * ss(.6, .85, f)) * max(0, g);
+    const [r0, r1] = room(a, y), r = min(max(r0.t, .036) + .0030 + max(0, g) * .0042 + min(0, g) * .003 + fo + .006 * ss(.55, .85, f), r1.t - .0032), p = [sin(a) * r, y, -.052 + cos(a) * r], c = r1.w ? min(1, max(0, (r - r0.t) / (r1.t - r0.t))) : 0;
+    W = N.mix([r0.w, (1 - c) * (1 - tie)], [r1.w, c * (1 - tie)], [breast, tie]); return [mix(p[0], k0.x + side * .0050, tie), mix(p[1], k0.y + .0015 + cos(t) * h, tie), mix(p[2], k0.z - .004 + g * .0055 + fo * .8, tie)];
+  }, (u, v) => { const [a, f, side] = way(u); return dye((.80 + .32 * fold(a, f, side, v)) * (sin(mix(-.62, PI + .62, v)) < 0 ? .6 : 1) * (1 - .25 * ss(.88, 1, f))); }, wt);
+  // the knot: one turn of the cloth over the place where four strands meet
+  W = breast; K.sheet(14, 10, (u, v) => { const a = u * 6.2832, x = v * 2 - 1, e = 1 - abs(x) ** 3 * .58, cr = 1 + .13 * cos(x * 7.2 + sin(a) * 1.5 + .5) * e, bx = abs(cos(a)) ** .8 * Math.sign(cos(a)), z = bx * .0092 * e * cr, y = sin(a) * .0112 * e * cr, X = x * .0092 * (1 + .20 * sin(a)), tl = .26; return [k0.x + X * cos(tl) - y * sin(tl), k0.y + X * sin(tl) + y * cos(tl), k0.z + .0015 + z]; }, (u, v) => dye(.80 + .30 * cos((v * 2 - 1) * 7.2 + sin(u * 6.2832) * 1.5 + .5) - .35 * ss(.75, 1, abs(v * 2 - 1))), wt, true);
+  // two ends: out of the knot, over the edge of the shirt and down on it
+  const top = (x, y) => [N.crest(x, y), N.ray('shirt', o.set(x, y, .3), d.set(0, 0, -1)).w];
+  for (const [s, tx, ty, n] of [[1, .0330, 1.3510, 0], [-1, -.0430, 1.3445, 1]]) {
+    const nu = 6, nv = 12, rx = k0.x + s * .0035, ry = k0.y - .0055, len = hypot(tx - rx, ty - ry), dx = (tx - rx) / len, dy = (ty - ry) / len, G = [];
+    for (let j = 0; j <= nv; j++) { const v = j / nv, e = max(0, (v - .70) / .30), w = mix(.0040, .0130, ss(-.15, .85, v)) * (1 - e ** 1.25 * .97), row = []; for (let i = 0; i <= nu; i++) { const q = i / nu * 2 - 1, b = q * w + s * (sin(v * PI) * .0040 + e * .0050), x = rx + dx * len * v - dy * b, y = ry + dy * len * v + dx * b, pl = (.0026 - .0016 * v) * (1 + cos(q * 5.6 + n * 1.3 + v * 1.8)) * (1 - q ** 4 * .8) * (1 - e * .6), [t, on] = top(x, y); row.push({ x, y, on, t: t < 0 ? -1 : t + .0036 - .0010 * v + pl, l: k0.z + .0035 + pl + v * (n ? .08 : .03) }); } G.push(row); }
+    // over the edge in one bend, not down into the opening and up again; where nothing lies under it, it goes with the breast and the cloth below
+    const Z = G.map((R, j) => R.map(c => max(c.t, mix(c.l, c.t < 0 ? c.l : c.t, ss(.05, .3, j / nv))))); for (let k = 0; k < 12; k++) { const O = Z.map(r => r.slice()); for (let j = 1; j < nv; j++) for (let i = 0; i <= nu; i++) Z[j][i] = max(G[j][i].t, (O[j - 1][i] + O[j + 1][i] + O[j][max(0, i - 1)] + O[j][min(nu, i + 1)]) / 4); }
+    for (let i = 0; i <= nu; i++) { let n = 0; while (!G[n][i].on) n++; const w = G[n][i].on; for (let j = 0; j < n; j++) G[j][i].on = N.mix([breast, 1 - j / n], [w, j / n]); G[0][i].on = breast; }
+    const col = u => Math.round((s > 0 ? 1 - u : u) * nu); K.sheet(nu, nv, (u, v) => { const j = Math.round(v * nv), c = G[j][col(u)]; W = c.on; return [c.x, c.y, Z[j][col(u)]]; }, (u, v) => { const q = (s > 0 ? 1 - u : u) * 2 - 1, e = abs(q) > .9 && v > .15 || v > .97; return [...red.map(c => c * (.86 + .26 * cos(q * 5.6 + n * 1.3 + v * 1.8) * (1 - .5 * v) - .3 * (1 - ss(0, .18, v)) - (e ? .10 : 0))), .22 * ss(.12, 1, v)]; }, wt);
+  }
+}
+/** rolled sleeves over bare forearms, a neckerchief, a pouch on the belt, a buckle. The fourth number of a colour says how it shines: 0 cloth (up to .22: how far the wind lifts it), .5 skin, 1 leather, 2 metal */
 export function kit(rider, sk, bind) {
   const K = new Kit(rider), lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, shirt = [.70, .655, .575], red = lin('#7e3026'), B = k => K.bone(k);
   for (const [s, S] of [[1, 'Left'], [-1, 'Right']]) {
@@ -102,14 +142,25 @@ export function kit(rider, sk, bind) {
     // three turns of the sleeve, each a little wider than the last, none quite straight
     for (let n = 0; n < 3; n++) K.sheet(22, 8, (u, v) => { const a = u * 6.2832, w = v * PI, t0 = .047 + n * .019 + .005 * sin(a * 2 + n * 2.1 + s), r = .0500 + .0035 * n + .0025 * sin(a * 3 + n * 1.7), b = .0085; return pt(a, t0 - cos(w * 1.55) * .015, r + sin(w * 1.15) * b + .0015 * sin(a * 7 + n * 3), 1); }, (u, v) => { const k = (.70 + .34 * sin(v * PI)) * (.95 + .07 * sin(u * 40 + n)); return [...shirt.map(q => q * k), 0]; }, p => { const t = new V(...p).sub(e).dot(d), k = ss(.0, -.03, t); return [[fa, 1 - k], [ua, k]]; }, true);
   }
-  // neckerchief: folded round the neck, a corner down the back, a knot and two ends in front
-  { const c = new V(0, 1.448, -.052), ne = B('Neck'), s2 = B('Spine2'), wt = p => { const k = ss(1.40, 1.47, p[1]); return [[s2, 1 - k * .7], [ne, k * .7]]; }; K.sheet(40, 9, (u, v) => { const a = u * 6.2832, bk = max(0, -sin(a)), t = v * 6.2832 * .62 - .5, wob = sin(a * 5 + v * 5) * .0022 + sin(a * 11 + 2) * .0012; return [c.x + cos(a) * (.0665 + sin(t) * .013 + wob), c.y - .012 + .022 * bk + cos(t) * .020 + .006 * sin(a * 2 + 1) - .022 * max(0, sin(a)), c.z + sin(a) * (.070 - .016 * bk + sin(t) * .013 + wob)]; }, (u, v) => { const k = .72 + .42 * sin(v * 3.1) + .10 * sin(u * 63 + v * 9); return [...red.map(q => q * k), 0]; }, wt, true);
-    if (0) K.sheet(12, 9, (u, v) => { const x = (u * 2 - 1), w = .098 * (1 - v) ** .85 + .004, y = 1.452 - v * .098; return [x * w, y - abs(x) * .004, -.1325 - .026 * ss(0, .35, v) - .006 * ss(.3, 1, v) - .004 * cos(x * 7 + v * 4) * (1 - v) + abs(x) ** 2 * (.030 - .012 * v) * (1 - v * .6)]; }, (u, v) => { const k = .80 + .22 * cos((u - .5) * 16 + v * 5) + .1 * v, e = min(u, 1 - u) * (1 - v) < .035 || v > .93; return [...(e ? [.62, .50, .36] : red).map(q => q * k), 0]; }, wt);
-    for (const s of [-1, 1]) K.sheet(4, 6, (u, v) => { const x = u * 2 - 1; return [s * (.006 + v * .030) + x * (.006 + .012 * sin(v * 2.6)), 1.405 - v * .070, .030 + v * .030 + .004 * cos(x * 3 + v * 6)]; }, (u, v) => [...red.map(q => q * (.75 + .4 * u)), 0], wt); K.sheet(10, 6, (u, v) => { const a = u * 6.2832, b = v * PI; return [cos(a) * sin(b) * .014, 1.410 + cos(b) * .013, .034 + sin(a) * sin(b) * .012]; }, [...red.map(q => q * .9), 0], wt, true); }
+  neckerchief(K, rider, red);
   // belt: a brass buckle, and a pouch behind the left hip
-  { const hi = B('Hips'), wt = () => [[hi, 1]], lea = lin('#4a2816'), brass = [.55, .38, .14]; K.sheet(12, 10, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1; return [a * .023, .9655 + b * .0185, .1275 + .004 * (1 - a * a)]; }, (u, v) => { const e = max(abs(u - .5), abs(v - .5)) > .30 || abs(u - .5) < .05 && v > .4; return e ? [...brass, 2] : [...lea, 1]; }, wt);
+  { const hi = B('Hips'), wt = () => [[hi, 1]], lea = lin('#4a2816'), brass = [.55, .38, .14]; const bx = (a, w, h) => { const c = cos(a), q = sin(a), k = (abs(c) ** 5 + abs(q) ** 5) ** -.2; return [c * k * w, .9655 + q * k * h]; }; // a frame of brass, the end of the belt in it and a tongue across
+    K.sheet(2, 2, (u, v) => { const a = u * 2 - 1; return [a * .0205, .9655 + (v - .5) * .030, .1282 + .0015 * (1 - a * a)]; }, [...lea.map(q => q * .8), 1], wt);
+    K.sheet(20, 5, (u, v) => { const t = v * PI, [x, y] = bx(u * 6.2832 + .1571, .0225 - cos(t) * .0030, .0178 - cos(t) * .0030); return [x, y, .1275 + sin(t) * .0042 + .0015 * (1 - (x / .0255) ** 2)]; }, (u, v) => [...brass.map(q => q * (.7 + .45 * sin(v * PI))), 2], wt, true);
+    K.sheet(5, 3, (u, v) => { const t = v * PI; return [-.0235 + u * .0465, .9655 - cos(t) * .0020 * (1 - .4 * u), .1290 + sin(t) * .0028 + .0030 * sin(u * PI)]; }, (u, v) => [...brass.map(q => q * (.65 + .5 * sin(v * PI))), 2], wt);
     K.sheet(12, 8, (u, v) => { const a = u * 6.2832, b = v, sx = .034 * (abs(cos(a)) ** .5) * Math.sign(cos(a)), sz = .017 * (abs(sin(a)) ** .6) * Math.sign(sin(a)), k = sin(min(1, b * 1.15) * PI * .5) ** .5 * (1 - .15 * b); return [.103 + sx * k * .93 + sz * .55, .985 - b * .075, -.108 + sz * k * 1.05 + sx * .55 - .022]; }, (u, v) => { const flap = v < .46, k = (flap ? 1.15 : .85) * (abs(v - .46) < .04 ? .5 : 1); return [...lea.map(q => q * k), 1]; }, wt, true); }
   return K.mesh(kitMat(true), sk, bind);
+}
+
+/** pearls on a string: out from under the points of the collar and down the shirt, round the ends of the neckerchief. One mesh, moved by the same bones as the cloth below */
+export function pearls(rider) {
+  const N = layers(rider, v => abs(v.x) < .12 && v.y > 1.24 && v.y < 1.47 && v.z > -.02), n = 31, ball = new THREE.SphereGeometry(1, 8, 6), B = ball.attributes, P = [], Q = [], SI = [], SW = [], I = [], o = new V(), d = new V(0, 0, -1), sk = rider.face.skeleton;
+  const way = a => { const b = abs(a); return [Math.sign(a) * (.066 * sin(min(b, 1.55)) + .022 * max(0, b - 1.45)), 1.392 - .064 * cos(a) + .016 * max(0, b - 1)]; }; let at = [];
+  { const z = a => { const [x, y] = way(a); return [x, y, .3 - N.ray('shirt', o.set(x, y, .3), d).t]; }, S = .008, end = s => { let a = 0, q = z(0); while (a < 2.3) { const p = z(s * (a + S)); if (abs(p[2] - q[2]) > .0028 && a > 1.2) break; q = p; a += S; } return a + S * .5; }; /* as far as the edge of the collar */
+    const T = [], a0 = -end(-1), a1 = end(1); let L = 0, p = null; for (let i = 0; i <= 400; i++) { const q = z(a0 + (a1 - a0) * i / 400); if (p) L += hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); p = q; T.push([L, ...q]); } for (let i = 0; i < n; i++) at.push(T.find(q => q[0] >= L * (i / (n - 1)) - 1e-6).slice(1)); }
+  const Z = [], mid = (n - 1) / 2; [...at.keys()].sort((a, b) => abs(a - mid) - abs(b - mid)).forEach(k => { const [x, y] = at[k]; const f = 1 - abs(k / (n - 1) * 2 - 1), r = .0050 + .0034 * f ** 2; let z = -1; for (let j = 0; j < 9; j++) { const c = j * .7854, R = j ? r * .7 : 0, t = N.ray('shirt', o.set(x + cos(c) * R, y + sin(c) * R, .3), d).t; if (t < 1) z = max(z, .3 - t + (j ? -r * .29 : 0)); } z = Z[k] = min(z, (Z[k + 1] ?? Z[k - 1] ?? z) + .0045); /* on under the point of the collar, not up on it */ const w = N.ray('shirt', o.set(x, y, .3), d).w || [[rider.N.indexOf(rider.J.Spine2), 1]], b = P.length / 3;
+    for (let i = 0; i < B.position.count; i++) { P.push(x + B.position.getX(i) * r, y + B.position.getY(i) * r, z + r * .8 + B.position.getZ(i) * r); Q.push(B.normal.getX(i), B.normal.getY(i), B.normal.getZ(i)); for (let q = 0; q < 4; q++) { SI.push(w[q]?.[0] ?? 0); SW.push(w[q]?.[1] ?? 0); } } for (const i of ball.index.array) I.push(b + i); });
+  const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', F(P, 3)); g.setAttribute('normal', F(Q, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', F(SW, 4)); g.setIndex(I); const m = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial({ color: '#f4ece0', roughness: .22, metalness: .1 })); m.bind(sk, rider.face.bindMatrix); m.frustumCulled = false; rider.face.parent.add(m); return m;
 }
 
 /** straw: plaited round and round the brim, up and down the crown; dark where the head has been, pale at the edge, and the sun comes through it a little */

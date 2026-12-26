@@ -57,6 +57,10 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | --- | --- |
 | length of day and night | `rate` in `src/weather.js` |
 | how often each kind of weather comes, how long it stays | `NEXT`, `LAST` in `src/weather.js`; what she thinks about it, and her hat: `src/skies.js` |
+| haze by the hour: all day, more while the sun is low, a sheet over the plain in the last light | `AIR` in `src/weather.js` |
+| shade on a horse: under the belly, between the legs, under the throat, at the hooves | `FOOTING` in `src/footing.js` |
+| the ground: from where it may be coarser, and how many dots it may be off | `EARTH` in `src/earth.js` |
+| when shadows are drawn every second picture only (nothing near moves) | `LAMP` in `src/lamp.js` |
 | herds on the plains: how many, how long they stay, from where the simple far shapes take over, arrows per ox | `OXEN`, `GOATS`, `STAY`, `FAR`, `END`, `HITS` in `src/plains.js` |
 | how fast an ox becomes tame; nights until a calf, pause after it, how fast it grows, oxen of her own at most | `FEED`, `BRUSH`, `HAND`, `MEALS`, `NIGHTS`, `PAUSE`, `GROW`, `MOST` in `src/cattle.js` |
 | the kick in mid-air: hearts and jumping it takes, how long it lasts; lessons | `HEART`, `JUMP`, `LEN` in `src/kick.js`; `NEED[4]` in `src/tricks.js`; the pose: `SKY` in `src/gait.js` |
@@ -118,6 +122,10 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 - `act` on a line of a chapter's list: what the big button prefers while that line is next.
 - Numbers put into shaders need a decimal point. A new material needs compiling: have it in the scene while loading, or in `src/warm.js`, or the game stutters when it first shows.
 - `src/see.js` and `src/ridge.js` leave out what is too small, out of view or behind a hill. Something that must always be drawn gets `frustumCulled = false`. `tools/test/seen.py` finds what is missing by mistake.
+- The ground is one drawing, and its list of triangles is put together anew as she looks round (`src/earth.js`). `?test` draws the shadows every time; `__game.skim = 1` does it as in play.
+- Near and far shapes of one plant are renewed in the same picture (`kin` in `src/landpack.js`), or a trunk is missing for a moment.
+- As an app on the home screen the page has to lie in the normal flow at `100vh`: with a fixed root iOS leaves a black bar at the bottom.
+- The frame rate is a setting (`opts.half`) and never changes by itself.
 - Do not cut CSS out of `index.html` with a regular expression.
 - Heads of dogs, goats, hens and cats are rounded masses melted together (`blob`, `rod`, `smin`, `pod` in `src/goatbody.js`), after real animals. `iron()` takes folds out of a back that bends, `fuse()` joins head and neck without an edge: use both after changing a body, and look from behind too.
 - Markings of dogs, cats and goats are drawn on a position that has run like ink (`vInk`, `INK` in `src/goatbody.js`, its own for every animal). Draw new ones the same way: no straight edges, no circles, nothing the same on both sides. Faces stay exact.

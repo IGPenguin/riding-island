@@ -9,7 +9,8 @@ import { boulder, stoneMat, dice } from './rock.js';
 import { driftLog, driftwood, rootPlate } from './landwood.js';
 import { fern, fernTex } from './land.js';
 import { pack, packing, sparse } from './landpack.js';
-import { crowd, slabs } from './see.js';
+import { crowd } from './see.js';
+import { earth } from './earth.js';
 import { WIDE, CONE, LIFT, pines, LAGOON, standOn, TEMPLE, CAPE, height, offshore, shoreR, noise, fbm, smooth, pondEdge, OASIS, SUM, fresh, share, PLACES, sky, GLSL_SKY, GLSL_WAVES, POND_Y, mound } from './island.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -62,7 +63,7 @@ export function grassAt(x, z, known) {
 /** sand blown over the temple's end of the cape */
 const drift = (x, z) => { const q = Math.hypot(x - TEMPLE.x, z - TEMPLE.z); return q > 40 ? 0 : smooth(36, 20, q + (noise(x * .13, z * .13) - .5) * 14); };
 export function makeGround(renderer) {
-  const A = 936, SEC = 13, K = 196, S = []; for (let s = 75; s > -2; s -= s > 20 ? 4 : 1.1) S.push(s);
+  const A = 936, K = 196, S = []; for (let s = 75; s > -2; s -= s > 20 ? 4 : 1.1) S.push(s);
   for (let k = 1; k <= K; k++) S.push(-2 - k / K * 1e3);           // inland rings, remapped below
   const P = [], C = [], B = [], H = [], n = S.length;
   for (let i = 0; i <= A; i++) {
@@ -78,15 +79,7 @@ export function makeGround(renderer) {
   standOn({ P: new Float32Array(P), A, n, k0: n - K - 1, K }); for (let v = 0; v < pos.count; v++) { const q = Math.hypot(P[v * 3], P[v * 3 + 2]); if (q < SUM) pos.setY(v, q < 15 ? 30 + LIFT : P[v * 3 + 1] - 5 * smooth(SUM, SUM - 5, q)); } const mixk = new THREE.Float32BufferAttribute(C, 3), biome = new THREE.Float32BufferAttribute(B, 4), hollow = new THREE.Float32BufferAttribute(H, 1), tile = groundTile(), group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: .65 });
   soil(mat, bake(renderer), tile, wind, GLSL_WIND);
-  // thirteen slices of three pieces each, so what is behind you is not drawn. Every piece knows three meshes, each with half the lines of the one before, but the same points along its borders: no gaps.
-  // Which one is drawn depends on how far it is and how much would be lost, so the red ridges stay sharp for much longer than the meadow
-  { const per = A / SEC, cut = [0, n - 1 - 140, n - 1 - 68, n - 1], pieces = [], id = (i, k) => i * n + k, H_ = v => P[v * 3 + 1];
-    const mesh = (i0, i1, k0, k1, s, out, err) => { for (let i = i0; i < i1; i += s) for (let k = k0; k < k1; k += s) { const I1 = Math.min(i1, i + s), K1 = Math.min(k1, k + s); if (s === 1) { const a = id(i, k); out.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); continue; }
-        const a = id(i, k), b = id(i, K1), c = id(I1, K1), d = id(I1, k), mi = (i + I1) >> 1, mk = (k + K1) >> 1, m = id(mi, mk), rim = i === i0 || I1 === i1 || k === k0 || K1 === k1; err.push(Math.abs(H_(m) - (H_(b) + H_(d)) / 2), Math.abs(H_(id(mi, k)) - (H_(a) + H_(d)) / 2), Math.abs(H_(id(i, mk)) - (H_(a) + H_(b)) / 2));
-        if (!rim) { out.push(a, b, d, b, c, d); continue; } const L = []; /* round the edge: a, up to b, across to c, down to d, back */ for (let q = k; q < K1; q += i === i0 ? 1 : K1 - k) L.push(id(i, q)); for (let q = i; q < I1; q += K1 === k1 ? 1 : I1 - i) L.push(id(q, K1)); for (let q = K1; q > k; q -= I1 === i1 ? 1 : K1 - k) L.push(id(I1, q)); for (let q = I1; q > i; q -= k === k0 ? 1 : I1 - i) L.push(id(q, k)); for (let q = 0; q < L.length; q++) out.push(m, L[q], L[(q + 1) % L.length]); } };
-    for (let q = 0; q < SEC; q++) for (let j = 0; j < 3; j++) { const ix = [], at = [], lost = [0]; for (const s of [1, 2, 4]) { const o = ix.length, e = []; mesh(q * per, (q + 1) * per, cut[j], cut[j + 1], s, ix, e); at.push([o, ix.length - o]); if (s > 1) { e.sort((a, b) => a - b); lost.push(e[Math.floor(e.length * .975)]); } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', N); g.setAttribute('mixk', mixk); g.setAttribute('biome', biome); g.setAttribute('hollow', hollow); g.setIndex(ix); g.setDrawRange(...at[0]); const b = new THREE.Box3(), v = new THREE.Vector3(); for (let i = 0; i < at[0][1]; i += 5) b.expandByPoint(v.fromBufferAttribute(pos, ix[i])); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 4; const m = new THREE.Mesh(g, mat); m.receiveShadow = true; group.add(m); pieces.push({ g, b, at, lost, l: 0 }); { const parts = [], I0 = q * per, Kn = cut[j + 1] - cut[j], ki = 6, kk = Math.max(3, Math.round(Kn / 14)); for (let a = 0; a < ki; a++) for (let c = 0; c < kk; c++) { const i0 = I0 + Math.floor(per * a / ki), i1 = I0 + Math.ceil(per * (a + 1) / ki), k0 = cut[j] + Math.floor(Kn * c / kk), k1 = cut[j] + Math.ceil(Kn * (c + 1) / kk), M = id((i0 + i1) >> 1, (k0 + k1) >> 1) * 3; let y = -9, r = 0; for (let i = i0; i <= i1; i += 3) for (let k = k0; k <= k1; k++) { const v = id(i, k) * 3; y = Math.max(y, P[v + 1]); r = Math.max(r, Math.hypot(P[v] - P[M], P[v + 2] - P[M + 2])); } parts.push([P[M], y + .3, P[M + 2], r]); } slabs(m, parts); } }
-    let X = 1e9, Z = 1e9; near.push((x, z) => { if (Math.abs(x - X) + Math.abs(z - Z) < 5) return; X = x; Z = z; for (const c of pieces) { const d = Math.hypot(Math.max(c.b.min.x - x, 0, x - c.b.max.x), Math.max(c.b.min.z - z, 0, z - c.b.max.z)); let l = 0; for (const k of [1, 2]) if (d > 45 * k && d > c.lost[k] * (c.l >= k ? 330 : 370)) l = k; if (l !== c.l) { c.l = l; c.g.setDrawRange(...c.at[l]); } } }); group.userData.pieces = pieces; }
+  group.add(earth(mat, A, n, { position: pos, normal: N, mixk, biome, hollow }, SUM));
   { // the summit: its own fine mesh, dense at the rim and down the walls
     const RR = []; for (let r = SUM; r > 17; r -= .8) RR.push(r); for (let r = 17; r > 8.7; r -= .21) RR.push(r); RR.push(8.4, 5); const M = 232, W = RR.length, p = [], idx = []; for (let i = 0; i <= M; i++) for (const r of RR) { const a = i / M * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r; p.push(x, height(x, z) + (r > SUM - .1 ? -.05 : 0), z); } for (let i = 0; i < M; i++) for (let k = 0; k < W - 1; k++) { const a = i * W + k, b = a + W; idx.push(a, a + 1, b, a + 1, b + 1, b); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals(); const Q = g.attributes.normal; for (let k = 0; k < W; k++) { const v = new THREE.Vector3().fromBufferAttribute(Q, k).add(new THREE.Vector3().fromBufferAttribute(Q, M * W + k)).normalize(); Q.setXYZ(k, v.x, v.y, v.z); Q.setXYZ(M * W + k, v.x, v.y, v.z); }

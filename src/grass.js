@@ -22,7 +22,8 @@ const sward = () => leafTex(1024, 256, (c, W, H) => {
 /** where a clump stands (w), how tall it may grow (k), the soil under it (T) and which country it is (Bi) */
 const HEAD = /* glsl */`attribute vec4 seed;uniform sampler2D uMap,uShade,uBio;uniform vec2 uMid;uniform vec3 uSun,uSunC;uniform vec4 uMe;uniform vec3 uClear[8],uPaws[4];uniform vec4 uDrag[4];varying vec3 vG;${GLSL_WIND}${GLSL_TURF}${GLSL_SHADE}
 float pressed(vec2 w,vec4 q){vec2 d=q.zw-q.xy;return length(w-q.xy-d*clamp(dot(w-q.xy,d)/max(dot(d,d),1e-4),0.,1.));}
-float shadeAt(vec2 w){return (1.-.30*texture2D(uShade,${onMap('w')}).r)*(1.-.48*crownShade(w,uSun,uMid,clamp(uSunC.g*1.4,0.,1.)));}`;
+// less light under the horse she rides: uMe.zw points the way it looks, as long as the shade is deep
+float shadeAt(vec2 w){vec2 d=w-uMe.xy;float k=dot(uMe.zw,uMe.zw),a=dot(d,uMe.zw);a*=a/max(k,1e-4);return (1.-.30*texture2D(uShade,${onMap('w')}).r)*(1.-.48*crownShade(w,uSun,uMid,clamp(uSunC.g*1.4,0.,1.)))*(1.-sqrt(k)*exp(-(dot(d,d)-a)*2.1-a*.62));}`;
 export function makeGrass(n) {
   const N = 1008, W = SPAN, d = new Uint16Array(N * N * 2), hf = THREE.DataUtils.toHalfFloat, H = new Float32Array(N * N), GR = new Float32Array(N * N) /* the same numbers for the processor */, at = i => ((i + .5) / N - .5) * W, ax = i => at(i) + MIDX; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = offshore(ax(i), at(j)) < 6 ? height(ax(i), at(j)) : -5;
   for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i, e = 2 * W / N; d[o * 2] = hf(H[o]); d[o * 2 + 1] = hf(GR[o] = H[o] < .8 ? 0 : grassAt(ax(i), at(j), Math.hypot(H[o + 1] - H[o - 1], H[o + N] - H[o - N]) / e)); }
