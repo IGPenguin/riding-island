@@ -455,12 +455,12 @@ const STEPS = touch ? [[2.25, 1, 1], [1.75, 1, .8], [1.5, 1, .8], [1.3, 1, .7], 
 const look = (r, p, g) => { const n = post.on ? Math.max(top(), Math.min(devicePixelRatio, r)) : Math.min(devicePixelRatio, r), k = Math.min(1, r / n); post.rich = !!p; dots.k = Math.max(.6, Math.min(1, r / 1.75)); if (grass) grass.userData.share = g; if (n !== dpr || k !== post.k || !look.up) { look.up = 1; dpr = n; post.k = k; resize(); } };
 const pace = G.pace = new Pace(i => look(...STEPS[i]), STEPS.map(q => Math.min(q[0], devicePixelRatio) ** 2 * (q[1] ? 1 : .85)), store);
 const whaleV = new V(); let looked = 0, met = 0; // how long a whale has been in the picture, and how long she has really watched it
-function quality(q) { if ((q === 3) !== !!quality.cool) { quality.cool = q === 3; pace.probe = 9; pace.p = []; /* how fast frames come has just changed */ } pace.top = q === 1 ? 0 : 1; const i = q === 1 ? 0 : Math.max(1, pace.first); q === 2 ? look(1, 0, .4) : look(...STEPS[i]); pace.reset(i); }
+function quality(q) { const cool = !!surv?.opts.half; if (cool !== !!quality.cool) { quality.cool = cool; pace.probe = 9; pace.p = []; /* how fast frames come has just changed */ } pace.top = q === 1 ? 0 : 1; const i = q === 1 ? 0 : Math.max(1, pace.first); q === 2 ? look(1, 0, .4) : look(...STEPS[i]); pace.reset(i); }
 /** one picture; below the surface with the light and the haze of the sea */
 function draw() { reef?.before(scene, camera); post.render(scene, camera); reef?.after(scene, camera); }
 let last = 0; const spf = []; edges();
 function loop(now) {
-  requestAnimationFrame(loop); const cool = surv?.opts.q === 3, half = cool || !playing || surv?.panel || surv?.open; if (half && now - last < 26) return; // while she reads, and in the cool setting, thirty frames are enough
+  requestAnimationFrame(loop); const cool = !!surv?.opts.half, half = cool || !playing || surv?.panel || surv?.open; if (half && now - last < 26) return; // while she reads thirty frames are enough, and in play when the options say so
   const raw = (now - last) / 1000; last = now; if (document.hidden || G.bench) return; if (raw > 0 && surv?.opts.q !== 2 && (!half || cool) && pace.frame(raw)) return;
   const t0 = performance.now(); try { step(Math.min(.05, raw || .016)); fine(); } catch (e) { crashed(e, () => surv?.save()); } const t1 = performance.now();
   draw();
