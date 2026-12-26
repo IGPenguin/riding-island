@@ -3,13 +3,13 @@
 import * as THREE from 'three';
 import { Kit, kit, kitMat, wind } from './dress.js';
 import { Cape, collar, damp, isCape, SHADES } from './cape.js';
-import { HEADS, BANDS, SHOES, LACED, CUT, rim, hat } from './trim.js';
+import { HEADS, BANDS, SHOES, LACED, CUT, rim, hat, falls } from './trim.js';
 import { wearBare } from './face.js';
 import { rough } from './see.js';
 import { casters } from './warm.js';
 const V = THREE.Vector3, { min, max, abs, hypot, sin, cos, atan2, PI } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 /** what can be put on her so far. The page (wardrobe.js) offers nothing else */
-export const LOOKS = new Set(['bare', 'bikini', 'blouse', 'breeches', 'boots', 'belt', 'hat', 'crown', 'scarf', 'pearls', 'coat', 'pony', 'plait', 'plaits', 'loose', 'bun', 'sunhat', 'palmhat', 'tricorn', 'bandana', 'headband', 'feather', 'hairrose', 'hairsun', 'thorncrown', 'flowerband', 'clogs', 'flipflops', 'snakeboots', 'ankleboots', 'lowshoes', ...Object.keys(SHADES)]);
+export const LOOKS = new Set(['bare', 'bikini', 'blouse', 'breeches', 'boots', 'belt', 'hat', 'crown', 'scarf', 'pearls', 'coat', 'pony', 'plait', 'plaits', 'loose', 'bun', 'pixie', 'bob', 'dyehair', 'sunhat', 'palmhat', 'tricorn', 'bandana', 'headband', 'feather', 'hairrose', 'hairsun', 'thorncrown', 'flowerband', 'clogs', 'flipflops', 'snakeboots', 'ankleboots', 'lowshoes', ...Object.keys(SHADES)]);
 /** kinds of stuff: the fourth number of a colour, see kitMat() in dress.js */
 const JERSEY = 10;
 
@@ -136,11 +136,11 @@ function fit(m, g) {
   if (!m.userData.asIs) { casters(m); m.userData.asIs = 1; m.onBeforeShadow = () => { const [a, b] = m.geometry.userData.r; m.geometry.setDrawRange(a, b); }; m.onAfterShadow = () => m.geometry.setDrawRange(0, m.geometry.userData.r[0]); }
 }
 /** what lies under the covers is not drawn: with bare legs nothing of them may show through a sleeping bag */
-export const tuck = (R, on) => { if (!!on !== !!R.tucked) { R.tucked = !!on; if (R.worn) dress(R, R.worn, R.wornS); } };
-/** w: a name or nothing for every place on her (START in wardrobe.js). Called when something changes, never in every picture */
-export function dress(R, w, s) {
+export const tuck = (R, on) => { if (!!on !== !!R.tucked) { R.tucked = !!on; if (R.worn) dress(R, R.worn, R.wornS, R.wornC); } };
+/** w: a name or nothing for every place on her (START in wardrobe.js). col: her colours, id to key of DYES in mane.js. Called when something changes, never in every picture */
+export function dress(R, w, s, col) {
   if (s) { if (w.over === 'coat') R.wearPoncho(); if (R.poncho) R.poncho.visible = w.over === 'coat'; if (R.hat) hat(R, w.head); if (s.reef?.neck) s.reef.neck.visible = w.neck === 'pearls'; R.wornS = s; }
-  if (!R.flesh) return; R.mane.set(w.hair || 'pony'); R.mane.thick = w.over ? .022 : w.top ? .010 : 0; const key = JSON.stringify([w, R.tucked, R.hood, isCape(w.over) && R.hat?.visible]); if (key === R.wornKey) return; R.wornKey = key; R.worn = { ...w }; R.wornN = (R.wornN || 0) + 1;
+  if (!R.flesh) return; R.mane.set(w.hair || 'pony'); R.mane.dye(col?.hair, col?.ends); R.mane.thick = w.over ? .022 : w.top ? .010 : 0; R.worn = { ...w }; R.wornC = col; const key = JSON.stringify([{ ...w, hair: falls(w) }, R.tucked, R.hood, isCape(w.over) && R.hat?.visible]); if (key === R.wornKey) return; R.wornKey = key; R.wornN = (R.wornN || 0) + 1;
   const M = parts(R), F = R.form, blouse = !w.top ? 0 : !TOP[w.top], breeches = w.legs && !LEGS[w.legs] && !R.tucked, boots = w.feet && !FEET[w.feet] && !R.tucked, belt = !!w.belt, one = w.top === 'overall' || w.top === 'dress', K = new Kit(R), hide = [];
   const cut = boots && CUT[w.feet], naked = cut || !blouse || !(w.legs || one) || !w.feet || TOP[w.top] || LEGS[w.legs] || FEET[w.feet];
   M.Shirt.visible = !!blouse; M.Breeches.visible = !!breeches; M.Boots.visible = !!(boots && belt); M.boot.visible = !!(boots && !belt); M.belt.visible = !!(belt && !boots); R.fore.visible = !!blouse; R.lined = !!(blouse && breeches);

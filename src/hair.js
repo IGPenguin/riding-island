@@ -91,12 +91,19 @@ export function horsePlaits(coat) {
   return PLAIT = { mane: M.geo(), tail: T.geo() };
 }
 
+const GD = (f, A) => `vec3 ${f}(int g,float s){float f=floor(min(s,${KN - 2}.999));int i=int(f),b=g*${KN};float u=s-f;vec3 p0=${A}[b+max(i-1,0)],p1=${A}[b+i],p2=${A}[b+i+1],p3=${A}[b+min(i+2,${KN - 1})];return .5*(2.*p1+(p2-p0)*u+(2.*p0-5.*p1+4.*p2-p3)*u*u+(3.*p1-p0-3.*p2+p3)*u*u*u);}`;
 const HEAD = `
-attribute vec4 aH;attribute vec3 aR;uniform vec3 uG[${KN * 3}];uniform vec4 uHair;uniform vec4 uShape;uniform vec3 uFall;uniform vec4 uCut;
-vec3 gd(int g,float s){float f=floor(min(s,${KN - 2}.999));int i=int(f),b=g*${KN};float u=s-f;vec3 p0=uG[b+max(i-1,0)],p1=uG[b+i],p2=uG[b+i+1],p3=uG[b+min(i+2,${KN - 1})];return .5*(2.*p1+(p2-p0)*u+(2.*p0-5.*p1+4.*p2-p3)*u*u+(3.*p1-p0-3.*p2+p3)*u*u*u);}
+attribute vec4 aH;attribute vec3 aR;
+#ifdef HERS
+uniform vec3 uG[${KN * 5}],uL[${KN * 5}];${GD('gl', 'uL')}
+#else
+uniform vec3 uG[${KN * 3}];
+#endif
+uniform vec4 uHair;uniform vec4 uShape;uniform vec3 uFall;uniform vec4 uCut;
+${GD('gd', 'uG')}
 vec3 hairN,hairT;float hairA;
 #ifdef HERS
-attribute vec3 aT;uniform mat3 uHd,uCh; /* her own hair (herhair.js): how her head and her chest are turned */
+attribute vec3 aT;uniform mat3 uHd,uCh;uniform vec3 uSway;vec3 along(vec3 x,vec3 a,vec3 b){vec3 c=cross(a,b);return x+cross(c,x)+cross(c,cross(c,x))/max(.08,1.+dot(a,b));} /* her own hair (herhair.js): how her head and her chest are turned */
 #endif
 /* uCut: how long the mane is (1: as it grew), how long the tail, standing up, put away (1 mane, 2 tail, 3 both: it hangs in plaits instead). Kinds: 0 mane, 1 forelock, 2.x tail, 4 plait of the tail, 5 plaits of the mane */
 /* uHair: wider when there are fewer locks, wet, time, stir. uShape: radius across, radius deep, how many weights belong to the dock, spare */
@@ -105,12 +112,13 @@ vec3 hair(vec3 p,vec3 n,mat4 sk){
   if(aH.w<.5&&mod(uCut.w,2.)>.5){hairN=vec3(0.,1.,0.);hairT=vec3(0.,0.,1.);hairA=1.;return vec3(0.,1.2,0.);}
 #ifdef HERS
   if(aH.w>5.5){ /* fixed to her head at the top, further down it goes with the strings. aR: which string (-1 right, 1 left), how far down */
-    float s=aR.y,ax=abs(aR.x);int g=aR.x<0.?1:2;vec3 a=mix(gd(0,s),gd(g,s),ax);float w=smoothstep(1.,5.5,s);vec3 o=mix(uHd*p,uCh*p,w)*(1.-.30*wet*w);N=normalize(mix(uHd*n,uCh*n,w));T=normalize(mix(uHd*aT,uCh*aT,w)+(gd(0,min(s+.4,8.))-gd(0,max(s-.4,0.)))*w*2.);
-    a+=(uCh*vec3(sin(tm*7.7+id*41.),cos(tm*6.1+id*23.),sin(tm*8.3+id*17.)))*st*w*(.006+.022*w*uShape.w);hairN=N;hairT=T;hairA=aH.x;return a+o;
+    float s=aR.y,ax=abs(aR.x),w=smoothstep(1.,4.,s),k=s/8.;int g=aR.x<0.?1:2,g0=ax>1.?g:0;if(ax>1.){g+=2;ax-=1.;}vec3 a=mix(mix(gd(g0,s),gd(g,s),ax),mix(gl(g0,s),gl(g,s),ax),id*.85*smoothstep(1.,7.,s)),o=mix(uHd*p,uCh*p,w)*(1.-.30*wet*w);N=mix(uHd*n,uCh*n,w);T=mix(uHd*aT,uCh*aT,w);
+    if(s>.01){vec3 d=normalize(mix(gd(g0,min(s+.5,8.)),gd(g,min(s+.5,8.)),ax)-mix(gd(g0,max(s-.5,0.)),gd(g,max(s-.5,0.)),ax)),q=uCh*vec3(0.,-1.,0.);d=normalize(mix(q,d,w)+vec3(1e-5,0.,0.));o=along(o,q,d);N=along(N,q,d);T=along(T,q,d);}
+    o+=(uCh*vec3(fract(id*7.31)-.5,(fract(id*5.7)-.5)*.6,fract(id*13.7)-.5))*uShape.w*k*k*uShape.x*.28;a+=(uCh*vec3(sin(tm*7.7+id*41.-s),cos(tm*6.1+id*23.-s),sin(tm*8.3+id*17.-s)))*st*w*(.014+.070*k)*uShape.x;N=normalize(N);if(aR.z>.0){vec3 y=(uSway*(.7+.6*fract(id*9.7))+(uCh*vec3(sin(tm*9.1+id*41.),0.,cos(tm*7.3+id*23.)))*st*.0035)*aR.z;a+=y-N*min(0.,dot(y,N));}hairN=N;hairT=normalize(T);hairA=aH.x;return a+o;
   }
   if(aH.w>3.5&&aH.w<4.5){
-    float s=aR.y;int g=int(floor((aH.w-4.)*10.+.5));vec3 a=gd(g,s),b=gd(g,min(s+.30,8.)),b0=gd(g,max(s-.30,0.));T=normalize(b-b0+vec3(0.,-1e-5,0.));vec3 S=g==0?gd(2,s)-gd(1,s):cross(uCh*vec3(0.,0.,1.),T);S=normalize(S-T*dot(S,T)+vec3(1e-5,0.,0.));vec3 O=cross(S,T);
-    float k=s/8.,fl=k*k*st;vec2 o=p.xy*(1.+(uShape.w*.9)*k)*(1.-.30*wet*smoothstep(.1,.6,k));p=a+S*o.x+O*o.y+(S*sin(tm*8.3+id*41.-s)+O*cos(tm*6.9+id*29.-s))*fl*.020-vec3(0.,1.,0.)*(id-.3)*uShape.w*k*k*.035;
+    float s=aR.y;int g=int(floor((aH.w-4.)*10.+.5));vec3 a=mix(gd(g,s),gl(g,s),aR.z*id*.8*smoothstep(.5,7.,s)),b=gd(g,min(s+.30,8.)),b0=gd(g,max(s-.30,0.));T=normalize(b-b0+vec3(0.,-1e-5,0.));vec3 S=uCh*vec3(1.,0.,0.);S=normalize(S-T*dot(S,T)+vec3(1e-5,0.,0.));vec3 O=cross(S,T);
+    float k=s/8.,fl=k*k*st;vec2 o=p.xy*(1.+uShape.w*mix(.08,.9,aR.z)*k)*(1.-.30*wet*smoothstep(.1,.6,k));p=a+S*o.x+O*o.y+((S*sin(tm*8.3+id*41.-s)+O*cos(tm*6.9+id*29.-s))*fl*.020-vec3(0.,1.,0.)*(id-.3)*uShape.w*k*k*.035)*aR.z;
     N=normalize(S*n.x+O*n.y+T*n.z);hairN=N;hairT=normalize(T+(S*aT.x+O*aT.y)*.6);hairA=aH.x;return p;
   }
 #endif
@@ -153,9 +161,17 @@ export function hairMaterial(U, key = '') {
   const m = new THREE.MeshStandardMaterial({ map: strands(), roughness: .72, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: .8 }); m.name = 'Hair'; if (key === 'p') m.defines = { ...m.defines, HERS: '' };
   m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK + '\nvNormal=normalize(normalMatrix*hairN);vT=normalize(normalMatrix*hairT);vH=vec4(aH.y,aH.z,hairA,aH.w);vNk=dot(position.zy-aR.zy-vec2(.60,1.5),vec2(.72,.69));');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow,uZeb,uSd;float hSh,hTh;float zNeck(float s,float sd){return -42.6-s*58.+.8*sin(s*17.+sd)+.45*sin(s*39.+sd*2.);}')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow,uZeb,uSd;\n#ifdef HERS\nuniform float uEnds;\n#endif\nfloat hSh,hTh;float zNeck(float s,float sd){return -42.6-s*58.+.8*sin(s*17.+sd)+.45*sin(s*39.+sd*2.);}')
       .replace('#include <map_fragment>', `vec4 hx=texture2D(map,vMapUv);{float a=(hx.a-.42)/max(fwidth(hx.a),.02)+.5;if(a<=.02)discard;hTh=1.-smoothstep(.3,1.,hx.a)*.6;diffuseColor.a=min(a,1.);
-        vec3 c=mix(uRoot,uTip,smoothstep(.15,1.,vH.x+(hx.g-.5)*.3));float odd=smoothstep(-.06,.06,fract(vH.y*17.31)*.8+hx.g*.2-1.+uOdd.w);if(uZeb>.9&&vH.w<1.5){float d=smoothstep(-.3,.3,sin(zNeck(vNk,uSd))+.06+(vH.x-.55)*.5);c=mix(uRoot,uTip,max(d,smoothstep(.72,1.,vH.x)*.75));odd*=.2;}else if(uZeb>.9)c=mix(uRoot,uTip,smoothstep(.30,.52,vH.x+(hx.g-.5)*.2));c=mix(c,uOdd.rgb,odd*.80);if(uBow>0.){float hu=fract(vH.y*.92+vH.x*.40);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);c=mix(c,mix(vec3(.20),rb*rb,.86)*.80,uBow);}
+        vec3 c=mix(uRoot,uTip,smoothstep(.15,1.,vH.x+(hx.g-.5)*.3));float odd=smoothstep(-.06,.06,fract(vH.y*17.31)*.8+hx.g*.2-1.+uOdd.w);if(uZeb>.9&&vH.w<1.5){float d=smoothstep(-.3,.3,sin(zNeck(vNk,uSd))+.06+(vH.x-.55)*.5);c=mix(uRoot,uTip,max(d,smoothstep(.72,1.,vH.x)*.75));odd*=.2;}else if(uZeb>.9)c=mix(uRoot,uTip,smoothstep(.30,.52,vH.x+(hx.g-.5)*.2));c=mix(c,uOdd.rgb,odd*.80);
+        #ifdef HERS
+        /* only the ends: her own blond down to the middle, then the dye. All colours: soft bands down the hair */
+        if(uEnds>.5&&uBow<.5)c=mix(vec3(.300,.172,.074)*mix(1.,1.45,vH.x),uTip*mix(.8,1.,hx.g),smoothstep(.44,.66,vH.x+(hx.g-.5)*.22+(vH.y-.5)*.10));
+        if(uBow>0.){float hu=fract(vH.y*.16+vH.x*1.05+hx.g*.06);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);rb=mix(vec3(.20),rb*rb,.84)*.78;c=mix(c,rb,uEnds>.5?smoothstep(.42,.62,vH.x+(hx.g-.5)*.2):1.);}
+        #else
+        if(uBow>0.){float hu=fract(vH.y*.92+vH.x*.40);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);c=mix(c,mix(vec3(.20),rb*rb,.86)*.80,uBow);}
+        #endif
+        
         #ifdef HERS
         diffuseColor.rgb=c*mix(.60,1.10,hx.r)*(.91+.13*fract(vH.y*5.77))*vH.z*mix(1.,.50,uHair.y);
         #else
@@ -179,18 +195,18 @@ export function hairDepth(U, key = '') { const m = new THREE.MeshDepthMaterial({
 const a = new V(), b = new V(), G_ = new V(), wp = new V(), ip = new THREE.Matrix4();
 /** three strings of weights. seg: metres between two weights; pins: how many are held; half[k]: how far the outer strings stand off */
 export class Strings {
-  constructor({ seg = .168, pins = 3, half = [.030, .045, .060, .078, .088, .092, .088, .078, .062], drag = .115, stiff = .16, apart = 0 } = {}) { Object.assign(this, { seg, pins, half, drag, stiff, apart }); this.p = Array.from({ length: KN * 3 }, () => new V()); this.o = this.p.map(() => new V()); this.on = false; this.n = Math.random() * 9; this.left = 0; }
+  constructor({ seg = .168, pins = 3, half = [.030, .045, .060, .078, .088, .092, .088, .078, .062], drag = .115, stiff = .16 } = {}) { Object.assign(this, { seg, pins, half, drag, stiff }); this.p = Array.from({ length: KN * 3 }, () => new V()); this.o = this.p.map(() => new V()); this.on = false; this.n = Math.random() * 9; this.left = 0; }
   /** pin(k, side, out): where a held weight is now, in the world; air: how the air moves; k: length factor; push(p): keeps a weight out of the body; kick: sideways, a swish */
   update(dt, pin, air, k, across, push, { wet = 0, stir = 0, kick = 0, fan = 1, calm = 0, carry = null } = {}) { /* calm: at speed the hair streams. It goes with the horse (carry: its velocity), not with every bounce of the croup */ stir *= 1 - .72 * calm;
-    const P = this.p, O = this.o, L = this.seg * k; let far = false; for (let g = 0; g < 3; g++) for (let i = 0; i < this.pins; i++) { pin(i, g === 1 ? -this.half[i] : g === 2 ? this.half[i] : 0, a, g); const q = P[g * KN + i]; if (this.on && q.distanceToSquared(a) > 4) far = true; O[g * KN + i].copy(this.on ? q : a); q.copy(a); } this.h0 = max(dt, .004);
+    const P = this.p, O = this.o, L = this.seg * k; let far = false; for (let g = 0; g < 3; g++) for (let i = 0; i < this.pins; i++) { pin(i, g === 1 ? -this.half[i] : g === 2 ? this.half[i] : 0, a); const q = P[g * KN + i]; if (this.on && q.distanceToSquared(a) > 4) far = true; O[g * KN + i].copy(this.on ? q : a); q.copy(a); } this.h0 = max(dt, .004);
     if (!this.on || far) { this.on = true; for (let g = 0; g < 3; g++) for (let i = this.pins; i < KN; i++) { const q = P[g * KN + i].copy(P[g * KN + i - 1]); q.y -= L; O[g * KN + i].copy(q); } }
     this.left = min(.1, this.left + dt); const H = 1 / 60; while (this.left >= H * .75) { const h = min(H, this.left); this.left -= h; this.n += h; const N = this.n;
       for (let g = 0; g < 3; g++) for (let i = this.pins; i < KN; i++) { const q = P[g * KN + i], o = O[g * KN + i], e = (i - this.pins + 1) / (KN - this.pins); a.subVectors(q, o).divideScalar(h).clampLength(0, 24); b.subVectors(air, a); const sp = b.length(), c = (this.drag * (1 - .45 * wet) * sp + .35) * (.75 + .5 * e); // the air takes hold of the thin end first
           a.addScaledVector(b, 1 - exp(-c * h)); { const u = P[g * KN + i - 1], uo = O[g * KN + i - 1]; b.subVectors(u, uo).divideScalar(i === this.pins ? this.h0 : h).clampLength(0, 24); if (calm && i === this.pins) b.lerp(carry, calm * .9); b.sub(a); a.addScaledVector(b, 1 - exp(-(17 - 8 * e) * h)); } // hair rubs on hair: it follows what it hangs from and soon stops swinging
           if (calm) { const f = 1 - exp(-calm * (5 + 4 * e) * h), s = ((carry.x - a.x) * across.x + (carry.z - a.z) * across.z) * f; a.y += (carry.y - a.y) * f; a.x += across.x * s; a.z += across.z * s; } a.y -= 9.8 * h * (1 - .10 * min(1, stir)) * (1 - .30 * calm); const w = stir * h * 9 * e; a.addScaledVector(across, w * (sin(N * 11.3 + i * 1.1 + g * 2.1) * .8 + sin(N * 6.1 + i * .7) * .7) + kick * h * (1.25 - .5 * e)); a.y += w * .6 * sin(N * 7.2 - i * .6 + g * 1.4); o.copy(q); q.addScaledVector(a, h); }
       for (let it = 0; it < 4; it++) for (let g = 0; g < 3; g++) for (let i = this.pins; i < KN; i++) { const q = P[g * KN + i], u = P[g * KN + i - 1], uu = P[g * KN + max(0, i - 2)]; // straight on is easier than round the corner, more so near the root
-          const st = this.stiff * (1 - .75 * (i - this.pins) / (KN - this.pins)); a.subVectors(u, uu).setLength(L).add(u); q.lerp(a, st * (.10 + .34 * min(1, stir))); if (q.y > u.y + L * .30) q.y += (u.y + L * .30 - q.y) * .5; /* the end never turns up into a hook */ if (g && !this.apart) { b.copy(P[i]).addScaledVector(across, (g === 1 ? -1 : 1) * this.half[i] * k * fan); q.lerp(b, .06); } push(q, i, g); a.subVectors(q, u); const l = a.length() || 1; q.copy(u).addScaledVector(a, L / l); } }
+          const st = this.stiff * (1 - .75 * (i - this.pins) / (KN - this.pins)); a.subVectors(u, uu).setLength(L).add(u); q.lerp(a, st * (.10 + .34 * min(1, stir))); if (q.y > u.y + L * .30) q.y += (u.y + L * .30 - q.y) * .5; /* the end never turns up into a hook */ if (g) { b.copy(P[i]).addScaledVector(across, (g === 1 ? -1 : 1) * this.half[i] * k * fan); q.lerp(b, .06); } push(q, i); a.subVectors(q, u); const l = a.length() || 1; q.copy(u).addScaledVector(a, L / l); } }
   }
-  /** into the space of the mesh that draws it. soft: without the corners between two weights */
-  write(U, inv, soft) { const u = U.uG.value; for (let i = 0; i < u.length; i++) u[i].copy(this.p[i]).applyMatrix4(inv); if (soft) for (let g = 0; g < 3; g++) { a.copy(u[g * KN + this.pins - 1]); for (let i = this.pins; i < KN - 1; i++) { const q = u[g * KN + i]; b.copy(q); q.lerp(a.add(u[g * KN + i + 1]).multiplyScalar(.5), .5); a.copy(b); } } }
+  /** into the space of the mesh that draws it */
+  write(U, inv) { const u = U.uG.value; for (let i = 0; i < u.length; i++) u[i].copy(this.p[i]).applyMatrix4(inv); }
 }
