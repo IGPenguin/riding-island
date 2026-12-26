@@ -16,11 +16,12 @@ float stitch(float d,float along){return .6*smoothstep(.0012,.0004,abs(abs(d)-.0
 vec3 bumped(vec3 N,float h){vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition),a=cross(Y,N),b=cross(N,X);float d=dot(X,a);vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b);return normalize(max(abs(d),1e-12)*N-g);}
 `;
 const FRAG = 'varying vec3 vP;uniform vec4 uRide;uniform float uDamp;uniform highp sampler3D uFur;float hC;' + BUMP;
-function weave(m, key, { vert = '', height, colour, rough = '', more = '' }) {
-  m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, wind, { uFur: { value: furNoise() } });
+function weave(m, key, { vert = '', height, colour, rough = '', more = '', which = 'uDye' }) {
+  const dye = m.userData.dye = { uDye: { value: new THREE.Vector4() }, uBelt: { value: new THREE.Vector4() } }; /* colour, and one through how bright the stuff is; below 0: the rainbow */
+  m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, wind, dye, { uFur: { value: furNoise() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;uniform vec4 uRide;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvP=position;{vec3 p=position;float ax=abs(p.x);${vert}}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG + more)
-      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat hH=0.;{vec3 p=vP;float ax=abs(p.x),st=0.;vec3 c=diffuseColor.rgb;hC=0.;${height}${colour}c*=mix(1.,.55,uDamp);diffuseColor.rgb=c;}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDye,uBelt;' + FRAG + more)
+      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat hH=0.;{vec3 p=vP;float ax=abs(p.x),st=0.;vec3 c=diffuseColor.rgb;hC=0.;${height}${colour}{vec4 dy=${which};if(dy.a!=0.){float l=min(1.7,dot(c,vec3(.30,.55,.15))*abs(dy.a));vec3 rb=clamp(abs(fract(p.y*2.6+p.x*.6+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);c=(dy.a>0.?dy.rgb:mix(vec3(.05),vec3(.72),rb*rb))*l;}}c*=mix(1.,.55,uDamp);diffuseColor.rgb=c;}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);'); };
   m.customProgramCacheKey = () => 'wear' + key;
@@ -57,7 +58,7 @@ export function wearBreeches(m) {
 }
 export function wearBoots(m) {
   m.roughness = .46; m.color.setRGB(.115, .052, .026);
-  weave(m, 'boots', { more: 'uniform float uSnake;uniform vec3 uTop,uTone;' + KINDS,
+  weave(m, 'boots', { which: '(p.y<.7?uDye:uBelt)', more: 'uniform float uSnake;uniform vec3 uTop,uTone;' + KINDS,
     vert: 'float ar=smoothstep(-.052,-.040,p.z)*smoothstep(.062,.018,p.z)*smoothstep(.030,.0,p.y);transformed.y+=ar*.013;transformed.xz+=normal.xz*smoothstep(.030,.012,p.y)*.0035;', // a heel, an arch and a welt
     height: 'if(p.y<.7&&p.y>uTop.x+uTop.y*smoothstep(-.075,-.115,p.z)+uTop.z*smoothstep(-.015,.045,p.z))discard;if(p.y<.7)c*=uTone;vec3 pr=mat3(.80,.36,-.48,-.48,.86,-.15,.36,.35,.86)*p;vec4 n1=cn(pr*vec3(22.,16.,22.)),n2=cn(pr*57.+n1.rgb*2.6)*.6+cn(pr.zxy*131.+n1.gbr*3.)*.4;float an=smoothstep(.075,.02,abs(p.y-.145)),bl=step(.90,p.y);hH=(n2.r-.5)*.0008+(crease(cn(vec3(p.x*13.,p.y*44.+n1.r*1.5,p.z*13.)).g)-.6)*.0011*an+ridge(n1.g)*.0016*smoothstep(.2,.4,p.y)*(1.-bl);float top=(p.y-.455);hH+=seam(top)*.0016+seam((p.z+.075)*step(.06,ax))*.0*bl;st=stitch(top,p.x+p.z)*(1.-bl)+bl*smoothstep(.0012,.0004,abs(abs(p.y-.976)-.0135))*step(0.,sin((p.x+p.z)*900.));',
     colour: 'c*=.70+.55*n1.a;c=mix(c,c*vec3(1.9,1.75,1.6)+.015,smoothstep(.56,.80,n2.g)*.34);c=mix(c,c*1.7+vec3(.05,.03,.01),st*.7);c=mix(c,vec3(.36,.27,.17),smoothstep(.13,.0,p.y+(n1.b-.5)*.10)*.34*(1.-uDamp));{float so=smoothstep(.0245,.0225,p.y),cap=length(vec2(ax-.118-.012,p.z-.150)*vec2(1.,1.))-.062;c=mix(c,vec3(.040,.027,.018)*(.7+.6*n2.b),so);c*=1.-.55*smoothstep(.0035,.0,abs(p.y-.0265));c*=1.-.45*smoothstep(.0022,.0,abs(cap))*step(.04,p.z)*(1.-so);c=mix(c,c*1.5+.03,smoothstep(.0009,.0003,abs(abs(cap)-.0042))*step(.04,p.z)*step(0.,sin(p.x*1500.))*(1.-so)*.7);if(uSnake>.5&&p.y<.7){vec3 sc=vec3(.36,.29,.15),sn=normalize(cross(dFdx(p),dFdy(p)));float sh,sr;stuff(4.,p,sn,9.,sc,sh,sr);c=mix(sc*(.75+.4*n1.a),c,max(so,st*.6));hH+=sh;}}',
@@ -67,12 +68,14 @@ export function wearBoots(m) {
 /** What a piece is made of is the fourth number of its colour: 0 to .22 cloth (and how far the wind lifts it), .5 skin, 1 leather, 2 metal, 3 denim, 4 snakeskin, 5 fur, 6 plaited palm, 7 net, 8 wood, 9 coconut, 10 jersey, 11 linen, 12 striped linen */
 const KINDS = `
 vec2 flatOn(vec3 p,vec3 n){vec3 a=abs(n);return a.z>a.x&&a.z>a.y?p.xy:a.x>a.y?p.zy:p.xz;}
+/* soft folds, off the grid of the noise; u: its numbers, for whatever goes with them */
+float lay(vec3 p,out vec4 u){vec3 y=mat3(.80,.36,-.48,-.48,.86,-.15,.36,.35,.86)*p;u=cn(y*vec3(11.,6.,11.)+(cn(y.zxy*7.).rgb-.5)*1.7);return crease(u.r)*.7+crease(cn(y.yzx*23.+(u.gbr-.5)*1.9).g)*.3;}
 float thin(float w){return smoothstep(1.4,.45,w);} /* a pattern goes before it is smaller than a dot */
 void stuff(float k,vec3 p,vec3 n,float hem,inout vec3 c,out float h,out float ro){
   vec4 a=cn(p*34.),b=cn(p*90.),l=cn(p*11.);vec2 q=flatOn(p,n);h=0.;ro=.9;float st=0.;
-  if(k<3.5){ /* denim: a twill of blue over white, worn pale where it rubs, stitched twice along every hem */
-    float d=(q.x+q.y)*2300.,w=thin(fwidth(d)),tw=mix(.5,.5+.5*sin(d),w),wear=smoothstep(.45,.85,l.r*.6+a.g*.5)*.55+smoothstep(.012,.0,hem)*.5;
-    c=mix(c,vec3(dot(c,vec3(.4)))*1.7+vec3(.05,.07,.09),clamp(wear*.55,0.,.6));c*=mix(.80,1.16,tw)*(.86+.28*l.b);h=(crease(a.r)*.0020+crease(l.g)*.0045)+tw*.00010*w;st=1.;ro=.92;
+  if(k<3.5){ /* denim: a twill of blue over white, worn pale where it rubs, stitched twice along every hem */ vec4 u_;
+    float d=(q.x+q.y)*2300.,w=thin(fwidth(d)),tw=mix(.5,.5+.5*sin(d),w),f1=lay(p,u_),wear=smoothstep(.40,.80,u_.a*.6+u_.b*.5)*.45+smoothstep(.012,.0,hem)*.5;
+    c=mix(c,vec3(dot(c,vec3(.4)))*1.7+vec3(.05,.07,.09),clamp(wear*.55,0.,.6));c*=mix(.80,1.16,tw)*(.92+.14*u_.g);h=f1*.0034+tw*.00010*w;st=1.;ro=.92;
   }else if(k<4.5){ /* snakeskin: small rhombs, one over the other, dark diamonds over them */
     vec2 g=q*vec2(118.,74.),d_=vec2(g.x+g.y,g.y-g.x),f=fract(d_)-.5,o=floor(d_);float ed=mix(max(abs(f.x),abs(f.y)),length(f),.35)*2.,w=thin(max(fwidth(d_.x),fwidth(d_.y))*1.5),id=fract(sin(dot(o,vec2(12.9,78.2)))*43758.5),y=f.x+f.y+.5; /* a scale is a rhomb that lies on the next one down */
     vec2 z=vec2(q.x*9.,q.y*7.5);float dm=abs(fract(z.x)-.5)+abs(fract(z.y)-.5),pat=smoothstep(.36,.32,dm)-.55*smoothstep(.20,.16,dm);c=mix(c,c*vec3(.30,.24,.20),pat*.85);c*=.86+.28*id;c*=mix(1.,1.-.50*smoothstep(.72,1.,ed),w);h=mix(0.,(1.-ed*ed)*.0009+(.5-y)*.0005,w)+crease(l.g)*.0018;ro=.42+.18*b.r;
@@ -92,8 +95,12 @@ void stuff(float k,vec3 p,vec3 n,float hem,inout vec3 c,out float h,out float ro
     float d=q.x*2600.,w=thin(fwidth(d)),ga=clamp((k-10.)*2.5,0.,1.),g=.5+.5*sin(q.x*560.+a.r*9.+p.y*30.);c*=.95+.07*a.b+.03*sin(d)*w;c*=1.-.16*ga*(1.-g);h=crease(l.g)*.0008+ga*g*.0014;h+=smoothstep(.009,.0,hem)*.0007;ro=.95; /* ga: gathered on a cord. No stitches, only an edge that is turned in */
   }else{ /* linen, plain or with a sailor's stripes */
     if(k>11.5){float y=p.y+(l.r-.5)*.004;c=mix(c,vec3(.075,.115,.20),smoothstep(.10,.0,abs(fract(y*42.)-.5)-.16)*.88);}
-    float w=thin(fwidth(q.x*1500.)+fwidth(q.y*1500.));c*=.94+.10*a.a+.05*sin(q.x*1500.)*sin(q.y*1500.)*w;h=crease(l.r)*.0040+crease(a.g)*.0018;c*=.80+.28*smoothstep(0.,.55,crease(l.r)*.7+crease(a.g)*.4);st=.7;ro=.94;
+    float w=thin(fwidth(q.x*1500.)+fwidth(q.y*1500.));c*=.94+.10*a.a+.05*sin(q.x*1500.)*sin(q.y*1500.)*w;vec4 u_;float f1=lay(p,u_);h=f1*.0026;c*=.965+.05*smoothstep(0.,.5,f1);st=.7;ro=.94;
   }
+  if((k>10.5||k<3.5)&&fract(k)>.2){vec3 u=abs(p);float line=1.,on=0.; /* .3 more than the plain stuff: trousers, with their seams as she was modelled. line: how far from the nearest one */
+    if(p.y<1.01&&u.x<.22){line=abs(p.z+.022-(p.y-.95)*.04)+step(u.x,.06)+step(n.x*sign(p.x),.72);if(p.z>.0&&p.y>.86){float c=length(vec2(u.x-.128,(p.y-1.0)*.95))-.078;line=min(line,abs(c)+step(p.y,.9));line=min(line,abs(p.x)+step(p.y,.875));float j=p.x>0.?length(vec2(p.x*.9,min(0.,p.y-.905)))-.030:1.;line=min(line,abs(j)+step(1.,abs(j)));}
+    if(p.z<-.03&&p.y>.80){vec2 b=vec2(u.x-.066,p.y-.905);float s_=max(abs(b.x)-.036,abs(b.y+abs(b.x)*.22)-.040);line=min(line,abs(s_));line=min(line,u.x+step(p.y,.86));line=min(line,abs(p.y-.968-u.x*.05));}}
+    float w=fwidth(line),sm=step(w,.0045),g=sm*smoothstep(.0011+w,.0004,line),th=sm*smoothstep(.0009+w*.6,.0003,abs(line-.0028))*smoothstep(-.2,.3,sin((p.y+p.z+p.x)*1500.))*thin(fwidth(p.y+p.x)*1500.*.8);c*=1.-.42*g*thin(w*300.);h-=g*.0012;c=mix(c,k<3.5?vec3(.52,.27,.09):c*.66,th*.85);}
   if(st>0.&&hem<.03){float along=(abs(n.y)>.75?p.x+p.z:q.x)*1500.,t1=smoothstep(.0011,.0005,abs(hem-.0065)),t2=k<3.5?smoothstep(.0011,.0005,abs(hem-.0105)):0.,s_=(t1+t2)*smoothstep(-.25,.35,sin(along))*thin(fwidth(along)*.8);c=mix(c,k<3.5?vec3(.52,.27,.09):c*.62,s_*st);h+=smoothstep(.0085,.0060,hem)*.0011;}
 }
 `;

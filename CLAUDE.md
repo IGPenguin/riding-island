@@ -130,6 +130,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 - Near and far shapes of one plant are renewed in the same picture (`kin` in `src/landpack.js`), or a trunk is missing for a moment.
 - As an app on the home screen the page has to lie in the normal flow at `100vh`: with a fixed root iOS leaves a black bar at the bottom.
 - `s.hatted` means she wears a hat now, not that she owns one. All hats are shown through `R.hat`, because wind and horses take that object.
+- Dye on clothes (`src/dye.js`): all of a piece that has the shade of its first point takes the colour, buckles and laces keep theirs. So the main cloth of a new piece comes first. Blouse, breeches, boots and belt take it in their shader (`uDye`, `uBelt`).
 - Low leather shoes and ankle boots are her riding boots, cut lower in the shader (`CUT` in `src/trim.js`, `uTop` in `src/dress.js`); without high boots the breeches end at `uHem`.
 - Names in `WEAR` share `s.items` with the bag: a new one must not be called like something in `ITEMS`.
 - Eva's name may stand in any text: `src/eva.js` replaces it on the page by "somebody" until she is known. Texts must still read well then.

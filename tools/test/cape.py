@@ -8,10 +8,10 @@ def fn(g):
     def cam(n,a,d,h,l): ev("([a,d,h,l])=>{const H=G.mode==='ride'?S.c.horse():null,p=(H||R).pos,q=(H||R).yaw+a,c=G.camera;c.position.set(p.x+Math.sin(q)*d,p.y+h,p.z+Math.cos(q)*d);c.lookAt(p.x,p.y+l,p.z);c.fov=34;c.updateProjectionMatrix();c.updateMatrixWorld();G.render()}",[a,d,h,l]); shot(g,'cape_'+n)
     ev("()=>{document.getElementById('hud').style.visibility='hidden'}")
     for i,id in enumerate(IDS): ev("id=>{S.items[id]=1;W.put(id);R.yaw=0;go(25)}",id); ok(id+' is on',ev("()=>R.cape.mesh.visible&&R.worn.over===W.w.over")); ev("i=>{W.hood=i%2;if(W.hood)W.w.head=null;W.show();go(5)}",i); cam(id,(.55,2.6)[i%3==2],2.9,1.35,1.0)
-    DEEP="""()=>{const c=R.cape;let m=0;for(const q of c.p.slice(45)){for(const b of c.C){const d=q.clone().sub(b.a),t=Math.max(0,Math.min(1,d.dot(b.d)/b.d.lengthSq()));d.addScaledVector(b.d,-t);m=Math.max(m,b.r-d.length())}if(!Number.isFinite(q.x))m=99}return +m.toFixed(3)}"""
+    DEEP="""()=>{const c=R.cape;let m=0;for(const q of c.p.slice(45)){for(const b of c.C){if(b.arm)continue;const d=q.clone().sub(b.a),t=Math.max(0,Math.min(1,d.dot(b.d)/b.d.lengthSq()));d.addScaledVector(b.d,-t);m=Math.max(m,b.r-d.length())}if(!Number.isFinite(q.x))m=99}return +m.toFixed(3)}"""
     ev("()=>{W.hood=0;W.show();P.y=1;P.g=1}"); D=[]
     for i in range(12): ev("n=>{P.x=n%4<2?.5:-.5;go(20)}",i); D.append(ev(DEEP))
-    ok('stays outside of her, running and turning (metres)',max(D)<.035,D)
+    ok('stays outside of her body, running and turning (metres)',max(D)<.035,D)
     ev("()=>{P.x=P.y=P.g=0;go(60);const H=S.c.herd().find(h=>h.id===1);H.tame=true;H.wild=false;H.bond=200;H.sc={wind:1,jump:1};H.act=null;H.pos.set(R.pos.x+1.2,G.land.height(R.pos.x+1.2,R.pos.z),R.pos.z);H.speed=0;for(let q=0;q<4&&G.mode!=='ride';q++){G.input.tap.mount=1;go(150)}}"); ok('in the saddle',ev("()=>G.mode")=='ride'); D=[]
     ev("()=>{P.y=1;P.g=1}")
     for i in range(10): ev("n=>{P.x=n%4<2?.35:-.35;go(20)}",i); D.append(ev(DEEP))

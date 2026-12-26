@@ -2,6 +2,7 @@
 // All but the hats become part of her one kit mesh; the hats hang on R.hat, because the wind and horses take that.
 import * as THREE from 'three';
 import { Kit, kitMat, strawMat } from './dress.js';
+import { tint } from './dye.js';
 const { PI, sin, cos, abs, max, min, hypot, sqrt, sign } = Math, V = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V(x, y, z), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, RAD = PI / 180;
 /** kinds of stuff, see KINDS in dress.js */
 const CLOTH = .02, LEATHER = 1, PALM = 6, WOOD = 8, COCO = 9, PLAIN = 10;
@@ -173,8 +174,10 @@ const MAKE = {
   },
 };
 /** which hat hangs on R.hat. Whether it is on her head at all is decided in wardrobe.js */
-export function hat(R, id) {
+export function hat(R, id, d) {
   const H = R.hat, own = R.hats ??= { hat: [...H.children] }, k = own[id] || MAKE[id] ? id : 'hat'; if (!own[k]) { const o = MAKE[k](); o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); H.add(o); own[k] = [o]; } for (const q in own) for (const o of own[q]) o.visible = q === k;
+  const key = k + (d || ''); if (R.hatD === key) return; R.hatD = key; if (k === 'hat') { R.bandM.color.set('#b8483c'); if (d) R.bandM.color.setRGB(...(d === 'rainbow' ? [.6, .1, .45] : d)); return; } /* of a straw hat only the ribbon takes colour */
+  own[k][0].traverse(m => { const g = m.geometry, C = g?.attributes.color; if (!C || m.material === SUN) return; const o = g.userData.c ??= C.array.slice(), n = o.slice(); tint(n, g.attributes.position.array, 0, d); C.array.set(n); C.needsUpdate = true; });
 }
 /** for the loading bar: what the graphics card needs to know before the first hat goes on */
 export const sample = () => MAKE.tricorn();

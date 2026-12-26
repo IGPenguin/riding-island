@@ -5,7 +5,7 @@ import { Kit, kitMat } from './dress.js';
 import { casters } from './warm.js';
 const { PI, sin, cos, abs, max, min, hypot, sqrt } = Math, V = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V(x, y, z), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 export const CAPE = {
-  /** points across and down, metres from the collar to the hem, width at the collar and at the hem */ nx: 15, ny: 13, long: 1.00, top: .47, hem: 2.05,
+  /** points across and down, metres from the collar to the hem, width at the collar and at the hem */ nx: 15, ny: 13, long: 1.00, top: .47, hem: 2.0,
   /** what the air does to it: square to the cloth, along it; how much it flutters; what is left of a swing after a sixtieth of a second */ drag: .26, slip: .10, flutter: .34, calm: .982,
 };
 /** what they are called in WEAR, and the wool */
@@ -14,8 +14,8 @@ const LINEN = 11, METAL = 2, { nx: NX, ny: NY } = CAPE, SX = (NX - 1) * 3 + 1, S
 /** round her neck, from the left in front over the back to the right: where the cloth begins, as she was modelled */
 const neck = u => { const a = (u - .5) * 2 * 2.52, f = .5 - .5 * cos(a); return v(-sin(a) * .094, 1.449 - .030 * f * f, -.068 - cos(a) * mix(.080, .098, f)); };
 /** where it lies over the shoulders: two more rows that follow her chest, loosely */
-const yoke = (u, j) => { const a = (u - .5) * 2 * 2.30, s = sin(a), c = cos(a), f = .5 - .5 * c, k = abs(s); return j === 1 ? v(-s * .158, 1.436 - .040 * f * f - .012 * k, -.066 - c * mix(.106, .112, f)) : v(-s * .218, 1.366 - .020 * f * f - .010 * k, -.064 - c * mix(.128, .128, f)); };
-const width = j => mix(CAPE.top, CAPE.hem, (j / (NY - 1)) ** .62) / (NX - 1);
+const yoke = (u, j) => { const a = (u - .5) * 2 * 2.30, s = sin(a), c = cos(a), f = .5 - .5 * c, k = abs(s); return j === 1 ? v(-s * .168, 1.447 - .046 * f * f - .010 * k, -.066 - c * mix(.106, .112, f)) : v(-s * .240, 1.384 - .026 * f * f - .008 * k, -.064 - c * mix(.128, .128, f)); };
+const width = j => mix(CAPE.top, CAPE.hem, (j / (NY - 1)) ** .42) / (NX - 1);
 
 // ---- the parts that do not fly ----
 const skin = (K, high) => { const h = K.bone('Head'), n = K.bone('Neck'), s = K.bone('Spine2'); return p => { const a = high ? ss(1.47, 1.56, p[1]) : 0, b = (1 - a) * (high ? .5 : .25); return [[h, a], [n, b], [s, 1 - a - b]]; }; };
@@ -51,16 +51,27 @@ export class Cape {
     const m = this.mesh = new THREE.Mesh(shape(), material()); m.name = 'Cape'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; casters(m); m.userData.asIs = 1; R.root.add(m); this.A = new Float32Array(SX * NY * 3);
     /** what it lies on: two ends and a radius, in the frame of a bone or from joint to joint */
     const J = R.J, fix = (b, x0, y0, z0, x1, y1, z1, r) => ({ b: J[b], a0: v(x0, y0, z0).sub(J[b].bp), b0: v(x1, y1, z1).sub(J[b].bp), r }), limb = (a, b, r) => ({ f: J[a], g: J[b], r });
-    this.C = [fix('Spine2', -.150, 1.384, -.062, .150, 1.384, -.062, .082), fix('Spine2', 0, 1.47, -.075, 0, 1.40, -.070, .064), fix('Spine2', -.062, 1.33, -.040, -.050, 1.12, -.036, .118), fix('Spine2', .062, 1.33, -.040, .050, 1.12, -.036, .118), fix('Hips', -.066, 1.05, -.030, -.082, .88, -.046, .128), fix('Hips', .066, 1.05, -.030, .082, .88, -.046, .128),
-      ...['Left', 'Right'].flatMap(s => [limb(s + 'Arm', s + 'ForeArm', .070), limb(s + 'ForeArm', s + 'Hand', .058), limb(s + 'UpLeg', s + 'Leg', .088), limb(s + 'Leg', s + 'Foot', .066)])].map(c => ({ ...c, a: v(), d: v() })); this.H = [{ a: v(), d: v(), r: .33 }, { a: v(), d: v(), r: .37 }];
+    this.C = [fix('Spine2', -.150, 1.384, -.062, .150, 1.384, -.062, .082), fix('Spine2', 0, 1.47, -.075, 0, 1.40, -.070, .064), fix('Spine2', -.062, 1.33, -.040, -.050, 1.12, -.036, .118), fix('Spine2', .062, 1.33, -.040, .050, 1.12, -.036, .118), fix('Hips', -.066, 1.05, -.030, -.082, .88, -.046, .128), fix('Hips', .066, 1.05, -.030, .082, .88, -.046, .128), /* the loose blouse over her belt, and between her shoulder blades */ fix('Hips', -.050, 1.03, -.070, .050, 1.03, -.070, .112), fix('Spine2', -.045, 1.33, -.080, .045, 1.33, -.080, .086),
+      ...['Left', 'Right'].flatMap(s => [{ ...limb(s + 'Arm', s + 'ForeArm', .070), arm: s === 'Left' ? 1 : -1 }, { ...limb(s + 'ForeArm', s + 'Hand', .058), arm: s === 'Left' ? 1 : -1 }, limb(s + 'UpLeg', s + 'Leg', .088), limb(s + 'Leg', s + 'Foot', .066)])].map(c => ({ ...c, a: v(), d: v() })); this.H = [{ a: v(), d: v(), r: .33 }, { a: v(), d: v(), r: .37 }];
   }
-  shade(h) { if (h === this.h) return; this.h = h; const c = lin(h), A = this.mesh.geometry.attributes.color; for (let i = 0; i < A.count; i++) A.setXYZ(i, ...c); A.needsUpdate = true; }
+  /** c: a colour as light, or 'rainbow' */
+  shade(c) { const k = String(c); if (k === this.h) return; this.h = k; const A = this.mesh.geometry.attributes, C = A.color; for (let i = 0; i < C.count; i++) { const h = -A.rest.getY(i) * 1.1; C.setXYZ(i, ...(c === 'rainbow' ? [0, 2 / 3, 1 / 3].map(q => { const x = min(1, max(0, abs((h + q) % 1 * 6 - 3) - 1)); return .04 + .5 * x * x; }) : c)); } C.needsUpdate = true; }
   /** where bones and horse are now, in the world */
   bodies(W) {
     for (const c of this.C) { if (c.f) { c.a.copy(c.f.p).applyMatrix4(W); c.d.copy(c.g.p).applyMatrix4(W).sub(c.a); } else { q0.copy(c.b.q).multiply(q1.copy(c.b.bq).invert()); c.a.copy(c.a0).applyQuaternion(q0).add(c.b.p).applyMatrix4(W); c.d.copy(c.b0).applyQuaternion(q0).add(c.b.p).applyMatrix4(W).sub(c.a); } }
     const s = this.R.wornS, H = s?.c.ridden?.(); this.ride = H || null; if (H) { const M = H.root.matrixWorld, k = H.size || 1, [a, b] = this.H; a.a.set(0, 1.20, .46).applyMatrix4(M); a.d.set(0, 1.24, -.50).applyMatrix4(M).sub(a.a); a.r = .335 * k; b.a.set(0, 1.22, -.42).applyMatrix4(M); b.d.set(0, 1.17, -.66).applyMatrix4(M).sub(b.a); b.r = .345 * k; }
   }
   push(p, o, c, skinny) { d.subVectors(p, c.a); const l2 = c.d.lengthSq(), t = l2 ? min(1, max(0, d.dot(c.d) / l2)) : 0; d.addScaledVector(c.d, -t); const l = d.length() || 1e-4, r = c.r + skinny; if (l >= r) return; d.multiplyScalar(1 / l); p.addScaledVector(d, r - l); /* cloth on cloth does not slide freely */ e.subVectors(p, o); const s = e.dot(d); e.addScaledVector(d, -s); o.addScaledVector(e, .28); if (s < 0) o.addScaledVector(d, s); }
+  /** arms that hang or rest on her hips are one shape with her body, and the cloth lies over both: the net is too wide to feel a thin arm. In the frame of her chest, as she was modelled */
+  hull(W, calm) {
+    const s = this.R.J.Spine2, M = this.M ??= new THREE.Matrix4(), I = this.I ??= new THREE.Matrix4(), A = this.A_ ??= [1, -1].map(q => ({ s: q, n: q > 0 ? 'Left' : 'Right', L: [v(), v(), v(), v()] })); q0.copy(s.q).multiply(q1.copy(s.bq).invert()); M.makeRotationFromQuaternion(q0); w.copy(s.bp).negate().applyQuaternion(q0).add(s.p); M.setPosition(w); I.copy(M).invert(); M.premultiply(W);
+    for (const a of A) { const [x, y, z, e] = a.L, J = this.R.J; x.copy(J[a.n + 'Arm'].p).applyMatrix4(I); y.copy(J[a.n + 'ForeArm'].p).applyMatrix4(I); z.copy(J[a.n + 'Hand'].p).applyMatrix4(I); e.subVectors(z, y).setLength(.10).add(z); }
+    I.copy(M).invert(); for (let k = 2 * NX; k < 10 * NX; k++) {
+      this.free[k] = 0; const q = this.p[k]; d.copy(q).applyMatrix4(I); if (d.y > 1.44 || d.y < .74) continue; const a = A[d.x > 0 ? 0 : 1]; let far = 0, back = .150, fore = .150;
+      for (let n = 0; n < 3; n++) { const f = a.L[n], g = a.L[n + 1], y0 = max(f.y, g.y) + (n ? .03 : .06), y1 = min(f.y, g.y) - .03; if (d.y > y0 || d.y < y1) continue; const u = min(1, max(0, (d.y - f.y) / (g.y - f.y || 1e-4))), z = mix(f.z, g.z, u), x = mix(f.x, g.x, u) * a.s, open = ss(-.52, -.42, z) * ss(.30, .20, z); far = max(far, (x + .092) * open); back = max(back, (-.058 - z + .092) * open); fore = max(fore, (z + .058 + .085) * open); }
+      if (far < .17) continue; const z = d.z + .058, wide = mix(.165, far, calm), deep = mix(.150, z < 0 ? back : fore, calm), r = ((d.x / wide) ** 4 + (z / deep) ** 4) ** .25; if (r >= 1) continue; const f = min(1 / max(r, .25), 1 + .022 / max(.05, hypot(d.x, z))) - 1; e.set(d.x * f, 0, z * f).transformDirection(M).multiplyScalar(hypot(d.x * f, z * f)); q.add(e); this.o[k].addScaledVector(e, .85); this.free[k] = 1;
+    }
+  }
   reset(W) { const { p, o } = this; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, q = this.pinAt(i, W, e), u = (i / (NX - 1) - .5) * 2 * 2.3, f = min(1, j / 3); p[k].copy(q); d.set(-sin(u), 0, -cos(u)).transformDirection(W); p[k].addScaledVector(d, .125 * f + .012 * j); p[k].y -= STEP * max(0, j - .9) + .02 * f; o[k].copy(p[k]); } this.on = true; this.left = 0; }
   pinAt(i, W, out) { const s = this.R.J.Spine2; q0.copy(s.q).multiply(q1.copy(s.bq).invert()); return out.copy(this.pin[i]).sub(s.bp).applyQuaternion(q0).add(s.p).applyMatrix4(W); }
   update(dt, wind) {
@@ -74,9 +85,10 @@ export class Cape {
     for (let k = NX; k < 3 * NX; k++) { const q = this.pinAt(k, W, w), f = k < 2 * NX ? .5 : .16; d.subVectors(q, p[k]); p[k].addScaledVector(d, f); o[k].addScaledVector(d, f * .8); }
     for (let k = NX; k < p.length; k++) { const q = p[k], z = o[k], j = (k / NX) | 0, i = k % NX, m = N[k]; w.subVectors(q, z); /* one step of its way */ const vx = wind.x * 1.5 - w.x / h, vy = -w.y / h, vz = wind.z * 1.5 - w.z / h, sp = min(13, hypot(vx, vy, vz)), g = 1 + CAPE.flutter * (sin(T * (3 + sp * .9) - j * .95 + i * .55) + .6 * sin(T * (5.1 + sp * 1.3) - j * 1.7 - i * .9)), nd = (vx * m.x + vy * m.y + vz * m.z) * g, L = CAPE.drag * (1 - .55 * wet) * sp, S = CAPE.slip * (1 - .5 * wet), calm = CAPE.calm;
       z.copy(q); q.addScaledVector(w, calm); const F = min(140, abs(nd) * L) * Math.sign(nd) * h * h; q.addScaledVector(m, F); q.x += vx * S * h * h * 3; q.y += vy * S * h * h * 3 - G; q.z += vz * S * h * h * 3; }
+    { const a = p[3 * NX + 7], b = o[3 * NX + 7], sp = hypot(wind.x * 1.5 - (a.x - b.x) / h, wind.z * 1.5 - (a.z - b.z) / h), calm = 1 - .25 * ss(3, 7, sp); this.free ??= new Uint8Array(p.length); if (calm > .02 && !this.ride) this.hull(W, calm); else this.free.fill(0); }
     for (let it = 0; it < 6; it++) {
       for (let j = 0; j < NY; j++) { const r = width(j); for (let i = 0; i < NX; i++) { const k = j * NX + i; if (i < NX - 1) this.tie(k, k + 1, r, j ? 1 : 0, .004); if (j < NY - 1) { this.tie(k, k + NX, STEP, 1, .55); const x = hypot(STEP, (r + width(j + 1)) / 2); if (i < NX - 1) this.tie(k, k + NX + 1, x, .5, 0); if (i) this.tie(k, k + NX - 1, x, .5, 0); } if (j < NY - 2) this.tie(k, k + 2 * NX, STEP * 2, .5, .05); if (j && i < NX - 2) this.tie(k, k + 2, r * 2, 0, .006); } }
-      if (it % 2) for (let k = NX; k < p.length; k++) { const j = (k / NX) | 0, s = .008 + .004 * min(1, j / 6); for (const c of this.C) this.push(p[k], o[k], c, s); if (this.ride) for (const c of this.H) this.push(p[k], o[k], c, .015); else if (p[k].y < floor) { p[k].y = floor; o[k].lerp(p[k], .4); } }
+      if (it % 2) for (let k = NX; k < p.length; k++) { const j = (k / NX) | 0, s = .008 + .004 * min(1, j / 6); const f = this.free[k]; for (const c of this.C) if (!(f && c.arm)) this.push(p[k], o[k], c, s); if (this.ride) for (const c of this.H) this.push(p[k], o[k], c, .015); else if (p[k].y < floor) { p[k].y = floor; o[k].lerp(p[k], .4); } }
     }
   }
   /** two points no further apart than r; soft: how much it minds being nearer */

@@ -2,6 +2,7 @@
 // so it can never come through. Everything small and everything new is one mesh with one material, however much she puts on.
 import * as THREE from 'three';
 import { Kit, kit, kitMat, wind } from './dress.js';
+import { dyed, tint, soak } from './dye.js';
 import { Cape, collar, damp, isCape, SHADES } from './cape.js';
 import { HEADS, BANDS, SHOES, LACED, CUT, rim, hat, falls } from './trim.js';
 import { wearBare } from './face.js';
@@ -9,9 +10,9 @@ import { rough } from './see.js';
 import { casters } from './warm.js';
 const V = THREE.Vector3, { min, max, abs, hypot, sin, cos, atan2, PI } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 /** what can be put on her so far. The page (wardrobe.js) offers nothing else */
-export const LOOKS = new Set(['bare', 'bikini', 'blouse', 'breeches', 'boots', 'belt', 'hat', 'crown', 'scarf', 'pearls', 'coat', 'pony', 'plait', 'plaits', 'loose', 'bun', 'pixie', 'bob', 'dyehair', 'sunhat', 'palmhat', 'tricorn', 'bandana', 'headband', 'feather', 'hairrose', 'hairsun', 'thorncrown', 'flowerband', 'clogs', 'flipflops', 'snakeboots', 'ankleboots', 'lowshoes', ...Object.keys(SHADES)]);
+export const LOOKS = new Set(['bare', 'bikini', 'blouse', 'breeches', 'boots', 'belt', 'hat', 'crown', 'scarf', 'pearls', 'coat', 'pony', 'plait', 'plaits', 'loose', 'bun', 'pixie', 'bob', 'dyehair', 'dye', 'sunhat', 'palmhat', 'tricorn', 'bandana', 'headband', 'feather', 'hairrose', 'hairsun', 'thorncrown', 'flowerband', 'clogs', 'flipflops', 'snakeboots', 'ankleboots', 'lowshoes', ...Object.keys(SHADES), 'tank', 'crop', 'bandtop', 'knotblouse', 'shirt', 'knotshirt', 'fishnet', 'coconutbikini', 'shorts', 'denimshorts']);
 /** kinds of stuff: the fourth number of a colour, see kitMat() in dress.js */
-const JERSEY = 10;
+const METAL = 2, DENIM = 3, SNAKE = 4, FUR = 5, PALM = 6, NET = 7, WOOD = 8, SHELL = 9, JERSEY = 10, LINEN = 11, STRIPES = 12, stuff = (h, kind, k = .92) => [...lin(h).map(q => q * k), kind];
 
 // ---- her skin ----
 /** called once by Rider.dress: the skin joins the skeleton, and becomes the last of the shapes everything else is cut from */
@@ -36,9 +37,14 @@ function form(R) {
 }
 /** what is left of her skin when all the pieces lie on it: cut with the same lines, so nothing of it can come through in any pose. cuts: {f, keep} from cut(), {near} where a cord lies and she needs small triangles, or a plain question for whole ones */
 function pare(R, cuts) {
-  let G = R.whole; for (const c of cuts) if (!c.f && !c.near) { const h = G.P.map(c), T = G.T.filter(t => !(h[t[0]] && h[t[1]] && h[t[2]])); G = { ...G, T }; } for (const c of cuts) if (c.f) G = half(finer(G, c.f, .014, c.len), p => c.keep - c.f(p)); else if (c.near) G = finer(G, c.near, .012, .015); if (!G.T.length) return null;
+  let G = R.whole; for (const c of cuts) if (!c.f && !c.near) { const h = G.P.map(c), T = G.T.filter(t => !(h[t[0]] && h[t[1]] && h[t[2]])); G = { ...G, T }; } for (const c of cuts) if (c.deep) { const f = G.P.map(c.f), T = G.T.filter(t => t.some(i => f[i] < c.deep)); G = { ...G, T }; } else if (c.f) G = half(finer(G, c.f, .014, c.len), p => c.keep - c.f(p)); else if (c.near) G = finer(G, c.near, .012, .015); if (!G.T.length) return null;
   const at = new Map(), g = new THREE.BufferGeometry(), I = [], p = [], n = [], u = [], c = [], si = [], sw = []; for (const t of G.T) for (const i of t) { let k = at.get(i); if (k === undefined) { at.set(i, k = at.size); p.push(...G.P[i].toArray()); n.push(...G.N[i].toArray()); u.push(...G.U[i]); c.push(...G.C[i]); const w = settle(G.P[i], G.W[i]); for (let q = 0; q < 4; q++) { si.push(w[q]?.[0] ?? 0); sw.push(w[q]?.[1] ?? 0); } } I.push(k); }
   const F = (a, k) => new THREE.Float32BufferAttribute(a, k); g.setAttribute('position', F(p, 3)); g.setAttribute('normal', F(n, 3)); g.setAttribute('uv', F(u, 2)); g.setAttribute('color', F(c, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', F(sw, 4)); g.setIndex(I); return g;
+}
+/** blouse and breeches as they were modelled, every place once: what is cut wider than her skin is cut out of these */
+function wide(R, name) {
+  R.wide ??= {}; if (R.wide[name]) return R.wide[name]; const g = parts(R)[name].geometry, A = g.attributes, I = g.index, n = min(I.count, g.drawRange.count), at = new Map(), of = new Map(), F = { P: [], N: [], W: [], T: [] }, get = ['getX', 'getY', 'getZ', 'getW'], put = i => { let k = of.get(i); if (k !== undefined) return k; const p = new V().fromBufferAttribute(A.position, i), id = p.toArray().map(q => Math.round(q * 1e4)).join(); k = at.get(id); if (k === undefined) { at.set(id, k = F.P.length); F.P.push(p); F.N.push(new V()); F.W.push(get.map(f => [A.skinIndex[f](i), A.skinWeight[f](i)]).filter(w => w[1] > 0)); } of.set(i, k); F.N[k].add(new V().fromBufferAttribute(A.normal, i)); return k; };
+  for (let i = 0; i < n; i += 3) { const t = [0, 1, 2].map(q => put(I.getX(i + q))); if (t[0] !== t[1] && t[1] !== t[2] && t[2] !== t[0]) F.T.push(t); } for (const q of F.N) q.normalize(); return R.wide[name] = F;
 }
 /** her skin together with the neck that belongs to her head: what lies round the neck lies on both */
 function joined(R) {
@@ -63,7 +69,7 @@ function half(F, f) {
   G.T = T; return G;
 }
 /** a piece that lies close: the part of a shape where f is above 0 (roughly metres from its hem), cut off cleanly, lifted by off, with a hem turned in towards the skin. plain: how often it is smoothed where that says so */
-function cut(K, F0, f, { off, col, len, taut, plain = 0, where = () => 0, hem = .0016, skin = 1, keep = .003 }) {
+function cut(K, F0, f, { off, col, len, taut, deep /* a loose piece: her skin stays this far in from the hem */, plain = 0, where = () => 0, hem = .0016, skin = 1, keep = .003 }) {
   const G = half(finer(F0, f, .014, len), f), to = new Map(), X = [], tri = G.T.map(t => t.map(i => { let k = to.get(i); if (k === undefined) { to.set(i, k = X.length); X.push({ p: G.P[i].clone(), n: G.N[i].clone(), w: settle(G.P[i], G.W[i]), d: max(0, G.v[i]) }); } return k; }));
   const nb = X.map(() => new Set()), side = new Map(); for (const [a, b, c] of tri) for (const [i, j] of [[a, b], [b, c], [c, a]]) { nb[i].add(j); nb[j].add(i); side.set(i * 1e5 + j, [i, j]); }
   const rim = [...side.values()].filter(([i, j]) => !side.has(j * 1e5 + i)), edge = new Set(rim.flat()), next = new Map(); for (const [i, j] of rim) { next.set(i, [...(next.get(i) || []), j]); next.set(j, [...(next.get(j) || []), i]); }
@@ -73,9 +79,9 @@ function cut(K, F0, f, { off, col, len, taut, plain = 0, where = () => 0, hem = 
   if (plain) { even(plain); lift(); if (taut) for (let k = 0; k < 3; k++) { even(plain); if (k < 2) lift(); } } // smoothing never takes it into the skin. taut: spanned from hem to hem like a sheet, there is no skin below it
   for (const x of X) x.m = new V(); const u = new V(), w = new V(); for (const [a, b, c] of tri) { u.subVectors(X[b].q, X[a].q).cross(w.subVectors(X[c].q, X[a].q)); X[a].m.add(u); X[b].m.add(u); X[c].m.add(u); }
   for (const x of X) x.m.normalize().lerp(x.n, 1 - min(1, x.k * 1.5)).normalize(); if (taut) for (let k = 0; k < 6; k++) { const Q = X.map(x => x.m.clone()); X.forEach((x, i) => { for (const j of nb[i]) x.m.addScaledVector(Q[j], .8 / nb[i].size); x.m.normalize(); }); } // the light of the skin below, and its own where it was smoothed
-  const id = X.map(x => K.point(x.q, x.m, col(x.p, x.d), x.w, max(0, x.d))); for (const [a, b, c] of tri) K.i.push(id[a], id[b], id[c]);
+  const put = x => K.point(x.q, x.m, col(x.p, x.d), x.w, max(0, x.d)), mid = X.reduce((a, x, i) => x.d > X[a].d ? i : a, 0), id = []; id[mid] = put(X[mid]); /* first a point far from every hem: tint() takes the shade of the piece from it */ X.forEach((x, i) => { if (i !== mid) id[i] = put(x); }); for (const [a, b, c] of tri) K.i.push(id[a], id[b], id[c]);
   if (skin) { const low = new Map(), lo = i => { let k = low.get(i); if (k === undefined) { const x = X[i]; low.set(i, k = [K.point(x.q, x.m, col(x.p, 0), x.w, 0), K.point(x.p.clone().addScaledVector(x.n, -hem), x.m, col(x.p, 0).map((c, q) => q < 3 ? c * .86 : c), x.w, 0)]); } return k; }; for (const [i, j] of rim) { const a = lo(i), b = lo(j); K.i.push(b[0], a[0], a[1], b[0], a[1], b[1]); } }
-  return { f, keep, len }; // and there her skin is cut away, see pare()
+  return deep ? { f, deep } : { f, keep, len }; // and there her skin is cut away, see pare()
 }
 /** the nearest place on a shape: point, normal, bones */
 export function nearest(F, p) {
@@ -114,43 +120,123 @@ const calm = p => max(ss(.905, .86, p.y) * ss(.075, .035, abs(p.x)), ss(1.20, 1.
 /** how much the cloth is gathered where a cord runs through its hem */
 const drawn = p => p.y > 1.1 ? ss(.026, .004, p.y - fold(abs(p.x))) : ss(.030, .006, mix(TOPF, TOPB, ss(.02, -.045, p.z)) - p.y);
 /** triangles and cords in one stuff. No cords where a collar or another top lies on them */
+function ties(K, R, cd) { const S = R.neckForm ??= joined(R), r = .0020, q = (x, y, z) => new V(x, y, z), N = nearest(S, q(0, 1.474, -.14)), L = []; for (const s of [-1, 1]) { const l = onSkin(S, [q(s * .0790, 1.316, .092), q(s * .0795, 1.364, .072), q(s * .078, 1.398, .045), q(s * .071, 1.428, .016), q(s * .066, 1.452, -.020), q(s * .062, 1.466, -.058), q(s * .043, 1.474, -.100), N.p.clone()], 28, r); L.push(...l); cord(K, l, r, cd); } bow(K, S, N, q(1, 0, 0), q(0, -1, -.15).normalize(), r * .9, cd, .8, .035); return [nearTo(L)]; }
+const nearTo = L => ({ near: p => { let m = 1; for (const e of L) m = min(m, e.p.distanceToSquared(p)); return Math.sqrt(m); } });
 function swimsuit(K, F, R, w, c, cd = c) {
   const one = w.top === 'overall' || w.top === 'dress', open = !w.top || w.top === 'fishnet' || w.top === 'overall', low = !w.legs && !one || w.legs === 'skirt' || w.legs === 'palmskirt' || w.top === 'dress', o = { off: p => .0022 + .0014 * calm(p) + .0022 * calm(p) * ss(.95, .90, p.y), col: p => [c[0], c[1], c[2], c[3] + (c[3] === JERSEY ? .4 * drawn(p) : 0)], plain: 7, where: calm }, out = [], S = R.neckForm ??= joined(R), r = .0020, q = (x, y, z) => new V(x, y, z), L = [], tie = (P, n) => { const l = onSkin(S, P, n, r); L.push(...l); cord(K, l, r, cd); };
   if (open) out.push(cut(K, F, triangles, o)); if (low && !R.tucked) out.push(cut(K, F, slim, { ...o, len: .008, keep: .0012, taut: 1, plain: 12, where: p => ss(0, .006, slim(p)), off: (p, d) => .0014 + .0026 * ss(0, .012, d) }));
   if (open && !w.over && w.top !== 'fishnet') { const N = nearest(S, q(0, 1.474, -.14)), B = nearest(S, q(0, 1.226, -.14)); for (const s of [-1, 1]) { tie([q(s * .0790, 1.330, .085), q(s * .0795, 1.364, .072), q(s * .078, 1.398, .045), q(s * .071, 1.428, .016), q(s * .066, 1.452, -.020), q(s * .062, 1.466, -.058), q(s * .043, 1.474, -.100), N.p.clone()], 26); tie([q(s * .100, 1.2300, .045), q(s * .140, 1.2320, .0), q(s * .150, 1.2310, -.035), q(s * .125, 1.2285, -.090), q(s * .060, 1.2265, -.125), B.p.clone()], 24); }
     tie([q(-.028, 1.2310, .10), q(0, 1.2345, .10), q(.028, 1.2310, .10)], 6); bow(K, S, N, q(1, 0, 0), q(0, -1, -.15).normalize(), r * .9, cd, .8, .035); bow(K, S, B, q(1, 0, 0), q(0, -1, 0), r, cd); }
   if (low && !w.legs && !one && !R.tucked) for (const s of [-1, 1]) { const H = nearest(S, q(s * .20, .972, -.012)); tie([q(s * .046, TOPF - .009, .076), q(s * .054, TOPF - .005, .072), q(s * .100, .952, .064), q(s * .145, .964, .055), H.p.clone()], 14); tie([H.p.clone(), q(s * .155, .969, -.075), q(s * .125, .963, -.12), q(s * .086, TOPB - .004, -.13)], 12); bow(K, S, H, q(0, 0, 1), q(0, -1, 0), r, cd, .95, .050); L.push(...[0, .015, .03, .045].map(y => nearest(S, q(s * .20, .972 - y, -.012)))); }
-  if (L.length) out.push({ near: p => { let m = 1; for (const e of L) m = min(m, e.p.distanceToSquared(p)); return Math.sqrt(m); } }); return out;
+  if (L.length) out.push(nearTo(L)); return out;
 }
+const CREAM = '#efe6d2', SUIT = (c, cd) => (K, F, R, w) => swimsuit(K, F, R, w, c, cd);
 const UNDER = {
-  bikini: (K, F, R, w) => swimsuit(K, F, R, w, [...lin('#efe6d2').map(q => q * .92), JERSEY]),
+  bikini: SUIT(stuff(CREAM, JERSEY)),
+  /** two halves of a nut on a band of plaited palm leaf, the lower part plaited as well */
+  coconutbikini(K, F, R, w) {
+    const straw = stuff('#c9b777', PALM, .85), rope = stuff('#8a6c43', 1, .8), open = !w.top || w.top === 'fishnet' || w.top === 'overall', out = []; if (open) { out.push(cut(K, F, p => min(1.252 + .012 * ss(.0, -.08, p.z) - p.y, p.y - 1.206, -arm(p)), { off: .0035, col: () => straw })); if (!w.over && w.top !== 'fishnet') out.push(...ties(K, R, rope, 'neck')); shells(K, F); out.push({ f: p => .047 - hypot(abs(p.x) - .0745, p.y - 1.272) - (p.z < 0 ? 1 : 0), keep: .004 }); }
+    return [...out, ...swimsuit(K, F, R, { ...w, top: 'x' }, straw, rope)];
+  },
 };
-const TOP = {}, LEGS = {}, FEET = SHOES, OVER = {}, ARMS = { }, SMALL = { ...HEADS, ...BANDS }; /* SMALL: lies on top of everything, whatever is below */
+/** the shells: half an egg each, a little squashed, with a rim and three cords through it */
+function shells(K, F) {
+  for (const s of [-1, 1]) { const q = nearest(F, new V(s * .0745, 1.272, .12)), n = q.n.clone().lerp(new V(s * .15, -.05, 1), .5).normalize(), x = new V(0, 1, 0).cross(n).normalize(), y = new V().crossVectors(n, x), o = q.p.clone().addScaledVector(n, -.027), put = (a, h, e = 0) => { const c = cos(h), l = .0525 * c * (1 + .03 * sin(a * 3 + s)) + e; return o.clone().addScaledVector(x, cos(a) * l * 1.02).addScaledVector(y, sin(a) * l).addScaledVector(n, sin(h) * .040 + .004).toArray(); }, br = stuff('#6a4527', SHELL, .8), wt = () => q.w;
+    K.sheet(26, 9, (u, v) => put(u * PI * 2, v * PI * .5), (u, v) => [...br.slice(0, 3).map(c => c * (.86 + .3 * v)), SHELL], wt, true); K.sheet(26, 3, (u, v) => { const a = u * PI * 2, t = v * PI - PI / 2; return put(a, 0, cos(t) * .0022).map((c, i) => c + n.getComponent(i) * sin(t) * .003); }, stuff('#c7a878', SHELL, .8), wt, true); }
+}
+/** a knot in front or behind with two short ends: what holds a tied piece together. q: place on the skin, down: which way the ends fall */
+function knot(K, S, q, side, down, k, col, len = .07, lift = .006) {
+  const lay = (x, y, z) => { const e = nearest(S, q.p.clone().addScaledVector(side, x).addScaledVector(down, y)); return { p: e.p.clone().addScaledVector(e.n, z), w: e.w }; }, o = lay(0, 0, lift + .008 * k), n = q.n, sh = f => [...col.slice(0, 3).map(c => c * f), col[3]];
+  for (const s of [-1, 1]) { const L = len * (s > 0 ? 1.12 : .94), G = Array.from({ length: 9 }, (_, j) => { const v = j / 8, w = mix(.005, .017, ss(0, .75, v)) * k * (1 - .75 * ss(.82, 1, v)); return Array.from({ length: 7 }, (_, i) => { const u = i / 6 * 2 - 1; return lay(s * (.004 + .030 * v * k * (1 - .3 * v)) + u * w * .92, L * v + u * w * s * .45, lift * (1 - v * .5) + .0035 * k * (1 + cos(u * 5 + s)) * (1 - .6 * v)); }); }), W = { w: null }; K.sheet(6, 8, (u, v) => { const e = G[Math.round(v * 8)][Math.round((s > 0 ? 1 - u : u) * 6)]; W.w = e.w; return e.p.toArray(); }, (u, v) => sh(.78 + .26 * cos((u * 2 - 1) * 5 + s) + .1 * v), () => W.w); }
+  K.sheet(12, 9, (u, v) => { const a = u * PI * 2, t = v * 2 - 1, e = Math.sqrt(1 - t * t * .92), c = 1 + .12 * cos(t * 7 + sin(a) * 1.4); return o.p.clone().addScaledVector(side, t * .012 * k).addScaledVector(down, sin(a) * .0115 * k * e * c + t * .003).addScaledVector(n, cos(a) * .0095 * k * e * c).toArray(); }, (u, v) => sh(.80 + .24 * cos((v * 2 - 1) * 7 + sin(u * PI * 2) * 1.4)), () => q.w, true);
+}
+
+// ---- tops ----
+/** how far along the arm, from the shoulder; and 'not on the arm, or not further than len' */
+const along = p => (abs(p.x) - .172) * .743 + (1.38 - p.y) * .669, sleeve = (p, len) => max(-arm(p), len - along(p));
+/** a neckline: round in front (a deep, b high at the shoulder), higher behind. w: how wide on the shoulder */
+const neck = (p, front, back, w) => { const deep = 1.462 - mix(back, front, ss(-.085, -.005, p.z)); return (hypot(p.x / w, max(0, 1.462 - p.y) / deep) - 1) * min(w, deep); };
+const jersey = stuff('#e9e1d0', JERSEY), TOP = {
+  /** narrow over the shoulders, cut out under the arms, into the waistband or down to the hip */
+  tank(K, F, R, w) { const low = w.legs ? .955 : .925, f = p => { const x = abs(p.x), hole = p.y > 1.255 ? mix(.151, .108, ss(1.255, 1.40, p.y)) - x : max(-arm(p), .19 - x); return min(p.y - low, neck(p, 1.335, 1.395, .064), hole * .9, .2 - x); }; return [cut(K, F, f, { off: p => .0022 + .0016 * calm(p) + (w.legs ? 0 : .006 * ss(1.06, .93, p.y)), col: () => jersey, plain: 8, where: p => max(calm(p), .35 * ss(1.24, 1.18, p.y)) })]; },
+  /** short sleeves, and it ends above the waist */
+  crop(K, F, R, w) { const f = p => min(p.y - 1.128 - .006 * sin(atan2(p.x, p.z) * 3), neck(p, 1.392, 1.432, .072), sleeve(p, .105)); return [cut(K, F, f, { off: p => .0030 + .0016 * calm(p) + .009 * ss(1.23, 1.13, p.y) * ss(-.14, .1, p.z) + .007 * ss(.02, .10, along(p)) * ss(-.03, .01, arm(p)), col: () => jersey, plain: 8, where: p => max(calm(p), .4 * ss(1.24, 1.18, p.y)) })]; },
+  /** a strip of old sail round the chest, tied behind */
+  bandtop(K, F, R, w) { const c = stuff('#e6dcc6', STRIPES), S = R.neckForm ??= joined(R), f = p => min(1.322 - .012 * ss(.04, .13, abs(p.x)) - .008 * ss(-.02, -.1, p.z) - p.y, p.y - 1.203 - .012 * ss(-.03, -.11, p.z), -arm(p) + .004), q = nearest(S, new V(0, 1.262, -.2)), a = cut(K, F, f, { off: p => .0030 + .0018 * calm(p), col: () => c, plain: 8, where: calm }); if (!w.over) knot(K, S, q, new V(1, 0, 0), new V(0, -1, 0), 1, c, .085, .004); return [a]; },
+  /** the blouse, tied in front above the waist */
+  knotblouse: (K, F, R, w) => tied(K, F, R, w, stuff('#efe9dc', LINEN, .86), true),
+  /** a work shirt without a collar, made for somebody bigger */
+  shirt(K, F, R, w) { return [shirtOf(K, R, p => min(p.y - (w.legs ? .985 : .890), sleeve(p, .235)), stuff('#b3c6d0', LINEN), .013, !!w.legs)]; },
+  knotshirt: (K, F, R, w) => tied(K, F, R, w, stuff('#b3c6d0', LINEN), false),
+  /** an old net with a hole for the head. Something is always worn below it */
+  fishnet(K, F, R, w) {
+    const c = stuff('#97a08a', NET, .9), cork = stuff('#b98d5c', WOOD, .9), S = wide(R, 'Shirt'), f = p => min(p.y - .985 - .012 * sin(atan2(p.x, p.z + .02) * 2 + 1), openNeck(p), sleeve(p, .135)); cut(K, S, f, { off: p => .0075 + .004 * ss(1.1, 1.0, p.y), col: () => c, skin: 0, plain: 3, where: () => .5 });
+    for (const [x, z, k] of [[-.112, .06, 1], [.045, .12, .9], [.128, -.05, 1.05]]) { const q = nearest(S, new V(x, .992, z)), t = new V(0, 1, 0).cross(q.n).normalize(), o = q.p.clone().addScaledVector(q.n, .017); K.sheet(12, 7, (u, v) => { const a = u * PI * 2, e = v * 2 - 1, b = Math.sqrt(max(0, 1 - e ** 4)); return o.clone().addScaledVector(t, e * .017 * k).addScaledVector(q.n, cos(a) * .0095 * k * b).addScaledVector(new V(0, 1, 0), sin(a) * .0095 * k * b).toArray(); }, cork, () => q.w, true); } return [];
+  },
+};
+/** the neck of a shirt without its collar: closed round the neck, open a hand's breadth in front */
+const openNeck = p => { const x = abs(p.x), fr = ss(-.045, .005, p.z); return min(mix(1.458, 1.424 + .16 * x, fr) - p.y, fr > .5 ? max(x - .030 * ss(1.325, 1.42, p.y), 1.325 - p.y) : 1); };
+/** a loose shirt out of her own shape: it hangs from the breast and the shoulder blades, wide sleeves. more: how much cloth there is at the waist */
+function shirtOf(K, R, f, c, more, tuckd) { const S = R.neckForm ??= joined(R); return cut(K, S, p => min(f(p), openNeck(p)), { off: p => { const a = ss(-.03, .02, arm(p)); return mix(.0055 + more * ss(1.26, 1.08, p.y) * (tuckd ? ss(1.000, 1.050, p.y) : 1) - (tuckd ? .0035 * ss(1.045, 1.005, p.y) : 0) * (.75 + .25 * cos(atan2(p.x, p.z) * 9 + p.y * 14)), .0085 + .010 * ss(.06, .22, along(p)), a); }, col: () => c, plain: 12, where: p => max(calm(p), .55), hem: .003 }); }
+/** tied in front: the hem runs up to a knot under the ribs. collar: with the collar of the blouse */
+function tied(K, F, R, w, c, collar) {
+  const S = R.neckForm ??= joined(R), hem = p => p.y - mix(1.108, 1.090, ss(.05, -.05, p.z)) - .020 * ss(.07, .0, abs(p.x)) * ss(0, .05, p.z), f = p => min(hem(p), sleeve(p, .235)); const a = collar ? cut(K, wide(R, 'Shirt'), f, { off: .0012, col: () => c, deep: .06, hem: .003 }) : shirtOf(K, R, f, c, .010), q = nearest(S, new V(.004, 1.118, .2)); knot(K, S, q, new V(1, 0, 0), new V(0, -1, .1).normalize(), 1.35, c, .080, .011); return [a];
+}
+
+// ---- trousers and skirts ----
+const waist = 1.002;
+/** the way round one leg and how far down it; where the legs meet nothing gets wider */
+const inside = p => ss(.052, .020, abs(p.x)) * ss(.72, .84, p.y);
+/** trousers out of her own shape. to: where the legs end; seat, thigh, hem: how loose they are there */
+function legsOf(K, F, R, w, c, { to, top = waist, seat = .0045, thigh = .008, hem = .013, rag = 0, plain = 10 }) { const f = p => min(.24 - abs(p.x), top - p.y, p.y - to - rag * (sin(p.x * 210) + sin(p.z * 170 + p.x * 90)) * .5); return [cut(K, F, f, { off: p => mix(mix(mix(seat, thigh, ss(.93, .84, p.y)), hem, ss(.84, to, p.y)), .0035, inside(p)) + .0016 * ss(.985, .995, p.y) + (w.belt ? .009 * ss(.925, .950, p.y) * ss(.05, .13, abs(p.x)) : 0) /* out to the belt */, col: c, plain, hem: .0026, where: p => mix(.30, .85, max(calm(p), ss(.88, .80, p.y))) })]; }
+const LEGS = {
+  shorts: (K, F, R, w) => { const c = stuff('#c9b48a', LINEN + .3); return legsOf(K, F, R, w, () => c, { to: .700, thigh: .012, hem: .021 }); },
+  /** jeans with the legs cut off: white threads at the edge */
+  denimshorts: (K, F, R, w) => { const c = stuff('#55708f', DENIM + .3); return legsOf(K, F, R, w, (p, d) => { const e = ss(.008, 0, p.y - .775) * .7; return [...c.slice(0, 3).map(q => mix(q, .52, e)), c[3]]; }, { to: .770, thigh: .0055, hem: .0085, rag: .003 }); },
+};
+const FEET = SHOES, OVER = {}, ARMS = {}, SMALL = { ...HEADS, ...BANDS }; /* SMALL: lies on top of everything, whatever is below */
 
 // ---- putting it on ----
 /** which of the shapes that came with her are to be seen: the blouse, the breeches, the boots with the belt painted round them */
 const parts = R => R.parts ??= (() => { const o = {}; R.body.traverse(m => { if (m.isSkinnedMesh && ['Shirt', 'Breeches', 'Boots'].includes(m.name)) o[m.name] = m; }); { const m = o.Boots, g = m.geometry, P = g.attributes.position, I = g.index, n = g.drawRange.count === Infinity ? I.count : g.drawRange.count, some = (name, keep) => { const q = new THREE.SkinnedMesh(new THREE.BufferGeometry(), m.material), L = []; for (let i = 0; i < n; i += 3) if (keep(P.getY(I.getX(i)))) L.push(I.getX(i), I.getX(i + 1), I.getX(i + 2)); for (const k in g.attributes) q.geometry.setAttribute(k, g.attributes[k]); q.geometry.setIndex(L); q.name = name; q.bind(m.skeleton, m.bindMatrix); q.frustumCulled = false; q.castShadow = q.receiveShadow = true; q.visible = false; m.parent.add(q); return q; }; o.boot = some('Boot', y => y < .6); o.belt = some('Belt', y => y > .6); } return o; })();
-/** a shape for the mesh, with a rough one behind it for the pass of the shadows */
+/** a piece is made once: its lists, its rough shape for the shadow, and where her skin ends under it. key: all that changes its cut */
+const DONE = new Map();
+function piece(key, R, build) {
+  let q = DONE.get(key); if (q) return q; const K = new Kit(R), cuts = build(K) || []; if (!K.i.length) q = { cuts, n: 0 }; else { const g = K.shape(), I = Array.from(g.index.array); q = { cuts, n: g.attributes.position.count, g, I, J: rough(g, I, .02) }; } if (DONE.size > 90) DONE.delete(DONE.keys().next().value); DONE.set(key, q); return q;
+}
+/** all pieces as one shape, first the fine triangles, then the rough ones for the pass of the shadows. L: [piece, what it was dyed with, see dye.js]. The kept piece itself stays undyed */
+function sew(L) {
+  L = L.filter(q => q[0].n); let n = 0, a = 0, b = 0; for (const [q] of L) { n += q.n; a += q.I.length; b += q.J.length; } if (!n) return null; const g = new THREE.BufferGeometry(), A = new (n > 65535 ? Uint32Array : Uint16Array)(a + b), at = {}; for (const [k, m, T] of [['position', 3, Float32Array], ['normal', 3, Float32Array], ['color', 4, Float32Array], ['hem', 1, Float32Array], ['skinIndex', 4, Uint16Array], ['skinWeight', 4, Float32Array]]) g.setAttribute(k, new THREE.BufferAttribute(at[k] = new T(n * m), m));
+  let o = 0, x = 0, y = a; for (const [q, d] of L) { for (const k in at) at[k].set(q.g.attributes[k].array, o * g.attributes[k].itemSize); if (d) tint(at.color.subarray(o * 4, (o + q.n) * 4), at.position.subarray(o * 3), 0, d); for (const i of q.I) A[x++] = i + o; for (const i of q.J) A[y++] = i + o; o += q.n; } g.setIndex(new THREE.BufferAttribute(A, 1)); g.userData.r = [a, b]; g.setDrawRange(0, a); return g;
+}
+/** a new shape for a mesh */
 function fit(m, g) {
-  const I = Array.from(g.index.array), J = rough(g, I, .02), T = g.attributes.position.count > 65535 ? Uint32Array : Uint16Array, A = new T(I.length + J.length); A.set(I); A.set(J, I.length); g.setIndex(new THREE.BufferAttribute(A, 1)); g.userData.r = [I.length, J.length]; g.setDrawRange(0, I.length); if (m.geometry !== g) { const o = m.geometry; m.geometry = g; if (o && m.userData.mine) o.dispose(); m.userData.mine = 1; }
+  if (!g.userData.r) { const I = Array.from(g.index.array), J = rough(g, I, .02), A = new (g.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(I.length + J.length); A.set(I); A.set(J, I.length); g.setIndex(new THREE.BufferAttribute(A, 1)); g.userData.r = [I.length, J.length]; g.setDrawRange(0, I.length); }
+  if (m.geometry !== g) { const o = m.geometry; m.geometry = g; if (o && !o.userData.keep) o.dispose(); }
   if (!m.userData.asIs) { casters(m); m.userData.asIs = 1; m.onBeforeShadow = () => { const [a, b] = m.geometry.userData.r; m.geometry.setDrawRange(a, b); }; m.onAfterShadow = () => m.geometry.setDrawRange(0, m.geometry.userData.r[0]); }
 }
+/** her skin for a set of pieces: the last few are kept */
+const PARED = new Map();
+function skinFor(R, key, cuts) { if (PARED.has(key)) return PARED.get(key); const g = pare(R, cuts); if (g) g.userData.keep = 1; if (PARED.size > 11) { const k = PARED.keys().next().value, o = PARED.get(k); if (o !== R.flesh.geometry) o?.dispose(); PARED.delete(k); } PARED.set(key, g); return g; }
 /** what lies under the covers is not drawn: with bare legs nothing of them may show through a sleeping bag */
 export const tuck = (R, on) => { if (!!on !== !!R.tucked) { R.tucked = !!on; if (R.worn) dress(R, R.worn, R.wornS, R.wornC); } };
 /** w: a name or nothing for every place on her (START in wardrobe.js). col: her colours, id to key of DYES in mane.js. Called when something changes, never in every picture */
 export function dress(R, w, s, col) {
-  if (s) { if (w.over === 'coat') R.wearPoncho(); if (R.poncho) R.poncho.visible = w.over === 'coat'; if (R.hat) hat(R, w.head); if (s.reef?.neck) s.reef.neck.visible = w.neck === 'pearls'; R.wornS = s; }
-  if (!R.flesh) return; R.mane.set(w.hair || 'pony'); R.mane.dye(col?.hair, col?.ends); R.mane.thick = w.over ? .022 : w.top ? .010 : 0; R.worn = { ...w }; R.wornC = col; const key = JSON.stringify([{ ...w, hair: falls(w) }, R.tucked, R.hood, isCape(w.over) && R.hat?.visible]); if (key === R.wornKey) return; R.wornKey = key; R.wornN = (R.wornN || 0) + 1;
-  const M = parts(R), F = R.form, blouse = !w.top ? 0 : !TOP[w.top], breeches = w.legs && !LEGS[w.legs] && !R.tucked, boots = w.feet && !FEET[w.feet] && !R.tucked, belt = !!w.belt, one = w.top === 'overall' || w.top === 'dress', K = new Kit(R), hide = [];
-  const cut = boots && CUT[w.feet], naked = cut || !blouse || !(w.legs || one) || !w.feet || TOP[w.top] || LEGS[w.legs] || FEET[w.feet];
-  M.Shirt.visible = !!blouse; M.Breeches.visible = !!breeches; M.Boots.visible = !!(boots && belt); M.boot.visible = !!(boots && !belt); M.belt.visible = !!(belt && !boots); R.fore.visible = !!blouse; R.lined = !!(blouse && breeches);
-  kit(K, R, { ...w, rolled: !!blouse });
-  if (naked) for (const l of [UNDER[w.under] || UNDER.bikini, TOP[w.top], LEGS[w.legs], FEET[w.feet], OVER[w.over], ARMS[w.arms]]) if (l) hide.push(...l(K, F, R, w) || []); wind.uSnake.value = w.feet === 'snakeboots' ? 1 : 0; const cape = isCape(w.over) && !R.tucked, up = cape && R.hood && !R.hat?.visible; for (const l of [up ? null : SMALL[w.head], w.over ? null : SMALL[w.arms], boots && LACED[w.feet]]) if (l) l(K, F, R, w);
-  if (cape) { collar(K, up, lin(SHADES[w.over])); R.cape ??= new Cape(R); R.cape.shade(SHADES[w.over]); damp(wind.uDamp); } if (R.cape) { if (!cape) R.cape.on = false; R.cape.mesh.visible = cape; } R.mane.mesh.visible = R.mane.knot.visible = !up;
+  if (s) { if (w.over === 'coat') R.wearPoncho(); if (R.poncho) R.poncho.visible = w.over === 'coat'; if (R.hat) hat(R, w.head, dyed(col, w.head)); if (s.reef?.neck) s.reef.neck.visible = w.neck === 'pearls'; R.wornS = s; }
+  if (!R.flesh) return; R.mane.set(w.hair || 'pony'); R.mane.dye(col?.hair, col?.ends); R.mane.over(w); R.worn = { ...w }; R.wornC = col; const key = JSON.stringify([{ ...w, hair: falls(w) }, R.tucked, R.hood, isCape(w.over) && R.hat?.visible, { ...col, hair: 0, ends: 0 }]); if (key === R.wornKey) return; R.wornKey = key; R.wornN = (R.wornN || 0) + 1;
+  const M = parts(R), F = R.form, on = (T, id) => id && Object.hasOwn(T, id), blouse = !!w.top && !on(TOP, w.top), one = w.top === 'overall' || w.top === 'dress', breeches = !!w.legs && !on(LEGS, w.legs) && !R.tucked, boots = !!w.feet && !on(FEET, w.feet) && !R.tucked, cut_ = boots && CUT[w.feet], high = boots && !cut_, belt = !!w.belt, L = [], hide = [], keys = [];
+  soak(M.Shirt.material, 'uDye', dyed(col, w.top), .62); soak(M.Breeches.material, 'uDye', dyed(col, w.legs), .30); soak(M.Boots.material, 'uDye', dyed(col, w.feet), .075); soak(M.Boots.material, 'uBelt', dyed(col, w.belt), .06); { const d = blouse && dyed(col, w.top); R.linen = d && d !== 'rainbow' ? d : null; }
+  const naked = !blouse || !breeches || !high, add = (id, key, build) => { const q = piece(id + key, R, build); L.push([q, dyed(col, id)]); if (q.cuts.length) { hide.push(...q.cuts); keys.push(id + key); } }, ctx = '|' + [w.top, w.legs, w.over, high, belt, !!R.tucked];
+  M.Shirt.visible = blouse; M.Breeches.visible = breeches; M.Boots.visible = boots && belt; M.boot.visible = boots && !belt; M.belt.visible = belt && !boots; R.fore.visible = blouse; R.lined = blouse && breeches;
+  if (blouse) add(w.top, '', K => kit(K, R, { rolled: 1 })); if (w.neck === 'scarf') add('scarf', '', K => kit(K, R, { neck: 'scarf' })); if (belt) add('belt', '', K => kit(K, R, { belt: 'belt' }));
+  if (naked) { const u = UNDER[w.under] ? w.under : 'bikini'; add(u, ctx, K => UNDER[u](K, F, R, w)); for (const [T, id] of [[TOP, w.top], [LEGS, R.tucked ? null : w.legs], [FEET, R.tucked ? null : w.feet], [OVER, w.over], [ARMS, w.arms]]) if (on(T, id)) add(id, T === FEET ? '' : ctx, K => T[id](K, F, R, w)); }
+  const cape = isCape(w.over) && !R.tucked, up = cape && R.hood && !R.hat?.visible; if (cape) { const d = dyed(col, w.over); add(w.over, up ? '|up' : '|down', K => { collar(K, up, lin(SHADES[w.over])); }); R.cape ??= new Cape(R); R.cape.shade(d || lin(SHADES[w.over])); damp(wind.uDamp); } if (R.cape) { if (!cape) R.cape.on = false; R.cape.mesh.visible = cape; } R.mane.mesh.visible = R.mane.knot.visible = !up;
+  for (const id of [up ? null : w.head, w.over ? null : w.arms]) if (on(SMALL, id)) add(id, '|' + [blouse, falls(w)], K => { SMALL[id](K, F, R, w); }); if (boots && LACED[w.feet]) add(w.feet, 'laces', K => { LACED[w.feet](K, F, R, w); });
   // under blouse, breeches and boots there is no skin, except what an open hem might show
-  if (blouse) hide.push(p => p.y > 1.02 || arm(p) > -.02 || abs(p.x) > .4); wind.uHem.value = breeches && (!boots || cut) ? .462 : 0; if (breeches) hide.push(p => p.y > (boots && !cut ? .40 : .50) && p.y < .965); if (boots) hide.push(cut ? { f: p => rim(cut, p.z) - p.y, keep: .009 } : p => p.y < .43); wind.uTop.value.set(...(cut || [9, 0, 0])); wind.uTone.value.set(cut?.[3] || '#fff'); if (R.tucked) hide.push(p => p.y < 1.0 && abs(p.x) < .3);
-  { const m = R.kit; fit(m, K.shape()); m.visible = K.i.length > 0; }
-  { const g = naked ? pare(R, hide) : null; R.flesh.visible = !!g; if (g) fit(R.flesh, g); }
+  wind.uSnake.value = w.feet === 'snakeboots' ? 1 : 0; wind.uHem.value = breeches && !high ? .462 : 0; wind.uTop.value.set(...(cut_ || [9, 0, 0])); wind.uTone.value.set(cut_?.[3] || '#fff');
+  if (blouse) hide.push(p => p.y > 1.02 || arm(p) > -.02 || abs(p.x) > .4); if (breeches) hide.push(p => p.y > (high ? .40 : .50) && p.y < .965); if (boots) hide.push(cut_ ? { f: p => rim(cut_, p.z) - p.y, keep: .009 } : p => p.y < .43); if (R.tucked) hide.push(p => p.y < 1.0 && abs(p.x) < .3);
+  { const g = sew(L); R.kit.visible = !!g; if (g) fit(R.kit, g); }
+  { const g = naked ? skinFor(R, [keys, blouse, breeches, boots && w.feet, !!R.tucked].join(), hide) : null; R.flesh.visible = !!g; if (g) fit(R.flesh, g); }
   // one rough hull throws her shadow as long as she wears what it was made from; otherwise every piece throws its own
   let hull = null; R.root.traverse(o => { if (o.userData.shade) hull = o; }); const same = !naked && !R.tucked; if (hull) hull.castShadow = same; for (const m of [M.Shirt, M.Breeches, M.Boots, M.boot, M.belt, R.fore, R.face]) m.castShadow = hull ? !same : true; R.flesh.castShadow = true;
 }
