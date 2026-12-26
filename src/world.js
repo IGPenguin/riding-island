@@ -292,8 +292,20 @@ export function makeShells(n = 18) {
   return { group, list };
 }
 
+/** four islands nobody has been to, all in one drawing: ridges and gullies, a bright side and a dark one, haze at the foot. angle, distance, half as wide, high */
 export function makeIslets() {
-  const g = new THREE.Group(); for (const [a, d, w, h] of [[.9, 1480, 260, 74], [1.12, 1680, 150, 42], [3.4, 1360, 320, 98], [4.9, 1600, 210, 58]]) {
-    const P = [], I = [], N = 60; for (let i = 0; i <= N; i++) { const t = i / N, x = (t - .5) * w * 2, y = h * Math.pow(Math.sin(t * Math.PI), 1.4) * (.55 + .6 * fbm(t * 6 + a * 9, a)) + (t > .04 && t < .96 ? 5 * noise(t * 90, a) + 4 : 0); P.push(x, -4, 0, x, y, 0); if (i < N) { const q = i * 2; I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
-    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setIndex(I); const m = new THREE.Mesh(b, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...sky, uH: { value: h } }, vertexShader: 'varying float vY;varying vec3 vW;void main(){vY=position.y;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: `varying float vY;varying vec3 vW;uniform float uH;${GLSL_SKY} void main(){vec3 c=mix(vec3(.07,.16,.15),vec3(.10,.22,.13),clamp(vY/uH,0.,1.));vec3 d=normalize(vW-cameraPosition);c=mix(c*(.4*uAmb+uSunC*.6),skyCol(vec3(d.x,.05,d.z))*vec3(.62,.74,.86),.74-.12*clamp(vY/uH,0.,1.));c=fogMix(c,length(vW-cameraPosition)*.35);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); m.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); m.lookAt(0, 0, 0); g.add(m); } return g;
+  const P = [], N = [], C = [], I = [], X = 72, Z = 16, ISLE = [[.9, 1560, 215, 74, 3], [1.12, 1760, 120, 34, 8], [3.4, 1640, 235, 92, 5], [4.9, 1700, 165, 52, 1]];
+  for (const [a, d, w, h, k] of ISLE) {
+    const dep = w * .55, ca = Math.cos(a), sa = Math.sin(a), n0 = P.length / 3, top = (.5 + .16 * Math.sin(k * 2.3)) * 2 - 1, two = top > 0 ? top - .62 : top + .58;
+    const H = (x, z) => { const u = x / w, v = z / dep, r = Math.hypot(u, v), c = 1 - smooth(.62, 1.0, r + (fbm(u * 3.1 + k * 7, v * 3.1 + k) - .5) * .55), cone = (q, s, t) => { const e = Math.sqrt(((u - q) / s) ** 2 + (v / .85) ** 2 + .035) - .10, b = Math.atan2(v, u - q); return t * Math.exp(-e * 1.9) * (1 - .30 * smooth(.08, .5, e) * Math.abs(Math.sin(b * 5.5 + k + 2.2 * noise(e * 5, b * 2 + k)))); }; return c < .002 ? -5 : -5 + (5 + h * (cone(top, .50, 1.05) + cone(two, .34, .50) + .20 * fbm(u * 5 + k * 3, v * 5) + .05 * noise(u * 26 + k, v * 22))) * c ** .8; };
+    for (let j = 0; j <= Z; j++) for (let i = 0; i <= X; i++) { const x = (i / X * 2 - 1) * w, z = (j / Z * 2 - 1) * dep, y = H(x, z), e = 5, nx = H(x - e, z) - H(x + e, z), nz = H(x, z - e) - H(x, z + e), l = Math.hypot(nx, 2 * e, nz), wx = -sa, wz = ca; P.push(ca * (d + z) + wx * x, y, sa * (d + z) + wz * x); N.push((nx * wx + nz * ca) / l, 2 * e / l, (nx * wz + nz * sa) / l); C.push(y / h, 1 - 2 * e / l, noise(x * .05 + k, z * .05)); if (i < X && j < Z) { const q = n0 + j * (X + 1) + i; I.push(q, q + 1, q + X + 1, q + 1, q + X + 2, q + X + 1); } }
+  }
+  const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); b.setAttribute('kind', new THREE.Float32BufferAttribute(C, 3)); b.setIndex(I);
+  const m = new THREE.Mesh(b, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...sky }, vertexShader: 'attribute vec3 kind;varying vec3 vK,vN,vW;void main(){vK=kind;vN=normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: `varying vec3 vK,vN,vW;${GLSL_SKY}
+void main(){float y=clamp(vK.x,0.,1.),steep=smoothstep(.18,.46,vK.y+(vK.z-.5)*.16);vec3 c=mix(mix(vec3(.075,.155,.060),vec3(.150,.205,.085),smoothstep(.2,.9,y+vK.z*.3)),vec3(.215,.175,.135),steep);c=mix(vec3(.52,.47,.36),c,smoothstep(.6,3.2,vW.y));
+vec3 n=normalize(vN),d=normalize(vW-cameraPosition);c*=uAmb*(.42+.30*n.y)+uSunC*1.15*max(dot(n,uSun),0.);float L=length(vW-cameraPosition),far=mix(.70,.36,smoothstep(0.,.75,y))+.08*smoothstep(900.,1900.,L);
+c=mix(c,skyCol(vec3(d.x,.05,d.z))*vec3(.70,.80,.90),min(far,.86));c=fogMix(c,L*.35);gl_FragColor=vec4(c,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}` })); m.name = 'islets'; return m;
 }
