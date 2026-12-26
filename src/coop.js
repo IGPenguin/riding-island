@@ -64,7 +64,7 @@ export class Coop {
   lay(h) { const b = this.of(h), E = this.s.hens.eggs; if (!b) return false; let e = null, m = FULL, i = -1; for (let k = 0; k < 3; k++) { const q = E.find(o => o.box === k && hyp(o.x - b.x, o.z - b.z) < 1.8), n = q ? q.n : 0; if (n < m) { m = n; e = q; i = k; } } if (e) e.n++; else if (i >= 0) { const [x, z] = this.at(b, W + .18, BOX[i]); E.push({ x, z, y: b.G.position.y + FL + .045, t: 0, n: 1, of: h, box: i }); } return true; }
   /** eggs from a save know their box, but not how high it is */
   high(e) { const b = this.B.find(b => hyp(e.x - b.x, e.z - b.z) < 1.8); return b ? b.G.position.y + FL + .045 : null; }
-  late() { const w = this.c.weather; return w.tod > .725 || w.tod < .262 || w.rain > .75; }
+  late() { const w = this.c.weather; return w.tod > .725 || w.tod < .262 || w.rain > .5; }
   /** the way to the foot of the ramp: round the house, not through it */
   round(b, p) { const c = cos(b.yaw), s = sin(b.yaw), dx = p.x - b.x, dz = p.z - b.z, x = dx * c - dz * s, z = dx * s + dz * c, e = x > .1 ? 1.75 : -1.35; if (z > D + .45 || abs(x) > 3.2) return [b.fx, b.fz]; return z < -D - .1 && abs(x) < abs(e) - .25 ? this.at(b, e, -D - .75) : this.at(b, e, D + .95); }
   /** drives one hen up, down, or keeps her in. True: nothing else moves her now */

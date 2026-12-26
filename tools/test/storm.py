@@ -1,7 +1,7 @@
 from play import *
 def fn(g):
     ev=g.evaluate; tour(g,.33)
-    ev("()=>{window.G=__game;const W=G.weather;W.auto=false;W.set('rain');W.base=W.cloud=.1}")
+    ev("()=>{window.G=__game;const W=G.weather;W.auto=false;W.set('storm');W.base=W.cloud=.1}")
     ev("()=>{G.camSet(1.0)}")
     out=[]
     for i in range(12):

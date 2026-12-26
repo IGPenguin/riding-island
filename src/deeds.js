@@ -108,7 +108,7 @@ export class Deeds {
   }
   hit(id) { if (this.got[id] || !DEEDS.some(d => d.id === id)) return; this.got[id] = this.s.diary.page.n; this.q.push(id); this.s.dirty = true; }
   update(dt) {
-    const s = this.s, c = s.c, H = c.ridden(); if (H) { if (s.torchOn && c.weather.night > .5) this.n.night = (this.n.night || 0) + H.speed * dt; if (c.weather.rain > .6 && H.speed > 7) this.n.storm = (this.n.storm || 0) + dt; if (H.swim > .5) this.n.swim = (this.n.swim || 0) + dt; }
+    const s = this.s, c = s.c, H = c.ridden(); if (H) { if (s.torchOn && c.weather.night > .5) this.n.night = (this.n.night || 0) + H.speed * dt; if (c.weather.rain > .5 && H.speed > 7) this.n.storm = (this.n.storm || 0) + dt; if (H.swim > .5) this.n.swim = (this.n.swim || 0) + dt; }
     if ((this.t -= dt) < 0) { this.t = 1; for (const d of DEEDS) if (!this.got[d.id] && d.ok) { let y = false; try { y = d.ok(s); } catch { } if (y) this.hit(d.id); } { const u = sky.uSun.value, w = c.camYaw(); if (sky.uBow.value > .5 && !s.rest && -(Math.sin(w) * u.x + Math.cos(w) * u.z) / Math.hypot(u.x, u.z) > .6) this.hit('bow'); } if (c.weather.star) { c.weather.star = 0; const q = c.weather.starAt, y = c.camYaw(); if (!s.rest && (Math.sin(y) * q.x + Math.cos(y) * q.z) / Math.hypot(q.x, q.z) > .72 && c.pitch() < .12) this.hit('wish'); } }
     if ((this.wait -= dt) < 0 && this.q.length && !s.panel && !s.open && !s.rest && !c.combo() && !s.fish.on && document.getElementById('card').hidden) { const id = this.q.shift(), d = DEEDS.find(q => q.id === id); this.wait = 9; s.slip(stamp(d), d.name, /^.*?[.!?](?= |$)/.exec(d.text)?.[0] || d.text); s.diary.news = true; c.sound.chime(.10); s.save(); }
   }

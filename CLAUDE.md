@@ -56,6 +56,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | What | Where |
 | --- | --- |
 | length of day and night | `rate` in `src/weather.js` |
+| how often each kind of weather comes, how long it stays | `NEXT`, `LAST` in `src/weather.js`; what she thinks about it, and her hat: `src/skies.js` |
 | dog breeds, and what puppies inherit | `BREEDS` and `cross()` in `src/dogbody.js`; which strays turn up: `genes()` in `src/dogs.js` |
 | what each breed can do, and how much of it takes | `DOG`, `CAT`, `SOME` in `src/knack.js`; how often they do it by themselves: `seekT`, `seaT` there |
 | wishes on the free days | `WISH` in `src/quest.js` |

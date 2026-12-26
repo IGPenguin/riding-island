@@ -129,6 +129,8 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Finding things** (`src/pointer.js`, `src/tips.js`). A line in the diary can be tapped: she sets her mind on it, says how it goes, and a pin shows where, if she can know. A thought about something over there puts a pin on it until she is near. One flag can be put on the map; it shows on the compass and in the open, and goes when she arrives or when it is taken away on the map.
 
+**Weather** (`src/weather.js`, `src/skies.js`) drifts, nothing in it is sudden: sun, clouds, fog, rain, showers with the sun and a rainbow in them, a dry gale with white caps on the sea, heat in which not one leaf moves and horses get thirsty sooner, and now and then a storm with thunder. A gale may take her hat; it rolls a few metres and waits.
+
 **A house for the hens** (`src/coop.js`). Eight boards and six palm leaves. Whoever lives near moves in: up the ramp at dusk, one after the other, down again in the morning. The eggs lie in three boxes on the side. With the hatch shut no wild dog gets at them; if she sleeps nearby she has shut it. In high grass all over the island wild hens sit on nests: she takes all eggs but one, so the hen comes back.
 
 **Wild food** (`src/wildfood.js`): carrots under white lace, garlic in the shade, tomatoes that got away from a garden, brambles. For the pot, for the bag, and to sow at home. Horses take carrots and berries, goats and hens tomatoes and berries too, and it makes friends of them. Garlic and tomatoes are not for horses.

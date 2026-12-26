@@ -106,7 +106,7 @@ export class Castaway {
   /** the first evening: the weather that took the ship comes back for the rest of it */
   storm() {
     const s = this.s, w = s.c.weather, D = s.diary, t = w.tod; if (D.page.n !== 1 || D.ch !== 0 || s.rest || !this.up) return; const C = s.c.sights.cave, me = s.c.me(), there = s.seen.s_cave || C.inside(me.x, me.z);
-    if (t < .60) { if (w.kind !== 'sun') w.set('sun'); w.left = 60; } else if (t < .99) { if (w.kind !== 'rain') w.set('rain'); w.left = 60; } w.lid = t > .47 && t < .60 ? .10 + .55 * Math.min(1, (t - .47) / .10) : undefined; /* it comes up slowly out of the sea */
+    if (t < .60) { if (w.kind !== 'sun') w.set('sun'); w.left = 60; } else if (t < .99) { if (w.kind !== 'storm') w.set('storm'); w.left = 60; } w.lid = t > .47 && t < .60 ? .10 + .55 * Math.min(1, (t - .47) / .10) : undefined; /* it comes up slowly out of the sea */
     const dry = C.inside(me.x, me.z); if (dry) return; if (t > .515) this.say('sky', s.seen.s_cave ? 'Those clouds again. I should be back in that cave before dark.' : 'Those clouds again. I want a roof over me before dark.'); if (!there && t > .53 && (this.said.hill || this.idle > 5)) { if (!s.flags.gap) s.flag('gap'); this.say('hill', 'A dark gap in the red hill. A cave?'); } if (w.rain > .30 && this.idle > 6) this.say('wet', s.seen.s_cave ? 'Here comes the rain. Back to the cave.' : 'Here comes the rain. That cave, quickly.');
   }
   say(k, t) { if ((this.said ??= {})[k]) return; this.said[k] = 1; if (this.hinted?.[0] === k && this.s.c.time() - this.hinted[1] < 14) return; this.s.c.think(t, 4200); this.idle = Math.min(this.idle, 0); }
