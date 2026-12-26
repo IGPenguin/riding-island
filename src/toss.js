@@ -102,6 +102,7 @@ export class Toss {
     for (const H of c.herd()) if (H !== c.ridden() && Math.abs(H.pos.x - p.x) < 1.3 && hyp(H.pos.x - p.x, H.pos.z - p.z) < .75 && p.y - H.pos.y < 1.9) { q.bonk = 1; q.v.multiplyScalar(-.3); c.sound.thud(); H.wild ? H.scare = 5 : c.sound.snort(); if (!H.wild) c.toast(`${H.name} isn’t impressed.`, 1800); return; }
     for (const b of s.hens.L) if (!b.dead && b !== s.hens.held && hyp(b.p.x - p.x, b.p.z - p.z) < 1.1 && p.y - b.p.y < .8) { q.bonk = 1; s.hens.panic(p.x, p.z, 8); c.sound.cluck(1, 4); return; }
     for (const k of c.wild.snakes) if (!k.dead && !k.gone && hyp(k.p.x - p.x, k.p.z - p.z) < 1.3 && p.y - k.p.y < .8) { q.bonk = 1; if ((k.hurt = (k.hurt || 0) + 1) > 1) { s.killSnake(k); c.toast('Got it.', 1800); return; } k.coil = Math.min(k.coil, .3); k.hit = 4; k.run = 5; k.turned = 1; k.jink = 0; k.v = 1.6; c.sound.thud(); c.sound.hiss_(.8); c.toast('Off it goes. One more would have done it.', 2200); return; }
+    if (s.plains.struck(p)) { q.bonk = 1; q.v.multiplyScalar(-.3); c.sound.thud(); c.toast('It looked at me first. Then they all left.', 2400); return; }
     s.cats.struck(p); if (p.y - height(p.x, p.z) < .8 && s.dogs.struck(p, q.k === 'stick')) { q.bonk = 1; q.v.multiplyScalar(.3); c.sound.thud(); return; }
     if (p.y - height(p.x, p.z) < .5 && s.odds.stun(p, .55)) { q.bonk = 1; c.sound.thud(); return; }
     for (const k of c.wild.crabs) if (!k.off && !(k.stun > 0) && hyp(k.p.x - p.x, k.p.z - p.z) < 2 && p.y - k.p.y < 1) k.dig = Math.max(k.dig, .06);

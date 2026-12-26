@@ -11,7 +11,7 @@ export function steer(b, x, y, z, speed, agile, dt, beat) {
   const work = b.v.y > .35 ? 1 : b.v.y < -.8 ? .06 : (sin((b.t || 0) * .9 + (b.id || 0) * 2.1) > .15 ? .10 : .75); b.amp = damp(b.amp ?? .8, .10 + .80 * work, 3, dt); b.ph = ((b.ph || 0) + dt * beat * (.55 + .5 * b.amp)) % 6.2832; b.fold = damp(b.fold ?? 0, 0, 9, dt); return l;
 }
 /** the last metre: body up, wings braking, legs reaching for the ground */
-const flare = (b, l, dt) => { const f = ss(2.2, .4, l); b.pitch = damp(b.pitch, -.75 * f, 8, dt); b.amp = max(b.amp, .75 * f); b.leg = f; };
+export const flare = (b, l, dt) => { const f = ss(2.2, .4, l); b.pitch = damp(b.pitch, -.75 * f, 8, dt); b.amp = max(b.amp, .75 * f); b.leg = f; };
 
 export class Gulls {
   constructor(group) {

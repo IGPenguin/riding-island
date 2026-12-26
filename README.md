@@ -140,6 +140,10 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Fire** (`src/flint.js`) needs two stones from the beach. They are never used up, and beside a fire that burns nobody needs them. In the cave there is an old fire ring: three logs, and it burns again.
 
+**The plains** (`src/plains.js`, `src/ox.js`, `src/oxbody.js`). Five herds of oxen and nine of goats live on the grass and belong to nobody. They graze, lie down to chew, and after a few minutes walk on to the next good place, so that hardly any stretch stays empty. White egrets walk between the oxen and ride on their backs. Somebody who comes slowly is looked at; somebody who gallops at them sees them run, and can ride along. A bull lowers his head and paws the ground at people on foot, then comes, and stops one step short.
+
+*Driving:* a horse at a walk right behind a herd makes it walk ahead, and near an open gate it finds the way in. Who is inside when the gate shuts is hers. *The lasso* holds them too: on foot an ox pulls her along, from the saddle the horse holds it. Once it is calm it walks on the rope like any goat, and is hers. *Hunting:* a cow takes three arrows, a bull five, and he answers the first one. Calves and her own are never shot. From about seventy metres on whole herds are drawn at once with simple shapes.
+
 **Fetch** (`src/sticks.js`). Sticks lie under trees and along the beach, or are cut from wood. With one in her hand the dogs come round to the front and stare at it, crouch when she winds up, and run while it is still in the air. Every dog runs; labradors bring it back from the start, the others tease her with it first and learn the rest by playing. What falls into the sea is washed back. After ten in a row a dog has had enough.
 
 **Tricks** (`src/tricks.js`). Horses know 18, dogs nine, cats five. One bite is one lesson; three lessons in a row and a head is full until a ride, a walk, a good brush, a game or simply time has cleared it. Easy tricks take three lessons, hard ones four or six, and horses learn them only from somebody they like. Cats learn as fast as dogs, and then do it when they feel like it.
@@ -193,6 +197,7 @@ How to work on the game is in [CLAUDE.md](CLAUDE.md).
 - `src/map.js`, `src/icons.js`, `src/savecode.js` hand-drawn map, icons, save codes
 - `src/hunt.js`, `src/farm.js`, `src/bond.js` buried things, the garden, what grows between her and a horse
 - `src/nature.js`, `src/care.js`, `src/tack.js`, `src/mane.js`, `src/mouth.js`, `src/drink.js` who a horse is and what it does by itself; its page; saddle and bridle; mane and tail; jaws; drinking
+- `src/plains.js`, `src/ox.js`, `src/oxbody.js` the herds on the grass, near and far; an ox moves with the legs of `src/goat.js`
 - `src/tricks.js`, `src/sticks.js` what animals can be taught, and fetch
 - `src/call.js`, `src/think.js`, `src/bang.js` the menu behind the stroke button; her thoughts and the pin; the "!" over a frightened horse
 - `src/school.js`, `src/ground.js`, `src/body.js`, `src/salt.js`, `src/horsebook.js` what a horse learns under her and beside her; hooves, thirst, heat and temper; salt rocks; its diary

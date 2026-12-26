@@ -80,6 +80,8 @@ export const DEEDS = [
   ['trick', 'Old horse, new trick', 'I taught it a trick. It taught me: bananas.', 'A bit of food, three times', P('M6 20c0-7 3-12 8-14l4-2-1 4c1 2 0 4-2 5M12 13v7M15 13l2 7M4 9l2 1M3 13h2')],
   ['paw', 'Shake on it', 'We have an agreement. It was sealed with a paw.', 'A dog or a cat can learn something too', P('M12 12.500c-2.800 0-5 2.500-5 4.500 0 3 3 2.500 5 2.500s5 .5 5-2.500c0-2-2.200-4.500-5-4.500zM5.500 11.500v-1.500M9.700 8V6.500M14.300 8V6.500M18.500 11.500v-1.500')],
   ['fetch', 'Again, again', 'Ten times. My arm hurts. The tail still wags.', 'A dog, a stick, and some patience', P('M4 20 14 9M14 9h-4M14 9v4M20.500 3.500c-3 0-5 1-6.500 3M20.500 3.500c0 3-1 5-3 6.500M3 15.500l5.500 5')],
+  ['cattle', 'Beef on the hoof', 'They walked in by themselves. I only suggested it.', 'An open gate, an ox herd, and a slow horse', P('M3 9h18M3 15h18M6 5v15M18 5v15M9 12h6')],
+  ['drover', 'Get along, now', 'Six oxen, one horse, and for a while we all went the same way.', 'Oxen on the plain, and somebody on a horse behind them', P('M4 5c0 4 2 5 4 5M20 5c0 4-2 5-4 5M8 10c0-2 8-2 8 0v5l-1.500 5h-5L8 15zM10.500 17.500h3')],
   ['plait', 'Over, under, over', 'Plaited a horse. Nobody was in a hurry.', 'Hair, on the horse’s page', P('M9 3l6 4-6 4 6 4-6 4M15 3 9 7l6 4-6 4 6 4')],
   ['rainbow', 'Mixed media', 'Seven colours. The horses have stopped asking.', 'Dye a mane in every colour', P('M4 18a8 8 0 0 1 16 0M7 18a5 5 0 0 1 10 0M10 18a2 2 0 0 1 4 0')],
   ['afar', 'Remote control', 'Asked from across the meadow, and got it.', 'The Tricks button, from far away', P('M9 11a4.500 4.500 0 1 0 4.500 4.500V13h7V9.500H10M9 15.500h.01M16 5l1.500-2M19.500 6l2-1.500M12.500 5.500 12 3')],
