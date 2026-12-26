@@ -1,5 +1,6 @@
 // Schooling in the saddle. A horse gets better at what the two of them do together: breath, jumping, turning, water, courage, and knowing where its feet are.
 // Nothing is counted out loud. It is felt in the reins, and now and then she notices.
+import { ZEBRA, isZebra } from './zebra.js';
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { height } from './island.js';
@@ -38,7 +39,7 @@ export class School {
   // ---- learning ----
   /** practice: quick at first, slower the better it gets, and only so much sinks in on one day */
   learn(H, k, n) {
-    if (!H?.tame || !(n > 0)) return; const o = H.sc ??= {}, was = o[k] || 0, d = this.s.diary.page.n; let D = this.day.get(H.id); if (!D || D.n !== d) this.day.set(H.id, D = { n: d }); n *= (1 - .55 * was) * (TALENT[H.tr] === k ? 1.5 : 1); n = min(n, DAY - (D[k] || 0), 1 - was); if (n <= 0) return;
+    if (!H?.tame || !(n > 0)) return; const o = H.sc ??= {}, was = o[k] || 0, d = this.s.diary.page.n; let D = this.day.get(H.id); if (!D || D.n !== d) this.day.set(H.id, D = { n: d }); n *= (1 - .55 * was) * (TALENT[H.tr] === k ? 1.5 : 1) * (isZebra(H) ? ZEBRA.learn : 1); n = min(n, DAY - (D[k] || 0), 1 - was); if (n <= 0) return;
     D[k] = (D[k] || 0) + n; o[k] = was + n; const a = stage(was), b = stage(o[k]); if (b > a) { this.q = this.q.filter(q => q.H !== H || q.k !== k); this.q.push({ H, k, n: b }); this.s.hbook.write(H, SHOWS[k][b - 1]); this.s.dirty = true; }
   }
   fill(t, H) { return t.replace(/NAME/g, H.name).replace(/\bHIM\b/g, him(H)).replace(/\bHIS\b/g, his(H)).replace(/\bHE\b/g, he(H)); }

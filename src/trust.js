@@ -1,7 +1,8 @@
 // What a horse agrees to. Fresh from the wild it walks and trots with her. The canter, the gallop, the sprint and jumping
 // it lends her one after the other: for time spent together, and for practice. And when it says no, it says why.
 import { level } from './bond.js';
-import { skill } from './school.js';
+import { skill, SKILL } from './school.js';
+import { ZEBRA, SAYS, isZebra, stubborn } from './zebra.js';
 const { min, max, sin, abs, hypot } = Math, rnd = Math.random, pick = l => l[(rnd() * l.length) | 0];
 /** the fastest for each step, in metres a second; what the button is called */
 const FAST = [4.7, 8.2, 99, 99], WORD = ['Trot', 'Canter', 'Gallop', 'Gallop'];
@@ -9,13 +10,15 @@ export class Trust {
   constructor(s) { this.s = s; this.no = null; this.run = 0; this.asked = 0; this.on = null; }
   /** dogs behind them, or the mountain: then nobody asks who knows whom */
   danger(H) { const s = this.s, r = s.dogs?.raid; return !!s.c.volcano?.blow || !!r && r.L.some(D => hypot(D.pos.x - H.pos.x, D.pos.z - H.pos.z) < 60); }
+  /** how much a zebra still does as it likes; nothing in all others */
+  own(H) { return isZebra(H) ? stubborn(H, level(H), SKILL.reduce((a, k) => a + min(.5, skill(H, k)), 0) / 1.6) : 0; }
   /** 0 trot, 1 canter, 2 gallop, 3 gallop and sprint */
-  pace(H) { if (!H?.tame || this.danger(H)) return 3; const l = level(H), w = skill(H, 'wind'); return l > 2 || l > 1 && w >= .15 ? 3 : l > 1 || l > 0 && w >= .40 ? 2 : l > 0 ? 1 : 0; }
+  pace(H) { if (!H?.tame || this.danger(H)) return 3; const l = level(H) - (this.own(H) > .55 ? 1 : 0), w = skill(H, 'wind'); return l > 2 || l > 1 && w >= .15 ? 3 : l > 1 || l > 0 && w >= .40 ? 2 : l > 0 ? 1 : 0; }
   word(H) { return WORD[this.pace(H)]; }
   say(t, H, ms = 3400) { this.s.c.toast(this.s.hbook.fill(t, H), ms); }
   /** how fast, at most, and a little of its own mind about where to. [want, turn] */
   limit(dt, H, want, gallop, t) {
-    if (this.no) { const n = this.no; if ((n.t += dt) > 1.15 || n.H !== H) this.no = null; else return [0, n.t > .35 ? n.side * .9 : 0]; } const p = this.pace(H); if (p > 1 || !(want > 0)) { this.asked = 0; return [want, 0]; }
+    if (this.no) { const n = this.no; if ((n.t += dt) > 1.15 || n.H !== H) this.no = null; else return [0, n.t > .35 ? n.side * .9 : 0]; } const p = this.pace(H), z = this.own(H); if (z > .08 && want > 1.2 && !this.danger(H) && !this.s.rides?.run && !this.s.c.combo() && (this.mind = (this.mind ?? 9) - dt) < 0) { const [a, b] = ZEBRA.mind; this.mind = (a + (b - a) * z) * (.7 + rnd() * .6); this.no = { H, t: 0, side: rnd() < .5 ? 1 : -1 }; H.motion.do('no', { len: 1 }); this.s.c.sound.snort(); if (!(this.zs > this.s.c.time())) { this.zs = this.s.c.time() + 50; this.say(pick(SAYS), H, 3000); } return [0, 0]; } if (p > 1 || !(want > 0)) { this.asked = 0; return [want, 0]; }
     let top = FAST[p]; if (!p) { /* a few strides of canter now and then, because it feels like it */ this.run += dt; if (gallop && this.run % 11 < 3.5 || this.s.rides?.run) top = 6.4; } if (want <= top) return [want, 0];
     if (gallop && (this.asked += dt) > 1.6) { const s = this.s, k = p ? 'canter1' : 'trot1'; if (!s.flags[k]) { s.flag(k); this.say(p ? 'That’s as fast as NAME trusts me, for now. Another heart, or a few long canters.' : 'NAME won’t run with me yet. A brush, a carrot, some quiet rides. Then we’ll see.', H, 5200); if (!p) H.motion.do('no', { len: 1 }); } }
     return [top, !p && H.speed > 3.4 ? .12 * sin(t * .55 + H.id * 2) : 0];
@@ -25,7 +28,7 @@ export class Trust {
   // ---- jumping ----
   /** how sure it is about this one, 0..1. o: { L, d } what lies ahead */
   sure(H, o) {
-    const l = level(H), j = skill(H, 'jump'), f = skill(H, 'feet'), v = H.speed, F = o?.L?.userData.fence; let k = [.0, .50, 1.06, 1.3, 1.5][l] + j * 1.5 + f * .5 + (H.tr === 'jumper' ? .25 : 0); if (F) k -= .22; const why = { a: 0, v: 0 };
+    const l = level(H), j = skill(H, 'jump'), f = skill(H, 'feet'), v = H.speed, F = o?.L?.userData.fence; let k = [.0, .50, 1.06, 1.3, 1.5][l] + j * 1.5 + f * .5 + (H.tr === 'jumper' || isZebra(H) ? .25 : 0) - this.own(H) * .5; if (F) k -= .22; const why = { a: 0, v: 0 };
     if (o) { const e = o.L.matrixWorld.elements, n = hypot(e[8], e[10]) || 1, c = abs((sin(H.yaw) * e[8] + Math.cos(H.yaw) * e[10]) / n); why.a = c < .80 ? .35 : 0; why.v = v < 2.2 ? .15 : v > 9 ? .20 : 0; k -= why.a + why.v; } if (H.sour > .4 || H.huff > 0) k -= .3; return [k, why];
   }
   /** will it jump? Asked once for each approach */

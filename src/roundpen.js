@@ -1,5 +1,6 @@
 // The round pen: sixteen metres of sand with a high rail round it and no corner to hide in. She sends a horse out on the rail, reads its ears, its mouth and its
 // neck, and once it has asked often enough she lowers the whip, turns her back and waits. What comes then comes by itself. The foals go to school here.
+import { ZEBRA, isZebra } from './zebra.js';
 import * as THREE from 'three';
 import { height, offshore, fresh } from './island.js';
 import { uRing } from './shade.js';
@@ -69,7 +70,7 @@ export class RoundPen {
     const s = this.s, c = s.c, foal = isFoal(H), n = foal ? (H.ls?.f || 0) + 1 : 0, IN = this.herd.filter(o => o !== H && this.inside(b, o.pos, -.3)); if (!this.whole(b)) return c.toast('There is a gap in the rail. That comes first.', 2600);
     if (n === 2 && !s.items.lasso) return c.toast('For this one I need a rope.', 2400); const mum = n === 1 && IN.find(o => o.id === H.dam); if (IN.some(o => o !== mum)) return c.toast('One at a time. The others can watch from outside.', 3000);
     if (H.lead && n !== 2) s.leads.free(H.lead, true); if (H.act) s.nature.end(H); if (H.task) c.life.end(H); const g = this.gate(b); if (g?.open) { g.open = g.auto = false; c.sound.creak(); } if (mum) { if (mum.lead) s.leads.free(mum.lead, true); if (mum.act) s.nature.end(mum); s.nature.give(mum, { k: 'stay', T: 90 }); }
-    const a = atan2(H.pos.x - b.x, H.pos.z - b.z), o = this.on = { b, H, m: ['work', 'meet', 'rope', 'work'][n], voice: n === 3 ? 1 : 0, n, q: 0, e: n ? .3 : .22, fear: 0, d: cos(H.yaw - a - PI / 2) >= 0 ? 1 : -1, g: 0, sides: 0, half: 0, seen: 0, t: 0, u: 0, p: 0, mv: 0, cr: 9, last: 0, strike: 0, sum: 0, T: n === 3 ? 26 : H.wild ? 46 : [36, 32, 28, 24, 20][level(H)] };
+    const a = atan2(H.pos.x - b.x, H.pos.z - b.z), o = this.on = { b, H, m: ['work', 'meet', 'rope', 'work'][n], voice: n === 3 ? 1 : 0, n, q: 0, e: n ? .3 : .22, fear: 0, d: cos(H.yaw - a - PI / 2) >= 0 ? 1 : -1, g: 0, sides: 0, half: 0, seen: 0, t: 0, u: 0, p: 0, mv: 0, cr: 9, last: 0, strike: 0, sum: 0, T: n === 3 ? 26 : H.wild ? isZebra(H) ? 46 * ZEBRA.ring : 46 : [36, 32, 28, 24, 20][level(H)] };
     H.graze = 0; H.arrived = 0; H.comeT = 0; if (n !== 2) { H.act = { k: 'ring', t: 0, p: 0, thru: 1 }; H.calmed = 0; H.scare = 0; H.bolt = 0; H.nerve = 0; H.nosy = 0; H.to = null; H.goal = null; } else { if (!H.lead) s.leads.take(H, true); o.a = a; }
     s.torchOn = false; c.sound.tick(); document.body.classList.add('lunge'); this.whip.cold = 1; s.busy = 0; this.say(o, { work: o.voice ? 'No whip for a small one. Only my tongue' : 'Send it out on the rail', meet: 'I sit down and wait', rope: 'Once round, with the rope hanging loose' }[o.m]);
     if (!s.flags.lunge && o.m === 'work') { s.flag('lunge'); c.toast('The whip only points. It touches nobody.', 3600); }

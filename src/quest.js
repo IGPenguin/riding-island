@@ -104,6 +104,7 @@ export const WISH = [
   { id: 'wash', text: 'Bathe a muddy horse', side: 'the bucket', when: s => s.items.bucket > 0, ok: s => !!L_(s).wash },
   { id: 'brush', text: 'Brush two horses', side: 'it is only fair', when: s => mine(s).length > 1 && s.items.brush > 0, count: s => [Math.min(2, many(L_(s).brush)), 2] },
   { id: 'ring', text: 'Work in the round pen', side: 'a lesson, or no words at all', when: s => !!s.flags.join, ok: s => !!(L_(s).lesson || L_(s).join) },
+  { id: 'zebra', text: 'Look for the striped one', side: 'far out, on the open grass', when: s => !!s.zebra?.H?.wild, ok: s => !!L_(s).zebra }, { id: 'zebra2', text: 'A rope on the striped one', side: 'patience, then more patience', when: s => !!s.flags.zebra1 && !!s.zebra?.H?.wild, ok: s => !!s.zebra?.H?.tame },
   { id: 'egg', text: 'Collect the eggs', side: 'the nests are never far', when: s => s.hens.eggs.length > 0 && s.hens.mine.length > 0, ok: s => !!L_(s).egg },
   { id: 'crop', text: 'Eat from the garden', side: 'whatever is ripe', when: s => s.farm.P.some(p => p.k && p.g > .7), ok: s => !!L_(s).crop },
   { id: 'dog', text: 'A job for the dog', side: 'near it, hold Stroke', when: s => !!worker(s), ok: s => !!(L_(s).herded || L_(s).fetched || L_(s).scent) },

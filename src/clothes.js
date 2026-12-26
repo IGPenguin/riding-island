@@ -19,6 +19,13 @@ export function flesh(R, gltf, sk, bind) {
   const m = R.flesh = new THREE.SkinnedMesh(g, mat); m.name = 'Bare'; m.bind(sk, bind); m.frustumCulled = false; m.receiveShadow = true; m.visible = false; R.fore = hand; hand.parent.add(m);
   form(R);
 }
+/** half the width of what she wears below: beside the crease of the thigh all the way down, never on the thigh */
+const narrow = p => mix(.0088 + .0467 * min(1, max(0, (p.y - .820) / .124)) ** 1.1, .012 + .084 * min(1, max(0, (p.y - .828) / .132)) ** .52, ss(-.03, -.068, p.z));
+/** the skin under it belongs to the hips alone and gives way beside it, so cloth and skin stay together when she lifts a leg */
+function settle(p, w) {
+  if (p.y < .80 || p.y > .99 || abs(p.x) > .17) return w; const n = narrow(p), k = max(ss(n - .001, n + mix(.030, .045, ss(-.03, -.068, p.z)), abs(p.x)), ss(.8175, .806, p.y), ss(.965, .99, p.y)); if (k > .999) return w; let give = 0; const o = []; for (const [b, x] of w) if (THIGH.has(b)) { give += x * (1 - k); if (k > 0) o.push([b, x * k]); } else o.push([b, x]); if (!give) return w; const h = o.find(q => q[0] === 0); if (h) h[1] += give; else o.push([0, give]); if (o.length < 5) return o; o.sort((a, b) => b[1] - a[1]).length = 4; const t = o.reduce((a, q) => a + q[1], 0); return o.map(([b, x]) => [b, x / t]);
+}
+const THIGH = new Set([2, 6]);
 /** her skin as lists: every place once (R.form, from which clothes are cut), and with its cuts in the picture (R.whole, from which she herself is made) */
 function form(R) {
   const g = R.flesh.geometry, A = g.attributes, at = new Map(), F = { P: [], N: [], W: [], T: [] }, G = { P: [], N: [], W: [], U: [], C: [], T: [] }, of = [], get = ['getX', 'getY', 'getZ', 'getW'];
@@ -27,8 +34,8 @@ function form(R) {
 }
 /** what is left of her skin when all the pieces lie on it: cut with the same lines, so nothing of it can come through in any pose. cuts: {f, keep} from cut(), {near} where a cord lies and she needs small triangles, or a plain question for whole ones */
 function pare(R, cuts) {
-  let G = R.whole; for (const c of cuts) if (!c.f && !c.near) { const h = G.P.map(c), T = G.T.filter(t => !(h[t[0]] && h[t[1]] && h[t[2]])); G = { ...G, T }; } for (const c of cuts) if (c.f) G = half(finer(G, c.f), p => c.keep - c.f(p)); else if (c.near) G = finer(G, c.near, .012, .015); if (!G.T.length) return null;
-  const at = new Map(), g = new THREE.BufferGeometry(), I = [], p = [], n = [], u = [], c = [], si = [], sw = []; for (const t of G.T) for (const i of t) { let k = at.get(i); if (k === undefined) { at.set(i, k = at.size); p.push(...G.P[i].toArray()); n.push(...G.N[i].toArray()); u.push(...G.U[i]); c.push(...G.C[i]); for (let q = 0; q < 4; q++) { si.push(G.W[i][q]?.[0] ?? 0); sw.push(G.W[i][q]?.[1] ?? 0); } } I.push(k); }
+  let G = R.whole; for (const c of cuts) if (!c.f && !c.near) { const h = G.P.map(c), T = G.T.filter(t => !(h[t[0]] && h[t[1]] && h[t[2]])); G = { ...G, T }; } for (const c of cuts) if (c.f) G = half(finer(G, c.f, .014, c.len), p => c.keep - c.f(p)); else if (c.near) G = finer(G, c.near, .012, .015); if (!G.T.length) return null;
+  const at = new Map(), g = new THREE.BufferGeometry(), I = [], p = [], n = [], u = [], c = [], si = [], sw = []; for (const t of G.T) for (const i of t) { let k = at.get(i); if (k === undefined) { at.set(i, k = at.size); p.push(...G.P[i].toArray()); n.push(...G.N[i].toArray()); u.push(...G.U[i]); c.push(...G.C[i]); const w = settle(G.P[i], G.W[i]); for (let q = 0; q < 4; q++) { si.push(w[q]?.[0] ?? 0); sw.push(w[q]?.[1] ?? 0); } } I.push(k); }
   const F = (a, k) => new THREE.Float32BufferAttribute(a, k); g.setAttribute('position', F(p, 3)); g.setAttribute('normal', F(n, 3)); g.setAttribute('uv', F(u, 2)); g.setAttribute('color', F(c, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', F(sw, 4)); g.setIndex(I); return g;
 }
 /** her skin together with the neck that belongs to her head: what lies round the neck lies on both */
@@ -54,24 +61,24 @@ function half(F, f) {
   G.T = T; return G;
 }
 /** a piece that lies close: the part of a shape where f is above 0 (roughly metres from its hem), cut off cleanly, lifted by off, with a hem turned in towards the skin. plain: how often it is smoothed where that says so */
-function cut(K, F0, f, { off, col, plain = 0, where = () => 0, hem = .0016, skin = 1, keep = .003 }) {
-  const G = half(finer(F0, f), f), to = new Map(), X = [], tri = G.T.map(t => t.map(i => { let k = to.get(i); if (k === undefined) { to.set(i, k = X.length); X.push({ p: G.P[i].clone(), n: G.N[i].clone(), w: G.W[i], d: max(0, G.v[i]) }); } return k; }));
+function cut(K, F0, f, { off, col, len, taut, plain = 0, where = () => 0, hem = .0016, skin = 1, keep = .003 }) {
+  const G = half(finer(F0, f, .014, len), f), to = new Map(), X = [], tri = G.T.map(t => t.map(i => { let k = to.get(i); if (k === undefined) { to.set(i, k = X.length); X.push({ p: G.P[i].clone(), n: G.N[i].clone(), w: settle(G.P[i], G.W[i]), d: max(0, G.v[i]) }); } return k; }));
   const nb = X.map(() => new Set()), side = new Map(); for (const [a, b, c] of tri) for (const [i, j] of [[a, b], [b, c], [c, a]]) { nb[i].add(j); nb[j].add(i); side.set(i * 1e5 + j, [i, j]); }
   const rim = [...side.values()].filter(([i, j]) => !side.has(j * 1e5 + i)), edge = new Set(rim.flat()), next = new Map(); for (const [i, j] of rim) { next.set(i, [...(next.get(i) || []), j]); next.set(j, [...(next.get(j) || []), i]); }
   for (let k = 0; k < 5; k++) { const O = new Map([...next.keys()].map(i => [i, X[i].p.clone()])), m = new V(); for (const [i, n] of next) if (n.length === 2) { m.copy(O.get(n[0])).add(O.get(n[1])).multiplyScalar(.5).sub(O.get(i)); X[i].p.addScaledVector(m.addScaledVector(X[i].n, -m.dot(X[i].n)), .5); } } // the edge runs smoothly
   for (const x of X) { x.k = where(x.p); x.q = x.p.clone().addScaledVector(x.n, typeof off === 'function' ? off(x.p, x.d) : off); }
-  for (let k = 0; k < plain; k++) { const Q = X.map(x => x.q.clone()); X.forEach((x, i) => { const w = x.k * .5; if (w <= 0 || edge.has(i)) return; const m = new V(); for (const j of nb[i]) m.add(Q[j]); x.q.lerp(m.divideScalar(nb[i].size), w); }); }
-  if (plain) { const up = new V(); for (const x of X) { const h = up.subVectors(x.q, x.p).dot(x.n), o = typeof off === 'function' ? off(x.p, x.d) : off; if (h < o * .85) x.q.addScaledVector(x.n, o * .85 - h); } } // smoothing never takes it into the skin
+  const even = n => { for (let k = 0; k < n; k++) { const Q = X.map(x => x.q.clone()); X.forEach((x, i) => { const w = x.k * .5; if (w <= 0 || edge.has(i)) return; const m = new V(); for (const j of nb[i]) m.add(Q[j]); x.q.lerp(m.divideScalar(nb[i].size), w); }); } }, lift = least => { const up = new V(); for (const x of X) { const h = up.subVectors(x.q, x.p).dot(x.n), o = least ?? (typeof off === 'function' ? off(x.p, x.d) : off) * .85; if (h < o) x.q.addScaledVector(x.n, o - h); } };
+  if (plain) { even(plain); lift(); if (taut) for (let k = 0; k < 3; k++) { even(plain); if (k < 2) lift(); } } // smoothing never takes it into the skin. taut: spanned from hem to hem like a sheet, there is no skin below it
   for (const x of X) x.m = new V(); const u = new V(), w = new V(); for (const [a, b, c] of tri) { u.subVectors(X[b].q, X[a].q).cross(w.subVectors(X[c].q, X[a].q)); X[a].m.add(u); X[b].m.add(u); X[c].m.add(u); }
-  for (const x of X) x.m.normalize().lerp(x.n, 1 - min(1, x.k * 1.5)).normalize(); // the light of the skin below, and its own where it was smoothed
+  for (const x of X) x.m.normalize().lerp(x.n, 1 - min(1, x.k * 1.5)).normalize(); if (taut) for (let k = 0; k < 6; k++) { const Q = X.map(x => x.m.clone()); X.forEach((x, i) => { for (const j of nb[i]) x.m.addScaledVector(Q[j], .8 / nb[i].size); x.m.normalize(); }); } // the light of the skin below, and its own where it was smoothed
   const id = X.map(x => K.point(x.q, x.m, col(x.p, x.d), x.w, max(0, x.d))); for (const [a, b, c] of tri) K.i.push(id[a], id[b], id[c]);
   if (skin) { const low = new Map(), lo = i => { let k = low.get(i); if (k === undefined) { const x = X[i]; low.set(i, k = [K.point(x.q, x.m, col(x.p, 0), x.w, 0), K.point(x.p.clone().addScaledVector(x.n, -hem), x.m, col(x.p, 0).map((c, q) => q < 3 ? c * .86 : c), x.w, 0)]); } return k; }; for (const [i, j] of rim) { const a = lo(i), b = lo(j); K.i.push(b[0], a[0], a[1], b[0], a[1], b[1]); } }
-  return { f, keep }; // and there her skin is cut away, see pare()
+  return { f, keep, len }; // and there her skin is cut away, see pare()
 }
 /** the nearest place on a shape: point, normal, bones */
 function nearest(F, p) {
   let best = 1e9, r = null; const ab = new V(), ac = new V(), ap = new V(), q = new V(); for (const [i, j, k] of F.T) { const a = F.P[i], b = F.P[j], c = F.P[k]; if (min(a.distanceToSquared(p), b.distanceToSquared(p), c.distanceToSquared(p)) > best + .01) continue; ab.subVectors(b, a); ac.subVectors(c, a); ap.subVectors(p, a); const d1 = ab.dot(ab), d2 = ab.dot(ac), d3 = ac.dot(ac), d4 = ap.dot(ab), d5 = ap.dot(ac), D = d1 * d3 - d2 * d2 || 1e-12; let u = (d3 * d4 - d2 * d5) / D, w = (d1 * d5 - d2 * d4) / D; if (u < 0) { u = 0; w = d5 / d3; } if (w < 0) { w = 0; u = min(1, max(0, d4 / d1)); } u = max(0, u); if (u + w > 1) { const t = u + w; u /= t; w /= t; } w = max(0, w); q.copy(a).addScaledVector(ab, u).addScaledVector(ac, w); const d = q.distanceToSquared(p); if (d < best) { best = d; r = [i, j, k, u, w, q.clone()]; } }
-  const [i, j, k, u, w, at] = r; return { p: at, n: F.N[i].clone().multiplyScalar(1 - u - w).addScaledVector(F.N[j], u).addScaledVector(F.N[k], w).normalize(), w: blend(blend(F.W[i], F.W[j], u / (1 - w || 1)), F.W[k], w) };
+  const [i, j, k, u, w, at] = r; return { p: at, n: F.N[i].clone().multiplyScalar(1 - u - w).addScaledVector(F.N[j], u).addScaledVector(F.N[k], w).normalize(), w: settle(at, blend(blend(F.W[i], F.W[j], u / (1 - w || 1)), F.W[k], w)) };
 }
 /** a round cord through points that know their bones: [{p, n, w}]. In the distance the shader keeps it as wide as a dot */
 function cord(K, L, r, col, sides = 5) {
@@ -98,8 +105,8 @@ const arm = p => min((abs(p.x) - .172) * .688 - (p.y - 1.38) * .624, (abs(p.x) -
 const fold = x => 1.2235 + .0105 * min(1, abs((x - .070) / .050)) ** 2;
 const line = (x, y, x0, y0, x1, y1) => ((x - x0) * (y1 - y0) - (y - y0) * (x1 - x0)) / hypot(x1 - x0, y1 - y0); // metres to the right of a line that goes up
 const triangles = p => { const x = abs(p.x), y = p.y, u = .125 * atan2(x, p.z + .03) /* the way round the chest */; if (p.z < -.02) return -.05; const b = sin(PI * min(1, max(0, (y - 1.214) / .126))); return min(y - fold(x), line(x, y, .017, 1.222, .0780, 1.341) + b * .008, -line(u, y, .127, 1.222, .0835, 1.341) + b * .012, 1.339 - y); };
-/** a triangle in front and a larger one behind that covers the seat, both with the point down. The openings run beside the crease of the thigh, on its inner side, so they stay put when she lifts a leg. At the hips only a cord */
-const TOPF = .947, TOPB = .960, slim = p => { const x = abs(p.x), bk = ss(.02, -.045, p.z), a = max(0, (x - .023) / .036), b = max(0, (x - .026) / .074), leg = mix(.838 + .109 * a ** 1.15, .827 + .133 * b ** 1.9, bk); return min(mix(TOPF - .006 * ss(.07, 0, x), TOPB, bk) - p.y, (p.y - leg) * (x < .030 ? .9 : mix(.32, .50, bk))); };
+/** a triangle in front and a larger one behind that covers the seat, both with the point down, one narrow strip between them. At the hips only a cord */
+const TOPF = .947, TOPB = .960, slim = p => min(mix(TOPF - .006 * ss(.07, 0, abs(p.x)), TOPB, ss(.02, -.045, p.z)) - p.y, (narrow(p) - abs(p.x)) * .92, (p.y - .8165) * 4);
 /** plain where nothing should show: between the legs, and over the breast */
 const calm = p => max(ss(.905, .86, p.y) * ss(.075, .035, abs(p.x)), ss(1.20, 1.235, p.y) * ss(1.35, 1.31, p.y) * ss(.0, .04, p.z));
 /** how much the cloth is gathered where a cord runs through its hem */
@@ -107,7 +114,7 @@ const drawn = p => p.y > 1.1 ? ss(.026, .004, p.y - fold(abs(p.x))) : ss(.030, .
 /** triangles and cords in one stuff. No cords where a collar or another top lies on them */
 function swimsuit(K, F, R, w, c, cd = c) {
   const one = w.top === 'overall' || w.top === 'dress', open = !w.top || w.top === 'fishnet' || w.top === 'overall', low = !w.legs && !one || w.legs === 'skirt' || w.legs === 'palmskirt' || w.top === 'dress', o = { off: p => .0022 + .0014 * calm(p) + .0022 * calm(p) * ss(.95, .90, p.y), col: p => [c[0], c[1], c[2], c[3] + (c[3] === JERSEY ? .4 * drawn(p) : 0)], plain: 7, where: calm }, out = [], S = R.neckForm ??= joined(R), r = .0020, q = (x, y, z) => new V(x, y, z), L = [], tie = (P, n) => { const l = onSkin(S, P, n, r); L.push(...l); cord(K, l, r, cd); };
-  if (open) out.push(cut(K, F, triangles, o)); if (low && !R.tucked) out.push(cut(K, F, slim, o));
+  if (open) out.push(cut(K, F, triangles, o)); if (low && !R.tucked) out.push(cut(K, F, slim, { ...o, len: .008, keep: .0012, taut: 1, plain: 12, where: p => ss(0, .006, slim(p)), off: (p, d) => .0014 + .0026 * ss(0, .012, d) }));
   if (open && !w.over && w.top !== 'fishnet') { const N = nearest(S, q(0, 1.474, -.14)), B = nearest(S, q(0, 1.226, -.14)); for (const s of [-1, 1]) { tie([q(s * .0790, 1.330, .085), q(s * .0795, 1.364, .072), q(s * .078, 1.398, .045), q(s * .071, 1.428, .016), q(s * .066, 1.452, -.020), q(s * .062, 1.466, -.058), q(s * .043, 1.474, -.100), N.p.clone()], 26); tie([q(s * .100, 1.2300, .045), q(s * .140, 1.2320, .0), q(s * .150, 1.2310, -.035), q(s * .125, 1.2285, -.090), q(s * .060, 1.2265, -.125), B.p.clone()], 24); }
     tie([q(-.028, 1.2310, .10), q(0, 1.2345, .10), q(.028, 1.2310, .10)], 6); bow(K, S, N, q(1, 0, 0), q(0, -1, -.15).normalize(), r * .9, cd, .8, .035); bow(K, S, B, q(1, 0, 0), q(0, -1, 0), r, cd); }
   if (low && !w.legs && !one && !R.tucked) for (const s of [-1, 1]) { const H = nearest(S, q(s * .20, .972, -.012)); tie([q(s * .046, TOPF - .009, .076), q(s * .054, TOPF - .005, .072), q(s * .100, .952, .064), q(s * .145, .964, .055), H.p.clone()], 14); tie([H.p.clone(), q(s * .155, .969, -.075), q(s * .125, .963, -.12), q(s * .086, TOPB - .004, -.13)], 12); bow(K, S, H, q(0, 0, 1), q(0, -1, 0), r, cd, .95, .050); L.push(...[0, .015, .03, .045].map(y => nearest(S, q(s * .20, .972 - y, -.012)))); }

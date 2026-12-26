@@ -121,7 +121,7 @@ vec3 hair(vec3 p,vec3 n,mat4 sk){
     vec3 r=(sk*vec4(aR,0.)).xyz;N=normalize(n);
     /* the mane was laid with the neck up. With the neck level or down it slides along the neck until it hangs straight again; only along it, so it stays on the skin */
     if(aH.w<.5||aH.w>4.5){vec3 ax=normalize((sk*vec4(0.,.72,.69,0.)).xyz);float ga=-ax.y,ra=dot(r,ax),rr=length(r-ax*ra),k=clamp(ga/sqrt(max(.10,1.-ga*ga))+1.04,-.5,2.5)*rr*(.80+.35*fract(id*5.1));p+=ax*k;r+=ax*k;}
-    if(aH.w<4.5){float tc=(aH.w<.5?uCut.x:max(uCut.x,.55))*(.90+.20*fract(id*3.7));if(uCut.x>.995)tc=9.;if(t>tc){float q=1.-tc/t;p-=r*q;r*=1.-q;t=tc;}
+    if(aH.w<4.5){float tc=(aH.w<.5?uCut.x:max(uCut.x,uCut.x<.2?.20:.55))*(.90+.20*fract(id*3.7));if(uCut.x>.995)tc=9.;if(t>tc){float q=1.-tc/t;p-=r*q;r*=1.-q;t=tc;}
       if(aH.w<.5&&uCut.z>.01){vec3 rt=p-r,u=(sk*vec4((id-.5)*.55,1.,-.28+(fract(id*9.1)-.5)*.5,0.)).xyz;r=mix(r,normalize(u)*aH.y*.098*(.80+.4*fract(id*5.7)),uCut.z);p=rt+r;N=normalize(mix(N,(sk*vec4(id>.5?1.:-1.,.15,0.,0.)).xyz,uCut.z));}}
     float L=length(r);T=L>1e-4?r/L:vec3(0.,1.,0.);float fr=t*(.45+.55*fract(id*7.3))*(aH.w>.5?aH.w>4.5?.42:.55:1.)*(1.-.8*uCut.z*step(aH.w,.5));
     vec3 want=T+uFall*fr*(1.-.35*wet);float zz=(p-r).z*6.5;want+=(N*(.55+.75*sin(tm*8.6+zz+id*1.6-t*2.6))+vec3(sin(tm*7.7+id*61.),cos(tm*8.9+id*23.),sin(tm*6.3+id*17.))*.50)*st*fr*1.05;vec3 d=normalize(want)*L-r;d-=N*min(0.,dot(d,N)+.004*t);
@@ -136,14 +136,14 @@ mat4 hs=mat4(1.);
 #endif
 transformed=hair(transformed,(hs*vec4(normal,0.)).xyz,hs);`;
 /** what a head of hair needs to know each frame. root, tip and odd are its colours: at the skin, sun-bleached at the end, and the few locks of another shade */
-export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, .45, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(1, 1, 0, 0) }, uBow: { value: 0 } });
+export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, .45, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(1, 1, 0, 0) }, uBow: { value: 0 }, uZeb: { value: 0 }, uSd: { value: 0 } });
 export function hairMaterial(U, key = '') {
   const m = new THREE.MeshStandardMaterial({ map: strands(), roughness: .72, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: .8 }); m.name = 'Hair';
   m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK + '\nvNormal=normalize(normalMatrix*hairN);vT=normalize(normalMatrix*hairT);vH=vec4(aH.y,aH.z,hairA,aH.w);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow;float hSh,hTh;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK + '\nvNormal=normalize(normalMatrix*hairN);vT=normalize(normalMatrix*hairT);vH=vec4(aH.y,aH.z,hairA,aH.w);vNk=dot(position.zy-aR.zy-vec2(.60,1.5),vec2(.72,.69));');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow,uZeb,uSd;float hSh,hTh;float zNeck(float s,float sd){return -42.6-s*58.+.8*sin(s*17.+sd)+.45*sin(s*39.+sd*2.);}')
       .replace('#include <map_fragment>', `vec4 hx=texture2D(map,vMapUv);{float a=(hx.a-.42)/max(fwidth(hx.a),.02)+.5;if(a<=.02)discard;hTh=1.-smoothstep(.3,1.,hx.a)*.6;diffuseColor.a=min(a,1.);
-        vec3 c=mix(uRoot,uTip,smoothstep(.15,1.,vH.x+(hx.g-.5)*.3));float odd=smoothstep(-.06,.06,fract(vH.y*17.31)*.8+hx.g*.2-1.+uOdd.w);c=mix(c,uOdd.rgb,odd*.80);if(uBow>0.){float hu=fract(vH.y*.92+vH.x*.40);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);c=mix(c,mix(vec3(.20),rb*rb,.86)*.80,uBow);}
+        vec3 c=mix(uRoot,uTip,smoothstep(.15,1.,vH.x+(hx.g-.5)*.3));float odd=smoothstep(-.06,.06,fract(vH.y*17.31)*.8+hx.g*.2-1.+uOdd.w);if(uZeb>.9&&vH.w<1.5){float d=smoothstep(-.3,.3,sin(zNeck(vNk,uSd))+.06+(vH.x-.55)*.5);c=mix(uRoot,uTip,max(d,smoothstep(.72,1.,vH.x)*.75));odd*=.2;}else if(uZeb>.9)c=mix(uRoot,uTip,smoothstep(.30,.52,vH.x+(hx.g-.5)*.2));c=mix(c,uOdd.rgb,odd*.80);if(uBow>0.){float hu=fract(vH.y*.92+vH.x*.40);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);c=mix(c,mix(vec3(.20),rb*rb,.86)*.80,uBow);}
         diffuseColor.rgb=c*mix(.50,1.12,hx.r)*(.80+.34*fract(vH.y*5.77))*vH.z*mix(1.,.42,uHair.y);hSh=(hx.g-.5)*.34+(fract(vH.y*9.1)-.5)*.16;}`)
       .replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>

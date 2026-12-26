@@ -8,11 +8,14 @@ export const DYES = {
 };
 /** the last colour: open once all others have been used. Whoever had it before there was red keeps it */
 export const allDyes = s => !!s.flags.dye_rainbow || Object.keys(DYES).every(k => k === 'rainbow' || s.flags['dye_' + k]);
-export const MANES = [['Loose', 'as it grew'], ['Plaits', 'a row'], ['Short', 'tidy'], ['Mohawk', 'not tidy']], TAILS = [['Loose', 'as it grew'], ['Plait', 'just one'], ['Short', 'cut']];
+export const MANES = [['Loose', 'as it grew'], ['Plaits', 'a row'], ['Short', 'tidy'], ['Mohawk', 'not tidy']], TAILS = [['Normal', 'as it grew'], ['Plait', 'just one'], ['Short', 'cut'], ['Long', 'let it grow']];
+/** how long a tail gets, for each of TAILS: a horse, the zebra. 1 is what a horse grows by itself, and as long as the strands are; beyond that the strings are longer */
+const TAIL = [[1, 1, .56, 1.26], [.74, .74, .46, 1]];
+export const tailEnd = (H, t = H.hr?.t || 0) => TAIL[H.g?.Z === 'ZZ' ? 1 : 0][t] ?? 1;
 export const plain = () => ({ m: 0, t: 0, d: '', e: 0, ml: 1, tl: 1 });
 /** make what is seen fit what is written in H.hr */
 export function wearHair(H) {
-  const o = H.hr ??= plain(), U = H.uH, pm = o.m === 1, pt = o.t === 1; U.uCut.value.set(o.ml, o.tl, o.m === 3 ? 1 : 0, (pm ? 1 : 0) + (pt ? 2 : 0));
+  const o = H.hr ??= plain(), U = H.uH, pm = o.m === 1, pt = o.t === 1; H.tailK = pt ? Math.max(.6, o.tl) : Math.max(1, o.tl); U.uCut.value.set(o.ml, Math.min(1, o.tl), o.m === 3 ? 1 : 0, (pm ? 1 : 0) + (pt ? 2 : 0));
   H.uMnK.value = o.m ? 0 : 1; H.plaits ??= [null, null]; [pm, pt].forEach((on, i) => { let m = H.plaits[i]; if (on && !m) { const g = horsePlaits(H.coat.geometry); m = H.plaits[i] = new THREE.SkinnedMesh(i ? g.tail : g.mane, H.hair.material); m.bind(H.sk, H.hair.bindMatrix); m.customDepthMaterial = H.hair.customDepthMaterial || hairDepth(U); m.castShadow = m.receiveShadow = true; m.userData.ball = H.ball; H.hair.parent.add(m); } if (m) m.visible = on; });
   const D = DYES[o.d], c = H.look; U.uBow.value = o.d === 'rainbow' ? 1 : 0; H.hairColour(c, 1); if (D?.[1]) { const [, r, t] = D; if (!o.e) { U.uRoot.value.setRGB(...r); U.uOdd.value.set(r[0] * .6, r[1] * .6, r[2] * .6, .16); } U.uTip.value.setRGB(...t); }
   tailFlowers(H);

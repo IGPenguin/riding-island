@@ -95,6 +95,8 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | a foal's tries to stand, and the order of its first hour | `TRY`, `script()` in `src/family.js` |
 | how fast a foal trusts her, and how much in one day | `trust()` in `src/family.js` |
 | what she thinks about a line in the diary that was tapped, and where the pin goes | `TIPS`, `where()` in `src/tips.js` |
+| the zebra: how fast, how high, how hard to rope and to sit, how often it stops by itself, how it learns; where it lives; its pattern | `ZEBRA`, `whereabouts()`, `STRIPES` in `src/zebra.js` (gene `Z`: `ZZ` is the zebra, `Zn` a foal with a few stripes) |
+| how long a tail gets: short, normal, long | `TAIL` in `src/mane.js`; how fast it grows: `grow()` in `src/care.js` |
 | how fast a horse goes and what it jumps, by hearts and practice | `FAST`, `pace()`, `sure()` in `src/trust.js` |
 | when a horse finds home or water by itself, what its ears point at | `knows()`, `hear()` in `src/sense.js`; what ground costs it: `price()` in `src/way.js` |
 | which cats live where at the start | `START`, `SEX` and `lair()` in `src/cats.js` (add new ones at the end: old saves get them) |

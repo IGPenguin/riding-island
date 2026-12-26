@@ -87,6 +87,8 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `cattle.py` | oxen that become tame and have calves, the kick in mid-air, a dog that brings a whole herd in, mice and the cat (`WHAT="tame breed kick dog mice"`) |
 | `plains.py` | how much of the grass has an animal near, herds near and far, stampede, bull, driving into a pen, hunting, saving (`WHAT="map views run bull pen hunt save"`) |
 | `eva.py` | nobody says Eva before she is known |
+| `zebra.py` | the zebra from all sides, stubborn first and fast later, its foals, saved once |
+| `tails.py` | short, normal and long tails and the plait, horse and zebra, growing and cutting |
 | `apple.py` | the apple tree, its snake, Eva's pages |
 | `wardrobe.py` | her own page: slots, on and off, the bathing tile, chests, effects, an old save, both ways up |
 | `frames.py` | the setting Frames 60 / 30 in the real loop, and what became of "Cool" |
