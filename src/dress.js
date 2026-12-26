@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { furNoise, lamp } from './hair.js';
 const V = THREE.Vector3, { sin, cos, min, max, abs, PI, hypot, exp, atan2 } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /** billow: air under the shirt, time, twist of the back, lean; wet 0..1 */
-export const wind = { uRide: { value: new THREE.Vector4() }, uDamp: { value: 0 }, uSnake: { value: 0 }, uHem: { value: 0 }, uTop: { value: new THREE.Vector3(9, 0, 0) }, uTone: { value: new THREE.Color(1, 1, 1) } }; /* uSnake: her boots are of snakeskin; uHem: where the breeches end when there are no boots over them; uTop, uTone: how high her boots are cut (sides, heel, instep) and their colour */
+export const wind = { uRide: { value: new THREE.Vector4() }, uDamp: { value: 0 }, uSnake: { value: 0 }, uHem: { value: 0 }, uTop: { value: new THREE.Vector3(9, 0, 0) }, uTone: { value: new THREE.Color(1, 1, 1) }, uJack: { value: new THREE.Vector4() }, uIn: { value: 0 } }; /* uJack: the jacket over her blouse, OPEN in clothes.js; uIn: how far the belt is drawn in over thin things */ /* uSnake: her boots are of snakeskin; uHem: where the breeches end when there are no boots over them; uTop, uTone: how high her boots are cut (sides, heel, instep) and their colour */
 /** noise, seams and a bump from any height in metres, for cloth and leather alike */
 export const BUMP = `
 vec4 cn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return texture(uFur,(i+f+.5)/32.);}
@@ -19,7 +19,7 @@ const FRAG = 'varying vec3 vP;uniform vec4 uRide;uniform float uDamp;uniform hig
 function weave(m, key, { vert = '', height, colour, rough = '', more = '', which = 'uDye' }) {
   const dye = m.userData.dye = { uDye: { value: new THREE.Vector4() }, uBelt: { value: new THREE.Vector4() } }; /* colour, and one through how bright the stuff is; below 0: the rainbow */
   m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, wind, dye, { uFur: { value: furNoise() } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;uniform vec4 uRide;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvP=position;{vec3 p=position;float ax=abs(p.x);${vert}}`);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;uniform vec4 uRide;' + (key === 'shirt' ? 'uniform vec4 uJack;' : key === 'boots' ? 'uniform float uIn;' : '')).replace('#include <begin_vertex>', `#include <begin_vertex>\nvP=position;{vec3 p=position;float ax=abs(p.x);${vert}}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDye,uBelt;' + FRAG + more)
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat hH=0.;{vec3 p=vP;float ax=abs(p.x),st=0.;vec3 c=diffuseColor.rgb;hC=0.;${height}${colour}{vec4 dy=${which};if(dy.a!=0.){float l=min(1.7,dot(c,vec3(.30,.55,.15))*abs(dy.a));vec3 rb=clamp(abs(fract(p.y*2.6+p.x*.6+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);c=(dy.a>0.?dy.rgb:mix(vec3(.05),vec3(.72),rb*rb))*l;}}c*=mix(1.,.55,uDamp);diffuseColor.rgb=c;}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
@@ -29,10 +29,10 @@ function weave(m, key, { vert = '', height, colour, rough = '', more = '', which
 const FOLDS = 'vec4 n1=cn(p*vec3(12.,8.,12.)+vec3(uRide.z*.7,uRide.w*.5,0.)),n2=cn(p*vec3(29.,17.,29.)+vec3(3.1,uRide.z*1.3,1.7));float fo=crease(n1.r)*.6+crease(n2.g)*.28+n1.b*.25;';
 export function wearShirt(m) {
   m.color.set('#fff'); m.normalScale?.setScalar(1.5); m.roughness = .93;
-  weave(m, 'shirt', {
-    vert: `float up=smoothstep(1.02,1.13,p.y),bk=smoothstep(.03,-.05,p.z)*up*smoothstep(1.40,1.28,p.y)*smoothstep(.17,.10,ax),rp=sin(p.y*41.+uRide.y*19.+p.x*11.)*.5+sin(p.y*27.-uRide.y*12.7-p.x*17.)*.5;
-      transformed+=normal*uRide.x*bk*(.020+.008*rp);float bl=smoothstep(.972,1.0,p.y)*smoothstep(1.12,1.04,p.y)*smoothstep(.20,.17,ax);transformed+=normal*bl*.014;transformed.y-=bl*.018;`,
-    height: `${FOLDS}
+  weave(m, 'shirt', { more: 'uniform vec4 uJack;',
+    vert: `float jk=uJack.z>0.?.2:1.;float up=smoothstep(1.02,1.13,p.y),bk=smoothstep(.03,-.05,p.z)*up*smoothstep(1.40,1.28,p.y)*smoothstep(.17,.10,ax),rp=sin(p.y*41.+uRide.y*19.+p.x*11.)*.5+sin(p.y*27.-uRide.y*12.7-p.x*17.)*.5;
+      transformed+=normal*uRide.x*bk*(.020+.008*rp);float bl=smoothstep(.972,1.0,p.y)*smoothstep(1.12,1.04,p.y)*smoothstep(.20,.17,ax);transformed+=normal*bl*.014*jk;transformed.y-=bl*.018*jk;`,
+    height: `if(uJack.z>0.){float jf=min(min(p.y-uJack.z,1.452-p.y),uJack.w>.5?1.:mix(.168,.150,smoothstep(1.25,1.40,p.y))+step(p.y,1.25)*.06-abs(p.x));if(p.z>-.03)jf=min(jf,abs(p.x)-mix(uJack.y,uJack.x,smoothstep(uJack.z,1.405,p.y)));if(jf>.012)discard;}${FOLDS}
       vec3 u=vec3(.688,-.624,0.);float sl=dot(vec2(ax-.172,p.y-1.38),u.xy);float ar=smoothstep(-.022,-.004,sl)*smoothstep(-.095,-.075,dot(vec2(ax-.172,p.y-1.38),vec2(.624,.688)));bool arm=ar>.5; /* a soft border: a hard one shows as a dotted line in the light */
       float back=smoothstep(.0,-.05,p.z)*(1.-ar),low=smoothstep(1.17,1.03,p.y)*(1.-ar),yo=p.y-1.338-.010*cos(p.x*22.);
       hH=(fo-.4)*.0055*mix(.75+.6*low,1.15,ar);
@@ -59,7 +59,7 @@ export function wearBreeches(m) {
 export function wearBoots(m) {
   m.roughness = .46; m.color.setRGB(.115, .052, .026);
   weave(m, 'boots', { which: '(p.y<.7?uDye:uBelt)', more: 'uniform float uSnake;uniform vec3 uTop,uTone;' + KINDS,
-    vert: 'float ar=smoothstep(-.052,-.040,p.z)*smoothstep(.062,.018,p.z)*smoothstep(.030,.0,p.y);transformed.y+=ar*.013;transformed.xz+=normal.xz*smoothstep(.030,.012,p.y)*.0035;', // a heel, an arch and a welt
+    vert: 'if(p.y>.7)transformed.z-=uIn*smoothstep(.14,.05,ax)*smoothstep(0.,.06,p.z);float ar=smoothstep(-.052,-.040,p.z)*smoothstep(.062,.018,p.z)*smoothstep(.030,.0,p.y);transformed.y+=ar*.013;transformed.xz+=normal.xz*smoothstep(.030,.012,p.y)*.0035;', // a heel, an arch and a welt
     height: 'if(p.y<.7&&p.y>uTop.x+uTop.y*smoothstep(-.075,-.115,p.z)+uTop.z*smoothstep(-.015,.045,p.z))discard;if(p.y<.7)c*=uTone;vec3 pr=mat3(.80,.36,-.48,-.48,.86,-.15,.36,.35,.86)*p;vec4 n1=cn(pr*vec3(22.,16.,22.)),n2=cn(pr*57.+n1.rgb*2.6)*.6+cn(pr.zxy*131.+n1.gbr*3.)*.4;float an=smoothstep(.075,.02,abs(p.y-.145)),bl=step(.90,p.y);hH=(n2.r-.5)*.0008+(crease(cn(vec3(p.x*13.,p.y*44.+n1.r*1.5,p.z*13.)).g)-.6)*.0011*an+ridge(n1.g)*.0016*smoothstep(.2,.4,p.y)*(1.-bl);float top=(p.y-.455);hH+=seam(top)*.0016+seam((p.z+.075)*step(.06,ax))*.0*bl;st=stitch(top,p.x+p.z)*(1.-bl)+bl*smoothstep(.0012,.0004,abs(abs(p.y-.976)-.0135))*step(0.,sin((p.x+p.z)*900.));',
     colour: 'c*=.70+.55*n1.a;c=mix(c,c*vec3(1.9,1.75,1.6)+.015,smoothstep(.56,.80,n2.g)*.34);c=mix(c,c*1.7+vec3(.05,.03,.01),st*.7);c=mix(c,vec3(.36,.27,.17),smoothstep(.13,.0,p.y+(n1.b-.5)*.10)*.34*(1.-uDamp));{float so=smoothstep(.0245,.0225,p.y),cap=length(vec2(ax-.118-.012,p.z-.150)*vec2(1.,1.))-.062;c=mix(c,vec3(.040,.027,.018)*(.7+.6*n2.b),so);c*=1.-.55*smoothstep(.0035,.0,abs(p.y-.0265));c*=1.-.45*smoothstep(.0022,.0,abs(cap))*step(.04,p.z)*(1.-so);c=mix(c,c*1.5+.03,smoothstep(.0009,.0003,abs(abs(cap)-.0042))*step(.04,p.z)*step(0.,sin(p.x*1500.))*(1.-so)*.7);if(uSnake>.5&&p.y<.7){vec3 sc=vec3(.36,.29,.15),sn=normalize(cross(dFdx(p),dFdy(p)));float sh,sr;stuff(4.,p,sn,9.,sc,sh,sr);c=mix(sc*(.75+.4*n1.a),c,max(so,st*.6));hH+=sh;}}',
     rough: 'roughnessFactor=clamp(roughnessFactor+(cn(vP*31.).b-.5)*.35+.35*smoothstep(.16,.0,vP.y),.2,1.);if(uSnake>.5)roughnessFactor*=.85;'
@@ -100,7 +100,11 @@ void stuff(float k,vec3 p,vec3 n,float hem,inout vec3 c,out float h,out float ro
   if((k>10.5||k<3.5)&&fract(k)>.2){vec3 u=abs(p);float line=1.,on=0.; /* .3 more than the plain stuff: trousers, with their seams as she was modelled. line: how far from the nearest one */
     if(p.y<1.01&&u.x<.22){line=abs(p.z+.022-(p.y-.95)*.04)+step(u.x,.06)+step(n.x*sign(p.x),.72);if(p.z>.0&&p.y>.86){float c=length(vec2(u.x-.128,(p.y-1.0)*.95))-.078;line=min(line,abs(c)+step(p.y,.9));line=min(line,abs(p.x)+step(p.y,.875));float j=p.x>0.?length(vec2(p.x*.9,min(0.,p.y-.905)))-.030:1.;line=min(line,abs(j)+step(1.,abs(j)));}
     if(p.z<-.03&&p.y>.80){vec2 b=vec2(u.x-.066,p.y-.905);float s_=max(abs(b.x)-.036,abs(b.y+abs(b.x)*.22)-.040);line=min(line,abs(s_));line=min(line,u.x+step(p.y,.86));line=min(line,abs(p.y-.968-u.x*.05));}}
+    if(p.y>1.02&&p.z>.0){vec2 b=vec2(u.x,p.y-1.170);line=min(line,abs(max(b.x-.043,abs(b.y+b.x*.18)-.040)));} /* the pocket on a bib */
     float w=fwidth(line),sm=step(w,.0045),g=sm*smoothstep(.0011+w,.0004,line),th=sm*smoothstep(.0009+w*.6,.0003,abs(line-.0028))*smoothstep(-.2,.3,sin((p.y+p.z+p.x)*1500.))*thin(fwidth(p.y+p.x)*1500.*.8);c*=1.-.42*g*thin(w*300.);h-=g*.0012;c=mix(c,k<3.5?vec3(.52,.27,.09):c*.66,th*.85);}
+  else if(k<3.5&&fract(k)>.05){vec3 u=abs(p);float line=1.; /* .1 more: a jacket, with yoke, pockets on the breast and a band below */
+    if(u.x<.19&&p.y>.98){line=min(abs(p.y-1.340+(p.z<-.05?u.x*.16:-.012)),abs(p.y-1.048));if(p.z>-.02&&p.y<1.33){vec2 b=vec2(u.x-.098,p.y-1.283);line=min(line,abs(max(abs(b.x)-.030,abs(b.y+abs(b.x)*.25)-.030)));line=min(line,abs(u.x-.098)+step(1.045,p.y)*step(p.y,1.05)+step(1.245,p.y));}else if(p.z<-.05&&p.y<1.33)line=min(line,abs(u.x-.062-(p.y-1.05)*.10));}
+    float w=fwidth(line),sm=step(w,.0045),g=sm*smoothstep(.0011+w,.0004,line),th=sm*smoothstep(.0009+w*.6,.0003,abs(line-.0028))*smoothstep(-.2,.3,sin((p.y+p.z+p.x)*1500.))*thin(fwidth(p.y+p.x)*1500.*.8);c*=1.-.42*g*thin(w*300.);h-=g*.0012;c=mix(c,vec3(.52,.27,.09),th*.85);}
   if(st>0.&&hem<.03){float along=(abs(n.y)>.75?p.x+p.z:q.x)*1500.,t1=smoothstep(.0011,.0005,abs(hem-.0065)),t2=k<3.5?smoothstep(.0011,.0005,abs(hem-.0105)):0.,s_=(t1+t2)*smoothstep(-.25,.35,sin(along))*thin(fwidth(along)*.8);c=mix(c,k<3.5?vec3(.52,.27,.09):c*.62,s_*st);h+=smoothstep(.0085,.0060,hem)*.0011;}
 }
 `;
@@ -190,11 +194,11 @@ export function kit(K, rider, w) {
   }
   if (w.neck === 'scarf') neckerchief(K, rider, red);
   // belt: a brass buckle, and a pouch behind the left hip
-  if (w.belt === 'belt') { const hi = B('Hips'), wt = () => [[hi, 1]], lea = lin('#4a2816'), brass = [.55, .38, .14]; const bx = (a, w, h) => { const c = cos(a), q = sin(a), k = (abs(c) ** 5 + abs(q) ** 5) ** -.2; return [c * k * w, .9655 + q * k * h]; }; // a frame of brass, the end of the belt in it and a tongue across
+  if (w.belt === 'belt') { const n0 = K.p.length, hi = B('Hips'), wt = () => [[hi, 1]], lea = lin('#4a2816'), brass = [.55, .38, .14]; const bx = (a, w, h) => { const c = cos(a), q = sin(a), k = (abs(c) ** 5 + abs(q) ** 5) ** -.2; return [c * k * w, .9655 + q * k * h]; }; // a frame of brass, the end of the belt in it and a tongue across
     K.sheet(2, 2, (u, v) => { const a = u * 2 - 1; return [a * .0205, .9655 + (v - .5) * .030, .1282 + .0015 * (1 - a * a)]; }, [...lea.map(q => q * .8), 1], wt);
     K.sheet(20, 5, (u, v) => { const t = v * PI, [x, y] = bx(u * 6.2832 + .1571, .0225 - cos(t) * .0030, .0178 - cos(t) * .0030); return [x, y, .1275 + sin(t) * .0042 + .0015 * (1 - (x / .0255) ** 2)]; }, (u, v) => [...brass.map(q => q * (.7 + .45 * sin(v * PI))), 2], wt, true);
     K.sheet(5, 3, (u, v) => { const t = v * PI; return [-.0235 + u * .0465, .9655 - cos(t) * .0020 * (1 - .4 * u), .1290 + sin(t) * .0028 + .0030 * sin(u * PI)]; }, (u, v) => [...brass.map(q => q * (.65 + .5 * sin(v * PI))), 2], wt);
-    K.sheet(12, 8, (u, v) => { const a = u * 6.2832, b = v, sx = .034 * (abs(cos(a)) ** .5) * Math.sign(cos(a)), sz = .017 * (abs(sin(a)) ** .6) * Math.sign(sin(a)), k = sin(min(1, b * 1.15) * PI * .5) ** .5 * (1 - .15 * b); return [.103 + sx * k * .93 + sz * .55, .985 - b * .075, -.108 + sz * k * 1.05 + sx * .55 - .022]; }, (u, v) => { const flap = v < .46, k = (flap ? 1.15 : .85) * (abs(v - .46) < .04 ? .5 : 1); return [...lea.map(q => q * k), 1]; }, wt, true); }
+    K.sheet(12, 8, (u, v) => { const a = u * 6.2832, b = v, sx = .034 * (abs(cos(a)) ** .5) * Math.sign(cos(a)), sz = .017 * (abs(sin(a)) ** .6) * Math.sign(sin(a)), k = sin(min(1, b * 1.15) * PI * .5) ** .5 * (1 - .15 * b); return [.103 + sx * k * .93 + sz * .55, .985 - b * .075, -.108 + sz * k * 1.05 + sx * .55 - .022]; }, (u, v) => { const flap = v < .46, k = (flap ? 1.15 : .85) * (abs(v - .46) < .04 ? .5 : 1); return [...lea.map(q => q * k), 1]; }, wt, true); if (w.pull) for (let i = n0 + 2; i < K.p.length; i += 3) if (K.p[i] > 0) K.p[i] -= w.pull; }
 }
 
 /** pearls on a string: out from under the points of the collar and down the shirt, round the ends of the neckerchief. One mesh, moved by the same bones as the cloth below */
