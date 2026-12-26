@@ -51,7 +51,7 @@ export class Ails {
   // ---- hooves ----
   trim(H) { const s = this.s, B = s.body, a = this.of(H); if (a.n < .4) return this.c.note('Short enough.', 1800); B.start(H, 1); if (B.g) { B.g.n0 = a.n; B.g.need = 1.2; } }
   filed(g) { const a = this.of(g.H); a.n = max(.05, a.n - g.n0 * .24); this.look(g.H, a); }
-  trimmed(g) { const H = g.H, s = this.s, a = this.of(H); if (g.got < 1) return; if (g.got > 3) { a.n = 0; a.sure = 6; bodyOf(H).m = 0; s.bond.add(H, 5, 'hooves', 200); s.log('trim', H.name); s.hearts(H); s.hbook.write(H, 'New shoes, in a way. Four short hooves with round edges.'); this.say('Four round hooves. NAME steps out as if somebody had tidied the island.', H, 4400); } s.nature.kind(H, .5); this.look(H, a); s.dirty = true; s.save(); }
+  trimmed(g) { const H = g.H, s = this.s, a = this.of(H); if (g.got < 1) return; if (g.got > 3) { a.n = 0; a.sure = 6; bodyOf(H).m = 0; s.bond.add(H, 5, 'hooves', 200); s.log('trim', H.name); s.hearts(H); s.hbook.write(H, 'Four short hooves with round edges. That’s all the smith this island has.'); this.say('Four round hooves. NAME steps out as if somebody had tidied the island.', H, 4400); } s.nature.kind(H, .5); this.look(H, a); s.dirty = true; s.save(); }
   trip(H) { const M = H.motion, s = this.s; M.dipV = -1.5; H.speed *= .70; H.motion.life.up = 0; this.c.sound.thud(); this.c.sound.snort(); if (H.ridden) { this.c.jolt(.3); this.c.input.rumble(.4, 120); } if (!s.flags.longtoes) s.flag('longtoes'); s.body.hint('toes', H, 'NAME tripped over nothing at all. Those hooves have grown long.', 4200); }
   /** a flat piece of black lava, full of holes, tied to a stick */
   rasp() {

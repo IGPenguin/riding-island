@@ -22,7 +22,7 @@ export class Herd1 { // many of one animal
   end() { this.mesh.count = this.k; this.mesh.visible = this.k > 0; this.mesh.instanceMatrix.needsUpdate = this.d.needsUpdate = true; }
 }
 // ---- bodies ----
-function crabGeo() {
+export function crabGeo() {
   // a ghost crab: broad shell, sandy with a rusty back, one claw bigger than the other
   const sh = new THREE.SphereGeometry(1, 26, 14), p = sh.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const sq = 1 + .16 * Math.pow(Math.abs(x * z), .8); x *= sq * (z < 0 ? 1 - .20 * z * z : 1); z *= sq; if (y < 0) y *= .55; p.setXYZ(i, x * .080, y * .036 + .052, z * .056); } sh.computeVertexNormals();
   const speck = (x, z) => noise(x * 210 + 7, z * 210), g = [part(sh, '#8c5138', 0, (q, x, y, z) => { q.lerp(new THREE.Color('#c79a72'), ss(.066, .046, y) * .85).multiplyScalar(.72 + .5 * noise(x * 60, z * 60)); if (speck(x, z) > .66 && y > .06) q.lerp(new THREE.Color('#dcc09a'), .5); if (z > .048 && y > .055) q.multiplyScalar(.7); })];

@@ -8,12 +8,15 @@ export const flush = { value: 0 };
 export const hue = { value: new THREE.Vector4() };
 const LIGHT = `
 void RE_Skin(const in IncidentLight dl,const in vec3 P,const in vec3 N,const in vec3 E,const in vec3 Nc,const in PhysicalMaterial m,inout ReflectedLight r){RE_Direct_Physical(dl,P,N,E,Nc,m,r);
-  float nl=dot(N,dl.direction),e=smoothstep(-.42,.02,nl)*(1.-smoothstep(.02,.55,nl));r.directDiffuse+=dl.color*m.diffuseColor*RECIPROCAL_PI*vec3(.42,.135,.07)*e*(1.-eyeK)*(1.-.88*hairK); /* light that went in beside the shadow and comes out red */
+  float nl=dot(N,dl.direction),e=smoothstep(-.28,.02,nl)*(1.-smoothstep(.02,.40,nl));r.directDiffuse+=dl.color*m.diffuseColor*RECIPROCAL_PI*vec3(.25,.092,.050)*e*(1.-eyeK)*(1.-.88*hairK); /* light that went in beside the shadow and comes out red */
   vec3 H=normalize(dl.direction+E);r.directSpecular+=dl.color*.030*pow(max(0.,dot(N,H)),22.)*smoothstep(0.,.3,nl)*(1.-eyeK)*(1.+2.2*sheenK);}
 #undef RE_Direct
 #define RE_Direct RE_Skin`;
 /* the hue changes, light and dark of the painted strands stay. hairK: where the picture has hair, measured on it: rising from the ear to the forehead, falling behind the ear */
 const DYED = `if(uHue.a>.5){vec3 b=diffuseColor.rgb;float L=dot(b,vec3(.30,.56,.14));vec3 q=uHue.rgb;if(uHue.a>1.5){float hu=.02+clamp((.035-P.z)*1.3,0.,.20);q=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);q=mix(vec3(.20),q*q,.84)*.78;}diffuseColor.rgb=mix(b,q*(.22+L*3.6),hairK);}`;
+/* one skin from the chin to the toes: the pictures of head and body were painted in two shades and with shadows in them. What is fine in them stays */
+const TONE = 'vec3(.600,.315,.198)', ONE = { face: `{float nk=smoothstep(1.545,1.490,P.y)*(1.-hairK),L=dot(diffuseColor.rgb,vec3(.30,.56,.14)),B=dot(texture2D(map,vMapUv,4.).rgb,vec3(.30,.56,.14));diffuseColor.rgb=mix(diffuseColor.rgb,${TONE}*clamp(L/max(B,.01),.90,1.08),nk);}`,
+  bare: `{vec3 r=diffuseColor.rgb/vec3(.565,.291,.185);float ax=abs(P.x),ends=min(1.,smoothstep(.36,.50,ax)+smoothstep(.16,.08,P.y)),side=smoothstep(.055,.090,ax)*smoothstep(1.08,1.14,P.y)*(1.-ends);diffuseColor.rgb=${TONE}*(1.+(r-1.)*mix(.30*(1.-side),.85,ends));}`, body: '' };
 function skin(m, key, face) {
   const uGaze = { value: new THREE.Vector2() }; m.onBeforeCompile = s => {
     lamp(s);
@@ -23,7 +26,7 @@ function skin(m, key, face) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (face ? 'if(vEye>.5){vec3 ec=vec3(sign(position.x)*.0300,1.61267,.02927);transformed=ec+look(position-ec);}' : ''));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying float vEye;uniform float uFlush,uDamp;uniform vec4 uHue;uniform highp sampler3D uFur;float eyeK,sheenK,irisK,hairK;')
       .replace('#include <map_fragment>', `#include <map_fragment>
-        eyeK=step(.5,vEye);irisK=0.;hairK=0.;vec3 P=vP;${face ? 'hairK=smoothstep(.0,.014,P.y-1.623-1.08*max(0.,P.z+.036)+2.3*max(0.,-.072-P.z)+.015*smoothstep(-.036,-.010,P.z));' : ''}${face ? DYED : ''}vec4 nz=texture(uFur,P*7.),np=texture(uFur,P*23.);float X=abs(P.x);
+        eyeK=step(.5,vEye);irisK=0.;hairK=0.;vec3 P=vP;${face ? 'hairK=smoothstep(.0,.014,P.y-1.623-1.08*max(0.,P.z+.036)+2.3*max(0.,-.072-P.z)+.015*smoothstep(-.036,-.010,P.z));' : ''}${face ? DYED : ''}${ONE[key]}vec4 nz=texture(uFur,P*7.),np=texture(uFur,P*23.);float X=abs(P.x);
         ${face ? `if(eyeK>.5){vec2 q=(vMapUv-vec2(.2628,.9310))/.0185;float r=length(q),an=atan(q.y,q.x);irisK=smoothstep(1.08,.92,r);
           // grey-green, darker at its edge, lighter towards the light; the pupil is black. The painted highlight of the picture goes
           vec3 ir=mix(vec3(.082,.078,.044),vec3(.030,.044,.039),smoothstep(.45,.95,r))*(.72+.45*(.5+.5*sin(an*31.+sin(an*13.)*2.)))*(1.+.55*smoothstep(.3,-.8,q.y*-1.));ir=mix(ir,vec3(.012,.016,.016),smoothstep(.80,1.02,r));ir=mix(ir,vec3(.002),smoothstep(.47,.38,r));
@@ -34,8 +37,9 @@ function skin(m, key, face) {
           diffuseColor.rgb*=mix(vec3(1.),vec3(1.05,.82,.78),clamp(cheek*(.32+.60*uFlush)+nose*(.28+.4*uFlush),0.,1.));
           float fr=smoothstep(.80,.92,np.r)*(cheek*.8+nose*.6);diffuseColor.rgb*=1.-fr*.22; /* freckles: she has been here for a while */ sheenK=lip*.9;}` : ''}
         if(eyeK<.5){diffuseColor.rgb*=.96+.08*nz.g;sheenK=max(sheenK,max(uDamp,uFlush*.6)*(.4+.6*smoothstep(.45,.7,nz.r)));diffuseColor.rgb*=1.-.12*uDamp;${key === 'bare' ? 'float so=smoothstep(.030,.004,P.y+(np.r-.5)*.028)*(.35+.65*smoothstep(.35,.62,np.b));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.385,.245),so*.62*(1.-.85*uDamp));sheenK*=1.-so;' : ''}}`)
+      .replace('#include <normal_fragment_maps>', key === 'bare' ? THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale*(1.-.9*smoothstep(.070,.100,abs(vP.x))*step(abs(vP.x),.24)*smoothstep(1.12,1.18,vP.y)*smoothstep(1.42,1.36,vP.y));') : '#include <normal_fragment_maps>') // an old crease beside her chest
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=eyeK>.5?mix(.22,.07,irisK):clamp(roughness*(.90+.24*np.g)-.20*sheenK,.2,1.);')
-      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + (key === 'bare' ? LIGHT.replace('-.42,.02', '-.20,.02').replace('.02,.55', '.02,.30').replace('.42,.135,.07', '.19,.075,.043') : LIGHT))
+      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + LIGHT)
       .replace('#include <opaque_fragment>', `if(eyeK>.5){vec3 e=normalize(vNormal),E=normalize(vViewPosition),R=reflect(-E,e);R=normalize((vec4(R,0.)*viewMatrix).xyz);vec3 sky=vec3(0.);
         #ifdef USE_ENVMAP
         sky=textureCubeUV(envMap,normalize(vec3(R.x,max(R.y,.15),R.z)),.05).rgb;
@@ -50,5 +54,4 @@ function skin(m, key, face) {
 }
 export const wearFace = m => { m.roughness = .60; return skin(m, 'face', true); };
 export const wearSkin = m => skin(m, 'body', false);
-/** the skin under her clothes: large, even planes, so the red in the shade stays a narrow line */
 export const wearBare = m => skin(m, 'bare', false);

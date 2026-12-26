@@ -44,7 +44,7 @@ def fn(g):
     step('fur'); see(g,'d1_09_fur'); up(g)
     go("S.c.sights.cave.at(1,24)",5,1,limit=260); see(g,'d1_10_cave'); step('cave in sight'); go("S.c.sights.cave.at(.6,3)",2,.7); see(g,'d1_11_incave'); down(g); step('in the cave')
     craft(g,'Campfire'); see(g,'d1_12_fire'); print('  offers',offers(g)); step('fire')
-    P("{Object.assign(S.items,{clam:S.items.clam||1})}"); go("(()=>{const b=S.builds.find(b=>b.id==='fire');return b&&[b.x,b.z]})()",1.6); press(g,'Cook',.5); see(g,'d1_13_cook'); P("(()=>{const b=document.querySelector('#cookList .it');b&&b.click();document.getElementById('cookGo').click()})()"); wait(g,6); see(g,'d1_14_dish'); P("document.getElementById('dishEat').click()"); wait(g,3); step('supper')
+    P("{Object.assign(S.items,{clam:S.items.clam||1})}"); go("(()=>{const b=S.builds.find(b=>b.id==='fire');return b&&[b.x,b.z]})()",1.6); press(g,'Roast',.5); wait(g,3); see(g,'d1_13_cook'); wait(g,6); see(g,'d1_14_dish'); P("document.getElementById('dishEat').click()"); wait(g,3); step('supper')
     craft(g,'Sleeping bag'); wait(g,2); see(g,'d1_15_bed'); print('  offers',offers(g),P("G.weather.tod")); step('bed'); sleep(g); see(g,'d1_17_morning'); step('morning')
     if DAYS>1: day2(g,P,step,go,near_)
     if DAYS>2: day3(g,P,step,go,near_)

@@ -99,6 +99,10 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | the zebra: how fast, how high, how hard to rope and to sit, how often it stops by itself, how it learns; where it lives; its pattern | `ZEBRA`, `whereabouts()`, `STRIPES` in `src/zebra.js` (gene `Z`: `ZZ` is the zebra, `Zn` a foal with a few stripes) |
 | how long a tail gets: short, normal, long | `TAIL` in `src/mane.js`; how fast it grows: `grow()` in `src/care.js` |
 | how fast a horse goes and what it jumps, by hearts and practice | `FAST`, `pace()`, `sure()`, `shy()` (no jump before two hearts), `low()` (small jumps at two) in `src/trust.js` |
+| hooves: shape, horn, rings; they are always bare, the iron of the model is taken off while loading | `src/hoof.js` |
+| what can be roasted on a stick without the pot, and how long it takes | `src/roast.js` |
+| where it is dry in the cave | `dryAt()` in `src/cave.js` |
+| what cloth looks like from near: denim, wool, linen, jersey, snakeskin, fur… | `KINDS` in `src/dress.js` |
 | how strong a dye is before she moves the slider | `MILD` in `src/dye.js` (each piece its own: `col.k`; a horse: `hr.k`) |
 | what she does in front of the mirror, and how long | `MIRROR` in `src/wardrobe.js`, the poses in `wait()` of `src/hands.js` |
 | her own eyes: where the camera sits | `view()` in `src/eyes.js`; the button under the cog, held: how far the camera is |

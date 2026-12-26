@@ -87,10 +87,17 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `cattle.py` | oxen that become tame and have calves, the kick in mid-air, a dog that brings a whole herd in, mice and the cat (`WHAT="tame breed kick dog mice"`) |
 | `plains.py` | how much of the grass has an animal near, herds near and far, stampede, bull, driving into a pen, hunting, saving (`WHAT="map views run bull pen hunt save"`) |
 | `eva.py` | nobody says Eva before she is known |
+| `hoof.py` | bare hooves from the side, front, behind and below: a horse, the zebra, a foal; and the prints they leave |
+| `cave_rain.py` | heavy rain, and she stands in the mouth of the cave, inside and in front of it: no drop under the rock |
+| `roast.py` | supper on a stick, five kinds, frame by frame and close; getting up early; the pot in the old house (`WHAT="film rest pot"`, `ONLY=fish`, `TOD=.93`) |
+| `cave_fire.py` | the stones and the old firewood beside the ashes in the cave: picked up, lit, saved, never back |
 | `cape.py` | the six capes: hood by button and in the rain, nothing through her or the horse, off in bed, saved |
 | `zebra.py` | the zebra from all sides, stubborn first and fast later, its foals, saved once |
 | `tails.py` | short, normal and long tails and the plait, horse and zebra, growing and cutting |
 | `apple.py` | the apple tree, its snake, Eva's pages |
+| `hoof.py` | bare hooves from the side, front, behind and below: a horse, the zebra, a foal; and the prints they leave |
+| `cave_rain.py` | heavy rain, and she stands in the mouth of the cave, inside and in front of it: no drop under the rock |
+| `cave_fire.py` | the stones and the old firewood beside the ashes in the cave: picked up, lit, saved, never back |
 | `hearts.py` | no jump at one heart, a small one at two, a high one at three, and home by itself at four |
 | `mirror.py` | her page with real fingers: scrolling, turning, pinching, her small movements, how strong a dye is, the diamond in the settings (`TALL=1` upright) |
 | `wardrobe.py` | her own page: slots, on and off, the bathing tile, chests, effects, an old save, both ways up |

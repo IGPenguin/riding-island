@@ -11,7 +11,7 @@ export const CAPE = {
 };
 /** what they are called in WEAR, and the wool */
 export const SHADES = { cape: '#7d1f22', capeblack: '#17161a', capegrey: '#63676c', capebrown: '#523420', capegreen: '#2a4526', capeblue: '#1d3560' }, isCape = id => !!SHADES[id];
-const LINEN = 11, METAL = 2, { nx: NX, ny: NY } = CAPE, SX = (NX - 1) * 3 + 1, SY = (NY - 1) * 2 + 1, STEP = CAPE.long / (NY - 1);
+const WOOL = 13, METAL = 2, { nx: NX, ny: NY } = CAPE, SX = (NX - 1) * 3 + 1, SY = (NY - 1) * 2 + 1, STEP = CAPE.long / (NY - 1);
 /** round her neck, from the left in front over the back to the right: where the cloth begins, as she was modelled */
 const neck = u => { const a = (u - .5) * 2 * 2.52, f = .5 - .5 * cos(a); return v(-sin(a) * .094, 1.449 - .030 * f * f, -.068 - cos(a) * mix(.080, .098, f)); };
 /** where it lies over the shoulders: two more rows that follow her chest, loosely */
@@ -21,13 +21,13 @@ const width = j => mix(CAPE.top, CAPE.hem, (j / (NY - 1)) ** .42) / (NX - 1);
 // ---- the parts that do not fly ----
 const skin = (K, high) => { const h = K.bone('Head'), n = K.bone('Neck'), s = K.bone('Spine2'); return p => { const a = high ? ss(1.47, 1.56, p[1]) : 0, b = (1 - a) * (high ? .5 : .25); return [[h, a], [n, b], [s, 1 - a - b]]; }; };
 export function collar(K, up, col) {
-  const c = [...col, LINEN], dark = [...col.map(q => q * .5), LINEN], wt = skin(K, false), N = 34;
+  const c = [...col, WOOL], dark = [...col.map(q => q * .5), WOOL], wt = skin(K, false), N = 34;
   if (!up) { // the hood lies on her back: a fat roll behind, thin in front
     K.sheet(N, 12, (u, t) => { const p = neck(u), a = t * 2 * PI, b = (.5 + .5 * cos((u - .5) * 2 * 2.52)) ** 1.6, out = v(p.x, 0, p.z + .068).normalize(), w = mix(.013, .040, b), h = mix(.017, .058, b), fold = 1 + .10 * sin(u * 47) * b + .06 * sin(u * 29 + 2); p.addScaledVector(out, w * .55 + cos(a) * w * fold); p.y += mix(.006, -.022, b) + sin(a) * h * fold * (sin(a) > 0 ? .62 : 1); return p.toArray(); }, (u, t) => t > .22 && t < .55 ? dark : c, wt);
-    K.sheet(16, 8, (u, t) => { const x = (u - .5) * 2, q = 1 - x * x; return [x * .092 * (1 - .35 * t), 1.452 - .165 * t * (.35 + .65 * q) + .006 * sin(u * 17), -.150 - .072 * sin(PI * min(1, t * .86 + .10)) * (.45 + .55 * q) + .010 * abs(x) * (1 - t)]; }, (u, t) => { const k = .84 + .22 * abs(sin(u * 9 + t * 5)); return [col[0] * k, col[1] * k, col[2] * k, LINEN]; }, wt); // the point of it hangs down
+    K.sheet(16, 8, (u, t) => { const x = (u - .5) * 2, q = 1 - x * x; return [x * .092 * (1 - .35 * t), 1.452 - .165 * t * (.35 + .65 * q) + .006 * sin(u * 17), -.150 - .072 * sin(PI * min(1, t * .86 + .10)) * (.45 + .55 * q) + .010 * abs(x) * (1 - t)]; }, (u, t) => { const k = .84 + .22 * abs(sin(u * 9 + t * 5)); return [col[0] * k, col[1] * k, col[2] * k, WOOL]; }, wt); // the point of it hangs down
   } else { // over her head: a tunnel that closes behind, with a rolled edge round the face
     const wh = skin(K, true), arch = (t, th) => { const back = ss(.42, 1, t), q = sqrt(max(0, 1 - back * back * .985)), W = mix(.108, .116, ss(0, .4, t)) * q, top = mix(.158, .148, t) * mix(1, q, .85), z = mix(.052, -.232, t ** .92), a = th * 2.56, y0 = 1.602 - .012 * back, c_ = cos(a), low = c_ < 0; return [sin(a) * W * (low ? 1 + .22 * c_ * c_ : 1), y0 + (low ? c_ * mix(.186, .172, t) * mix(1, q, .35) : c_ * top) - .020 * t, z - (low ? .050 * c_ * c_ * (1 - t) : 0) - .010 * (1 - t) * (1 - abs(th)) ** 2]; };
-    for (const o of [0, 1]) K.sheet(30, 16, (u, t) => { const th = (u - .5) * 2, p = arch(t, th); if (!o) return p; const m = [0, 1.600, -.075]; return p.map((q, i) => q + (m[i] - q) * .035); }, (u, t) => { const k = .86 + .16 * sin(u * 23 + t * 6) * .5 + .08; return o ? dark : [col[0] * k, col[1] * k, col[2] * k, LINEN]; }, wh);
+    for (const o of [0, 1]) K.sheet(30, 16, (u, t) => { const th = (u - .5) * 2, p = arch(t, th); if (!o) return p; const m = [0, 1.600, -.075]; return p.map((q, i) => q + (m[i] - q) * .035); }, (u, t) => { const k = .86 + .16 * sin(u * 23 + t * 6) * .5 + .08; return o ? dark : [col[0] * k, col[1] * k, col[2] * k, WOOL]; }, wh);
     K.sheet(30, 6, (u, t) => { const p = arch(0, (u - .5) * 2), a = t * 2 * PI, d = v(p[0], p[1] - 1.600, 0).normalize(); return [p[0] + d.x * cos(a) * .0052, p[1] + d.y * cos(a) * .0052, p[2] + sin(a) * .0052]; }, c, wh, false);
     K.sheet(N, 8, (u, t) => { const p = neck(u), a = t * 2 * PI, out = v(p.x, 0, p.z + .068).normalize(); return p.addScaledVector(out, .004 + cos(a) * .013).add(v(0, sin(a) * .018 + .004, 0)).toArray(); }, c, wt);
   }
@@ -40,7 +40,7 @@ let MAT = null;
 const material = () => { if (MAT) return MAT; const m = MAT = kitMat(true), old = m.onBeforeCompile; m.name = 'cape'; m.onBeforeCompile = s => { old(s); s.vertexShader = s.vertexShader.replace('attribute float hem;', 'attribute float hem;attribute vec3 rest;').replace('vP=position;', 'vP=rest;').replace('vNo=normal;', 'vNo=vec3(0.,0.,1.);'); s.fragmentShader = s.fragmentShader.replace('float roughnessFactor=', 'if(!gl_FrontFacing)diffuseColor.rgb*=.46;float roughnessFactor='); }; m.customProgramCacheKey = () => 'cape'; return m; };
 function shape() {
   const g = new THREE.BufferGeometry(), n = SX * SY, P = new Float32Array(n * 3), R = new Float32Array(n * 3), C = new Float32Array(n * 4), H = new Float32Array(n), I = [], c = [1, 1, 1];
-  for (let j = 0; j < SY; j++) for (let i = 0; i < SX; i++) { const k = j * SX + i, w = width(j / 2) * (NX - 1), x = (i / (SX - 1) - .5) * w, y = -j / (SY - 1) * CAPE.long; R.set([x, y, 0], k * 3); C.set([...c, LINEN], k * 4); H[k] = min(w / 2 - abs(x), CAPE.long + y); if (i < SX - 1 && j < SY - 1) I.push(k, k + SX, k + 1, k + 1, k + SX, k + SX + 1); }
+  for (let j = 0; j < SY; j++) for (let i = 0; i < SX; i++) { const k = j * SX + i, w = width(j / 2) * (NX - 1), x = (i / (SX - 1) - .5) * w, y = -j / (SY - 1) * CAPE.long; R.set([x, y, 0], k * 3); C.set([...c, WOOL], k * 4); H[k] = min(w / 2 - abs(x), CAPE.long + y); if (i < SX - 1 && j < SY - 1) I.push(k, k + SX, k + 1, k + 1, k + SX, k + SX + 1); }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3).fill(.577), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('rest', new THREE.BufferAttribute(R, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 4)); g.setAttribute('hem', new THREE.BufferAttribute(H, 1)); g.setIndex(I); return g;
 }
 /** for the loading bar */

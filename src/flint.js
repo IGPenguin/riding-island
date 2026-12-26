@@ -10,7 +10,7 @@ export class Flint {
   flame() { const s = this.s, p = s.c.me(); return s.torchOn && s.items.torch > 0 || s.builds.some(b => b.id === 'fire' && b.fuel > 0 && hypot(b.x - p.x, b.z - p.z) < 3.4); }
   ready() { return this.have || this.flame(); }
   /** without them: what is missing, and where it lies */
-  ask() { const n = this.s.items.stone || 0; this.s.c.toast(n ? 'One stone makes no spark. I need another.' : 'Nothing to light it with. Two stones, struck together. The beach is full of them.', 4200); const c = this.s.c, m = c.me(), T = c.time(), p = this.s.toss.pebbles.l.filter(p => !(p.back > T)).sort((a, b) => hypot(a.x - m.x, a.z - m.z) - hypot(b.x - m.x, b.z - m.z))[0]; if (p) this.s.pointer.at('stone', p.x, p.z, { up: .5, r: 2 }); return false; }
+  ask() { const n = this.s.items.stone || 0; const c = this.s.c, m = c.me(), T = c.time(), p = this.s.toss.pebbles.l.filter(p => !this.s.toss.pebbles.gone(p, T)).sort((a, b) => hypot(a.x - m.x, a.z - m.z) - hypot(b.x - m.x, b.z - m.z))[0]; c.toast(n ? 'One stone makes no spark. I need another.' : p && hypot(p.x - m.x, p.z - m.z) < 9 ? 'Nothing to light it with. Two stones, struck together. Those there will do.' : 'Nothing to light it with. Two stones, struck together. The beach is full of them.', 4200); if (p) this.s.pointer.at('stone', p.x, p.z, { up: .5, r: 2 }); return false; }
   /** she kneels by the wood, or stands with a torch, and strikes. run: it burns */
   strike(run, x, z, low = 1) {
     const s = this.s, c = s.c, R = c.rider; if (!this.ready()) return this.ask(); if (this.on) return false; if (c.mode() !== 'walk' || this.flame()) { c.sound.burst(1800, .35, .16, 'bandpass', .6, 500); run(); return true; }

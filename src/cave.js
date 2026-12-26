@@ -7,12 +7,13 @@ import { CAVE, noise, sky, smooth as ss, height } from './island.js';
 import { addShade, reserve, floor } from './shade.js';
 import { addLOD } from './world.js';
 import { strata } from './sights.js';
+import { timber, driftwood } from './landwood.js';
 const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z), { clamp, lerp, damp } = THREE.MathUtils, SA = Math.sin(CAVE.a), CA = Math.cos(CAVE.a), YAW = Math.PI / 2 - CAVE.a, SC = CAVE.s, hyp = Math.hypot;
 let sd = 77; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a);
 // The cave's own axes: x to the side, y up from the floor, z out through the mouth, in steps of SC metres.
 const toX = (x, z) => ((x - CAVE.x) * SA - (z - CAVE.z) * CA) / SC, toZ = (x, z) => ((x - CAVE.x) * CA + (z - CAVE.z) * SA) / SC, outX = (x, z) => CAVE.x + (x * SA + z * CA) * SC, outZ = (x, z) => CAVE.z + (z * SA - x * CA) * SC;
 /** the old fire ring, and where the painted wall is: a point on the floor and the way to look; the picture's width, foot and height */
-const PIC = [5.7, .56, 2.49], RING = [-2.25, -3.1], WALL = [.2, -1.6, -.80, -.60], HAND = 2.55;
+const LOGS = [-3.25, -2.5], PIC = [5.7, .56, 2.49], RING = [-2.25, -3.1], WALL = [.2, -1.6, -.80, -.60], HAND = 2.55;
 
 // ---- light in the cave ---------------------------------------------------------------
 // Every lit surface in the game learns where the cave is: under its roof the sky's light fades, the sun stays out where no
@@ -80,7 +81,7 @@ function hollow(x, y, z) {
 function rock(x, y, z) { let d = outer(x, y, z); if (d < 2.5) { if (z > -9.5 && Math.abs(x) < 7.5 && y < 8) d = smax(d, -hollow(x, y, z), .3); } return d; }
 
 // ---- the field, sampled ----------------------------------------------------------------
-const X0 = -14, Y0 = -.6, Z0 = -14, DX = .60, DY = .45, NX = 48, NY = 32, NZ = 43; let field = null, plan = null;
+const LID = 14.4, X0 = -14, Y0 = -.6, Z0 = -14, DX = .60, DY = .45, NX = 48, NY = 32, NZ = 43; let field = null, plan = null;
 const F = () => field ??= (() => { const f = new Float32Array(NX * NY * NZ); let i = 0; for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let q = 0; q < NX; q++) f[i++] = rock(X0 + q * DX, Y0 + j * DY, Z0 + k * DX); return f; })();
 /** distance to the nearest stone, from the samples: quick enough to feel along a line */
 function near(x, y, z) { const f = F(); let a = (x - X0) / DX, b = (y - Y0) / DY, c = (z - Z0) / DX; if (a < 0 || b < 0 || c < 0 || a >= NX - 1 || b >= NY - 1 || c >= NZ - 1) return 1; const i = a | 0, j = b | 0, k = c | 0, o = (k * NY + j) * NX + i, S = NX * NY; a -= i; b -= j; c -= k; const m = o => (f[o] * (1 - a) + f[o + 1] * a) * (1 - b) + (f[o + NX] * (1 - a) + f[o + NX + 1] * a) * b; return m(o) * (1 - c) + m(o + S) * c; }
@@ -239,6 +240,8 @@ export function makeRoom(store) {
 }
 
 // ---- the cave ----------------------------------------------------------------------------------
+/** three logs somebody split and never burned, and the kindling on top */
+const oldWoodpile = () => mergeGeometries([[-.10, .055, .10, .060, .04, 3], [.045, .050, -.06, .054, -.10, 4], [-.02, .150, .02, .052, .16, 5]].map(([x, y, z, r, a, s]) => timber([v(-.36, 0, 0), v(-.1, .008, .012), v(.12, -.004, -.010), v(.35, .004, .006)], t => r * (1 - .08 * t), { seg: 9, rings: 8, seed: s, rough: .2 }).rotateY(a).translate(z * .3, y, x)).concat([[.10, .5], [-.16, -.35], [.02, .9]].map(([x, a], i) => timber([v(-.24, 0, 0), v(0, .012, .014), v(.22, 0, -.01)], t => .011 * (1 - .4 * t), { seg: 5, rings: 5, seed: 9 + i }).rotateY(a).translate(x, .212 - i * .004, .02 * i - .02))));
 export class Cave {
   constructor(S) { // S: the landmarks
     const G = this.group = new THREE.Group(); G.position.set(CAVE.x, CAVE.y, CAVE.z); G.rotation.y = YAW; G.scale.setScalar(SC); S.group.add(G); this.yaw = YAW; this.k = 0; this.lift = 0; this.free_ = 9; this.drip = 4; this.mode = ''; this.bt = 0; this.dusk = null;
@@ -250,6 +253,7 @@ export class Cave {
     for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + rr(-.1, .1); if (i === 6) continue; parts.push(tint(boulder(RING[0] + Math.cos(a) * .56, .05, RING[1] + Math.sin(a) * .56, rr(.12, .17), i + 50, 1), .12, 1)); }
     const mat = stone(this.art = paintings()), R = this.rock = add(mergeGeometries(parts), mat, true), far = this.far = add(bake(skin(2, false), undefined, 8), mat, false); far.visible = false;
     const sand = this.sand = add(new THREE.PlaneGeometry(12, 23).rotateX(-Math.PI / 2).translate(0, .010, 2.6), sandMat()); sand.renderOrder = -.5; const pl = this.plants = add(plants(), plantMat(), true);
+    this.old = add(oldWoodpile(), driftwood()); this.old.position.set(LOGS[0], .01, LOGS[1]); this.old.rotation.y = .5; this.old.visible = false;
     // bats, all in one go
     this.wings = new THREE.InstancedBufferAttribute(new Float32Array(28 * 2), 2); const bg = batGeo(); bg.setAttribute('fly', this.wings); const bm = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .7 }); bm.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float wing;attribute vec2 fly;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{float f=sin(fly.x),o=1.-fly.y,x=abs(position.x),b=max(0.,x-.17);transformed.y+=(min(x,.17)*f*.85+b*(f*.9+.35*cos(fly.x)))*o;transformed.x*=mix(1.-.14*abs(f),.20,fly.y);transformed.z+=fly.y*(wing*.10-.02);transformed.y-=fly.y*wing*.045;}'); }; bm.customProgramCacheKey = () => 'bat';
     const B = this.bats = new THREE.InstancedMesh(bg, bm, 28); B.frustumCulled = false; B.visible = false; G.add(B); this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ'; this.bat = Array.from({ length: 28 }, (_, i) => ({ p: v(0, 0, 0), q: v(0, 0, 0), s: rnd(), ph: rnd() * 6, yaw: 0, w: i * .32 + rnd() * .5, r: rnd() })); this.hang = []; for (let i = 0; i < 60 && this.hang.length < 7; i++) { const x = rr(-2.6, 3), z = rr(-6, -3.2), y = roof(x, z); if (y > 3.4 && y < 6 && !this.hang.some(q => hyp(q.x - x, q.z - z) < .3)) this.hang.push(v(x, y - .10, z)); }
@@ -268,6 +272,9 @@ export class Cave {
   onWall(x, y) { return this.wallHit((x / 1024 - .5) * PIC[0], PIC[1] + (1 - y / 448) * PIC[2]); }
   /** the old fire ring: somebody cooked here, so can she */
   get ring() { return this.at(RING[0], RING[1]); }
+  /** what lies about beside it: loose stones, and the wood that was never burned */
+  get loose() { return [[-1.18, -2.62, 1.15], [-1.32, -3.42, 1.3], [-1.92, -2.02, 1.05], [-.98, -3.02, .95], [-2.72, -1.95, 1.2]].map(([x, z, s]) => [...this.at(x, z), s]); }
+  get logs() { return this.at(...LOGS); }
   get gap() { return GAP; } get way() { return WAY; }
   get wallSpot() { if (this.ws === undefined) { const h = this.wallHit(); this.ws = h ? [h.p.x + h.n.x * .75, h.p.z + h.n.z * .75, h] : null; } return this.ws; }
   /** circles along every wall, inside and out: small ones, so the mouth stays open and the corners stay round */
@@ -291,12 +298,22 @@ export class Cave {
     let goal = 0; const min = Math.min(want, L0); if (go(el) < min) { let b = go(el); for (let i = 1; i <= 7; i++) { const e = Math.min(1.35, el + i * .17), t = go(e); if (t > b + .12) { b = t; goal = e - el; } if (t >= min) break; } } this.lift = damp(this.lift, goal, goal > this.lift ? 7 : 2.2, dt); if (this.lift < .004) this.lift = 0;
     const e = Math.min(1.4, el + this.lift), t = go(e); this.free_ = t < this.free_ ? t : Math.min(t, damp(this.free_, t, 2.6, dt)); const T = Math.min(t, this.free_), c = Math.cos(e); if (T > L0 - .01 && !this.lift) return; const X = ax + ux * c * T, Z = az + uz * c * T; pos.set(outX(X, Z), aim.y + Math.sin(e) * T * SC, outZ(X, Z));
   }
-  /** no rain under the roof: the falling streaks fade where the rock is */
-  dry(weather) { const m = weather.drops.material; m.vertexShader = m.vertexShader.replace('gl_Position', `{vec3 c=w-vec3(${CAVE.x.toFixed(4)},${CAVE.y.toFixed(4)},${CAVE.z.toFixed(4)});c/=${SC.toFixed(4)};vec2 l=vec2(c.x*${SA.toFixed(5)}-c.z*${CA.toFixed(5)},c.x*${CA.toFixed(5)}+c.z*${SA.toFixed(5)});if(c.y<6.5&&abs(l.x)<7.&&l.y>-9.&&l.y<7.9)vA=0.;}gl_Position`); m.needsUpdate = true; }
+  /** the bluff from above: how high the stone reaches over every spot of the floor, from the samples of the field. What is lower than that stays dry */
+  get lid() { return this.lid_ ??= (() => { const f = F(), D = new Uint8Array(NX * NZ); for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) { let j = NY - 1; while (j > 0 && f[(k * NY + j) * NX + i] >= 0) j--; D[k * NX + i] = clamp((Y0 + j * DY) / LID, 0, 1) * 255; } const t = new THREE.DataTexture(D, NX, NZ, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })(); }
+  /** does the rock keep the rain off this spot of the world (y: metres over the floor)? */
+  dryAt(x, z, y = .1) { let a = (toX(x, z) - X0) / DX, c = (toZ(x, z) - Z0) / DX; if (a < 0 || c < 0 || a >= NX - 1 || c >= NZ - 1) return false; const D = this.lid.image.data, i = a | 0, k = c | 0, o = k * NX + i; a -= i; c -= k; return ((D[o] * (1 - a) + D[o + 1] * a) * (1 - c) + (D[o + NX] * (1 - a) + D[o + NX + 1] * a) * c) / 255 * LID > y / SC + .25; }
+  /** no rain under the roof: neither the falling streaks nor the veils of the far rain, and nothing falls between the camera and her while she stands under the rock */
+dry(weather) {
+    const f = n => n.toFixed(5), U = { uLid: { value: this.lid }, uHer: this.her = { value: new THREE.Vector4(0, 0, 0, 0) }, uNear: this.near_ = { value: 0 } }, GL = `uniform sampler2D uLid;uniform vec4 uHer;uniform float uNear;
+      float lidOver(vec3 w){vec3 c=(w-vec3(${f(CAVE.x)},${f(CAVE.y)},${f(CAVE.z)}))/${f(SC)};vec2 q=(vec2(c.x*${f(SA)}-c.z*${f(CA)},c.x*${f(CA)}+c.z*${f(SA)})-vec2(${f(X0)},${f(Z0)}))/${f(DX)};if(q.x<0.||q.y<0.||q.x>${f(NX - 1)}||q.y>${f(NZ - 1)})return 0.;return smoothstep(0.,.35,texture2D(uLid,(q+.5)/vec2(${f(NX)},${f(NZ)})).r*${f(LID)}-c.y-.1);}\n`, P = weather.pour;
+    const d = P.drops.material, w = P.veil.material; for (const m of [d, w]) { Object.assign(m.uniforms, U); m.needsUpdate = true; }
+    d.vertexShader = GL + d.vertexShader.replace('gl_Position', `if(uNear>.5){vA*=1.-lidOver(w);if(uHer.w>.01){vec3 h=uHer.xyz-cameraPosition,o=w-cameraPosition;float u=dot(o,h)/dot(h,h);vA*=1.-uHer.w*step(0.,u)*(1.-smoothstep(1.,1.15,u))*(1.-smoothstep(2.4,4.2,length(o-h*u)/max(u,.25)));}}gl_Position`);
+    w.vertexShader = 'varying vec3 vW_;' + w.vertexShader.replace('gl_Position', 'vW_=position+cameraPosition;gl_Position'); w.fragmentShader = GL + 'varying vec3 vW_;' + w.fragmentShader.replace('gl_FragColor=', 'if(uNear>.5)k*=1.-lidOver(vW_);gl_FragColor=');
+  }
   update(dt, t, g) { // g: { me, speed, cam, weather, sound, fx, playing, goats, herd, toast }
-    const d = hyp(g.me.x - CAVE.x, g.me.z - CAVE.z), W = g.weather, S = g.sound; if (!this.wx) { this.wx = 1; this.dry(W); } if (makeRoom.said && g.playing && (this.say = (this.say ?? 7) - dt) < 0) { g.toast(makeRoom.said, 5200); makeRoom.said = ''; }
+    const d = hyp(g.me.x - CAVE.x, g.me.z - CAVE.z), W = g.weather, S = g.sound; if (!this.wx) { this.wx = 1; this.dry(W); } { const on = d < 90 ? 1 : 0, dry = on && this.dryAt(g.me.x, g.me.z), h = this.her.value; this.near_.value = on; if (on) h.set(g.me.x, g.me.y + 1.1, g.me.z, damp(h.w, dry ? 1 : 0, 4, dt)); this.damp = clamp((this.damp ?? 1) + (dry ? -dt / 50 : dt / 8), 0, 1); } /* damp: what she brought in with her, and how it dries */ if (makeRoom.said && g.playing && (this.say = (this.say ?? 7) - dt) < 0) { g.toast(makeRoom.said, 5200); makeRoom.said = ''; }
     for (const a of g.goats) if (Math.abs(a.pos.x - CAVE.x) < 15 * SC && Math.abs(a.pos.z - CAVE.z) < 15 * SC && !a.dead && this.keep(a.pos, .32)) { a.goal = null; a.wait = Math.max(a.wait, .6); } for (const h of g.herd) if (Math.abs(h.pos.x - CAVE.x) < 15 * SC && Math.abs(h.pos.z - CAVE.z) < 15 * SC && gap(toX(h.pos.x, h.pos.z), toZ(h.pos.x, h.pos.z)) < -.1) { this.keep(h.pos, .6); h.goal = null; } if (d < 15 * SC && gap(toX(g.me.x, g.me.z), toZ(g.me.x, g.me.z)) < -.1) this.keep(g.me, .4);
-    this.k = damp(this.k, this.depth(g.me.x, g.me.z), 3, dt); S.cave_?.(this.k); if (this.k > .4 && (this.drip -= dt) < 0) { this.drip = 2.5 + Math.random() * 7; const q = this.tips[(Math.random() * this.tips.length) | 0]; if (q) { const x = outX(q[0], q[2]), z = outZ(q[0], q[2]); g.fx.emit(x, CAVE.y + q[1] * SC, z, 0, 0, 0, .012, Math.sqrt(q[1] * SC / 4.9), [.75, .85, .9], .9, 9.8); setTimeout(() => S.drip_?.(this.k), Math.sqrt(q[1] * SC / 4.9) * 1000); } }
+    this.old.visible = d < 45 && !g.took; this.k = damp(this.k, this.depth(g.me.x, g.me.z), 3, dt); S.cave_?.(this.k); if (this.k > .4 && (this.drip -= dt) < 0) { this.drip = 2.5 + Math.random() * 7; const q = this.tips[(Math.random() * this.tips.length) | 0]; if (q) { const x = outX(q[0], q[2]), z = outZ(q[0], q[2]); g.fx.emit(x, CAVE.y + q[1] * SC, z, 0, 0, 0, .012, Math.sqrt(q[1] * SC / 4.9), [.75, .85, .9], .9, 9.8); setTimeout(() => S.drip_?.(this.k), Math.sqrt(q[1] * SC / 4.9) * 1000); } }
     W.renderer.toneMappingExposure *= 1 + this.k * lerp(.55, .22, W.night); // eyes get used to the dark
     this.fly(dt, t, g, d);
   }
