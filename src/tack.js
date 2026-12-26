@@ -24,11 +24,13 @@ function cut(G) {
   const f0 = n; for (let k = 0; k < 150; k++) { const u = (k + .5) / 150 * 56, q = ring[Math.floor(u)], q2 = ring[min(56, Math.floor(u) + 1)], t = u % 1, x = q.x + (q2.x - q.x) * t, y = q.y + (q2.y - q.y) * t, nx = q.nx, ny = q.ny, L = .030 + .012 * sin(k * 2.7) + .006 * sin(k * 7.1), sl = .006 * sin(k * 5.3); for (const [a, b] of [[-1, 0], [1, 0], [-.6, 1], [.6, 1]]) { const down = b * L; pos.push(x + nx * .016 + a * .0022 * ny + sl * b * ny, y + ny * .016 - a * .0022 * nx - sl * b * nx, Z - .004 - down); nor.push(nx, ny, 0); bp.push(k / 150, b, k * .37 % 1, 5); for (const g of get) { si.push(A[g](q.i)); sw.push(W[g](q.i)); } n++; } const o = f0 + k * 4; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('bp', new THREE.Float32BufferAttribute(bp, 4)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); return SKIN = g;
 }
+/** a mare in foal: round and low behind the girth. In coat and tack alike */
+export const BELLY = 'uniform float uBelly;vec3 belly(vec3 p){if(uBelly>0.){float b=uBelly*smoothstep(-.64,-.18,p.z)*smoothstep(.40,-.02,p.z)*smoothstep(.72,.92,p.y);p.x*=1.+.58*b*smoothstep(1.56,1.10,p.y);p.y-=.22*b*smoothstep(1.34,.98,p.y);}return p;}';
 /** uTk: what is on: blanket, saddle, on the head (0 nothing, 1 a halter of rope, 2 a leather bridle), breast collar */
-export function skins(src, geo, uCa, uCb, uWet, uTk) {
+export function skins(src, geo, uCa, uCb, uWet, uTk, uBelly = { value: 0 }) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = s => {
     lamp(s);
-    Object.assign(s.uniforms, { uCa, uCb, uWet, uTk, uFur: { value: furNoise() } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bp;varying vec4 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;');
+    Object.assign(s.uniforms, { uCa, uCb, uWet, uTk, uBelly, uFur: { value: furNoise() } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bp;varying vec4 vB;' + BELLY).replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;transformed=belly(transformed);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vB;uniform vec3 uCa,uCb;uniform vec4 uWet,uTk;uniform highp sampler3D uFur;float ro;' + BUMP + `
       float sq(vec2 p,vec2 a,vec2 b,vec2 c){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.),e=length(p-a-d*t);d=c-b;t=clamp(dot(p-b,d)/dot(d,d),0.,1.);return min(e,length(p-b-d*t));}`)
       .replace('#include <color_fragment>', `float hH=0.;{vec3 b=vB.xyz,c=vec3(0.),L=vec3(.105,.045,.020);float ly=vB.w,ax=abs(b.x);bool on=false;ro=.55;vec3 cream=vec3(.70,.61,.46);
@@ -52,7 +54,7 @@ export function skins(src, geo, uCa, uCb, uWet, uTk) {
       else{on=true;ro=.97;c=mix(cream,uCb,step(.72,b.z))*(.62+.4*b.z)*(1.-.25*b.y);}
       if(!on)discard;diffuseColor.rgb=c*mix(1.,.62,uWet.w*step(ro,.9)*.0+uWet.w*step(.9,ro));}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(ro,ro*.7,uWet.w);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=ro<.31?.85:0.;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);');
-  }; m.customProgramCacheKey = () => 'tack3'; const q = new THREE.SkinnedMesh(cut(geo), m); q.bind(src.skeleton, src.bindMatrix); q.castShadow = false; q.receiveShadow = true; return q;
+  }; m.customProgramCacheKey = () => 'tack4'; const q = new THREE.SkinnedMesh(cut(geo), m); q.bind(src.skeleton, src.bindMatrix); q.castShadow = false; q.receiveShadow = true; return q;
 }
 /** the same rope the halter is tied from, for anything with a round body. uv.x: once around, uv.y: metres along */
 export function ropeMat() {

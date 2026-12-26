@@ -87,7 +87,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Feeding:** gather tall grass and give it to horses and goats by hand. Horses also like bananas and coconut.
 
-**Ranching:** make boards, choose Fences and pens in the bag, then either walk the line yourself or set down a whole pen with one tap. Gates open for a rider. Throw the lasso over a goat or a horse to lead it, up to three at a time, and tie them to a hitching rail. A mare and a stallion (or two goats) that spend the night in the same grassy pen, and are not family, have young in the morning. Foals grow up in three days.
+**Ranching:** make boards, choose Fences and pens in the bag, then either walk the line yourself or set down a whole pen with one tap. Gates open for a rider. Throw the lasso over a goat or a horse to lead it, up to three at a time, and tie them to a hitching rail. Two goats that spend the night in the same grassy pen have a kid in the morning. A well fed mare and stallion, not family, take three nights (see below). Foals grow up in three days.
 
 **Coat genetics:** Extension, Agouti, Cream, Dun, Grey and Tobiano, each inherited as two copies (`src/genes.js`). The white mare is a grey who was born bay, so she can have coloured foals. The herd page in the diary shows parents and hidden genes.
 
@@ -104,6 +104,12 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 **Salt rocks** (`src/salt.js`) lie above the tide line, five round the whole island, far apart and none near the wreck, and the sea makes new ones. Put one down near the horses and they come to lick it. Nobody needs it, but for a whole day a horse that has had some gallops in longer, faster bursts, and is ready for the next one sooner. The rock gets smaller until it is gone; until then it can be taken along.
 
 **Every horse has a diary** (`src/horsebook.js`) on its own page: what the two of you are working on, with a tap on each line for how it goes, and what has happened so far, day by day.
+
+**A mare in foal** (`src/family.js`) gets rounder and slower, eats for two, looks at her flank and stands apart. Good food, no galloping and a bed of four handfuls of grass help her. On the third evening she leaves her supper. Sit down with her and stroke her neck, or sleep, and find somebody new in the morning. Its first hour takes a minute and a half: licked dry, four tries to stand (three if the mare was well looked after), milk at the wrong end, then at the right one.
+
+**The first days** belong to its mother: milk, flat sleep, sudden races. Sit down in the grass and wait, and it comes a little nearer each time; run at it and it hides. A mare who does not know you well steps in between.
+
+**Friends in the herd** scratch each other's withers, keep off each other's flies, call when one is ridden away and meet again nose to nose. The oldest mare goes first when it is time for new grass, and the others follow.
 
 **Foals go to school** in the round pen, one lesson a day: she sits in the sand until it dares to come; once round on a loose rope; and round the ring by voice alone. Grown up, it knows who taught it.
 
@@ -151,7 +157,7 @@ How to work on the game is in [CLAUDE.md](CLAUDE.md).
 - `src/ocean.js`, `src/world.js` sea, ground, sky, palms, plants, wind
 - `src/horse.js`, `src/rider.js` gaits, tack; the rider's pose rig and the skinned model that follows it
 - `src/weather.js`, `src/post.js`, `src/grass.js` day cycle and weather, bloom and sun shafts, grass field
-- `src/genes.js`, `src/ranch.js` coat genetics; fences, pens, breeding
+- `src/genes.js`, `src/ranch.js` coat genetics; fences, pens, breeding; `src/family.js` mares in foal, birth, first days, friends in the herd
 - `src/quest.js` the diary: checklists and recaps
 - `src/cook.js`, `src/forage.js` dishes and gathering
 - `src/survival.js` shipwreck, bag, crafting, archery, camp, saving

@@ -57,6 +57,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `living.py` | what she does while waiting, what horses do by themselves (paw, yawn, roll) and together, firelight at three distances. `strips.py` has the helpers: frames in a row, a camera that rides along |
 | `run_angles.py 2.6 4.4 5.9`, `poses.py [names]`, `horse_poses.py [names]` | the angles of her legs through a stride at these speeds; every arm pose with its angles and two pictures; the same with animals and in the saddle |
 | `HORSE=1 monkey.py 7 6` | random play around horses: hooves, stones, buckets, poles, barrels, salt, being thrown off, all of it in the wrong order |
+| `FAMILY=1 monkey.py 23 9` | random play with somebody always in foal: births seen, missed and disturbed |
 | `JOINTS=1 monkey.py 5 9` | random play that writes down where an arm bends further than a real one does (`joints.py`) |
 | `title.py 0`, `title.py 1`, `title.py flow` | title and settings upright, sideways; new game, and the old island back again |
 | `any_screen.py TAG phone main`, `texts.py` | every screen photographed and measured: small targets, overlaps, cut text (`all all` for every size and state); every text in the menus, with those whose last line is only a word or two |
@@ -71,6 +72,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `home.py` | with loose reins from eight far corners the horse finds home; the ways on a map |
 | `fence.py` | a closed fence holds a running dog; her own dog crawls under it |
 | `pals.py` | the button and the page for a dog, a cat, a goat and a hen, upright and sideways |
+| `WHAT=film family.py` | a mare in foal and what comes of it, one word per run: `birth` `hour` `film` (the whole evening in twelve pictures, `TOD=.93` at night) `night` (she sleeps through it) `stall` `days` `curious` `guard` `friends` `odd` `page` `save` `reload` `belly` `look` `poses` `flat` `lying` `down` |
 | `SIZE=390x664 horsebook.py` | a horse's page on the phone: diary, care with everything the matter, an offended horse, picking hooves |
 | `WHAT="build pose signs turn session wild foal ui misc" roundpen.py` | the round pen: building it, the whip, the four signs, a whole session with a tame and with a wild horse, the three lessons, both phone sizes (`SIZE=390x664`), gaps and mending. Pick any of the words |
 | `stable_views.py`, `stable_life.py`, `stable_day.py`, `stable_night.py`, `stable_ride.py`, `bucket.py` | the stable from all sides and in stages; hay, water, muck; dusk, night, morning; riding in and out; the bucket |
