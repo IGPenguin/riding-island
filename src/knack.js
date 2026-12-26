@@ -1,5 +1,5 @@
 // What every kind of dog and cat is good at. A mixed one can do a little of both: its blood (g.f, shares that add up to 1) says how well.
-// Dogs do their work by themselves, and when she asks for it with the whistle. Cats do theirs when nobody asks.
+// Dogs do their work by themselves, and when she asks for it. Cats do theirs when nobody asks.
 import * as THREE from 'three';
 import { height, offshore, fresh } from './island.js';
 const V = THREE.Vector3, { sin, cos, min, max, hypot: hyp, atan2, PI } = Math, rnd = Math.random, rr = (a, b) => a + rnd() * (b - a), pick = l => l[(rnd() * l.length) | 0], UP = new V(0, 1, 0);
@@ -24,14 +24,15 @@ export class Knacks {
   of(D, cat) { const f = D.g.f || (cat ? CAT.map((_, i) => (D.g.k | 0) === i ? 1 : 0) : [1]), l = f.map((v, i) => [v || 0, (cat ? CAT : DOG)[i]]).filter(q => q[0] >= SOME && q[1]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(q => q[1]).join(', and '); return l ? l[0].toUpperCase() + l.slice(1) : 'A bit of everything'; }
   once(k, text, t = 3800, wait = 0) { const s = this.s; if (s.flags[k]) return false; s.flag(k); setTimeout(() => this.c.playing() && this.c.toast(text, t), wait); return true; }
   // ---- asked for ----
-  /** what the whistle can ask of this dog */
-  calls(D) { const o = []; if (this.dog(D, 1) >= SOME || this.dog(D, 3) >= SOME) o.push('gather'); if (this.dog(D, 2) >= SOME) o.push('fetch'); if (this.dog(D, 5) >= SOME) o.push('seek'); return o; }
+  /** what this dog can be asked for */
+  calls(D) { const o = []; if (this.dog(D, 1) >= SOME || this.dog(D, 3) >= SOME) o.push('gather'); o.push('fetch'); if (this.dog(D, 5) >= SOME) o.push('seek'); return o; }
   order(D, k) {
     const c = this.c, n = D.name; D.sulk = 0; this.end(D); this.s.dogs.woof(D, 1); if (k === 'gather') { if (this.gather(D)) return c.toast(`Bring them in, ${n}.`, 2000); return c.toast(this.stray(D).length ? 'Bring them where? An open gate would help.' : `${n} looked round. Everybody is where they should be.`, 3000); }
-    if (k === 'fetch') { if (this.arrow(D) || this.sea(D)) return c.toast(`Fetch, ${n}!`, 1600); return c.toast(`${n} looks at me, and at my hands. There is nothing to bring.`, 3000); } if (this.scent(D, 420)) return c.toast(`Seek, ${n}!`, 1600); c.toast(`Nose up, nose down. Nothing new for ${n} today.`, 3000);
+    if (k === 'fetch') { const lab = this.dog(D, 2) >= SOME, w = !(lab && this.arrow(D)) && this.s.sticks.again(D); if (w === 2) return c.toast(D.mode === 'follow' ? 'One stick, one dog. Ready.' : `${n} is on guard. That comes first.`, 2200); if (w || D.job || lab && this.sea(D)) return c.toast(`Fetch, ${n}!`, 1600); return c.toast(`${n} looks at me, and at my hands. There is nothing to bring. A stick would do.`, 3000); } if (this.scent(D, 420)) return c.toast(`Seek, ${n}!`, 1600); c.toast(`Nose up, nose down. Nothing new for ${n} today.`, 3000);
   }
   begin(D, j) { D.job = { t: 0, ...j }; D.st = 'job'; D.do = {}; D.nap = 0; D.goal = null; D.at = null; }
-  end(D) { const j = D.job; if (!j) return; D.job = null; D.st = 'idle'; D.wt = 1.5; D.do = {}; D.at = null; D.wade = 0; D.holds = 0; if (j.m) j.m.removeFromParent(); if (j.got) { this.s.add('arrows'); } }
+  stick(D, j, ...a) { return this.s.sticks.run(D, j, ...a); }
+  end(D) { const j = D.job; if (!j) return; if (j.k === 'stick') this.s.sticks.let(D, j); D.job = null; D.st = 'idle'; D.wt = 1.5; D.do = {}; D.at = null; D.wade = 0; D.holds = 0; if (j.m) j.m.removeFromParent(); if (j.got) { this.s.add('arrows'); } }
   /** once every frame for a dog of hers that has work to do. False: nothing to do any more */
   work(D, dt, me, sp, walk, d) { const j = D.job; j.t += dt; if (D.sulk > 0 || j.t > (j.T || 100)) { this.end(D); return false; } D.wagW = .3; D.tailW = .5; D.earW = 0; if (!this[j.k](D, j, dt, me, sp, walk, d)) { if (D.job) this.end(D); return false; } return true; }
   // ---- shepherds and collies ----

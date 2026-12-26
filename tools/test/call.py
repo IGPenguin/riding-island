@@ -1,12 +1,12 @@
-"""The whistle: a tap calls, holding it opens the menu; slide and let go, or tap; every trick from across the meadow; wait, walk with me, come."""
+"""The stroke button from afar: a tap opens the menu, and so does holding it; slide and let go, or tap; every trick from across the meadow; wait, walk with me, come."""
 import sys,os,math; sys.path.insert(0,os.path.dirname(__file__))
 import horses; from play import *
 def fn(g):
     ev=g.evaluate; tour(g,.40); ride(g); ev(horses.SET); ev("()=>{A.forEach((h,i)=>{if(i>1)h.pos.x+=400});const w=G.rider.pos;LU.pos.set(w.x+5,0,w.z+27);LU.yaw=1;LU.tl={yes:3,rear:3,bow:3,hug:3,smile:1};A[1].pos.set(w.x-9,0,w.z+18);A[1].tl={};document.body.dataset.input='touch';S.save=()=>{}}"); sim(g,.8)
     def think(): return ev("()=>document.getElementById('think').firstElementChild.textContent+' | '+document.getElementById('toast').textContent")
-    b=ev("()=>{const r=document.getElementById('bWhistle').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}"); print('dots on the button',ev("()=>document.getElementById('bWhistle').className")); shot(g,'w0')
+    b=ev("()=>{const r=document.getElementById('bPet').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}"); print('dots on the button',ev("()=>document.getElementById('bPet').className")); shot(g,'w0')
     def down(): g.mouse.move(*b); g.mouse.down(); ev("()=>{G.input.mode='touch'}")
-    down(); sim(g,.1); g.mouse.up(); sim(g,.2); print('tap:',ev("()=>[S.panel,LU.comeT>0]"),think()); ev("()=>{LU.comeT=0;const w=G.rider.pos;LU.pos.set(w.x+5,0,w.z+27)}"); sim(g,.3)
+    down(); sim(g,.1); g.mouse.up(); sim(g,.2); print('tap:',ev("()=>S.panel")); ev("()=>S.call.shut()"); sim(g,.1); ev("()=>{S.c.setFriend(LU);G.input.tap.whistle=1}"); sim(g,.3); print('whistle:',ev("()=>[S.panel,LU.comeT>0]"),think()); ev("()=>{LU.comeT=0;const w=G.rider.pos;LU.pos.set(w.x+5,0,w.z+27)}"); sim(g,.3)
     down(); sim(g,.5); print('hold:',ev("()=>[S.panel,[...document.querySelectorAll('#call .grid4 button')].map(b=>b.textContent),[...document.querySelectorAll('#call .who button')].map(b=>b.textContent)]")); shot(g,'w1')
     q=ev("()=>{const b=[...document.querySelectorAll('#call .grid4 button')].find(b=>/Rear/.test(b.textContent)).getBoundingClientRect();return [b.x+b.width/2,b.y+20]}"); g.mouse.move(*q,steps=6); shot(g,'w2'); g.mouse.up(); sim(g,.1); print('slide and let go:',ev("()=>[S.panel,LU.act&&LU.act.k+LU.act.n]")); 
     for i in range(20):

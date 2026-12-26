@@ -1,5 +1,7 @@
 // Line icons on a 24 x 24 grid, shared by the buttons, the bag and the crafting list.
 export const ICON = {
+  stick: '<path d="M4.500 20.500 13 11l6-7.500 1.500 1.200L14.500 12.300 6 21.700zM13 11 9.500 8.500l-.8 1.100 3 2.700"/>',
+  tricks: '<path d="M12 3.200l2.500 5.400 5.900.7-4.400 4 1.200 5.800L12 16.200l-5.200 2.900L8 13.300l-4.400-4 5.900-.7z"/>',
   pack: '<path d="M4 9h16v11H4zM4 13h16M8 9V20M16 9V20"/><path d="M12 7V2M9 4.500 12 7l3-2.500"/>',
   stone: '<path d="M4 15c-1-4 3-8 8-8s9 3 8 7-5 5-9 5-6-1-7-4zM9 11c1.500-1 3-1 4-1"/>',
   nut: '<circle cx="12" cy="12" r="8"/><path d="M9 9h.01M13 8h.01M11 12h.01"/>', done: '<circle cx="12" cy="9.500" r="6.500"/><path d="M8.500 15 7 22l5-2.500 5 2.500-1.500-7M9.500 9.500l2 2 3.500-4"/>', list: '<path d="M4 5l2 2 3-4M4 12l2 2 3-4M4 19l2 2 3-4M12 6h8M12 13h8M12 20h8"/>', pen: '<path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/>', map: '<path d="M9 4 3 6.500v14L9 18l6 2.500 6-2.500V4l-6 2.500zM9 4v14M15 6.500v14"/>', shell: '<path d="M12 20 4 10c0-9 16-9 16 0zM12 20V4.500M12 20 8 5.500M12 20l4-14.500M9 20h6"/>',

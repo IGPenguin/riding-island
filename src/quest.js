@@ -106,7 +106,7 @@ export const WISH = [
   { id: 'ring', text: 'Work in the round pen', side: 'a lesson, or no words at all', when: s => !!s.flags.join, ok: s => !!(L_(s).lesson || L_(s).join) },
   { id: 'egg', text: 'Collect the eggs', side: 'the nests are never far', when: s => s.hens.eggs.length > 0 && s.hens.mine.length > 0, ok: s => !!L_(s).egg },
   { id: 'crop', text: 'Eat from the garden', side: 'whatever is ripe', when: s => s.farm.P.some(p => p.k && p.g > .7), ok: s => !!L_(s).crop },
-  { id: 'dog', text: 'A job for the dog', side: 'near it, hold the whistle', when: s => !!worker(s), ok: s => !!(L_(s).herded || L_(s).fetched || L_(s).scent) },
+  { id: 'dog', text: 'A job for the dog', side: 'near it, hold Stroke', when: s => !!worker(s), ok: s => !!(L_(s).herded || L_(s).fetched || L_(s).scent) },
   { id: 'jump', text: 'Ten fences', side: 'any ten', when: s => s.builds.some(b => b.id === 'jump'), count: s => [Math.min(10, many(L_(s).jump)), 10] },
   { id: 'haul', text: 'Trees for the wood pile', side: 'one horse, one rope', when: s => !!s.flags.towed, count: s => [Math.min(2, many(L_(s).towed)), 2] },
   { id: 'crab', text: 'Catch crabs', side: 'by hand. quick feet', count: s => [Math.min(3, many(L_(s).crab)), 3] },

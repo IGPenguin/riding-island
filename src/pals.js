@@ -1,5 +1,6 @@
 // The page about a dog, a cat, a goat or a hen: the same button as for the horses, with the animal on it that she is looking at.
 import { DO } from './call.js';
+import { ARROW, sure } from './tricks.js';
 const hyp = Math.hypot, P = d => `<path d="${d}"/>`, ang = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), cap = t => t[0].toUpperCase() + t.slice(1);
 export const FACE = {
   horse: P('M4 21c0-7 1-11 6-14l1-4 3 3c4 1 6 4 7 8l-3 2-4-2c-1 3-1 4 1 7M13 9h.01'),
@@ -9,6 +10,7 @@ export const FACE = {
   hen: P('M4.900 8.200C4.900 6 6.300 4.700 8 4.700S10.900 6 10.900 8c0 2 1.500 3 3.600 3 2.200 0 3.900-1.100 6-3.500.9 5.200-1.500 10-7.300 10S4.900 14 4.900 8.200zM4.900 7.800 2.700 8.900l2.300.9M6.300 5c-.3-1.500 1.200-2.200 1.700-.8.5-1.300 2-.8 1.800.8M7.800 7.700v.01M11 17.500V21M14.300 17.500V21M9.600 21H12M12.900 21h2.400M12 13.300c1.500.9 3.200.7 4.500-.3'),
 };
 const AGE = ['newborn', 'small', 'half grown', 'grown up'], ORDER = { heel: 'Follow', guard: 'Guard' };
+const s_ = D => D.tl ? Object.values(D.tl).map(v => v.toFixed(1)).join() + (D.ln?.b > 0 ? 1 + (D.ln.b > 60) + (D.ln.b > 200) : 0) : '';
 export class Pals {
   constructor(s) { this.s = s; }
   get c() { return this.s.c; }
@@ -22,13 +24,19 @@ export class Pals {
   /** would like something from her */
   want(P) { return (P.k === 'dog' || P.k === 'cat') && P.o.fed < .3 ? 'food' : P.k === 'goat' && !P.o.kid && !P.o.brushed ? 'brush' : ''; }
   /** the page is drawn again when one of these changes */
-  sig(P) { const D = P.o; return `${P.k}${D.name}${Math.ceil((D.fed ?? 0) * 6)}${D.mode}${D.sulk > 0}${D.happy > 0}${D.brushed}${D.follow > 60}${!!D.job}${!!D.lead}${this.busy(P)}`; }
+  sig(P) { const D = P.o; return `${P.k}${D.name}${Math.ceil((D.fed ?? 0) * 6)}${D.mode}${D.sulk > 0}${D.happy > 0}${D.brushed}${D.follow > 60}${!!D.job}${!!D.lead}${this.busy(P)}${!!D.trick}${s_(D)}`; }
   busy(P) { const s = this.s, o = P.k === 'dog' ? s.dogs.on : P.k === 'cat' ? s.cats.on : null; return !!o || s.busy > 0; }
   /** what stands on it, top to bottom */
   page(P, C) {
-    const s = this.s, D = P.o, E = (...a) => C.E(...a), w = this.want(P), U = E('ul'), li = (a, b) => { if (!b) return; const e = E('li'); e.append(E('b', '', a), E('span', '', b)); U.append(e); }, [mood, tiles, orders, hint] = this[P.k](P, C, w, li);
-    const out = [E('p', 'say', `${P.k === 'goat' ? P.o.kid ? 'The kid' : 'The goat' : this.name(P)} ${mood}.`), C.tiles([...tiles, ...orders || []]), hint ? E('p', 'hint', hint) : null, U];
+    const s = this.s, D = P.o, E = (...a) => C.E(...a); let seg = null; if (/dog|cat/.test(P.k)) { seg = E('div', 'seg'); for (const t of ['Care', 'Tricks']) { const b = E('button', (this.leaf || 'Care') === t ? 'on' : '', t); b.onclick = () => { this.leaf = t; this.c.sound.tick(); C.draw(); }; seg.append(b); } if (this.leaf === 'Tricks') return [seg, ...this.tricks(P, C)]; } const w = this.want(P), U = E('ul'), li = (a, b) => { if (!b) return; const e = E('li'); e.append(E('b', '', a), E('span', '', b)); U.append(e); }, [mood, tiles, orders, hint] = this[P.k](P, C, w, li);
+    const out = [seg, E('p', 'say', `${P.k === 'goat' ? P.o.kid ? 'The kid' : 'The goat' : this.name(P)} ${mood}.`), C.tiles([...tiles, ...orders || []]), hint ? E('p', 'hint', hint) : null, U];
     if (P.k !== 'goat') { const two = E('div', 'two'), b = E('button', 'do soft', 'Rename'); b.onclick = () => this.rename(P); two.append(b); out.push(two); } return out.filter(Boolean);
+  }
+  /** what it can learn, and what it can do already */
+  tricks(P, C) {
+    const s = this.s, Q = s.tricks, D = P.o, E = (...a) => C.E(...a), T = Q.list(D), ids = Object.keys(T), cat = P.k === 'cat'; if (D.age < 2) return [E('p', 'say', 'Too small. At the moment it learns what feet are.')]; const full = Q.full(D), f = Q.bite(D), all = ids.every(k => sure(D, k)), any = ids.some(k => sure(D, k));
+    return [E('p', 'say', all ? cat ? 'Knows everything. Does some of it.' : 'Knows everything I know.' : any ? 'Tap a green one, or teach another.' : 'Tap a trick to teach it.'), all ? null : E('p', 'hint' + (f && !full ? '' : ' bad'), full ? Q.say(D) : f ? `One bite per lesson (${C.name(f).toLowerCase()}). Three lessons, then a break.` : cat ? 'A lesson costs fish, or meat.' : 'A lesson costs a bite of anything.'),
+      C.tiles(ids.map(k => { const knows = sure(D, k); return C.tile(ARROW[k], T[k][0], knows ? 'knows it' : Q.dots(D, k, T[k]), () => { if (!this.busy(P)) Q.pal(D, k); }, full && !knows ? 'no' : knows ? 'knows' : ''); }), 1)].filter(Boolean);
   }
   rename(P) { const s = this.s, D = P.o, o = P.k === 'dog' ? s.dogs.card(D) : P.k === 'cat' ? s.cats.card(D) : Object.defineProperty({ bird: 1, sex: D.k === 3 ? 'm' : 'f', look: { name: this.name({ k: 'hen', o: { k: D.k } }) } }, 'name', { get: () => D.name, set: v => { D.name = v; } }); s.closePanel(); s.nameHorse(o, `A new name for ${D.name}?`); }
   /** once she is busy with one of them, the next thing waits */
@@ -44,7 +52,7 @@ export class Pals {
   }
   cat(P, C, w, li) {
     const s = this.s, D = P.o, [kind, more] = s.cats.card(D).look.name.split('. '); li('Breed', kind); li('Skill', D.age < 2 ? 'Too small to say' : s.knack?.of(D, 1) || more); li('Age', cap(D.sex === 'f' ? 'she’s ' : 'he’s ') + AGE[D.age]); li('Family', cap(this.folk(D, s.cats.L) || ' ').trim()); li('Hunger', cap(this.supper(D)));
-    return [D.fed < .3 ? 'says the bowl is empty' : D.nap > 0 ? 'is asleep, more or less' : D.g.k === 2 ? 'allows me to stand here' : D.love > 8 ? 'closes both eyes, slowly' : 'has seen me', [this.stroke(P, C), this.meal(P, C, w)], null, 'No orders. This is a cat.'];
+    return [D.fed < .3 ? 'says the bowl is empty' : D.nap > 0 ? 'is asleep, more or less' : D.g.k === 2 ? 'allows me to stand here' : D.love > 8 ? 'closes both eyes, slowly' : 'has seen me', [this.stroke(P, C), this.meal(P, C, w)], null, 'No orders. This is a cat. It does know tricks, when it wants to.'];
   }
   goat(P, C, w, li) {
     const s = this.s, c = this.c, g = P.o, joy = () => { s.hearts({ pos: g.pos, yaw: g.yaw, low: 1 }); c.sound.bleat(g.kid, .6); s.dirty = true; }, pen = s.ranch.pen(g.pos), gf = ['grass', 'berry', 'tomato'].find(k => s.items[k] > 0); li('Lives', pen ? 'In my pen' : 'Wherever there is grass'); li('Fur', g.kid ? 'Too soft to use' : g.brushed ? 'More tomorrow' : 'Two tufts, for the brushing');

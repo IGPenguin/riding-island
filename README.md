@@ -20,7 +20,8 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | Spyglass: hold to look, slide or drag to aim, let go to lower it. A short tap keeps it up until the next tap | hold the big button | hold E, drag | hold X, right stick |
 | Bow, coconut, stone: hold to aim, let go. Lasso: hold to pull. Rod: hold to cast, tap on a bite, hold and release to reel | hold the big button, slide to aim | hold E | hold X |
 | Get on / down | Get on, Get down | G | B |
-| Whistle for the horse you rode last. Hold it to choose who, and what for: come, wait, come along, a trick; and for dogs, stay and guard, or whatever their breed is good at | Whistle | Q | Y |
+| Whistle for the horse you rode last | Whistle | Q | Y |
+| Stroke whoever is near. Hold it to choose who, and what for: come, wait, come along, a trick; and for dogs, stay and guard, fetch, or whatever their breed is good at. With nobody near, a tap opens the same menu | Stroke / Tricks | H | D-pad up |
 | A horse's own page: stroke, feed, brush, hooves, water, mane and tail, tack, tricks, its diary | horse button under the bag | B | |
 | Switch what is in your hand (lasso, bow, axe, spade, bucket, rod, coconut, stone) | small button | X | LB |
 | Torch on / off | flame button | T | click left stick |
@@ -73,7 +74,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Fishing:** make a rod, face the sea, the oasis or the lagoon, and cast. Eleven kinds of fish, some only at dusk, at night or in the rain, and seven treasures.
 
-**Throwing:** coconuts bounce, roll, float and shake more coconuts out of palms. Flat stones skip over the water.
+**Throwing:** coconuts bounce, roll, float and shake more coconuts out of palms. Flat stones skip over the water. Sticks are for dogs.
 
 **The garden** (`src/farm.js`). A spade stands in Ida's garden behind the homestead, among carrots and corn that went on growing without her. Take it in hand and a ring on the ground shows where a bed can go: green is good earth, yellow is sand, red is no. Two strokes make a bed, and beds side by side fall into a row. Put in a carrot, corn, a coconut, a banana or flowers, and wait: nothing needs watering, rain makes everything grow more than twice as fast, and so does horse muck, which you shovel up and spread. In sand only a palm takes, unless there is muck on it. Coconuts become real palms, to shake and to chop. Horses would do anything for a carrot.
 
@@ -139,7 +140,11 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Fire** (`src/flint.js`) needs two stones from the beach. They are never used up, and beside a fire that burns nobody needs them. In the cave there is an old fire ring: three logs, and it burns again.
 
-**What they are good at** (`src/knack.js`). Shepherds walk loose goats home and collies the hens, through an open gate if there is one: at dusk by themselves, or when asked with the whistle. Labradors bring arrows back, and things out of the surf. Hounds follow a scent to a place she has not seen, or to a horse that has gone missing. Golden retrievers calm horses, and strays are less afraid near them. Island dogs feed themselves and smell a snake sooner. Ship’s cats hunt and leave presents, Maine Coons come along on walks, a manul stares at the hills before the wild dogs come, a ragdoll seeks company and calms the horses. Crossbreeds can do a share of both. It stands on the naming card and in the diary under Animals.
+**Fetch** (`src/sticks.js`). Sticks lie under trees and along the beach, or are cut from wood. With one in her hand the dogs come round to the front and stare at it, crouch when she winds up, and run while it is still in the air. Every dog runs; labradors bring it back from the start, the others tease her with it first and learn the rest by playing. What falls into the sea is washed back. After ten in a row a dog has had enough.
+
+**Tricks** (`src/tricks.js`). Horses know 18, dogs nine, cats five. One bite is one lesson; three lessons in a row and a head is full until a ride, a walk, a good brush, a game or simply time has cleared it. Easy tricks take three lessons, hard ones four or six, and horses learn them only from somebody they like. Cats learn as fast as dogs, and then do it when they feel like it.
+
+**What they are good at** (`src/knack.js`). Shepherds walk loose goats home and collies the hens, through an open gate if there is one: at dusk by themselves, or when asked. Labradors bring arrows back, and things out of the surf. Hounds follow a scent to a place she has not seen, or to a horse that has gone missing. Golden retrievers calm horses, and strays are less afraid near them. Island dogs feed themselves and smell a snake sooner. Ship’s cats hunt and leave presents, Maine Coons come along on walks, a manul stares at the hills before the wild dogs come, a ragdoll seeks company and calms the horses. Crossbreeds can do a share of both. It stands on the naming card and in the diary under Animals.
 
 **After the story** the diary offers three small wishes every morning, made of what she already has and never the ones from yesterday (`WISH` in `src/quest.js`).
 
@@ -188,7 +193,8 @@ How to work on the game is in [CLAUDE.md](CLAUDE.md).
 - `src/map.js`, `src/icons.js`, `src/savecode.js` hand-drawn map, icons, save codes
 - `src/hunt.js`, `src/farm.js`, `src/bond.js` buried things, the garden, what grows between her and a horse
 - `src/nature.js`, `src/care.js`, `src/tack.js`, `src/mane.js`, `src/mouth.js`, `src/drink.js` who a horse is and what it does by itself; its page; saddle and bridle; mane and tail; jaws; drinking
-- `src/call.js`, `src/think.js`, `src/bang.js` the whistle and its menu; her thoughts and the pin; the "!" over a frightened horse
+- `src/tricks.js`, `src/sticks.js` what animals can be taught, and fetch
+- `src/call.js`, `src/think.js`, `src/bang.js` the menu behind the stroke button; her thoughts and the pin; the "!" over a frightened horse
 - `src/school.js`, `src/ground.js`, `src/body.js`, `src/salt.js`, `src/horsebook.js` what a horse learns under her and beside her; hooves, thirst, heat and temper; salt rocks; its diary
 - `src/healer.js`, `src/legwork.js`, `src/herbs.js`, `src/ails.js` the hurt wild horse; both hands on a leg; three useful plants; what her own horses come down with
 - `src/stable.js` (built from `src/stablework.js`), `src/roundpen.js`, `src/whip.js`, `src/bucket.js` stable, round pen, whip, bucket; `src/landpack.js` nothing grows where she builds
