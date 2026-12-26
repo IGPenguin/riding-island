@@ -104,7 +104,7 @@ export const KIT = {};
 /** asked every frame with the place of the camera: what lies about on the ground (land.js) */
 export const near = [];
 /** big things that lie far apart: only those within `see` metres are drawn at all. at: their places, meshes: the drawings they share */
-export function scattered(meshes, at, see) { let X = 1e9, Z = 1e9, all = 0; for (const m of meshes) crowd(m, () => all); near.push((x, z) => { if (Math.abs(x - X) + Math.abs(z - Z) < 9) return; X = x; Z = z; all = 0; for (const M of at) if (Math.hypot(M.elements[12] - x, M.elements[14] - z) < see) { for (const m of meshes) m.setMatrixAt(all, M); all++; } for (const m of meshes) { m.count = all; m.visible = all > 0; m.instanceMatrix.needsUpdate = true; } }); }
+export function scattered(meshes, at, see) { let X = 1e9, Z = 1e9, all = 0; for (const m of meshes) crowd(m, () => all); near.push((x, z) => { if (Math.abs(x - X) + Math.abs(z - Z) < 9) return; X = x; Z = z; all = 0; for (const M of at) if (Math.hypot(M.elements[12] - x, M.elements[14] - z) < see) { for (const m of meshes) m.setMatrixAt(all, M); all++; } for (const m of meshes) { m.count = all; m.visible = all > 0; m.instanceMatrix.needsUpdate = true; } }); return () => { X = 1e9; }; /* somebody took one away */ }
 let thinX = 1e9, thinZ = 1e9; const LOD = []; export const addLOD = c => { LOD.push(c); thinX = 1e9; }; export function thin(cam) { packing(); for (const f of near) f(cam.x, cam.z); if (Math.abs(cam.x - thinX) + Math.abs(cam.z - thinZ) < .5) return; /* nothing changes within half a metre */ thinX = cam.x; thinZ = cam.z; for (const c of LOD) { const d = Math.hypot(cam.x - c.x, cam.z - c.z) - c.r; if (c.far) { const f = d > (c.see || 1e9) ? 2 : d > c.d ? 1 : 0; if (f !== c.is) { c.is = f; c.near.forEach(m => m.visible = f === 0); c.far.forEach(m => m.visible = f === 1); } } else for (const m of c.near) m.visible = d < c.d; } }
 
 // ---- palms -----------------------------------------------------------------
@@ -276,7 +276,7 @@ export function makeScatter(solids, q = 1) {
   // driftwood you can jump over: it lies in the sand, not on it, and follows the slope of the beach
   const logs = [], lm = driftwood(), dl = [0, 1].map(k => { const m = new THREE.InstancedMesh(driftLog(k), lm, 9); m.castShadow = m.receiveShadow = true; group.add(m); return m; });
   for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283 + rr(-.16, .16), r = shoreR(a) - rr(10, 17), m = new THREE.Group(), x = Math.cos(a) * r, z = Math.sin(a) * r, yaw = -a + rr(-.25, .25), dx = Math.cos(yaw) * 1.7, dz = -Math.sin(yaw) * 1.7, y0 = height(x - dx, z - dz), y1 = height(x + dx, z + dz); m.position.set(x, Math.min((y0 + y1) / 2, height(x, z)) - .03, z); m.rotation.order = 'YXZ'; m.rotation.set(0, yaw, Math.atan2(y1 - y0, 3.4)); m.userData.half = 2.1; m.updateMatrixWorld(true); group.add(m); logs.push(m); }
-  dl.forEach((m, k) => scattered([m], logs.filter((_, i) => i % 2 === k).map(l => l.matrixWorld.clone()), 130));
+  dl.forEach((m, k) => { const l = logs.filter((_, i) => i % 2 === k), f = scattered([m], l.map(q => q.userData.at = q.matrixWorld.clone()), 130); for (const q of l) q.userData.fresh = f; });
   group.userData.still = 1; return { group, logs, flowers, bloom, tufts };
 }
 

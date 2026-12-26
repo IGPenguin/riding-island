@@ -69,6 +69,10 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | where herbs grow, how many, how long until they are back | `HERB` and `lay()` in `src/herbs.js` |
 | hot legs, sour stomachs, growing hooves | `LEG`, `BELLY`, `GROW`, `LONG`, `WALK` in `src/ails.js` |
 | how fast a horse becomes a friend: what one day can bring, by riding, care, lessons | `DAY` and `KIND` in `src/bond.js` |
+| how heavy trunks are, how the ground holds them, what they give at home | `HEAVY`, `HOLD`, `GAIN` in `src/haul.js` |
+| which horses pull well, and which mind the thing behind them | `STRONG`, `JUMPY` in `src/haul.js` |
+| trees together before a horse goes alone; places on the wood pile | `NEED`, `ROOM` in `src/yard.js` |
+| how many pulls a palm needs, and which are young enough | `LEAN`, `fits()` in `src/roots.js` |
 | how much a horse puts up with before it throws her | `cross()` and `TEMPER` in `src/body.js` |
 | what each breed of dog or cat is good at | `src/knack.js` |
 | the page about a dog, a cat, a goat or a hen | `src/pals.js` |

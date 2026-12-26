@@ -204,6 +204,8 @@ export class Motion {
     if ((L.low = damp(L.low || 0, L.lowW || 0, 2.6, dt)) > .003) { const k = L.low * (1 - m); B[N1] += .46 * k; B[N2] += .10 * k; B[HEAD] -= .10 * k; L.soft = max(L.soft, k * .8); }
     // long and low, letting go of the topline on the move; and licking its lips
     if ((L.long = damp(L.long || 0, L.longW || 0, 1.3, dt)) > .003) { const k = L.long; B[N1] += .50 * k; B[N2] += .12 * k; B[N3] += .02 * k; B[HEAD] -= .20 * k; L.soft = max(L.soft, k * .4); }
+    // leaning into the collar: weight over the forehand, neck low and forward, the quarters pushing from behind
+    if ((L.tow = damp(L.tow || 0, L.towW || 0, 4, dt)) > .003) { const k = L.tow, b = m * sin(H.phase * TAU * 2 + .6) * k; B[ROOT + 2] += .135 * k + .020 * b; B[ROOT + 1] -= .052 * k; B[HIPS] += .075 * k + .012 * b; B[SPINE] -= .030 * k; B[N1] += .30 * k + .035 * b; B[N2] += .13 * k; B[N3] += .02 * k; B[HEAD] -= .10 * k + .03 * b; }
     if ((L.lick = damp(L.lick || 0, L.lickW || (H.nibble > 0 ? 1 : 0), 5, dt)) > .01) { const k = L.lick, a = sin(L.lt2 * 9.5); B[JAW] += (.055 + .050 * a) * k; B[JAW + 1] += .07 * sin(L.lt2 * 4.7) * k; L.lip = max(L.lip, k * (.12 + .16 * max(0, sin(L.lt2 * 4.7 + 1)))); } if (H.nibble > 0) H.nibble -= dt;
     if ((this.pin = damp(this.pin || 0, H.sulk ? 1 : H.pin || 0, 8, dt)) > .01) { const k = this.pin; B[EL] -= .55 * k; B[ER] -= .55 * k; B[EL + 1] += .7 * k; B[ER + 1] -= .7 * k; if (L.swT > 1.6) L.swT = .5 + R() * 1.1; }
     // half closed eyes: dozing, being stroked, lying in the sun

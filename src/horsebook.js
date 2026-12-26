@@ -3,7 +3,7 @@ import { skill, STEP } from './school.js';
 import { lessons } from './ground.js';
 import { FEAR, nature, he, him, his } from './nature.js';
 const { min } = Math, MAX = 40, cap = t => t.replace(/^./, c => c.toUpperCase());
-const NAMES = { pace: 'Speed', wind: 'Breath', jump: 'Jumping', bend: 'Turning', water: 'Water', nerve: 'Nerve', feet: 'Feet', fear: 'The thing HE fears', tied: 'Standing tied', hoof: 'Giving a hoof', saddle: 'The saddle', foal: 'Foal school', salt: 'A treat: salt' };
+const NAMES = { pace: 'Speed', pull: 'Pulling', wind: 'Breath', jump: 'Jumping', bend: 'Turning', water: 'Water', nerve: 'Nerve', feet: 'Feet', fear: 'The thing HE fears', tied: 'Standing tied', hoof: 'Giving a hoof', saddle: 'The saddle', foal: 'Foal school', salt: 'A treat: salt' };
 export class HorseBook {
   constructor(s) { this.s = s; this.c = s.c; this.open = ''; }
   fill(t, H) { return t.replace(/NAME/g, H.name).replace(/\bHIM\b/g, him(H)).replace(/\bHIS\b/g, his(H)).replace(/\bHE\b/g, he(H)); }
@@ -35,7 +35,7 @@ export class HorseBook {
       wind: 'Long gallops, with a walk in between so that HE can blow.', jump: 'Logs, fences, anything that lies about. Every clean one counts, and a new one counts more.', water: 'Wading first. Then swimming, a bit further each time.', nerve: 'Grows by itself whenever something frightening turns out to be nothing.',
     };
     for (const k of ['feet', 'bend', 'jump', 'wind', 'water', 'nerve']) L.push([k, dots(skill(H, k)), s.school.knows(H, k) || ['Has not thought about them yet.', 'Turns like a cart.', 'Steps over things, if HE has to.', 'Blows like a kettle.', 'Drinks it.', 'Jumps first, looks later.'][['feet', 'bend', 'jump', 'wind', 'water', 'nerve'].indexOf(k)], HOW[k]]);
-    { const [a, b] = s.salt.row(H); L.push(['salt', -1, a, b]); } return L;
+    L.push(...s.haul.rows(H, dots)); { const [a, b] = s.salt.row(H); L.push(['salt', -1, a, b]); } return L;
   }
   /** the page itself. E makes elements, as in care.js */
   tab(H, E, redraw) {

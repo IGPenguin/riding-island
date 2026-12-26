@@ -78,6 +78,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `SIZE=390x664 horsebook.py` | a horse's page on the phone: diary, care with everything the matter, an offended horse, picking hooves |
 | `WHAT="build pose signs turn session wild foal ui misc" roundpen.py` | the round pen: building it, the whip, the four signs, a whole session with a tame and with a wild horse, the three lessons, both phone sizes (`SIZE=390x664`), gaps and mending. Pick any of the words |
 | `stable_views.py`, `stable_life.py`, `stable_day.py`, `stable_night.py`, `stable_ride.py`, `bucket.py` | the stable from all sides and in stages; hay, water, muck; dusk, night, morning; riding in and out; the bucket |
+| `WHAT="pull trees moods root home chop plough save" haul.py` | the working horse: a trunk on the rope, a hundred seconds through a wood at 30 and 60 frames, what is too heavy or too frightening, a palm pulled out, three trips home alone, boards, a ploughed row, a save. Ends with `problems []` |
 | `dogbody.py`, `dogmoves.py`, `WHAT="den feed raid guard pups" dogs.py` | a dog up close at every age; every movement; den, making friends, a raid with and without a guard, puppies |
 | `WHAT="den feed camp night dog kittens save" cats.py` | cats at the Homestead, being fed until one moves in, a day at her camp, a night beside her bed, a dog, kittens, saving |
 | `beds.py`, `timber.py`, `grazing.py`, `mouth.py`, `hair.py`, `drink.py`, `call.py` | digging beds and the ring on the ground; falling trees; grazing; jaws; mane and tail; drinking; the whistle menu |

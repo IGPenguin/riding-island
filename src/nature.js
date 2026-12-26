@@ -82,7 +82,7 @@ export class Nature {
   /** speed and direction for a horse with something in mind; null when it is done with it */
   drive(H, dt) {
     const A = H.act; if (!A) return null; const s = this.s, c = s.c, me = c.me(), M = c.rider, L = H.motion.life, walk = c.mode() === 'walk', dm = hypot(H.pos.x - me.x, H.pos.z - me.z); A.t += dt; A.gz = 0; let q = null;
-    if (A.t > (A.T || 60) || A.k !== 'tag' && A.k !== 'camp' && A.k !== 'zoom' && A.k !== 'stay' && A.k !== 'heel' && A.k !== 'stall' && dm > (A.far ? 95 : 60)) { this.end(H); return [0, null]; }
+    if (A.t > (A.T || 60) || A.k !== 'tag' && A.k !== 'camp' && A.k !== 'zoom' && A.k !== 'stay' && A.k !== 'heel' && A.k !== 'stall' && dm > (A.far === 2 ? 1e9 : A.far ? 95 : 60)) { this.end(H); return [0, null]; }
     switch (A.k) {
       case 'greet': if (!A.p) { if (!A.n) { A.n = 1; c.sound.nicker?.(max(.25, 1 - dm / 34)); this.show(H, 'heart'); } if (A.t < .9) return this.face(H, me.x, me.z); q = this.go(H, me.x, me.z, 2.3 * H.size, 2.2); if (q) return M.speed > 3 && walk ? [min(q[0], 1.4), q[1]] : q; A.p = 1; A.u = 0; H.motion.do('nod'); this.say('greet', H); s.bond.add(H, 1, 'greet', 120); } A.u += dt; if (A.u > 3.4) break; return this.face(H, me.x, me.z);
       case 'nudge': case 'thief': case 'hat': return this.push(H, A, dt, M, dm, walk);

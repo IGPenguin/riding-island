@@ -40,14 +40,14 @@ export class Timber {
   }
   /** one frame of the fall; true once it lies still */
   fall(f, dt) {
-    const s = this.s, c = s.c, { o, d, H } = f; f.t += dt; if (!f.down) {
+    const s = this.s, c = s.c, { o, d, H } = f; f.t += dt; if (f.hold) { /* a horse is still pulling at the foot of it */ } else if (!f.down) {
       f.w += sin(f.a) * 2.6 * dt; f.a = min(f.end, f.a + f.w * dt); if (!f.air && f.a > .42) { f.air = 1; c.sound.burst(520, 1.0, .16, 'bandpass', .5, 1500); c.sound.crack?.(.35); }
       const y0 = f.P.position.y, k = tan(min(1.55, f.a)); for (const q of f.hit) { if (q.done) continue; const y = q.h / k; if (q.tree ? q.h / sin(f.a) < H + .25 : y0 + y - .15 < q.y || f.a >= f.end) { q.done = 1; f.w *= q.slow || .85; q.go(max(0, y)); } }
       if (c.mode() === 'walk') { const R = c.rider.pos, [h, l] = this.at(o, d, R); if (h > .7 && h < H + .6 && abs(l) < .75 && y0 + h / k < R.y + 2.3) { const g = (l < 0 ? -1 : 1) * 4.2 * dt; R.x += d.z * g; R.z -= d.x * g; c.rider.lkV = (c.rider.lkV || 0) + dt * 6; this.say('tclose', 'That was close.'); } }
       if (f.a >= f.end) { f.down = 1; f.t = 0; f.v = min(1, f.w / 2); this.land(f); }
     } else if (f.t > .85) return true;
     /* it jumps off the stump and comes to rest in front of it, and gives two small bounces */
-    const e = f.down ? f.end - .040 * f.v * abs(sin(f.t * 9.2)) * Math.exp(-f.t * 5) : f.a, k = min(1, f.a / f.end), st = o.stump, q = st?.slip || 0; f.y0 ??= f.P.position.y; f.P.position.set(o.x + d.x * q * ss(k, .30, 1), f.y0 + (st?.h || 0) * ss(k, 0, .22) * (1 - ss(k, .72, 1)), o.z + d.z * q * ss(k, .30, 1)); f.P.quaternion.setFromAxisAngle(f.ax, e).multiply(this.q1.setFromAxisAngle(UP, f.roll * k)); return false;
+    const e = f.down ? f.end - .040 * f.v * abs(sin(f.t * 9.2)) * Math.exp(-f.t * 5) : f.a, k = min(1, f.a / f.end), st = o.stump, q = st?.slip || 0; f.y0 ??= f.P.position.y; f.P.position.set(o.x + d.x * (q * ss(k, .30, 1) - (f.out || 0)), f.y0 + (st?.h || 0) * ss(k, 0, .22) * (1 - ss(k, .72, 1)), o.z + d.z * (q * ss(k, .30, 1) - (f.out || 0))); f.P.quaternion.setFromAxisAngle(f.ax, e).multiply(this.q1.setFromAxisAngle(UP, f.roll * k)); return false;
   }
   /** and there it is: a blow in the ground, dust or water all along it, leaves in the air */
   land(f) {

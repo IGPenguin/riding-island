@@ -88,6 +88,7 @@ export class Hands {
     if (s.body?.g && s.body.g.p !== 'walk' && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; s.body.pose(R, v, palm); R.act += '|hoof' + s.body.g.n; }
     if (s.family?.still && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; s.family.pose(R, v, palm); R.act += '|foal' + (s.family.g ? 1 : 0); R.settle = .34; }
     if (s.flint?.on && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; this.on.pail = 0; s.flint.pose(R, v, palm); R.act += '|flint' + s.flint.on.low; }
+    if (s.haul?.tying && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; s.haul.pose(R, v, palm); R.act += '|' + s.haul.on.p; }
     if (s.healer?.posing && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; this.on.pail = 0; s.healer.pose(R, v, palm); }
     if (s.bucket?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.bucket.pose(R, v, palm); R.act += '|bucket'; R.settle = .30; }
     if (s.drink?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.drink.pose(R, v, palm); R.act += '|drink'; R.settle = .30; }

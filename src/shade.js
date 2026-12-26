@@ -11,6 +11,8 @@ export const uShade = { value: shadeMap }, uMid = { value: new THREE.Vector2(999
 /** where somebody small stands in the tall grass: x, z, how wide it parts */
 /** round pens: x, z, how far the sand goes, how far out the trodden track lies */
 export const uRing = { value: Array.from({ length: 2 }, () => new THREE.Vector4(9999, 0, 1, 1)) };
+/** something long that is dragged through the grass: itself, and three stretches of the way it came (from x, z to x, z) */
+export const uDrag = { value: Array.from({ length: 4 }, () => new THREE.Vector4(9999, 0, 9999, 0)) };
 export const uPaws = { value: Array.from({ length: 4 }, () => new THREE.Vector3(9999, 0, .01)) };
 export const uClear = { value: Array.from({ length: 8 }, () => new THREE.Vector3(9999, 0, .01)) };
 const P = Object.fromEntries(PLACES.map(p => [p.id, p]));

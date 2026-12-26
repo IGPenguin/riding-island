@@ -31,6 +31,8 @@ export const DEEDS = [
   ['peak', 'She carried me, I helped', 'All the way up to the rim, on horseback.', 'Ride to the edge of the crater', P('M2 20 9 8h6l7 12zM9 8l1.500 2h3L15 8M12 5V2M8.500 5.500 7 3.500M15.500 5.500 17 3.500'), s => s.c.mode() === 'ride' && r(s) < 17],
   ['brow', 'Singed eyebrows', 'One step from the lava. Took no more steps.', 'How close can you get?', ICON.fire],
   ['arm', 'Arm like a cannon', 'Threw a coconut thirty metres. Nobody saw.', 'Hold, aim high, let go', P('M3 18C6 8 12 5 18 6') + '<circle cx="19" cy="8" r="2.500"/>' + P('M3 21h6')],
+  ['haul', 'One horsepower', 'Five trees home. I only held the string.', 'A horse, a rope, and something heavy', P('M2 17h9M13 17h4M3 14.500h8a1.500 1.500 0 0 1 0 5H3a1.500 1.500 0 0 1 0-5zM17 17l3-9M18 8c1-2 2-3 4-3M20 8l2 9'), s => s.haul.n >= 5, s => [s.haul.n, 5]],
+  ['plough', 'A straight furrow', 'Four beds in a row. Ida would have looked away.', 'Ida had something for the garden, under a tree', P('M3 8c5 0 7 2 9 6l3 5M12 14l9-5M15 19l-6-1M2 21h20')],
   ['domino', 'Dominoes', 'Three palms, one chop. I only meant the first.', 'Palms stand close, and fall in a straight line', P('M4 21V8l3-1v14M10 21l3-13 3 1-3 12M16 21l5-9 2 1.500-4 7.500')],
   ['two', 'Two for one', 'Hit a palm with a nut. It paid back double.', 'Palms do not like being hit either', P('M12 22c0-7 0-10-1-14M11 8c-4-4-8-2-8 1M11 8c4-4 8-2 9 1M11 8c0-4 3-5 5-5') + '<circle cx="8.500" cy="11.500" r="1.800"/><circle cx="14" cy="11.500" r="1.800"/>'],
   ['ring', 'Anybody home?', 'Rang the bell sitting down. Everybody came.', 'The bell does not mind being hit', P('M6 17h12M8 17c0-7 1-10 4-10s4 3 4 10M12 7V4M11 19.500h2M3 6l2 1.500M21 6l-2 1.500')],

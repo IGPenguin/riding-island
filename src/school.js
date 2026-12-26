@@ -17,6 +17,7 @@ const KNOWS = {
   bend: ['Turning', 'Turns like a small ship.', 'Turns like a goat.', 'Bends round a barrel with no hands of mine.', 'Could turn round on a saddle blanket.'],
   water: ['Water', 'Wades in without arguing.', 'Swims as if there were a path.', 'Goes in first and looks back for me.', 'Half horse, half seal.'],
   nerve: ['Nerve', 'Jumps, but only a little.', 'Looks first, decides later.', 'Walks past things that used to be monsters.', 'I stand behind HIM now.'],
+  pull: ['Pulling', 'Pulls, and looks round at it.', 'Leans first, then steps.', 'Waits for the jerk, and is ready for it.', 'Has never met a tree that stayed.'],
   feet: ['Feet', 'Knows where the front ones are.', 'Knows where all four are.', 'Steps back and aside when I only think it.', 'Could cross a china shop.'],
 };
 /** and what she thinks at the moment it shows */
@@ -26,6 +27,7 @@ const SHOWS = {
   bend: ['NAME turns less like a cart today.', 'One leg of mine, and NAME bends round it.', 'We turned before I had decided to.', 'NAME could turn round on a blanket.'],
   water: ['NAME goes into the water without a discussion.', 'NAME swims as if there were a path.', 'The current pulled. NAME didn’t notice.', 'Half horse, half seal.'],
   nerve: ['NAME looked at it, and walked on.', 'NAME jumped less than I did.', 'It takes more than that now, says NAME.', 'If something is frightening, I stand behind NAME.'],
+  pull: ['NAME leans into it now, and doesn’t jump at it.', 'NAME has stopped looking round. It’s only a tree.', 'I say when. NAME says how.', 'NAME would bring the hill home if I tied it on.'],
   feet: ['NAME knows where the front feet are.', 'All four feet, one at a time. NAME counts them.', 'I think left, and NAME goes left.', 'NAME could cross a china shop.'],
 };
 /** how good this horse is at k, 0..1 */

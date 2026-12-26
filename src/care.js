@@ -25,7 +25,7 @@ export const NOTES = { bell: 'From our ship. On a post it calls the horses.', st
 export const MAKE = [
   { id: 'brush', g: 'Horse', n: 1, need: { coconut: 1, wood: 1 }, once: 1, note: 'Every horse’s favourite tool' }, { id: 'pick', g: 'Horse', n: 1, need: { wood: 1 }, once: 1, note: 'For mud and stones in hooves' }, { id: 'salve', g: 'Horse', n: 2, need: { coconut: 1, flower: 2 }, note: 'Good for scrapes' }, { id: 'rug', name: 'Saddle blanket', g: 'Horse', need: { fur: 4 }, when: s => !s.cloths[0], note: 'Goat fur. Softer for us both' },
   { id: 'bridle', g: 'Horse', n: 1, need: { hair: 4 }, note: 'Turns and stops better' }, { id: 'mend', name: 'Mend Ida’s saddle', g: 'Horse', need: { oldsaddle: 1, hair: 3, fur: 1 }, when: s => s.items.oldsaddle > 0, note: 'A new girth, and no mice' },
-  { id: 'saddle', g: 'Horse', n: 1, need: { wood: 2, hide: 2, hair: 3 }, when: s => s.done.mended, note: 'Leather on a wooden tree' }, { id: 'collar', g: 'Horse', n: 1, need: { hide: 1, hair: 2 }, when: s => s.done.mended, note: 'For hills and jumps' },
+  { id: 'saddle', g: 'Horse', n: 1, need: { wood: 2, hide: 2, hair: 3 }, when: s => s.done.mended, note: 'Leather on a wooden tree' }, { id: 'collar', g: 'Horse', n: 1, need: { hide: 1, hair: 2 }, when: s => s.done.mended, note: 'For pulling trunks, and for jumps' },
 ];
 export const FROM_ = { hair: 'brush a horse', oldsaddle: 'the old house inland', coconut: 'shake a palm' };
 /** what it can be taught: name, how many hearts it takes, and a line for when it has got it */
@@ -101,7 +101,7 @@ body.grooming .pad,body.grooming .left,body.grooming .low,body.grooming .right,b
     const old = s.items.oldsaddle > 0, own = CLOTHS.map((_, i) => i).filter(i => s.cloths[i]), C = E('div', 'cl');
     if (own.length) { const q = E('button', 'none' + (T.c < 0 ? ' on' : ''), 'None'); q.onclick = () => { H.setCloth(-1); this.c.sound.rustle(); this.done(H); }; C.append(q); for (const i of own) { const [nm, a, b] = CLOTHS[i], e = E('button', T.c === i ? 'on' : ''); e.style.background = `linear-gradient(90deg,${a} 22%,${b} 22% 32%,${a} 32% 68%,${b} 68% 78%,${a} 78%)`; e.setAttribute('aria-label', nm + ' blanket'); e.onclick = () => { H.setCloth(i); this.c.sound.rustle(); this.done(H); }; C.append(e); } }
     return [T.b ? null : row(P('M5 6c6-4 12 0 12 5s-5 8-9 6-3-8 2-8 5 6 2 8M10 17l-2 4'), 'Rope halter', 'My lasso. Good enough to begin with', 'On', null), it('b', 'bridle', 'Bridle', 'Turns and stops better, even slides', ['', 'bridle']), it('s', 'saddle', 'Saddle', 'Faster gallop, and carries the camp', old ? ['', 'mend'] : s.done.mended ? ['', 'saddle'] : ['Look in the old house inland']),
-      own.length ? row(GEAR.rug[1], 'Blanket', own.length > 1 ? 'Pick one. It gets its breath back sooner' : 'It gets its breath back sooner', '', null) : row(GEAR.rug[1], 'Blanket', 'It gets its breath back sooner', 'Make', () => this.make('rug'), 1), own.length ? C : null, s.done.mended || T.s || T.k ? it('k', 'collar', 'Breast collar', 'Higher jumps', ['', 'collar']) : null,
+      own.length ? row(GEAR.rug[1], 'Blanket', own.length > 1 ? 'Pick one. It gets its breath back sooner' : 'It gets its breath back sooner', '', null) : row(GEAR.rug[1], 'Blanket', 'It gets its breath back sooner', 'Make', () => this.make('rug'), 1), own.length ? C : null, s.done.mended || T.s || T.k ? it('k', 'collar', 'Breast collar', 'Pulls trunks. Higher jumps', ['', 'collar']) : null,
       ].filter(Boolean);
   }
   /** the hairdresser: how the mane and the tail are worn, and what colour */
