@@ -10,11 +10,17 @@ const $ = id => document.getElementById(id), root = document.documentElement.sty
   for (const k of ['gesturestart', 'dblclick', 'selectstart']) document.addEventListener(k, e => { if (!text(e)) e.preventDefault(); }, O);
 }
 export const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
-/** as an app the iPhone forgets the strip under the clock when it says how high the page is, and leaves it black at the bottom */
-export const high = () => { const h = innerHeight, f = Math.max(screen.height, screen.width), d = f - h; return standalone() && h > innerWidth && d > 0 && d < 90 ? f : h; };
+export const high = () => innerHeight;
+/* as an app the iPhone starts with too little height, corrects it a moment later and tells nobody: a size seen twice is passed on as a resize. The keyboard also makes the page small, that does not count */
+{
+  const size = () => `${innerWidth} ${innerHeight}`; let was = size(), last = was; addEventListener('resize', () => { was = size(); });
+  setInterval(() => { const n = size(); if (n !== was && n === last && !/^text/.test(document.activeElement?.type)) window.dispatchEvent(new Event('resize')); last = n; }, 350);
+}
+/** for the speed test: every height the browser knows, and the one that is really drawn */
+export const sizes = () => { const q = getComputedStyle(document.documentElement), n = k => parseInt(q.getPropertyValue(k)) || 0; return `${standalone() ? 'app' : 'browser'} · high: screen ${screen.height}, inner ${innerHeight}, visual ${Math.round(visualViewport?.height || 0)}, client ${document.documentElement.clientHeight}, used ${$('view').clientHeight} · safe ${n('--t')}/${n('--b')}`; };
 /** Chrome, Firefox and Edge on the iPhone already keep the page clear of the notch, but still report it: without this, everything moves in twice */
 export function edges() {
-  const H = high(); H > innerHeight ? root.setProperty('--H', H + 'px') : root.removeProperty('--H'); document.documentElement.dataset.notch = (window.orientation ?? window.screen.orientation?.angle) === -90 || window.screen.orientation?.angle === 270 ? 'r' : 'l';
+  document.documentElement.dataset.notch = (window.orientation ?? window.screen.orientation?.angle) === -90 || window.screen.orientation?.angle === 270 ? 'r' : 'l';
   const app = /CriOS|FxiOS|EdgiOS|GSA\/|DuckDuckGo/.test(navigator.userAgent) && !standalone(), side = app && innerWidth > innerHeight; for (const k of ['--l', '--r']) side ? root.setProperty(k, '0px') : root.removeProperty(k); side ? root.setProperty('--b', 'min(8px, env(safe-area-inset-bottom, 0px))') : root.removeProperty('--b');
 }
 /** the button in the settings: a real switch where the browser has one, a short explanation on the iPhone */

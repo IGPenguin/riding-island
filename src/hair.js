@@ -33,10 +33,10 @@ class Locks {
   add(seg, kind, rnd, col, at, w) { const b = this.p.length / 3; for (let k = 0; k <= seg; k++) { const t = k / seg, q = at(t), hw = w(t); for (const c of [-1, 0, 1]) { this.p.push(...q.p); this.n.push(...q.n); this.r.push(...q.r); this.uv.push((col + .5 + c * .47) / 4, t * .985 + .005); this.h.push(c * hw, t, rnd, kind); this.si.push(...(q.si || [0, 0, 0, 0])); this.sw.push(...(q.sw || [1, 0, 0, 0])); } } for (let k = 0; k < seg; k++) for (const c of [0, 1]) { const a = b + k * 3 + c; this.i.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } this.ends.push(this.i.length); }
   geo() { const g = new THREE.BufferGeometry(), F = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); F('position', this.p, 3); F('normal', this.n, 3); F('uv', this.uv, 2); F('aH', this.h, 4); F('aR', this.r, 3); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); F('skinWeight', this.sw, 4); g.setIndex(this.i); return g; }
 }
-/** the locks of a tail. Each has a place in the bundle (x across, y in or out) and a place on the dock where it starts. Every third one is short, so the end thins out; every seventh is a loose wisp. thin: 0 for a horse, whose hair also grows round the sides of the dock and under it */
+/** the locks of a tail. Each has a place in the bundle (x across, y in or out) and a place on the dock where it starts. Every third one is short, so the end thins out; every seventh is a loose wisp. thin: 0 for a horse, whose hair comes out of the body as one round bunch */
 function tailLocks(L, n, seg, wide, r, at, si, thin = 0, i0 = 0) {
   for (let i = i0; i < i0 + n; i++) { const wisp = i % 7 === 3, short = !wisp && i % 3 === 1, out = wisp || short || i % 5 < 3, a = r() * 2 - 1, x = (out ? a * .98 : a * .80) * (wisp ? 1.35 : 1), y = out ? sqrt(max(0, 1 - min(1, x * x))) * (.70 + .3 * r()) * (wisp ? 1.3 : 1) : -.75 + r() * 1.1, wrap = !thin && !out && i % 2, d = thin ? r() ** 1.15 : r() ** 1.7 * (wrap ? .6 : 1), len = short ? .34 + .38 * r() : wisp ? .66 + .34 * r() : .56 + .44 * r() ** .85, w = wide * (wisp ? .34 + .25 * r() : .62 + .55 * r()), rnd = r(), col = (r() * 4) | 0;
-    L.add(seg, 2 + min(.99, len * .99), rnd, col, () => ({ p: at, n: [0, 0, -1], r: wrap ? [x, -sqrt(max(0, 1 - x * x)) * (.8 + .25 * rnd), d] : [x, y, d], si }), t => w * (.55 + .60 * sin(min(1, t * 1.5) * PI * .5)) * (1 - .82 * t * t) * (1 - thin * t)); }
+    L.add(seg, 2 + min(.99, len * .99), rnd, col, () => ({ p: at, n: [0, 0, -1], r: wrap ? [x, -sqrt(max(0, 1 - x * x)) * (.8 + .25 * rnd), d] : [x, y, d], si }), t => w * ((thin ? .55 : .80) + (thin ? .60 : .35) * sin(min(1, t * 1.5) * PI * .5)) * (1 - .82 * t * t) * (1 - thin * t)); }
 }
 
 /** the skin of the neck, to lay hair on: the nearest points of the coat, their direction and their bones */
@@ -46,10 +46,17 @@ class Skin {
   /** height above the skin at q, the way out in n, the closest vertex */
   near(q, n) { const P = this.g.attributes.position, N = this.g.attributes.normal, X = Math.floor(q.x / this.c), Y = Math.floor(q.y / this.c), Z = Math.floor(q.z / this.c); let w = 0, d = 0, best = 1e9, bi = 0; n.set(0, 0, 0); for (let R = 1; R < 4 && !w; R++) for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) for (let c = -R; c <= R; c++) { const l = this.m.get((X + a + 50) * 1e4 + (Y + b) * 1e2 + Z + c); if (!l) continue; for (const i of l) { const x = q.x - P.getX(i), y = q.y - P.getY(i), z = q.z - P.getZ(i), e = x * x + y * y + z * z, k = 1 / (e + 2e-4) ** 2, nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i); w += k; d += (x * nx + y * ny + z * nz) * k; n.x += nx * k; n.y += ny * k; n.z += nz * k; if (e < best) { best = e; bi = i; } } } n.normalize(); this.i = bi; return w ? d / w : 1; }
 }
-/** the bony end of the tail, thinner and shorter than the model has it: with the tail in the wind it would stand out below the hair */
-export function slimDock(g, bones) {
-  if (g.userData.slim) return; g.userData.slim = 1; const T = new Set(bones.flatMap((b, i) => /^Tail[2-5]/.test(b.name) ? [i] : [])), P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight, C = [[1.26, -1.095], [1.32, -1.090], [1.43, -1.052], [1.49, -1.0]], mid = y => { for (let i = 1; i < 4; i++) if (y < C[i][0] || i === 3) { const t = min(1, max(0, (y - C[i - 1][0]) / (C[i][0] - C[i - 1][0]))); return C[i - 1][1] + (C[i][1] - C[i - 1][1]) * t; } };
-  for (let i = 0; i < P.count; i++) { let w = 0; for (const k of ['getX', 'getY', 'getZ', 'getW']) if (T.has(J[k](i))) w += W[k](i); const f = ss(.45, .98, w); if (!f) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i), c = mid(y); P.setXYZ(i, x * (1 - .42 * f), y < 1.36 ? y + (1.36 - y) * .5 * f : y, z + (c - z) * .48 * f); } P.needsUpdate = true;
+/** the model ends in a square knob with a bony stump. Both are pushed in until the hindquarters are round, and the hair comes straight out of the horse. EDGE: height and depth of that curve, from below the tail to the croup */
+const EDGE = [[1.34, -.936], [1.40, -.944], [1.46, -.940], [1.50, -.926], [1.535, -.895], [1.56, -.855], [1.578, -.80], [1.59, -.76]];
+export function noDock(g, bones) {
+  if (g.userData.dock) return; g.userData.dock = 1; const name = i => bones[i]?.name || '', t1 = bones.findIndex(b => b.name === 'Tail1'), P = g.attributes.position, N = g.attributes.normal, J = g.attributes.skinIndex, W = g.attributes.skinWeight, Y = 1.40, Z = -.78, E = EDGE.map(([y, z]) => [Math.atan2(Z - z, y - Y), hypot(y - Y, z - Z)]), K = ['X', 'Y', 'Z', 'W'];
+  for (let i = 0; i < P.count; i++) {
+    let x = P.getX(i), y = P.getY(i), z = P.getZ(i), w = 0; if (z > -.76 || y < 1.15 || abs(x) > .13) continue; for (const k of K) if (/^Tail[2-5]/.test(name(J['get' + k](i)))) w += W['get' + k](i); if (y < 1.34 && w < .3) continue; if (w > .6) { x *= .8; y = max(y, 1.36); } /* the stump itself */
+    const a = Math.atan2(Z - z, y - Y), r = hypot(y - Y, z - Z); let R = E[0][1]; if (a <= E.at(-1)[0]) R = 9; else for (let k = 1; k < E.length; k++) if (a > E[k][0]) { const t = min(1, max(0, (E[k - 1][0] - a) / (E[k - 1][0] - E[k][0]))); R = E[k - 1][1] + (E[k][1] - E[k - 1][1]) * t; break; }
+    if (r <= R) continue; const f = 1 - ss(.07, .13, abs(x)), q = 1 + (R / r - 1) * f; P.setXYZ(i, x, Y + (y - Y) * q, Z + (z - Z) * q); const n = [x * 3, y - Y, z - Z], l = hypot(...n) || 1; N.setXYZ(i, N.getX(i) + (n[0] / l - N.getX(i)) * f, N.getY(i) + (n[1] / l - N.getY(i)) * f, N.getZ(i) + (n[2] / l - N.getZ(i)) * f);
+    for (const k of K) if (/^Tail[2-5]/.test(name(J['get' + k](i)))) J['set' + k](i, t1);
+  }
+  for (const k of [P, N, J]) k.needsUpdate = true;
 }
 let GEO = null;
 /** mane, forelock and tail of a horse, laid over its coat. Shared by all of them; the second list has fewer locks for horses further away */
@@ -99,16 +106,16 @@ vec3 hair(vec3 p,vec3 n,mat4 sk){
     float s=aR.z;vec3 a=gd(0,s),b=gd(0,min(s+.30,8.)),b0=gd(0,max(s-.30,0.));T=normalize(b-b0+vec3(0.,-1e-5,0.));vec3 S=gd(2,s)-gd(1,s);S=normalize(S-T*dot(S,T)+vec3(1e-5,0.,0.));vec3 O=cross(S,T);
     p=a+S*aR.x+O*aR.y;N=normalize(S*normal.x+O*normal.y+T*normal.z);hairA=aH.x;
   }else if(aH.w>=2.&&aH.w<3.5){
-    float len=(aH.w-2.)/.99,s0=aR.z*uShape.z,s=min(s0+t*(${KN - 1}.-s0)*len,uCut.w>1.5?1.55+.35*fract(id*5.3):uCut.y>.995?99.:${KN - 1}.*uCut.y*(.93+.14*fract(id*5.3))),ax=abs(aR.x)*(1.-.45*wet);int g=aR.x<0.?1:2;
+    float len=(aH.w-2.)/.99,s0=aR.z*uShape.z,s=min(s0+t*(${KN - 1}.-s0)*len,uCut.w>1.5?1.55+.35*fract(id*5.3):uCut.y>.995?99.:${KN - 1}.*uCut.y*(.93+.14*fract(id*5.3))),ax=abs(aR.x)*(1.-.45*wet)*(uCut.w>1.5?mix(1.,.34,smoothstep(.8,1.7,s)):1.);int g=aR.x<0.?1:2;
     vec3 a=mix(gd(0,s),gd(g,s),ax),b=mix(gd(0,s+.30),gd(g,s+.30),ax);T=normalize(b-a+vec3(0.,-1e-5,0.));vec3 S=gd(2,s)-gd(1,s);S=normalize(S-T*dot(S,T)+vec3(1e-5,0.,0.));vec3 O=cross(S,T);
     /* narrow over the dock, full in the middle, thin at the end; in the wind the locks part and each takes its own way */
-    float k=s/${KN - 1}.,w1=id*41.,fan=uShape.w,k2=k*k,dk=smoothstep(.02,.30,k),R=mix(mix(.72,uShape.z>2.?.62:.9,1.-dk),mix(1.12,1.42,smoothstep(.28,.55,k)),dk)*mix(1.,.20,smoothstep(.56,1.,k))*(1.-.50*wet*smoothstep(.1,.5,k))*(uCut.w>1.5?mix(1.,.50,smoothstep(.6,1.7,s)):1.); /* above a plait it is gathered */
+    float k=s/${KN - 1}.,w1=id*41.,fan=uShape.w,k2=k*k,dk=smoothstep(.02,.30,k),hz=step(.06,uShape.x),pg=uCut.w>1.5?mix(1.,.34,smoothstep(.8,1.7,s)):1.,near_=1.-smoothstep(.9,3.4,s),R=mix(mix(mix(.72,.9,1.-dk),1.55,dk)*mix(1.,.42,smoothstep(.50,1.,k)),mix(.60,1.45,smoothstep(.10,.50,k))*mix(1.,.20,smoothstep(.56,1.,k)),hz)*(1.-.50*wet*smoothstep(.1,.5,k))*pg; /* above a plait it is gathered */
     float cu=sin(t*(3.+id*3.)+w1)*.013*smoothstep(.1,.6,t)*(1.-.5*wet),i2=fract(id*7.31)-.5,i3=fract(id*13.7)-.5;
     a+=S*(aR.x*uShape.x*R*.45+cu)+O*(aR.y*uShape.y*R*mix(.62,1.,dk)+cos(t*4.+w1*1.7)*.011*t);
-    if(uShape.z>2.){float dw=1.-smoothstep(1.7,3.8,s);float ro=1.-smoothstep(.2,1.5,s);a+=S*aR.x*(.012*dw+.006*ro)+O*(aR.y*.022-.026*(1.-ro))*dw;if(uCut.w>1.5)a+=(S*aR.x*.016+O*(aR.y*.016-.006))*smoothstep(1.9,1.1,s);} /* round the dock, not on it */
+    a+=(S*aR.x*.012+O*aR.y*.034)*near_*hz*pg;if(hz>.5)a=mix(gd(0,s),a,smoothstep(-.1,.95,s)); /* the horse's comes out of the skin as thick as an arm */
     a+=(S*i2*(.10+fan*.42)+O*i3*(.05+fan*.40)-vec3(0.,1.,0.)*(id*.30)*fan)*k2*uShape.x*7.*(1.-.75*wet);
     a+=(S*sin(tm*8.3+w1-t*7.)+O*cos(tm*6.9+w1*1.9-t*6.))*st*t*t*.065+O*sin(tm*7.4-s*1.5+w1*.35)*st*k*uShape.x*.55;
-    N=normalize(S*aR.x*1.15+O*(aR.y+.12));W=normalize(cross(N,T));float cw=aH.x*uHair.x*(1.-.42*wet);if(uCut.w>1.5)cw*=1.7*smoothstep(1.9,1.2,s);p=a+W*cw-N*cw*cw*9.;N=normalize(N+W*sign(aH.x)*.50*step(1e-4,abs(aH.x)));
+    N=normalize(S*aR.x*1.15+O*(aR.y+.12));W=normalize(cross(N,T));float cw=aH.x*uHair.x*(1.-.42*wet);if(uCut.w>1.5)cw*=1.1*smoothstep(1.95,1.35,s);p=a+W*cw-N*cw*cw*9.;N=normalize(N+W*sign(aH.x)*.50*step(1e-4,abs(aH.x)));
     hairA=mix(.62,1.,smoothstep(-.75,.6,aR.y))*mix(.80,1.,smoothstep(0.,.25,t));
   }else{
     vec3 r=(sk*vec4(aR,0.)).xyz;N=normalize(n);
@@ -129,7 +136,7 @@ mat4 hs=mat4(1.);
 #endif
 transformed=hair(transformed,(hs*vec4(normal,0.)).xyz,hs);`;
 /** what a head of hair needs to know each frame. root, tip and odd are its colours: at the skin, sun-bleached at the end, and the few locks of another shade */
-export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, 2.2, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(1, 1, 0, 0) }, uBow: { value: 0 } });
+export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, .45, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(1, 1, 0, 0) }, uBow: { value: 0 } });
 export function hairMaterial(U, key = '') {
   const m = new THREE.MeshStandardMaterial({ map: strands(), roughness: .72, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: .8 }); m.name = 'Hair';
   m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, U);
