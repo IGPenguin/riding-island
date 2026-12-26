@@ -9,13 +9,13 @@ import { paint, join } from './props.js';
 const hyp = Math.hypot, V = THREE.Vector3;
 /** hint: what to do there. name and gain: what she keeps. again: what the place goes on doing */
 export const BOONS = {
-  home: { hint: 'The pump lost a blade, and faces the wrong way.', name: 'Ida’s tin flask', gain: 'I get hungry more slowly.', again: 'The trough is full. Water cures a snake bite, and horses that drink stay happy.' },
+  home: { hint: 'The pump lost a blade, and faces the wrong way.', name: 'Eva’s tin flask', gain: 'I get hungry more slowly.', again: 'The trough is full. Water cures a snake bite, and horses that drink stay happy.' },
   arch: { hint: 'A rock like a horse’s head. Where is the rest?', name: 'Wind in the mane', gain: 'My horses gallop faster.', again: 'Each gallop through it gives a burst of speed.' },
   stones: { hint: 'One line to the middle. It never crosses itself.', name: 'Patience', gain: 'Wild ones calm down sooner.', again: 'Lie on the flat stone, and the hours go by.' },
   bones: { hint: 'The ribs hum. What if I knock on one?', name: 'Whalebone hook', gain: 'Fish tire sooner, and treasure bites more often.', again: 'The tide leaves driftwood here every day.' },
   cave: { hint: 'One horse is missing from the painted herd.', next: 'From the volcano, under the arch, to two pale stones by the sea. And a hand, pressed down.', name: 'Somebody’s felt cloak', gain: 'It was buried in a jar, folded around a small clay horse. Under it you sleep well anywhere, even on bare rock.', again: '' },
   light: { hint: 'Up the stairs, all the way. The bowl under the glass is dry. What burns, and grows on trees?', name: 'The keeper’s lantern', gain: 'My torch lights up twice as much of the night, and needs no stones.', again: 'The lamp turns every night now. If I can see it, I know where I am. And from the balcony I can draw half the coast.' },
-  boat: { hint: 'Eleven ribs on one side, ten on the other.', name: 'Ida’s plane', gain: 'One more board out of every log.', again: 'She never finished it. I think that was the idea.' },
+  boat: { hint: 'Eleven ribs on one side, ten on the other.', name: 'Eva’s plane', gain: 'One more board out of every log.', again: 'She never finished it. I think that was the idea.' },
   temple: { hint: 'The altar has five lines on it, and nothing else.', name: 'Poseidon’s favour', gain: 'Fish bite sooner, horses swim faster.', again: '' },
 };
 export class Boons {

@@ -1,5 +1,5 @@
 // Eight small riddles, one at every landmark. None of them asks for anything but looking, listening, walking or remembering,
-// and none can be failed for good. What they give is in boons.js; the clues are on the discovery cards, in the diary and in Ida's pages.
+// and none can be failed for good. What they give is in boons.js; the clues are on the discovery cards, in the diary and in Eva's pages.
 import * as THREE from 'three';
 import { height, noise, shoreR } from './island.js';
 import { matter } from './matter.js';
@@ -45,7 +45,7 @@ export class Puzzles {
     if (!D.pz_oil) near(S.x, S.z, 2.1, s.items.coconut > 1 ? 'Fill the lamp' : 'Look at the lamp', () => { face(); if (!(s.items.coconut > 1)) return s.c.toast('Dry. It smells of something, very faintly. Coconut?', 4200); s.items.coconut -= 2; D.pz_oil = 1; s.busy = 1.4; s.hands.take(S.x, y, S.z, () => { s.c.sound.burst(620, .5, .08, 'bandpass', 2, 380); }, 'open'); setTimeout(() => s.c.toast('Coconut oil. He must have smelled like a cake.', 4200), 1000); s.save(); });
     else near(S.x, S.z, 2.1, 'Light the lamp', () => { face(); s.flint.strike(() => { D.pz_lamp = 1; S.lit(true); s.c.sound.burst(420, .9, .16, 'lowpass', .7, 160); s.c.sound.chime(.2); s.hands.take(S.x, y, S.z, () => {}, 'open'); this.b.give('light', 2600); }, S.x, S.z, 0); });
   }
-  // ---- Ida's boat: a rib is missing, and somebody has been sitting on it ----
+  // ---- Eva's boat: a rib is missing, and somebody has been sitting on it ----
   boatDo(near) {
     const s = this.s, B = this.c.sights.boat, D = s.done; if (!D.pz_rib) near(B.seat.x, B.seat.z, 1.9, 'Take the crooked timber', () => { D.pz_rib = 1; s.busy = .7; s.hands.take(B.seat.x, height(B.seat.x, B.seat.z) + .4, B.seat.z, () => { s.c.sound.thud(); this.shore = -1; }); s.c.toast(this.counted ? 'That bend. So this is where the eleventh one went.' : 'A bench, with peg holes in it. Nobody makes a bench like that.', 4400); s.save(); });
     near(B.gap.x, B.gap.z, 1.9, D.pz_rib ? 'Fit the rib' : 'Count the ribs', () => { this.c.rider.yaw = Math.atan2(B.x - this.c.rider.pos.x, B.z - this.c.rider.pos.z); if (!D.pz_rib) { this.counted = 1; return s.c.toast('Eleven over there, ten here. Somebody borrowed one.', 4200); } D.pz_boat = 1; s.busy = 2.2; const y = B.y + 1.2; let i = 0; const hit = () => { s.hands.take(B.gap.x + (B.x - B.gap.x) * .3, y, B.gap.z + (B.z - B.gap.z) * .3, () => { s.c.sound.chop(); s.c.fx.burst(B.gap.x, y, B.gap.z, 6, true); }); if (!i) this.shore = -1; if (++i < 4) setTimeout(hit, 480); }; hit(); setTimeout(() => { s.c.sound.creak(); s.c.toast('It fits. And her chest has jumped open, all by itself.', 4200); }, 2200); this.b.give('boat', 4600); });

@@ -1,4 +1,4 @@
-# the Old Light and Ida's boat from the first look to the reward, a save, the diary: out/shores.jpg  (WHAT="climb light boat page")
+# the Old Light and Eva's boat from the first look to the reward, a save, the diary: out/shores.jpg  (WHAT="climb light boat page")
 import os,json
 import numpy as np,cv2
 from play import *

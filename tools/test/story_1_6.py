@@ -11,7 +11,7 @@ def s(g):
         return True
     def left(): return ev("__game.surv.diary.left().map(e=>e.k)")
     def horsework():
-        # what the list says about the horse: a brush, Ida's saddle, a bridle
+        # what the list says about the horse: a brush, Eva's saddle, a bridle
         L=left(); at=ev("()=>[__game.rider.pos.x,__game.rider.pos.z]")
         if '1:brush' in L:
             ev("()=>{const s=__game.surv;s.items.coconut=(s.items.coconut||0)+1;s.items.wood=(s.items.wood||0)+1}"); craft('Grooming brush')

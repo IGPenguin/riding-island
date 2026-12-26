@@ -1,4 +1,4 @@
-// The garden. Ida left a spade standing in hers. Dig a bed, put something in, and wait: things grow by themselves, faster in the rain
+// The garden. Eva left a spade standing in hers. Dig a bed, put something in, and wait: things grow by themselves, faster in the rain
 // and twice as fast on what the horses leave behind. In the sand only a palm will take, unless somebody makes soil of it first.
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
@@ -22,7 +22,7 @@ export const SOW = {
   berry: { days: 2.6, crop: 4, back: 1, plant: 'Plant a bramble', pick: 'Pick the berries', n: 1 }, // new ones at the end: a save knows them by number
 };
 const KINDS = Object.keys(SOW), HUES = ['#ff5d73', '#ffd7e2', '#ffb03a', '#fff3d0', '#b58cf0', '#ff7fb0'];
-/** how many things she has put into the ground herself: what Ida left growing does not count */
+/** how many things she has put into the ground herself: what Eva left growing does not count */
 export const sown = s => s.flags.beds ?? (s.flags.sown ? Math.max(1, s.farm.P.filter(p => p.k).length) : 0);
 export class Farm {
   constructor(s) { this.s = s; this.P = []; this.D = []; this.n = 0; this.palms = 0; this.k = 0; this.t = 0; this.G = new THREE.Group(); s.group.add(this.G); this.models(); }
@@ -113,13 +113,13 @@ export class Farm {
   }
   scoop(d) { const s = this.s, c = this.c; s.spade(d.x, d.z, () => { const i = this.D.indexOf(d); if (i >= 0) this.D.splice(i, 1); s.add('dung', 1); s.log('dung'); this.draw(); c.sound.burst(300, .12, .22, 'lowpass', .8, 120); s.dirty = true; if (!s.flags.dung1) { s.flag('dung1'); c.toast('Say what you like, a garden would be very glad of this.', 3800); } }); }
   actions(near, R) {
-    const s = this.s, c = this.c, has = s.items.shovel > 0; this.at = null; if (this.spadeAt && !s.items.shovel) near(this.spadeAt.x, this.spadeAt.z, 2.1, 'Take the spade', () => { s.busy = .7; s.hands.take(this.spadeAt.x, this.spadeAt.y + .7, this.spadeAt.z, () => { this.stood.visible = false; s.add('shovel', 1); s.tool = 'shovel'; c.sound.tada(false); s.card(`<svg viewBox="0 0 24 24" width="60" style="fill:none;stroke:#7a3a20;stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round"><path d="${SYM.spade}"/></svg>`, 'Ida’s spade', 'It stood in her garden as if she had only gone in for tea. Dig a bed anywhere, put something in, and see.', '', 5600, true); s.dirty = true; s.save(); }, 'open'); });
+    const s = this.s, c = this.c, has = s.items.shovel > 0; this.at = null; if (this.spadeAt && !s.items.shovel) near(this.spadeAt.x, this.spadeAt.z, 2.1, 'Take the spade', () => { s.busy = .7; s.hands.take(this.spadeAt.x, this.spadeAt.y + .7, this.spadeAt.z, () => { this.stood.visible = false; s.add('shovel', 1); s.tool = 'shovel'; c.sound.tada(false); s.card(`<svg viewBox="0 0 24 24" width="60" style="fill:none;stroke:#7a3a20;stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round"><path d="${SYM.spade}"/></svg>`, 'Eva’s spade', 'It stood in the garden as if somebody had only gone in for tea. Dig a bed anywhere, put something in, and see.', '', 5600, true); s.dirty = true; s.save(); }, 'open'); });
     const p = this.near(R.x, R.z, 1.9); if (p) {
       if (p.k && p.g >= 1 && SOW[p.k].crop) near(p.x, p.z, 1.9, SOW[p.k].pick, () => this.harvest(p));
       else if (p.h > 1 && !p.k) { this.at = p; const L = this.seeds(); if (p !== this.was) { this.was = p; if (p.s && !p.m && L.includes('coconut')) this.seed = 'coconut'; } if (!L.includes(this.seed)) this.seed = L[0]; if (has && s.items.dung > 0 && !p.m && (p.s || !L.length)) near(p.x, p.z, 1.9, 'Spread the muck', () => this.muck(p)); else if (L.length) { near(p.x, p.z, 1.9, SOW[this.seed].plant, () => this.sow(p, this.seed)); if (L.length > 1 && !s.flags.seeds) { s.flag('seeds'); c.toast(c.K('I have a few things that would grow. X changes which one.', 'I have a few things that would grow. LB changes which one.', 'I have a few things that would grow. The small button changes which one.'), 4600); } } }
       else if (p.k && has && s.items.dung > 0 && !p.m && !(p.k === 'coconut' && p.g >= 1)) near(p.x, p.z, 1.9, 'Spread the muck', () => this.muck(p)); else if (p.h < 2 && has) near(p.x, p.z, 1.9, 'Dig deeper', () => this.stroke(p));
     }
-    let d = null, b = 1.9; for (const q of this.D) { const e = hyp(q.x - R.x, q.z - R.z); if (e < b) { b = e; d = q; } } if (d) { if (has) near(d.x, d.z, 1.9, 'Shovel it up', () => this.scoop(d)); else if (b < 1.0 && !s.flags.step) { s.flag('step'); c.toast('Mind your step. Good for the garden, says Ida.', 4200); } }
+    let d = null, b = 1.9; for (const q of this.D) { const e = hyp(q.x - R.x, q.z - R.z); if (e < b) { b = e; d = q; } } if (d) { if (has) near(d.x, d.z, 1.9, 'Shovel it up', () => this.scoop(d)); else if (b < 1.0 && !s.flags.step) { s.flag('step'); c.toast('Mind your step. Good for the garden, says Eva.', 4200); } }
   }
   // ---- time ----
   /** how much of a day's growing is in a second right now */
@@ -144,7 +144,7 @@ export class Farm {
   /** and in the morning she sees it */
   nibbled() { const n = this.ate; this.ate = 0; if (!n) return; const s = this.s; s.log('nibble', n); setTimeout(() => this.c.toast(s.flags.nibbled ? `The goats had ${n > 1 ? 'two plants' : 'a plant'} last night.` : 'Something with a beard ate from my garden. A fence would stop that.', 5200), 3400); setTimeout(() => s.flag('nibbled'), 9000); }
   night(rain) { this.nibble(); for (const p of this.P) if (p.k && p.g < 1) { p.g = Math.min(1, p.g + .40 / SOW[p.k].days * (p.m ? 2 : 1) * (rain ? 1.6 : 1)); if (p.g >= 1 && p.k === 'coconut') { this.palms++; this.s.log('grown'); } } for (const H of this.c.herd()) if (H.tame && H.age >= 1) for (let i = 0; i < (H.pen ? 2 : 1); i++) { const a = rr(0, 6.28), r = rr(1, 3), x = H.pos.x + Math.cos(a) * r, z = H.pos.z + Math.sin(a) * r; if (offshore(x, z) < -4 && !this.c.sights.cave.inside(x, z) && (!H.pen || this.s.ranch.pen({ x, z }) === H.pen)) this.drop(x, z); } this.draw(); }
-  // ---- Ida's garden, behind her house ----
+  // ---- Eva's garden, behind her house ----
   build() {
     const G = this.c.sights.homeG, at = (x, z) => { const w = G.localToWorld(new V(x, 0, z)); return [w.x, w.z]; }, S = this.s, m = this.stood = S.spadeMesh(), [sx, sz] = at(-.75, 9.25), y = height(sx, sz); this.spadeAt = { x: sx, y, z: sz }; m.position.set(sx, y + .30, sz); m.rotation.set(Math.PI - .10, .8, .13); m.traverse(o => { o.castShadow = true; }); S.group.add(m); addLOD({ x: sx, z: sz, r: 0, near: m.children, d: 120 }); this.home = at;
     // a string of old pegs round it

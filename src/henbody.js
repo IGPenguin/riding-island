@@ -1,4 +1,4 @@
-// Ida's hens and what became of them: the body of a hen, a rooster and a chick. Built with the same parts as every other bird on the island (birds.js),
+// Eva's hens and what became of them: the body of a hen, a rooster and a chick. Built with the same parts as every other bird on the island (birds.js),
 // plus what only a chicken has: a comb and wattles, a cape of hackles round the neck, a tail like a tent, and on the rooster the long sickles.
 import * as THREE from 'three';
 import { bird, finish, mesh, tubeZ } from './birds.js';

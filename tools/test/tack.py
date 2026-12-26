@@ -1,4 +1,4 @@
-"""From a rope halter to a dressed horse: brush, horsehair, Ida's saddle, mending, putting on and taking off; and it is all still there after a reload."""
+"""From a rope halter to a dressed horse: brush, horsehair, Eva's saddle, mending, putting on and taking off; and it is all still there after a reload."""
 import sys,os,math; sys.path.insert(0,os.path.dirname(__file__))
 from play import *
 def fn(g):

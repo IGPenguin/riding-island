@@ -43,7 +43,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Places:** Wreck Beach, the Oasis, the Lookout (a rocky mountain), the Dunes, the Flower Meadow, the Deep Green (jungle), Heron Lagoon and the volcano. Eight landmarks are worth the ride, among them a stone arch, a cave you can ride into and camp in, and a ruined temple of Poseidon, god of the sea, of earthquakes and of horses, who is missing a few of his things. Between them (`src/remains.js`) lie things others left behind, far apart and good for nothing but a thought: a cart one wheel short, a sheepfold, a dugout, an anchor, a tree that lightning found. Groves give shade on the plains, and every part of the country has flowers of its own colour. The map in the diary starts empty and is sketched in as you explore. Older saves are moved over, camp, fences and animals included (`src/migrate.js`).
 
-**What the landmarks are for.** Each one hides a small riddle (`src/puzzles.js`) and gives a saddle blanket and something that stays (`src/boons.js`). Clues are on the discovery cards, in Ida's pages and on the diary's Finds page. Nothing can be failed for good. *Spoilers:*
+**What the landmarks are for.** Each one hides a small riddle (`src/puzzles.js`) and gives a saddle blanket and something that stays (`src/boons.js`). Clues are on the discovery cards, in Eva's pages and on the diary's Finds page. Nothing can be failed for good. *Spoilers:*
 
 | Landmark | The riddle | What you keep | What it goes on doing |
 | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | The Bones | knock on a rib, listen, knock the same tune back | fish tire sooner, treasure bites more often | four pieces of driftwood a day |
 | Painted Cave | a horse is missing from the herd on the wall: draw it in with charcoal from a fire. The picture turns out to be directions, to two pale stones on the shore beyond Red Arch. Dig under the red hand | a good night anywhere, even on bare rock | a dry camp |
 | The Old Light, on a rock in the surf across the island from the wreck | climb the stairs round the outside. The bowl under the glass is dry: two coconuts, two stones | her torch lights twice as much and needs no stones | the lamp turns every night, seen from afar; the balcony shows half the coast on the map |
-| Ida's Boat | one rib is missing. Somebody took it to sit on, down by the water | one more board from every log | |
+| Eva's Boat | one rib is missing. Somebody took it to sit on, down by the water | one more board from every log | |
 | Temple of Poseidon | find five things in the sand; match each to its line on the altar | fish bite sooner, horses swim faster | |
 
 **The spyglass** (`src/spyglass.js`) lies in the ship's crow's nest, on the beach well past the broken mast, on the way to the farthest crate. Held up, the picture goes through her own eyes: round, dark at the edge, swaying a little, wide while it is swung about and narrower when it is still. Whatever she looks at for about a second she names; landmarks go into the map in pencil until she has been there, crates and bottles get a mark on the compass. Fourteen sights are listed under Finds in the diary. High places are the best, and it works from the saddle of a standing horse. While it is up, trees, grass, animals and shadows are drawn around the far end of the look instead of around her (`eyeAt` in `src/main.js`).
@@ -62,7 +62,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Moving camp.** Next to anything you built there is a Pack button (P on a keyboard): tap it for that one thing, hold it for the whole camp. It rides behind the saddle and goes up again for free from the bag, under Make, one by one or all together the way it stood (`src/camp.js`).
 
-**Riding** (`src/rides.js`, `src/bond.js`, `src/moments.js`). Three old posts with rags on them mark where Ida's rides begin; her white mare runs beside you as a light, and later your own best run does. At a gallop the big button spurs the horse on for a few seconds, until its wind is gone. Good riding anywhere pays (`src/flow.js`): a log jumped cleanly, a long gallop, the surf, one turn into the next. Nothing counts it; the light catches the dust behind them, and the horse has more breath, jumps higher and turns quicker. Pull the stick right back at a gallop for a sliding stop and a turn on the haunches. A horse sees what it is jumping: it takes off as high as that fence needs, and hops over from a standstill if it stands right in front of one. Every horse gets to know you in four steps (stroke, feed, water, ride): it comes sooner, jumps by itself, follows on foot, and does not shy. Gallop past a wild herd and it may run with you; ride the surf and dolphins may keep pace.
+**Riding** (`src/rides.js`, `src/bond.js`, `src/moments.js`). Three old posts with rags on them mark where Eva's rides begin; her white mare runs beside you as a light, and later your own best run does. At a gallop the big button spurs the horse on for a few seconds, until its wind is gone. Good riding anywhere pays (`src/flow.js`): a log jumped cleanly, a long gallop, the surf, one turn into the next. Nothing counts it; the light catches the dust behind them, and the horse has more breath, jumps higher and turns quicker. Pull the stick right back at a gallop for a sliding stop and a turn on the haunches. A horse sees what it is jumping: it takes off as high as that fence needs, and hops over from a standstill if it stands right in front of one. Every horse gets to know you in four steps (stroke, feed, water, ride): it comes sooner, jumps by itself, follows on foot, and does not shy. Gallop past a wild herd and it may run with you; ride the surf and dolphins may keep pace.
 
 **Sound** is made on the spot, without recordings: hooves change with the ground, every place has its own voices, the cave has its echo (`src/ambience.js`, `src/audio.js`).
 
@@ -76,9 +76,9 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Throwing:** coconuts bounce, roll, float and shake more coconuts out of palms. Flat stones skip over the water. Sticks are for dogs.
 
-**The garden** (`src/farm.js`). A spade stands in Ida's garden behind the homestead, among carrots and corn that went on growing without her. Take it in hand and a ring on the ground shows where a bed can go: green is good earth, yellow is sand, red is no. Two strokes make a bed, and beds side by side fall into a row. Put in a carrot, corn, a coconut, a banana or flowers, and wait: nothing needs watering, rain makes everything grow more than twice as fast, and so does horse muck, which you shovel up and spread. In sand only a palm takes, unless there is muck on it. Coconuts become real palms, to shake and to chop. Horses would do anything for a carrot.
+**The garden** (`src/farm.js`). A spade stands in Eva's garden behind the homestead, among carrots and corn that went on growing without her. Take it in hand and a ring on the ground shows where a bed can go: green is good earth, yellow is sand, red is no. Two strokes make a bed, and beds side by side fall into a row. Put in a carrot, corn, a coconut, a banana or flowers, and wait: nothing needs watering, rain makes everything grow more than twice as fast, and so does horse muck, which you shovel up and spread. In sand only a palm takes, unless there is muck on it. Coconuts become real palms, to shake and to chop. Horses would do anything for a carrot.
 
-**Ida's drawings** (`src/hunt.js`). From the third day bottles come ashore, one at a time, each with a pencil drawing of a real place on the island and a red cross in it. Find the view, stand where she stood, dig. Six drawings, six things that go on being useful: spurs, a whetstone, a saddle lantern, a mouth organ that brings the animals closer, a garden book and a ring. The drawings are made from the game itself by `tools/drawings.py`.
+**Eva's drawings** (`src/hunt.js`). From the third day bottles come ashore, one at a time, each with a pencil drawing of a real place on the island and a red cross in it. Find the view, stand where she stood, dig. Six drawings, six things that go on being useful: spurs, a whetstone, a saddle lantern, a mouth organ that brings the animals closer, a garden book and a ring. The drawings are made from the game itself by `tools/drawings.py`.
 
 **From the sea:** crates, barrels and, rarely, a chest wash up overnight, more often after a storm. Dolphins pass close to the beach, whales far out.
 
@@ -102,7 +102,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Groundwork** (`src/ground.js`). Every horse is afraid of something: crabs, gulls, goats, canvas, sparks or puddles. Lead it there on the rope until it plants its feet, stand still or stroke it until it breathes out, then walk away again. Two looks a day, a little closer each time, and after a few days it puts its nose on the thing and is never afraid of it again. Pulling makes it worse. Horses also learn to stand tied, to give a hoof, and that a first saddle is only a saddle: lead them about with it before you get up, or hold on.
 
-**The working horse** (`src/haul.js`, `src/hitch.js`, `src/roots.js`, `src/yard.js`). With a saddle, better with a breast collar, a horse pulls what she cannot carry: a felled trunk without its crown, a driftwood log, Ida's plough. Stand at the end of it and tie it on, then walk behind with the long lines, or ride at a walk. At first every horse minds the thing that follows it: short pulls, long pauses, a hand on the neck. Too heavy, too steep or out of breath, and it stops and says so; half a trunk is lighter. Young palms come out of the ground with their roots, no axe needed. After three trees home together it goes alone: "Send home", and it sets the trunk down on the wood place by the camp and waits, or comes when she whistles. Four trunks fit there, and at home a trunk is a few blows and a dozen boards. The plough lies under a fallen tree at the homestead and opens beds in a row.
+**The working horse** (`src/haul.js`, `src/hitch.js`, `src/roots.js`, `src/yard.js`). With a saddle, better with a breast collar, a horse pulls what she cannot carry: a felled trunk without its crown, a driftwood log, Eva's plough. Stand at the end of it and tie it on, then walk behind with the long lines, or ride at a walk. At first every horse minds the thing that follows it: short pulls, long pauses, a hand on the neck. Too heavy, too steep or out of breath, and it stops and says so; half a trunk is lighter. Young palms come out of the ground with their roots, no axe needed. After three trees home together it goes alone: "Send home", and it sets the trunk down on the wood place by the camp and waits, or comes when she whistles. Four trunks fit there, and at home a trunk is a few blows and a dozen boards. The plough lies under a fallen tree at the homestead and opens beds in a row.
 
 **Care of the body** (`src/body.js`). From the third day: mud in the hooves, now and then a stone and a limp, thirst, a hot horse that wants to be walked or washed cool, stiffness if it was not, a scraped shoulder. It shows in how the horse moves, and the Care page says what helps. A hoof pick and a salve can be made. Somebody who keeps pushing a tired horse gets flat ears, then a small buck, then a full stop, and only then a fall. An offended horse runs off a short way and will not be ridden until it is fed, stroked, brushed or led home, or has slept on it.
 
@@ -148,6 +148,12 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **The kick** (`src/kick.js`). The highest thing a horse can learn: Jump, and Jump again in the air, and it kicks out straight behind. It takes three hearts, a good jumper and eight tries, three in a row at most.
 
+**Her clothes** (`src/wardrobe.js`, `src/clothes.js`). Bag, then Me: she stands in the middle and can be turned with a finger, round her ten places from hat to feet. What she finds or makes goes on and off there. Most things help a little with one thing and hinder another; the arrows say with what. Six old chests lie near the landmarks, the rest is made from hide, fur, snakeskin, cloth, palm leaves and flowers.
+
+**Flowers for dyes** (`src/wildfood.js`, `DYES` in `src/mane.js`): roses give red, sunflowers yellow, daisies white, purple bells violet, blueberries blue. Roses and sunflowers grow mostly round the old house. Blueberries are also food, for her, the horses, goats and hens.
+
+**Eva** lived here sixty years ago. Until our castaway has read one of her pages or found the saddle with her name in it, all texts say "somebody" (`src/eva.js`).
+
 **Mice** (`src/mice.js`). From the fourth day on they find the garden, mostly in the evening, and sit in it eating with both hands. The plants only lose time. They run from her, from dogs and from horses, and a cat of hers hunts them.
 
 **Fetch** (`src/sticks.js`). Sticks lie under trees and along the beach, or are cut from wood. With one in her hand the dogs come round to the front and stare at it, crouch when she winds up, and run while it is still in the air. Every dog runs; labradors bring it back from the start, the others tease her with it first and learn the rest by playing. What falls into the sea is washed back. After ten in a row a dog has had enough.
@@ -186,7 +192,7 @@ How to work on the game is in [CLAUDE.md](CLAUDE.md).
 - `src/quest.js` the diary: checklists and recaps
 - `src/cook.js`, `src/forage.js` dishes and gathering
 - `src/survival.js` shipwreck, bag, crafting, archery, camp, saving
-- `src/story.js`, `src/lore.js`, `src/deeds.js` the last chapters, the ship and its post, Ida's pages, achievements
+- `src/story.js`, `src/lore.js`, `src/deeds.js` the last chapters, the ship and its post, Eva's pages, achievements
 - `src/volcano.js`, `src/crater.js` the volcano's moods, smoke and eruption; the lava lake
 - `src/fishing.js`, `src/toss.js`, `src/tide.js` fishing, throwing, what washes ashore
 - `src/leads.js`, `src/lights.js`, `src/hud.js` leading animals on a rope, fire and torch light, compass and photo mode
@@ -204,6 +210,7 @@ How to work on the game is in [CLAUDE.md](CLAUDE.md).
 - `src/hunt.js`, `src/farm.js`, `src/bond.js` buried things, the garden, what grows between her and a horse
 - `src/nature.js`, `src/care.js`, `src/tack.js`, `src/mane.js`, `src/mouth.js`, `src/drink.js` who a horse is and what it does by itself; its page; saddle and bridle; mane and tail; jaws; drinking
 - `src/cattle.js` oxen of her own: trust, names, calves; `src/kick.js` the kick in mid-air; `src/mice.js` mice in the garden
+- `src/wardrobe.js` her page, slots, effects, chests; `src/clothes.js` what it looks like on her
 - `src/plains.js`, `src/ox.js`, `src/oxbody.js` the herds on the grass, near and far; an ox moves with the legs of `src/goat.js`
 - `src/tricks.js`, `src/sticks.js` what animals can be taught, and fetch
 - `src/call.js`, `src/think.js`, `src/bang.js` the menu behind the stroke button; her thoughts and the pin; the "!" over a frightened horse
@@ -213,7 +220,7 @@ How to work on the game is in [CLAUDE.md](CLAUDE.md).
 - `src/haul.js` pulling: loads, rope, ground, what the horse thinks of it; `src/hitch.js` traces, singletree and furrow; `src/roots.js` palms pulled out of the ground; `src/yard.js` the wood place, and the horse that goes home alone; `src/way.js` the way from here to there
 - `src/knack.js` what every breed of dog and cat is good at; `src/dogs.js`, `src/dog.js`, `src/dogbody.js` the pack, one dog, its body; `src/cats.js`, `src/cat.js`, `src/catbody.js` the same for the cats; `src/hens.js`, `src/henbody.js` hens; `src/snake.js` snakes; `src/tiny.js` butterfly, hermit crab and lizard on her hand
 - `src/timber.js`, `src/impact.js`, `src/odds.js` falling trees and what they hit; what flies meets what stands; the odds and ends a hand or a tool can do
-- `src/landcamp.js`, `src/landwood.js`, `src/rock.js`, `src/overgrown.js`, `src/dressing.js`, `src/marks.js` what she builds; driftwood; rock; creepers; loose stones; Ida's posts
+- `src/landcamp.js`, `src/landwood.js`, `src/rock.js`, `src/overgrown.js`, `src/dressing.js`, `src/marks.js` what she builds; driftwood; rock; creepers; loose stones; Eva's posts
 - `src/effects.js`, `src/fxparts.js`, `src/fxstage.js`, `src/fxwater.js`, `src/fxbolt.js`, `src/sky.js` particles, surf and spray, water, lightning, the sky
 - `src/input.js`, `src/screen.js` touch, keys and gamepad; notches and full screen
 - `src/spyglass.js`, `src/parrot.js`, `src/flow.js` the lookout's glass, the macaw, and what good riding does

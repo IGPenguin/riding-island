@@ -18,7 +18,7 @@ export class Skies {
     if ((this.wait -= dt) < 0 && !c.combo() && !s.rides.run && !inn && s.diary.ch > 0) { this.wait = 6; for (const K in SAY) if (this.k(K) > .72 && this.last[K] !== day) { this.last[K] = day; if (s.flags['sky_' + K] && R() < .55) break; const L = SAY[K], i = this.n[K] = ((this.n[K] ?? -1) + 1) % L.length; if (!s.flags['sky_' + K]) s.flag('sky_' + K); c.toast(L[i], 3800); this.wait = 45; break; } }
     // horses with the wind under their tails, and horses that would rather not
     if ((this.due -= dt) < 0) { this.due = rr(9, 22); const g = w.gale > .6, h = w.calm > .6; if (g || h) { const L = c.herd().filter(H => !H.ridden && !H.act && !H.task && hypot(H.pos.x - me.x, H.pos.z - me.z) < 35), H = L[R() * L.length | 0]; if (H) { H.motion.do(g ? R() < .5 ? 'shake' : 'nod' : 'no'); if (g && R() < .5) c.sound.snort(); } } }
-    if (w.gale > .75 && !this.hat && this.lost !== day && !inn && (this.risk = (this.risk ?? rr(25, 70)) - dt * (c.mode() === 'ride' && c.horse().speed > 7 ? 2.5 : 1)) < 0) { this.risk = rr(60, 140); this.off(); }
+    if (w.gale > .75 && !this.hat && this.lost !== day && !inn && (this.risk = (this.risk ?? rr(25, 70)) - dt * (1 - s.ward.k('wind')) * (c.mode() === 'ride' && c.horse().speed > 7 ? 2.5 : 1)) < 0) { this.risk = rr(60, 140); this.off(); }
   }
   // ---- the hat ----
   off() {
@@ -32,7 +32,7 @@ export class Skies {
     const low = g + .10; if (p.y < low) { p.y = low; if (H.t < 6 && hypot(p.x - H.x0, p.z - H.z0) < 14) { H.vy = rr(1.1, 2.3); H.sx = rr(3, 8); H.sz = rr(-4, 4); if (hypot(p.x - me.x, p.z - me.z) < 20) c.sound.burst(900, .06, .03, 'bandpass', 1, 500); } else { H.done = 1; p.y = g + .045; h.rotation.set(R() < .5 ? .06 : Math.PI - .1, rr(0, 6), .05); s.pointer.at('hat', p.x, p.z, { up: .5, r: 1.6 }); } }
   }
   actions(near) { const H = this.hat; if (!H?.done || this.gone) return; const p = H.h.position; near(p.x, p.z, 1.7, 'Pick up the hat', () => { const s = this.s; s.busy = .7; s.hands.take(p.x, p.y + .1, p.z, () => { this.home(1); this.c.sound.rustle(); }); this.c.toast(['We go together, or not at all.', 'Sand in it. Sand in everything.', 'One more time and I tie it on.'][(this.hn = (this.hn ?? -1) + 1) % 3], 3000); }); }
-  home(show) { const H = this.hat; if (!H) return; H.h.removeFromParent(); this.hat = null; this.gone = 0; if (show && !this.s.rest) this.c.rider.hat.visible = true; }
+  home(show) { const H = this.hat; if (!H) return; H.h.removeFromParent(); this.hat = null; this.gone = 0; if (show && !this.s.rest) this.c.rider.hat.visible = this.s.hatted; }
   /** a night later it has found its way back by itself: she puts it on as she gets up, and wonders */
   morning() { const was = this.hat || this.back; this.back = 0; this.home(1); if (was) setTimeout(() => this.c.playing() && this.c.toast('My hat hung on a branch by the bed this morning. I’m not asking.', 4200), 5200); }
 }

@@ -20,5 +20,5 @@ def s(g):
                 ev("()=>{document.getElementById('card').hidden=true}"); shot(g,f'rd_{id}{k}',True)
             if k%15==0: print('  ',id,k,ev("()=>{const r=R_.run;return r&&[r.i,r.t.toFixed(1),r.pen,r.split.toFixed(1),__game.horse.speed.toFixed(1)].join(' ')}"))
         print(id,'best',ev("id=>JSON.stringify(R_.best[id])",id),ev("id=>R_.rank(id)",id),ev("()=>document.getElementById('toast').textContent")); g.wait_for_timeout(900); shot(g,f'rd_{id}e',True); ev("()=>__game.input.keys.clear()"); sim(g,1.5)
-    ev("()=>{S.toggleDiary();S.diary.tab('Finds')}"); g.wait_for_timeout(300); ev("()=>{const p=[...document.querySelectorAll('#diary p')].find(e=>/^Ida’s rides/.test(e.textContent));p.scrollIntoView({block:'start'})}"); g.wait_for_timeout(200); shot(g,'rd_diary',True); print(ev("()=>[...Object.keys(S.deeds.got),S.cloths[8]]"), ev("()=>localStorage.length"))
+    ev("()=>{S.toggleDiary();S.diary.tab('Finds')}"); g.wait_for_timeout(300); ev("()=>{const p=[...document.querySelectorAll('#diary p')].find(e=>/^Eva’s rides/.test(e.textContent));p.scrollIntoView({block:'start'})}"); g.wait_for_timeout(200); shot(g,'rd_diary',True); print(ev("()=>[...Object.keys(S.deeds.got),S.cloths[8]]"), ev("()=>localStorage.length"))
 if __name__=="__main__": run(s,844,390,True,scale=1.5)

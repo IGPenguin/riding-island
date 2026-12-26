@@ -35,7 +35,7 @@ SC={
  'dish':("()=>{S.cook.open({});S.cook.dish={name:'Perfect banana coconut pudding',food:.9,eff:'swift',dur:190,star:1};S.cook.render()}",500,0),
  'riddle':("()=>{for(const q of S.RELIDS||[])S.done['rel_'+q]=1;S.boons.puz.li=0;$('riddle').hidden=false;S.panel='riddle';S.boons.puz.ask()}",500,0),
  'naming':("()=>{S.nameHorse(LU,'She trusts me now',()=>{})}",500,0),
- 'card':("()=>{S.card(S.hunt.H?.d||'<svg viewBox=\"0 0 24 24\" width=70><path d=\"M4 4h16v16H4z\"/></svg>','A captain’s spyglass','Brass, a little dented, and still sharp. I can see the whole west coast from up here. The far places show on the compass now.','Ida’s treasure, 2 of 6',9000)}",800,0),
+ 'card':("()=>{S.card(S.hunt.H?.d||'<svg viewBox=\"0 0 24 24\" width=70><path d=\"M4 4h16v16H4z\"/></svg>','A captain’s spyglass','Brass, a little dented, and still sharp. I can see the whole west coast from up here. The far places show on the compass now.','Eva’s treasure, 2 of 6',9000)}",800,0),
  'ach':("()=>{S.card(DEED(),'Chef of the whole island','Eight different dishes. Not one complaint.','Achievement 12 of 43',9000,true)}",800,0),
  'gains':("()=>{S.gain('wood',4);S.gain('banana',3);S.gain('fronds',8);S.gain('stone',2);S.buff={e:'steady',t:131};S.ui()}",600,0),
  'think':("()=>{G.think?0:0;THINK('It trusts me a little. Shall I climb on? Or lead it home first?')}",500,0),
@@ -56,7 +56,7 @@ SC={
  'fishp':("()=>{BUSY();const f=$('fish');f.hidden=false;f.dataset.k='power';$('fMsg').textContent='Hold, then let go';$('fPow').style.width='60%'}",400,0),
  'fishb':("()=>{BUSY();const f=$('fish');f.hidden=false;f.dataset.k='bite';$('fMsg').textContent='Strike!'}",400,0),
  'fishf':("()=>{BUSY();const f=$('fish');f.hidden=false;f.dataset.k='fight';f.classList.add('good');$('fMsg').textContent='Hold to pull it into the green';$('fZone').style.left='30%';$('fZone').style.width='25%';$('fMark').style.left='44%';$('fProg').style.width='40%'}",400,0),
- 'race':("()=>{document.body.classList.add('racing');const e=$('ride');e.hidden=false;e.children[0].textContent='1:23.4';e.children[1].textContent='3 of 9';e.children[2].hidden=false;e.children[2].textContent='+2.4';e.children[2].className='down';e.children[3].textContent='Ida 1:58.0'}",500,0),
+ 'race':("()=>{document.body.classList.add('racing');const e=$('ride');e.hidden=false;e.children[0].textContent='1:23.4';e.children[1].textContent='3 of 9';e.children[2].hidden=false;e.children[2].textContent='+2.4';e.children[2].className='down';e.children[3].textContent='Eva 1:58.0'}",500,0),
  'toast':("()=>{const e=$('toast');e.firstElementChild.textContent='I need to face a fence to put a gate in it, and there is none here.';e.classList.add('on')}",500,0),
 }
 T_="const e=$('toast');e.firstElementChild.textContent='I would need two boards more for that. One palm makes eight.';e.classList.add('on')"

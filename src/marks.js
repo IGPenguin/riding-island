@@ -1,4 +1,4 @@
-// How Ida marked her rides, decades ago: a post that has started to lean, a rag that used to have a colour, a bit of board with a name cut
+// How Eva marked her rides, decades ago: a post that has started to lean, a rag that used to have a colour, a bit of board with a name cut
 // into it. The other post broke off long since and lies where it fell. Along the way there are only sticks with a strip of cloth.
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';

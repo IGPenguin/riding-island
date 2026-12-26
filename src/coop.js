@@ -116,7 +116,7 @@ export class Nests {
     const s = this.s, l = hyp(b.home.x - b.p.x, b.home.z - b.p.z); if (b.act === FLEE) { if (!b.off) { b.off = 1; if (d < 6 && !s.flags.wildnest) { s.flag('wildnest'); setTimeout(() => this.c.playing() && this.c.toast('A hen, out of nowhere! She was sitting on something.', 3600), 700); } } b.away = 14; return; } if (b.act === EAT) { b.away = 20; return; } if ((b.away = (b.away || 0) - dt) > 0 || d < 6 && l > .6) return; b.off = 0; if (l > .10) return s.hens.led(b, b.home.x, b.home.z, l > 4 ? 1.1 : .4); b.act = SIT; b.at = 2;
   }
   offer(near, e) {
-    const s = this.s, c = this.c; if (e.n < 2) return; near(e.x, e.z, 1.5, e.n > 2 ? 'Take the eggs' : 'Take the egg', () => { s.busy = .4; s.hands.take(e.x, e.y + .05, e.z, () => { const n = e.n - 1; if (n < 1) return; e.n = 1; this.got[e.wild] = s.diary.page.n + BACK; s.add('egg', n); s.log('egg', n); s.log('nest', e.wild); c.sound.rustle(); if (!s.flags.nestegg) { s.flag('nestegg'); c.toast(`${['', 'One', 'Two', 'Three'][n] || n} for me, one for her. So she’ll come back.`, 3800); } s.save(); }); });
+    const s = this.s, c = this.c; if (e.n < 2) return; near(e.x, e.z, 1.5, e.n > 2 ? 'Take the eggs' : 'Take the egg', () => { s.busy = .4; s.hands.take(e.x, e.y + .05, e.z, () => { const n = e.n - 1; if (n < 1) return; e.n = 1; this.got[e.wild] = s.diary.page.n + BACK; s.add('egg', n); s.log('egg', n); s.log('nest', e.wild); c.sound.rustle(); if (!s.flags.nestegg) { s.flag('nestegg'); c.toast(`${['', 'One', 'Two', 'Three'][n] || n} for me, one for her. So she’ll come back.`, 3800); } else s.ward.nest(); s.save(); }); });
   }
   data() { return this.got; }
   load(d) { for (const k in d || {}) if (Number.isFinite(+d[k]) && +k < N) this.got[k] = +d[k]; }

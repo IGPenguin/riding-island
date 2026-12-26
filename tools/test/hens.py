@@ -1,4 +1,4 @@
-"""The hens: their bodies up close (body), or the real flock at Ida's garden, scattering corn, carrying one home, eggs"""
+"""The hens: their bodies up close (body), or the real flock at Eva's garden, scattering corn, carrying one home, eggs"""
 import sys,os; sys.path.insert(0,os.path.dirname(__file__))
 import horses, body; from play import *
 from body import look

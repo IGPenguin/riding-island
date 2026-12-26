@@ -39,7 +39,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `first_night.py [b]` | how long a day is, the storm, a night on bare rock (`b`: in a bed by a fire) |
 | `garden.py`, `garden_palm.py`, `garden_views.py`, `dig_frames.py` | a season in the garden; planting a palm and felling it; every plant at every age; the spade frame by frame |
 | `painted_wall.py` | the missing horse, the way to the two stones, digging |
-| `rides.py`, `bond.py`, `moments.py` | Ida's three rides with an automatic rider; getting to know a horse; wild herd and dolphins |
+| `rides.py`, `bond.py`, `moments.py` | Eva's three rides with an automatic rider; getting to know a horse; wild herd and dolphins |
 | `ride_with_jumps.py` | two laps of the Flower Round with badly timed jumps; prints every take-off and every stop |
 | `spyglass.py`, `parrot.py`, `flow.py` | finding and raising the glass, far views, map and diary; the macaw's visits, its seat in every gait, scouting; wild logs, surf, turns, the sliding stop |
 | `auto_ride.py` | R, and what she does while waiting |
@@ -68,7 +68,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `WHAT="hooves stone water hot scrape salt burst temper food home save" horsecare.py` | hooves, a stone and the limp, the bucket, cooling down, salve, the salt rock from the shore to the last lick, being thrown off and every way of making up |
 | `healer.py [wild] [young] [up]` | the hurt wild horse from the first call to the day it decides, five days with pictures (`wild`: it stays wild; `young`: the second patient; `HZ=60`: in finer steps) |
 | `ails.py [side]` | a hot leg, a sour stomach and long hooves of her own horse, and a save with all of it in the middle |
-| `shores.py` | the Old Light and Ida's boat: climbed on foot (nobody falls off), found, solved, what they give, the two pages, a save (`UP=1` upright) |
+| `shores.py` | the Old Light and Eva's boat: climbed on foot (nobody falls off), found, solved, what they give, the two pages, a save (`UP=1` upright) |
 | `skies.py` | every kind of weather by itself, how often each comes, her hat in a gale, the menu (`UP=1` upright) |
 | `coop.py` | six hens go to bed, hatch, morning, eggs, a wild nest |
 | `wildfood.py` | wild plants: found, picked, cooked, sown, harvested, saved |
@@ -86,6 +86,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `beds.py`, `timber.py`, `grazing.py`, `mouth.py`, `hair.py`, `drink.py`, `call.py` | digging beds and the ring on the ground; falling trees; grazing; jaws; mane and tail; drinking; the menu of orders |
 | `cattle.py` | oxen that become tame and have calves, the kick in mid-air, a dog that brings a whole herd in, mice and the cat (`WHAT="tame breed kick dog mice"`) |
 | `plains.py` | how much of the grass has an animal near, herds near and far, stampede, bull, driving into a pen, hunting, saving (`WHAT="map views run bull pen hunt save"`) |
+| `wardrobe.py` | her own page: slots, on and off, the bathing tile, chests, effects, an old save, both ways up |
 | `frames.py` | the setting Frames 60 / 30 in the real loop, and what became of "Cool" |
 | `webapp.py` | started from the home screen of an iPhone, upright and sideways: the picture fills the screen, the lowest buttons are whole |
 | `tricks.py` | how fast tricks are learned, the stroke button, saves, fetch, and films of every trick of horse, dog and cat (`WHAT="learn button save fetch horse dog cat"`, `ONLY=sit`, `NEAR=.7`, `UP=1`) |
@@ -101,7 +102,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 ## Rules of thumb
 
 - The coast formula exists twice, in `src/island.js` (`shoreR`) and in `GLSL_WAVES` just below it. Change both.
-- After anything that moves plants or hills: `python3 tools/drawings.py`, because Ida's pictures show real places. `picture_spot.py` finds a new one for the rock horse.
+- After anything that moves plants or hills: `python3 tools/drawings.py`, because Eva's pictures show real places. `picture_spot.py` finds a new one for the rock horse.
 - `SPAN` in `src/shade.js` is the size of every picture of the island. Anything outside it has no paths, shade or grass.
 - New save fields must be optional: old saves are opened by the newest code. `src/migrate.js` is only for moved terrain.
 - `Survival` is one big class. Check that a method name is free before adding one.

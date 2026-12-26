@@ -114,7 +114,7 @@ export class Nature {
     if (!A.p) { if (M.speed > 1 && (A.go = (A.go || 0) + dt) > 1.4) { this.end(H); return [0, null]; } const q = this.behind(H, 1.62, A.k === 'thief' ? .26 : 0); if (q) return q; A.p = 1; A.u = 0; H.motion.do('nudge'); } const was = A.u; A.u += dt;
     if (was < .52 && A.u >= .52) { const f = [sin(M.yaw), cos(M.yaw)]; M.lkV = (M.lkV || 0) + (A.k === 'nudge' ? 2.6 : .7); this.shove = A.k === 'nudge' ? .30 : 0; this.sx = f[0]; this.sz = f[1]; c.sound.burst(300, .07, .12, 'lowpass', 1, 140);
       if (A.k === 'nudge') { c.sound.snort(); c.input.rumble(.4, 110); this.say(H.fed < .35 ? 'hungry' : 'nudge', H); s.bond.add(H, 1, 'nudge', 60); }
-      else if (A.k === 'thief') { const k = ['carrot', 'berry', 'banana', 'corn'].filter(k => s.items[k] > 1).sort((a, b) => (b === nature(H).like) - (a === nature(H).like))[0]; if (k) { s.items[k]--; s.dirty = true; H.fed = min(1, H.fed + .2); c.sound.munch(); this.say('thief', H, { ms: 3600 }); this.learn(H, 'char'); s.deeds.hit('thief'); } }
+      else if (A.k === 'thief') { const k = ['carrot', 'berry', 'blueberry', 'banana', 'corn'].filter(k => s.items[k] > 1).sort((a, b) => (b === nature(H).like) - (a === nature(H).like))[0]; if (k) { s.items[k]--; s.dirty = true; H.fed = min(1, H.fed + .2); c.sound.munch(); this.say('thief', H, { ms: 3600 }); this.learn(H, 'char'); s.deeds.hit('thief'); } }
       else if (s.hatted && M.hat.visible && !s.rest) { this.takeHat(H, A); return [0, null]; } }
     if (A.u > 1.7) { this.end(H); H.arrived = 3; } return [0, null];
   }
@@ -125,7 +125,7 @@ export class Nature {
     const c = this.s.c; A.u += dt; if (!walk || this.s.rest) { this.end(H); return [0, null]; } if (A.p === 1) { const q = this.go(H, A.x, A.z, 1, 4.6); if (q && A.u < 7) return [4.6, q[1]]; A.p = 2; A.u = 0; } if (A.p === 2) { if (A.u > .8 && !A.n) { A.n = 1; H.motion.do('shake'); } if (dm < 3.4 && M.speed > 2 && A.dodge-- > 0) { const a = atan2(H.pos.x - M.pos.x, H.pos.z - M.pos.z) + (R() - .5) * 1.4; A.x = H.pos.x + sin(a) * 7; A.z = H.pos.z + cos(a) * 7; A.p = 1; A.u = 0; A.n = 0; c.sound.whinny(.4); return [4.6, a]; } if (dm < 2.1 * H.size) { this.end(H); H.arrived = 5; return [0, null]; } if (A.u > 14) A.p = 3; return this.face(H, M.pos.x, M.pos.z); }
     const q = this.go(H, M.pos.x, M.pos.z, 1.9, 1.7); if (q) return q; this.end(H); H.arrived = 5; return [0, null];
   }
-  hatBack(H, h) { const s = this.s, c = s.c; h.removeFromParent(); c.rider.hat.visible = !s.rest; c.sound.rustle(); c.toast(`Thank you, ${H.name}. It’s a bit wet now.`, 3000); s.deeds.hit('thief'); s.bond.add(H, 2, 'hat', 60); }
+  hatBack(H, h) { const s = this.s, c = s.c; h.removeFromParent(); c.rider.hat.visible = !s.rest && s.hatted; c.sound.rustle(); c.toast(`Thank you, ${H.name}. It’s a bit wet now.`, 3000); s.deeds.hit('thief'); s.bond.add(H, 2, 'hat', 60); }
   /** a coconut is also a ball */
   ball(H, A, dt) {
     const s = this.s, c = s.c; if (A.m) { const q = (s.nuts || []).find(n => n.m === A.m), l = s.toss.live.find(n => n.m === A.m); if (!q && !l) { this.end(H); return [0, null]; } const x = q ? q.x : l.p.x, z = q ? q.z : l.p.z; if (offshore(x, z) > -2) { this.end(H); return [0, null]; } if (A.w) { A.w -= dt; if (A.w > 0) return this.face(H, x, z); A.w = 0; }

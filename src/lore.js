@@ -1,4 +1,4 @@
-// Ida's pages. She lived here sixty years ago, with a white mare, and left a page wherever she liked to sit.
+// Eva's pages. She lived here sixty years ago, with a white mare, and left a page wherever she liked to sit.
 // Read together they say what the whole game is about: when it pulls, give. What stays with the gate open is yours.
 import { addLOD } from './world.js';
 import * as THREE from 'three';
@@ -32,10 +32,10 @@ export class Lore {
   get count() { return PAGES.filter(p => this.read[p.id]).length; }
   actions(near) { for (const q of this.spots) if (!this.read[q.id]) near(q.x, q.z, 2.1, 'Read the page', () => { this.read[q.id] = 1; this.hide(); this.s.log('page'); this.s.dirty = true; this.s.save(); this.open(q.id, true); }); }
   open(id, fresh) {
-    const s = this.s, i = PAGES.findIndex(p => p.id === id), P = PAGES[i]; if (s.panel && s.panel !== 'page') s.closePanel(); if (s.open) s.toggle(false); s.panel = 'page'; s.c.input.frozen = true; $('pageH').textContent = P.head; $('pageT').textContent = P.text; $('pageN').textContent = fresh ? `Page ${this.count} of ${PAGES.length}, in somebody else's hand` : `Ida's pages, ${i + 1} of ${PAGES.length}`; $('pageOk').textContent = fresh ? 'Keep it in my diary' : 'Close'; $('page').hidden = false; s.c.sound.rustle(); $('pageOk').focus({ preventScroll: true }); this.after = fresh ? this.after : null;
+    const s = this.s, i = PAGES.findIndex(p => p.id === id), P = PAGES[i]; if (s.panel && s.panel !== 'page') s.closePanel(); if (s.open) s.toggle(false); s.panel = 'page'; s.c.input.frozen = true; $('pageH').textContent = P.head; $('pageT').textContent = P.text; $('pageN').textContent = fresh ? `Page ${this.count} of ${PAGES.length}, in somebody else's hand` : `Eva's pages, ${i + 1} of ${PAGES.length}`; $('pageOk').textContent = fresh ? 'Keep it in my diary' : 'Close'; $('page').hidden = false; s.c.sound.rustle(); $('pageOk').focus({ preventScroll: true }); this.after = fresh ? this.after : null;
   }
   /** the same sheet of paper, for a letter */
   letter(head, text, note, then) { const s = this.s; if (s.panel) s.closePanel(); if (s.open) s.toggle(false); s.panel = 'page'; s.c.input.frozen = true; $('pageH').textContent = head; $('pageT').textContent = text; $('pageN').textContent = note; $('pageOk').textContent = then ? 'Put it in my diary' : 'Close'; document.querySelector('#page .sig').textContent = 'Mother'; $('page').hidden = false; s.c.sound.rustle(); $('pageOk').focus({ preventScroll: true }); this.after = then; }
-  shut() { document.querySelector('#page .sig').textContent = 'Ida'; $('page').hidden = true; this.s.panel = null; this.s.c.input.frozen = false; this.s.c.sound.rustle(); const f = this.after; this.after = null; f?.(); }
+  shut() { document.querySelector('#page .sig').textContent = 'Eva'; $('page').hidden = true; this.s.panel = null; this.s.c.input.frozen = false; this.s.c.sound.rustle(); const f = this.after; this.after = null; f?.(); }
   data() { return Object.keys(this.read); } load(l) { for (const k of l || []) this.read[k] = 1; }
 }

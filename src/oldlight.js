@@ -1,4 +1,4 @@
-// The Old Light. Somebody built it long before Ida, on a rock in the surf at the far end of the island, burned coconut oil in it, and stopped writing one day.
+// The Old Light. Somebody built it long before Eva, on a rock in the surf at the far end of the island, burned coconut oil in it, and stopped writing one day.
 // Inside, the stairs have come down. The ones outside still hold: they wind once and a third round the tower, up to a balcony with a piece missing.
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';

@@ -1,4 +1,4 @@
-// Ida's boat. She meant to leave in it, and it was nearly finished for years. The front is very good.
+// Eva's boat. She meant to leave in it, and it was nearly finished for years. The front is very good.
 // One rib is missing, because she needed something to sit on more than she needed a boat.
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';

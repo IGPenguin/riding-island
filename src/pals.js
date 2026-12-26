@@ -56,15 +56,15 @@ export class Pals {
     return [D.fed < .3 ? 'says the bowl is empty' : D.nap > 0 ? 'is asleep, more or less' : D.g.k === 2 ? 'allows me to stand here' : D.love > 8 ? 'closes both eyes, slowly' : 'has seen me', [this.stroke(P, C), this.meal(P, C, w)], null, 'No orders. This is a cat. It does know tricks, when it wants to.'];
   }
   goat(P, C, w, li) {
-    const s = this.s, c = this.c, g = P.o, joy = () => { s.hearts({ pos: g.pos, yaw: g.yaw, low: 1 }); c.sound.bleat(g.kid, .6); s.dirty = true; }, pen = s.ranch.pen(g.pos), gf = ['grass', 'berry', 'tomato'].find(k => s.items[k] > 0); li('Lives', pen ? 'In my pen' : 'Wherever there is grass'); li('Fur', g.kid ? 'Too soft to use' : g.brushed ? 'More tomorrow' : 'Two tufts, for the brushing');
+    const s = this.s, c = this.c, g = P.o, joy = () => { s.hearts({ pos: g.pos, yaw: g.yaw, low: 1 }); c.sound.bleat(g.kid, .6); s.dirty = true; }, pen = s.ranch.pen(g.pos), gf = ['grass', 'berry', 'blueberry', 'tomato'].find(k => s.items[k] > 0); li('Lives', pen ? 'In my pen' : 'Wherever there is grass'); li('Fur', g.kid ? 'Too soft to use' : g.brushed ? 'More tomorrow' : 'Two tufts, for the brushing');
     return [g.lead ? 'is on my rope' : g.follow > 0 ? 'comes along' : 'chews and thinks', [
-      C.tile(C.icon(gf || 'grass'), 'Feed', gf ? { berry: 'berries', tomato: 'a tomato' }[gf] || 'grass' : 'needs grass', this.free(P, () => { if (!(s.items[gf] > 0)) return; s.items[gf]--; s.busy = .5; c.sound.munch(); s.log('fedg'); g.follow = 90; joy(); }), gf ? '' : 'no', s.items[gf]),
+      C.tile(C.icon(gf || 'grass'), 'Feed', gf ? { berry: 'berries', blueberry: 'berries', tomato: 'a tomato' }[gf] || 'grass' : 'needs grass', this.free(P, () => { if (!(s.items[gf] > 0)) return; s.items[gf]--; s.busy = .5; c.sound.munch(); s.log('fedg'); g.follow = 90; joy(); }), gf ? '' : 'no', s.items[gf]),
       !g.kid && C.tile(C.icon('fur'), 'Brush', g.brushed ? 'done today' : '2 fur', this.free(P, () => { if (g.brushed) return; g.brushed = true; s.busy = .5; s.add('fur', 2); s.log('fur', 2); c.sound.rustle(); joy(); }), g.brushed ? 'no' : 'want'),
       s.items.lasso > 0 && !g.lead ? C.tile(DO.heel[1], 'Lead', 'on the rope', () => { s.closePanel(); if (s.leads.take(g)) c.sound.bleat(g.kid, .5); }) : C.tile(DO.heel[1], 'Follow', '', () => { g.follow = 90; joy(); }, g.follow > 60 ? 'no' : '')]];
   }
   ox(P, C, w, li) { return this.s.cattle.page(P, C, li, f => this.free(P, f)); }
   hen(P, C, w, li) {
     const s = this.s, b = P.o, cock = b.k === 3, B = s.cats.base(); li('Lives', B && hyp(b.home.x - B.x, b.home.z - B.z) < 45 ? 'Here, with me' : 'Where I found her'.replace('her', cock ? 'him' : 'her')); li(cock ? 'Job' : 'Eggs', cock ? 'Mornings' : 'In the nest, early');
-    return [cock ? 'has opinions about me' : 'tilts her head at me', [C.tile(s.ICONPET, 'Pick up', '', () => { s.closePanel(); s.hens.lift(b); }), C.tile(C.icon(s.hens.seed || 'corn'), { berry: 'Berries', tomato: 'Tomato' }[s.hens.seed] || 'Corn', s.hens.seed ? 'scatter some' : 'none left', () => { if (s.hens.seed) { s.closePanel(); s.hens.scatter(); } }, s.hens.seed ? '' : 'no', s.items[s.hens.seed])]];
+    return [cock ? 'has opinions about me' : 'tilts her head at me', [C.tile(s.ICONPET, 'Pick up', '', () => { s.closePanel(); s.hens.lift(b); }), C.tile(C.icon(s.hens.seed || 'corn'), { berry: 'Berries', blueberry: 'Berries', tomato: 'Tomato' }[s.hens.seed] || 'Corn', s.hens.seed ? 'scatter some' : 'none left', () => { if (s.hens.seed) { s.closePanel(); s.hens.scatter(); } }, s.hens.seed ? '' : 'no', s.items[s.hens.seed])]];
   }
 }

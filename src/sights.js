@@ -24,7 +24,7 @@ export const SIGHTS = [
   { id: 'bones', name: 'The Bones', note: 'A whale, a long time ago. In the wind the ribs hum, nearly a tune.' },
   { id: 'temple', name: 'Temple of Poseidon', note: 'The sea, the earthquakes, the horses: all his. What is left of him is two feet and one hand.' },
   { id: 'light', name: 'The Old Light', note: 'A lighthouse, standing in the surf. The lamp is still up there, and nobody has lit it for a hundred years.' },
-  { id: 'boat', name: 'Ida’s Boat', note: 'It has a very good front. Behind that she seems to have lost interest.' },
+  { id: 'boat', name: 'Eva’s Boat', note: 'It has a very good front. Behind that she seems to have lost interest.' },
   { id: 'cave', name: 'Painted Cave', note: 'Dry, and out of the wind. Somebody painted horses in here, long before me.' },
 ];
 /** saddle blankets: name, cloth, stripe */
@@ -54,7 +54,7 @@ export class Sights {
   constructor(solids, tools) { // tools: { cyl, box, wood, mat }
     this.group = new THREE.Group(); this.spots = {}; this.solids = solids; this.t = 0; const S = this.rock = strata(), add = (g, m, p = this.group, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; p.add(o); return o; }; this.add = add; this.T = tools;
     this.cave = new Cave(this); this.temple = new Temple(this); this.light = new OldLight(this); this.boat = new IdasBoat(this);
-    // what Ida drew must stay as she drew it: nothing grows on the spot, where she sat, or in between (tools/drawings.py)
+    // what Eva drew must stay as she drew it: nothing grows on the spot, where she sat, or in between (tools/drawings.py)
     for (const [lx, lz, sx, sz, d] of [[119, 4, 138, 22, 11], [-101, 77, -84, 99, 11], [252, -153, 213, -133, 11], [-298, 203, -280, 170, 14], [-434, -124, -421, -106, 12], [-540, 50, -521, 60, 13]]) { const [X, Z] = grow(lx, lz), [x, z] = grow(sx, sz), l = Math.hypot(x - X, z - Z); for (const [t, r] of [[1 + d / l, 5], [1 + d / l * .5, 3], [1, 3.5], [.8, 4], [.6, 5], [.4, 5]]) this.clear(X + (x - X) * t, Z + (z - Z) * t, r); }
     this.arch(); this.home(); this.stones(); this.bones(); this.remains = new Remains(this); { const [x, z] = inTemple(-3.6, -1.7); this.gift('temple', x, this.temple.y + .06, z, 1.2); } { const [x, z] = this.cave.at(2.7, -3.3); this.gift('cave', x, this.cave.group.position.y + .02, z, .7); } this.group.traverse(m => { m.updateMatrix(); if (!m.userData.live) m.matrixAutoUpdate = false; }); this.group.updateMatrixWorld(true);
     for (const [id, d] of [['home', 210], ['stones', 150], ['bones', 260]]) { const q = this.spots[id], near = this.group.children.filter(m => m !== this.head.parent && Math.hypot(this.at_(m).x - q.x, this.at_(m).z - q.z) < 12); if (near.length) addLOD({ x: q.x, z: q.z, r: 0, near, d }); }

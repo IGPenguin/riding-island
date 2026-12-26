@@ -11,7 +11,7 @@ export const FROM = 4, MANY = 3, VISIT = [150, 45], WARY = .4, SCARED = 240;
 export const BITE = .0022, LEFT = .30;
 /** how often a cat gets one: any cat, and what a ship's cat has on top */
 export const CATCH = [.42, .28];
-const EAT = ['carrot', 'corn', 'banana', 'tomato', 'berry', 'flower'], WHAT = { carrot: 'carrots', corn: 'corn', banana: 'bananas', tomato: 'tomatoes', berry: 'berries', flower: 'flowers' };
+const EAT = ['carrot', 'corn', 'banana', 'tomato', 'berry', 'blueberry', 'flower'], WHAT = { carrot: 'carrots', corn: 'corn', banana: 'bananas', tomato: 'tomatoes', berry: 'berries', blueberry: 'berries', flower: 'flowers' };
 export class Mice {
   constructor(s) { this.s = s; this.L = []; this.t = 5; this.fear = 0; this.news = null; this.p = new V(); }
   get c() { return this.s.c; }

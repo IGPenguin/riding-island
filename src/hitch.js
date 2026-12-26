@@ -90,7 +90,7 @@ export class Furrow {
   update() { if (this.mesh.visible && sky.uTime.value > this.end) this.mesh.visible = false; }
 }
 
-/** Ida's plough: a crooked branch that somebody has given a sole, a stilt to hold on to and an iron nose. x is forward, y = 0 the ground */
+/** Eva's plough: a crooked branch that somebody has given a sole, a stilt to hold on to and an iron nose. x is forward, y = 0 the ground */
 export function ploughShape() {
   const T = (P, r, seed, o = {}) => timber(P.map(p => v(...p)), r, { seg: 9, rings: 14, seed, cap: [1, 1], ...o }), wood = mergeGeometries([
     T([[-.46, .055, .0], [-.15, .050, .006], [.12, .045, .0], [.34, .030, .0]], t => .058 - .016 * t, 81), // the sole

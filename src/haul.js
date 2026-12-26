@@ -116,7 +116,7 @@ export class Haul {
     const s = this.s, c = this.c, b = bodyOf(H); if (this.on || !D) return; const no = b.st ? 'Not on three legs. First the hoof.' : H.fed < .08 ? 'NAME is too hungry for that.' : b.hot > .85 ? 'NAME is still steaming. First a walk.' : ''; if (no) return this.say(no, H);
     if (e < 0 && D.kind === 'plough') e = 1; const F = this.end(D, e, this.tmp[0]), a = atan2(cos(D.yaw) * e, -sin(D.yaw) * e), P = { x: F.x + sin(a) * (TIGHT - .1), z: F.z + cos(a) * (TIGHT - .1) };
     if (c.solids.some(o => o.r > 0 && hypot(o.x - P.x, o.z - P.z) < o.r + .75) || abs(height(P.x, P.z) - height(F.x, F.z)) > 1.9 || c.surface(P.x, P.z).water - height(P.x, P.z) > .9) return this.say('No room for NAME in front of it. The other end, maybe.', H);
-    this.on = { H, D, e, a, dir: a, P, p: 'come', t: 0, led: !!H.lead, ten: 0, v: 0, eff: 0, str: 0, air: 1, fret: 0, rest: 0, met: 0, pull: 0, stuck: 1, sy: 0, k: 0, F: { x: F.x, z: F.z }, B: { x: 0, z: 0 }, side: [] }; if (H.lead) s.leads.free(H.lead, true); if (H.act) s.nature.end(H); H.comeT = 0; H.arrived = 0; H.graze = 0; s.nature.give(H, { k: 'own', T: 1e9, far: 2, f: (H, A, dt) => this.stand(H, A, dt) }); c.sound.rustle(); s.flags.towhint || s.flag('towhint'); if (!s.flags.hitch1) { s.flag('hitch1'); this.say(D.kind === 'plough' ? 'Ida’s plough and NAME. Let’s see who knows more about it.' : 'Come round to the front, NAME. I have an idea.', H, 3000); }
+    this.on = { H, D, e, a, dir: a, P, p: 'come', t: 0, led: !!H.lead, ten: 0, v: 0, eff: 0, str: 0, air: 1, fret: 0, rest: 0, met: 0, pull: 0, stuck: 1, sy: 0, k: 0, F: { x: F.x, z: F.z }, B: { x: 0, z: 0 }, side: [] }; if (H.lead) s.leads.free(H.lead, true); if (H.act) s.nature.end(H); H.comeT = 0; H.arrived = 0; H.graze = 0; s.nature.give(H, { k: 'own', T: 1e9, far: 2, f: (H, A, dt) => this.stand(H, A, dt) }); c.sound.rustle(); s.flags.towhint || s.flag('towhint'); if (!s.flags.hitch1) { s.flag('hitch1'); this.say(D.kind === 'plough' ? 'Eva’s plough and NAME. Let’s see who knows more about it.' : 'Come round to the front, NAME. I have an idea.', H, 3000); }
   }
   /** what the horse does while it is tied to something and nobody rides or leads it */
   stand(H, A, dt) {
@@ -268,7 +268,7 @@ export class Haul {
   }
 
   // ---- the plough ----
-  lower(D, quiet) { const s = this.s, c = this.c; D.dig = D.dig ? 0 : 1; if (this.on?.hold) { this.on.to = 3.5; this.on.hs = 0; } D.row = 0; D.since = 0; c.sound.thud(); c.sound.leather?.(2); s.dirty = true; if (!quiet && this.on && D.dig) { const w = this.soil(D.x, D.z); if (w) { D.dig = 0; return this.now('noplough', w, this.on.H, 4); } this.once('plough1', 'Straight on, NAME. Not too fast. Ida is watching.', this.on.H, 3400); } }
+  lower(D, quiet) { const s = this.s, c = this.c; D.dig = D.dig ? 0 : 1; if (this.on?.hold) { this.on.to = 3.5; this.on.hs = 0; } D.row = 0; D.since = 0; c.sound.thud(); c.sound.leather?.(2); s.dirty = true; if (!quiet && this.on && D.dig) { const w = this.soil(D.x, D.z); if (w) { D.dig = 0; return this.now('noplough', w, this.on.H, 4); } this.once('plough1', 'Straight on, NAME. Not too fast. Eva is watching.', this.on.H, 3400); } }
   soil(x, z) { const w = this.s.farm.why(x, z); return /^(There is a bed|There is no room)/.test(w) ? '' : w || (grassAt(x, z) < .25 ? 'Only sand here. Nothing for a plough.' : ''); }
   /** as far as it is pulled, one bed opens after the other */
   till(T, mv) {
@@ -277,14 +277,14 @@ export class Haul {
   }
 
   // ---- things the island has lying about for this ----
-  /** Ida's plough under a tree, and what else was where it was left last time */
+  /** Eva's plough under a tree, and what else was where it was left last time */
   settle() {
     const G = this.c.sights.homeG, S = this.saved || {}, spot = this.c.sights.fallen; this.saved = null; const put = (D, q) => { [D.x, D.z, D.yaw] = q; this.fit(D); return this.add(D); }; for (const q of S.l || []) { try { let D = null; if (q[0] === 't') { const src = this.c.solids.find(o => (o.tree || o.fell) && hypot(o.x - q[1], o.z - q[2]) < .3); if (src) { D = this.trunk(src, q[3], q[4], new THREE.Matrix4().fromArray(q[5])); } } else if (q[0] === 'd') D = this.drift(q[1], 0, 0, 0, q[2]); else if (q[0] === 'p') { const src = this.c.solids.find(o => o.tree && !o.tree.kit && hypot(o.x - q[1], o.z - q[2]) < .3); if (src) { D = this.trunk(src, q[3], q[4], new THREE.Matrix4().fromArray(q[5])); if (q[6]) { D.ball = q[6]; this.roots.foot(D, q[6]); } if (q[7]) this.tuft(D, src); } } if (D) { D.far = 9; D.paid = q[q.length - 1]; put(D, q.slice(-4, -1)); } } catch (e) { console.warn('a log was lost', e); } } for (const i of S.t || []) if (this.wild[i] && !this.taken.includes(i)) this.lift(this.wild[i], i);
     if (!spot || !G) return; const [ox, oz, oy] = spot; this.old = put(this.rot(), S.o || [ox, oz, oy]); this.pl = put(this.plough(), S.p || [ox - sin(oy) * .15, oz - cos(oy) * .15, oy + 1.15]); if (!S.o && !this.s.flags.ploughfree) { this.pl.under = 1; this.pl.body.rotation.x = .62; this.pl.body.position.y = .06; this.old.ya += .02; this.old.yb += .20; this.place(this.old); }
   }
   /** the trunk is off it */
   sea(dt) {
-    const o = this.old, p = this.pl; if (p?.under) { const me = this.c.me(); if (hypot(me.x - o.x, me.z - o.z) < 3.6 && !this.s.rest && !this.s.panel && !this.on) this.once('oldtree', 'A plough, under a tree. I can’t lift that.', this.c.horse(), 3600); if (hypot(o.x - p.x, o.z - p.z) > 1.1 + o.half * abs(cos(o.yaw - atan2(-(p.z - o.z), p.x - o.x)))) { p.under = 0; this.free = 1; this.s.flag('ploughfree'); this.s.dirty = true; if (this.on) setTimeout(() => this.on && this.say('There. Ida’s plough. A crooked branch with an iron nose.', this.on.H, 4200), 600); this.s.log('oldplough'); this.c.sound.chime(.12); } }
+    const o = this.old, p = this.pl; if (p?.under) { const me = this.c.me(); if (hypot(me.x - o.x, me.z - o.z) < 3.6 && !this.s.rest && !this.s.panel && !this.on) this.once('oldtree', 'A plough, under a tree. I can’t lift that.', this.c.horse(), 3600); if (hypot(o.x - p.x, o.z - p.z) > 1.1 + o.half * abs(cos(o.yaw - atan2(-(p.z - o.z), p.x - o.x)))) { p.under = 0; this.free = 1; this.s.flag('ploughfree'); this.s.dirty = true; if (this.on) setTimeout(() => this.on && this.say('There. Eva’s plough. A crooked branch with an iron nose.', this.on.H, 4200), 600); this.s.log('oldplough'); this.c.sound.chime(.12); } }
     if (p && !p.under && p.body) { const up = damp(p.up, 1, 3, dt); if (abs(up - p.up) > 1e-5) { p.up = up; p.body.rotation.x = .62 * (1 - up); p.body.position.y = .06 * (1 - up); } const T = this.on?.D === p ? this.on : null, dig = p.dig && T ? 1 : 0; p.sink = damp(p.sink || 0, dig, 4, dt); if (p.sink > .001 || p.was) { p.was = p.sink > .001; p.body.position.y = -.075 * p.sink + .06 * (1 - p.up); p.body.rotation.z = -.05 * p.sink + (T && T.v > .1 ? .02 * sin(T.met * 5) : 0); p.body.rotation.x = .62 * (1 - p.up) + (T && T.v > .1 ? .05 * sin(T.met * 3.1) : 0); } }
   }
 
