@@ -2,13 +2,14 @@
 // so it can never come through. Everything small and everything new is one mesh with one material, however much she puts on.
 import * as THREE from 'three';
 import { Kit, kit, kitMat, wind } from './dress.js';
+import { Cape, collar, damp, isCape, SHADES } from './cape.js';
 import { HEADS, BANDS, SHOES, LACED, CUT, rim, hat } from './trim.js';
 import { wearBare } from './face.js';
 import { rough } from './see.js';
 import { casters } from './warm.js';
 const V = THREE.Vector3, { min, max, abs, hypot, sin, cos, atan2, PI } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 /** what can be put on her so far. The page (wardrobe.js) offers nothing else */
-export const LOOKS = new Set(['bare', 'bikini', 'blouse', 'breeches', 'boots', 'belt', 'hat', 'crown', 'scarf', 'pearls', 'coat', 'pony', 'plait', 'plaits', 'loose', 'bun', 'sunhat', 'palmhat', 'tricorn', 'bandana', 'headband', 'feather', 'hairrose', 'hairsun', 'thorncrown', 'flowerband', 'clogs', 'flipflops', 'snakeboots', 'ankleboots', 'lowshoes']);
+export const LOOKS = new Set(['bare', 'bikini', 'blouse', 'breeches', 'boots', 'belt', 'hat', 'crown', 'scarf', 'pearls', 'coat', 'pony', 'plait', 'plaits', 'loose', 'bun', 'sunhat', 'palmhat', 'tricorn', 'bandana', 'headband', 'feather', 'hairrose', 'hairsun', 'thorncrown', 'flowerband', 'clogs', 'flipflops', 'snakeboots', 'ankleboots', 'lowshoes', ...Object.keys(SHADES)]);
 /** kinds of stuff: the fourth number of a colour, see kitMat() in dress.js */
 const JERSEY = 10;
 
@@ -139,12 +140,13 @@ export const tuck = (R, on) => { if (!!on !== !!R.tucked) { R.tucked = !!on; if 
 /** w: a name or nothing for every place on her (START in wardrobe.js). Called when something changes, never in every picture */
 export function dress(R, w, s) {
   if (s) { if (w.over === 'coat') R.wearPoncho(); if (R.poncho) R.poncho.visible = w.over === 'coat'; if (R.hat) hat(R, w.head); if (s.reef?.neck) s.reef.neck.visible = w.neck === 'pearls'; R.wornS = s; }
-  if (!R.flesh) return; R.mane.set(w.hair || 'pony'); R.mane.thick = w.over ? .022 : w.top ? .010 : 0; const key = JSON.stringify([w, R.tucked]); if (key === R.wornKey) return; R.wornKey = key; R.worn = { ...w }; R.wornN = (R.wornN || 0) + 1;
+  if (!R.flesh) return; R.mane.set(w.hair || 'pony'); R.mane.thick = w.over ? .022 : w.top ? .010 : 0; const key = JSON.stringify([w, R.tucked, R.hood, isCape(w.over) && R.hat?.visible]); if (key === R.wornKey) return; R.wornKey = key; R.worn = { ...w }; R.wornN = (R.wornN || 0) + 1;
   const M = parts(R), F = R.form, blouse = !w.top ? 0 : !TOP[w.top], breeches = w.legs && !LEGS[w.legs] && !R.tucked, boots = w.feet && !FEET[w.feet] && !R.tucked, belt = !!w.belt, one = w.top === 'overall' || w.top === 'dress', K = new Kit(R), hide = [];
   const cut = boots && CUT[w.feet], naked = cut || !blouse || !(w.legs || one) || !w.feet || TOP[w.top] || LEGS[w.legs] || FEET[w.feet];
   M.Shirt.visible = !!blouse; M.Breeches.visible = !!breeches; M.Boots.visible = !!(boots && belt); M.boot.visible = !!(boots && !belt); M.belt.visible = !!(belt && !boots); R.fore.visible = !!blouse; R.lined = !!(blouse && breeches);
   kit(K, R, { ...w, rolled: !!blouse });
-  if (naked) for (const l of [UNDER[w.under] || UNDER.bikini, TOP[w.top], LEGS[w.legs], FEET[w.feet], OVER[w.over], ARMS[w.arms]]) if (l) hide.push(...l(K, F, R, w) || []); wind.uSnake.value = w.feet === 'snakeboots' ? 1 : 0; for (const l of [SMALL[w.head], w.over ? null : SMALL[w.arms], boots && LACED[w.feet]]) if (l) l(K, F, R, w);
+  if (naked) for (const l of [UNDER[w.under] || UNDER.bikini, TOP[w.top], LEGS[w.legs], FEET[w.feet], OVER[w.over], ARMS[w.arms]]) if (l) hide.push(...l(K, F, R, w) || []); wind.uSnake.value = w.feet === 'snakeboots' ? 1 : 0; const cape = isCape(w.over) && !R.tucked, up = cape && R.hood && !R.hat?.visible; for (const l of [up ? null : SMALL[w.head], w.over ? null : SMALL[w.arms], boots && LACED[w.feet]]) if (l) l(K, F, R, w);
+  if (cape) { collar(K, up, lin(SHADES[w.over])); R.cape ??= new Cape(R); R.cape.shade(SHADES[w.over]); damp(wind.uDamp); } if (R.cape) { if (!cape) R.cape.on = false; R.cape.mesh.visible = cape; } R.mane.mesh.visible = R.mane.knot.visible = !up;
   // under blouse, breeches and boots there is no skin, except what an open hem might show
   if (blouse) hide.push(p => p.y > 1.02 || arm(p) > -.02 || abs(p.x) > .4); wind.uHem.value = breeches && (!boots || cut) ? .462 : 0; if (breeches) hide.push(p => p.y > (boots && !cut ? .40 : .50) && p.y < .965); if (boots) hide.push(cut ? { f: p => rim(cut, p.z) - p.y, keep: .009 } : p => p.y < .43); wind.uTop.value.set(...(cut || [9, 0, 0])); wind.uTone.value.set(cut?.[3] || '#fff'); if (R.tucked) hide.push(p => p.y < 1.0 && abs(p.x) < .3);
   { const m = R.kit; fit(m, K.shape()); m.visible = K.i.length > 0; }

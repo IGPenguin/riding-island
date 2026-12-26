@@ -65,6 +65,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | how fast an ox becomes tame; nights until a calf, pause after it, how fast it grows, oxen of her own at most | `FEED`, `BRUSH`, `HAND`, `MEALS`, `NIGHTS`, `PAUSE`, `GROW`, `MOST` in `src/cattle.js` |
 | the kick in mid-air: hearts and jumping it takes, how long it lasts; lessons | `HEART`, `JUMP`, `LEN` in `src/kick.js`; `NEED[4]` in `src/tricks.js`; the pose: `SKY` in `src/gait.js` |
 | her clothes: names, texts, what each does, what it costs; which chest holds what | `WEAR`, `FIND` in `src/wardrobe.js`; how they look: `src/clothes.js` for cloth on the body, `src/trim.js` for hats, things in the hair, shoes, the armband, `src/herhair.js` for her hair (only what is in `LOOKS` can be had) |
+| the capes: size, how the air takes them, flutter; colours | `CAPE`, `SHADES` in `src/cape.js` (what they lie on: `this.C` for her, `this.H` for the horse) |
 | mice: from which day, how many, how often, what they eat, how often a cat gets one | `FROM`, `MANY`, `VISIT`, `BITE`, `CATCH` in `src/mice.js` |
 | how near a wild herd has to be for a dog to bring it in, how long it tries | `NEAR`, `HERDING` in `src/knack.js` |
 | tricks: lessons in a row, the break after them, lessons per trick; and all their names | `ROW`, `BREAK`, `NEED`, `TRICKS`, `DOG`, `CAT` in `src/tricks.js`; what clears a full head: calls of `ease()` |
