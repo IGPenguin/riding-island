@@ -8,11 +8,13 @@ const V = THREE.Vector3, { min, max, abs, hypot, sin, cos, sqrt, floor, sign, at
 const tieAt = (y, z, h, n) => { const q = onScalp(v(0, y, z).sub(MID), h); return { p: q.p, n: n.normalize() }; };
 export const HIGH = tieAt(1.660, -.160, .0125, v(0, .20, -1)), LOW = tieAt(1.588, -.160, .0110, v(0, -.28, -1));
 const down = (a, b, L) => { const A = v(...a), d = v(...b).sub(A).normalize(); return Array.from({ length: KN }, (_, i) => A.clone().addScaledVector(d, i * L)); }, flip = P => P.map(q => v(-q.x, q.y, q.z));
+/** a braid is heavy: tied at the nape, and down from there */
+const NAPE = [LOW.p.toArray(), LOW.p.clone().add(v(0, -.037, -.014)).toArray()];
 const BEHIND = [HIGH.p.clone().addScaledVector(HIGH.n, -.003).toArray(), HIGH.p.clone().add(v(0, -.003, -.034)).toArray()];
 /** seg: metres between two weights. flap: how much the air behind her shakes it. drag: how much the air holds, rub: how soon a swing dies, stiff: how far it stands off the tie, wide: how thick it is where it lies on her.
  * rest: where the strings lie at rest (middle, right, left, and two outer ones), run: which of them move */
 export const STYLE = {
-  pony: { seg: .036, drag: .17, rub: 1.3, stiff: .13, firm: .17, wide: .017, rest: [down(...BEHIND, .036)], run: [0] }, plait: { seg: .041, drag: .050, rub: 2.0, stiff: .13, firm: .75, flap: .16, wide: .015, rest: [down(...BEHIND, .041)], run: [0] }, bun: { seg: .036, rest: [down(...BEHIND, .036)], run: [] },
+  pony: { seg: .036, drag: .17, rub: 1.3, stiff: .13, firm: .17, wide: .017, rest: [down(...BEHIND, .036)], run: [0] }, plait: { low: 1, seg: .041, drag: .050, rub: 2.6, stiff: .10, firm: .40, flap: .16, wide: .015, rest: [down(...NAPE, .041)], run: [0] }, bun: { seg: .036, rest: [down(...BEHIND, .036)], run: [] },
   plaits: { part: 0, seg: .036, drag: .055, rub: 1.8, stiff: .10, firm: .75, flap: .16, wide: .013, rest: [down([0, 1.572, -.16], [0, 1.536, -.16], .036), down([-.061, 1.575, -.120], [-.071, 1.541, -.124], .036), down([.061, 1.575, -.120], [.071, 1.541, -.124], .036)], run: [1, 2] },
   loose: { part: .012, seg: .036, drag: .22, rub: 2.4, stiff: .03, firm: .04, wide: .011, home: 9, sheet: .082, run: [0, 1, 2, 3, 4], flat: 1 },
   bob: { part: .026, seg: .0108, drag: .17, rub: 3, stiff: .12, firm: .6, wide: .004, home: 90, head: 1, flat: 1, run: [0, 1, 2, 3, 4], rest: [[[0, 1.598, -.166], [0, 1.512, -.146]], [[-.091, 1.602, -.078], [-.080, 1.517, -.076]], [[.091, 1.602, -.080], [.080, 1.517, -.078]], [[-.081, 1.604, -.006], [-.067, 1.519, .006]], [[.081, 1.604, -.014], [.069, 1.519, -.002]]].map(([a, b]) => down(a, b, .0108)) },
@@ -29,7 +31,7 @@ STYLE.slick = { ...STYLE.loose, part: undefined }; { const o = [[.0775, 1.604, -
 /** waves: at the sides they fall in front of the shoulders */
 const CURTAIN = [[.086, 1.600, -.052], [.089, 1.566, -.046], [.092, 1.534, -.034], [.096, 1.505, -.018], [.099, 1.478, .000], [.101, 1.446, .019], [.102, 1.412, .036], [.102, 1.377, .052], [.102, 1.341, .066]].map(q => v(...q)); STYLE.wavy = { ...STYLE.loose, face: 0, part: -.020, rest: [BACK, flip(SIDE), SIDE, flip(CURTAIN), CURTAIN] };
 /* hood: what shows at her forehead when a hood is up. '~': the same style flat under a hat or a band; what is tied is tied at the nape then. '=': flat under a band, the tie where it was */
-{ const b = [LOW.p.toArray(), LOW.p.clone().add(LOW.n).toArray()]; for (const k of ['pony', 'plait', 'bun', 'strands']) STYLE[k + '~'] = { ...STYLE[k], low: 1, rest: [down(...b, STYLE[k].seg), ...STYLE[k].rest.slice(1)] }; for (const k of ['pony', 'plait', 'bun', 'plaits', 'strands']) STYLE[k + '='] = { ...STYLE[k] }; for (const k in STYLE) if (STYLE[k].flat) STYLE[k + '~'] = { ...STYLE[k] }; STYLE.hood = { ...STYLE['bun~'] }; }
+{ const b = [LOW.p.toArray(), LOW.p.clone().add(LOW.n).toArray()]; for (const k of ['pony', 'bun', 'strands']) STYLE[k + '~'] = { ...STYLE[k], low: 1, rest: [down(...b, STYLE[k].seg), ...STYLE[k].rest.slice(1)] }; for (const k of ['pony', 'plait', 'bun', 'plaits', 'strands']) STYLE[k + '='] = { ...STYLE[k] }; STYLE['plait~'] = { ...STYLE.plait }; for (const k in STYLE) if (STYLE[k].flat) STYLE[k + '~'] = { ...STYLE[k] }; STYLE.hood = { ...STYLE['bun~'] }; }
 
 // ---- streams ----
 /** a line of { p, n, r } with the same distance between its points */
