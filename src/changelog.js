@@ -1,6 +1,10 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.11.1', '28 Dec 2026', 'IGPenguin', 'Clear Camp vs Ranch Home with green map/compass glyphs and fallback on pack', [
+    'Defined Camp vs My ranch: portable tents/sleeping bags/shelters mark your Camp, while placing a bed/tent/shelter by ranch buildings (stable, pen, coop, round pen) establishes My ranch',
+    'Both Camp and My ranch appear with green glyphs on the notebook map and compass (Camp is active home while pitched; packing Camp automatically falls back to My ranch, and unpacking elsewhere moves Camp)',
+  ]],
   ['v0.11.0', '28 Dec 2026', 'IGPenguin', 'Crouch/prone/slide/vault, ragdolls, horse menu, darker nights, hunting & hints', [
     'On-foot agility & stealth: crouch to sneak, hold for prone, sprint-to-crouch slide, sprint-to-prone leap, and obstacle vaulting over fences, walls, ruins, jumps, and logs',
     'Horse customization menu: cloned from Me with 8 tack/hair slots, 3D orbit & zoom, Bareback toggle, removable garlands, mane/tail dye pots, and stat tags',

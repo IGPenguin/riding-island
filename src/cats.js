@@ -88,7 +88,7 @@ export class Cats {
     for (const b of s.builds) if (['barrel', 'stable', 'bed'].includes(b.id) && !this.seenB.has(b) && hyp(b.x - me.x, b.z - me.z) < 40) { this.seenB.set(b, b.id === 'bed' ? this.tops(b.G, .10, .45, .02).map(p => ({ ...p, bed: 1 })).slice(0, 2) : this.tops(b.G).slice(0, b.id === 'barrel' ? 1 : 5)); return; } for (const b of this.seenB.keys()) if (!s.builds.includes(b)) this.seenB.delete(b);
   }
   /** where she lives, seen by a cat: bed first, then the fire */
-  base() { const B = this.s.builds, k = id => B.filter(b => b.id === id).at(-1), b = k('tent') || k('bed') || k('shelter') || k('fire') || this.s.stable.L[0]; return b ? { x: b.x, z: b.z } : null; }
+  base() { const h = this.s.camp.home(); if (h) return { x: h.x, z: h.z }; const st = this.s.stable.L[0]; return st ? { x: st.x, z: st.z } : null; }
   /** a good place for the next hour */
   place(D, P, night, wet) {
     const s = this.s, o = [], taken = p => this.L.some(q => q !== D && (q.spot && hyp(q.spot.x - p.x, q.spot.z - p.z) < .5 || hyp(q.pos.x - p.x, q.pos.z - p.z) < .4)), N = r => b => hyp(b.x - P.x, b.z - P.z) < r;

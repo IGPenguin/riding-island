@@ -9,6 +9,32 @@ const $ = id => document.getElementById(id), hyp = Math.hypot, NAME = { fire: 'c
 export const canPack = id => !!NAME[id];
 export class Camp {
   constructor(s) { this.s = s; this.packed = []; this.t = -1; this.K = $('bPack'); }
+  /** permanent ranch structures (stables, pens, coops, round pens) */
+  ranchAnchors() {
+    const s = this.s, out = [];
+    for (const q of s.stable?.L || []) out.push(q);
+    for (const p of s.ranch?.pens || []) out.push(p);
+    for (const b of s.builds) if (b.id === 'coop') out.push(b);
+    for (const q of s.ranch?.segs || []) if (q.ring) out.push(q.a);
+    return out;
+  }
+  nearRanch(b, r = 26) { return this.ranchAnchors().some(a => hyp(a.x - b.x, a.z - b.z) < r); }
+  /** clear distinction between portable Camp and permanent Ranch (requires a bed/tent/shelter by ranch buildings).
+   * Default home is Camp while pitched; once Camp is packed, home falls back to My ranch. */
+  places() {
+    const s = this.s, beds = s.builds.filter(b => b.id === 'tent' || b.id === 'bed' || b.id === 'shelter');
+    let ranch = null, camp = null;
+    for (const b of beds) {
+      if (this.nearRanch(b)) ranch = { x: b.x, z: b.z, b, kind: 'ranch', name: 'My ranch' };
+      else camp = { x: b.x, z: b.z, b, kind: 'camp', name: 'Camp' };
+    }
+    if (!camp && !ranch) {
+      const fire = s.builds.filter(b => b.id === 'fire' && !this.nearRanch(b)).at(-1);
+      if (fire) camp = { x: fire.x, z: fire.z, b: fire, kind: 'camp', name: 'Camp' };
+    }
+    return { camp, ranch, home: camp || ranch || null };
+  }
+  home() { return this.places().home; }
   data() { return this.packed.map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(3), +p.f.toFixed(3), Math.round(p.fuel || 0)]); }
   load(l) { this.packed = (Array.isArray(l) ? l : []).filter(q => canPack(q?.[0]) && q.slice(1, 5).every(Number.isFinite)).map(([id, x, z, yaw, f, fuel]) => ({ id, x, z, yaw, f, fuel: +fuel || 0 })); this.saddle(); }
   /** what she could pack from where she stands */
@@ -21,10 +47,11 @@ export class Camp {
     if (down) { this.t += dt; const many = this.all(b).length > 1; K.style.setProperty('--p', many ? Math.min(1, Math.max(0, this.t - .18) / .62) : 0); if (many && this.t > .8) { this.t = -1; K.style.setProperty('--p', 0); this.take(this.all(b)); } } else { this.t = -1; K.style.setProperty('--p', 0); this.take([b]); }
   }
   take(l) {
-    const s = this.s, c = s.c, R = c.rider, tied = l.find(b => this.tied(b)); if (tied) return c.toast('I should untie the animals first.'); let mx = 0, mz = 0; for (const b of l) { mx += b.x / l.length; mz += b.z / l.length; } const f = l.length > 1 ? Math.atan2(mx - R.pos.x, mz - R.pos.z) : R.yaw; s.busy = .55; s.hands.take(l[0].x, height(l[0].x, l[0].z) + .3, l[0].z, () => {}, 'open'); s.hands.face = Math.atan2(l[0].x - R.pos.x, l[0].z - R.pos.z);
+    const s = this.s, c = s.c, R = c.rider, tied = l.find(b => this.tied(b)); if (tied) return c.toast('I should untie the animals first.'); const hadCamp = !!this.places().camp; let mx = 0, mz = 0; for (const b of l) { mx += b.x / l.length; mz += b.z / l.length; } const f = l.length > 1 ? Math.atan2(mx - R.pos.x, mz - R.pos.z) : R.yaw; s.busy = .55; s.hands.take(l[0].x, height(l[0].x, l[0].z) + .3, l[0].z, () => {}, 'open'); s.hands.face = Math.atan2(l[0].x - R.pos.x, l[0].z - R.pos.z);
     for (const b of l) { if (b.id === 'target') s.archery.pull(b, true); this.packed.push({ id: b.id, x: b.x, z: b.z, yaw: b.yaw, f, fuel: b.id === 'fire' ? Math.max(0, b.fuel) : 0 }); if (b.id === 'fire' && b.fuel > 0) { for (let i = 0; i < 10; i++) c.fx.emit(b.x + (Math.random() - .5) * .5, b.G.position.y + .3, b.z + (Math.random() - .5) * .5, 0, .7 + Math.random() * .5, 0, .18, 1.8, [.72, .72, .74], .30, -.1, .5); c.sound.hiss_?.(false, .5); } this.remove(b); }
-    c.sound.rustle(); c.sound.thud(); s.log('pack', l.length); s.dirty = true; this.saddle(); s.save(); const first = !s.flags.packed; s.flag('packed'); const n = l.length, more = n === 1 && s.builds.some(q => canPack(q.id) && hyp(q.x - l[0].x, q.z - l[0].z) < 13);
-    c.toast(n > 1 ? `All packed. I can set it up anywhere: bag, Make.` : `Packed the ${NAME[l[0].id]}.${first ? ' It goes in the bag, under Make.' : ''}${more && first ? ' Holding the button would pack everything.' : ''}`, first || n > 1 ? 4800 : 2000);
+    c.sound.rustle(); c.sound.thud(); s.log('pack', l.length); s.dirty = true; this.saddle(); s.save(); const first = !s.flags.packed; s.flag('packed'); const n = l.length, more = n === 1 && s.builds.some(q => canPack(q.id) && hyp(q.x - l[0].x, q.z - l[0].z) < 13), now = this.places();
+    if (hadCamp && !now.camp && now.ranch) c.toast('Camp packed. Home is back at the ranch until I pitch it again.', 4200);
+    else c.toast(n > 1 ? `All packed. I can set it up anywhere: bag, Make.` : `Packed the ${NAME[l[0].id]}.${first ? ' It goes in the bag, under Make.' : ''}${more && first ? ' Holding the button would pack everything.' : ''}`, first || n > 1 ? 4800 : 2000);
   }
   remove(b) { const s = this.s, S = s.c.solids; for (const o of b.solids || []) { const i = S.indexOf(o); if (i >= 0) S.splice(i, 1); } const L = s.c.logs(), j = L.indexOf(b.G); if (j >= 0) L.splice(j, 1); s.builds.splice(s.builds.indexOf(b), 1); s.shrink(b.G, .32); }
   /** can this stand here? the reason if not */
@@ -35,7 +62,7 @@ export class Camp {
   setup() {
     const s = this.s, c = s.c, R = c.rider; if (c.mode() !== 'walk') return c.toast('Not from the saddle. I had better get down.'); const P = this.packed, f = P.at(-1).f, turn = R.yaw - f, co = Math.cos(turn), si = Math.sin(turn); let mx = 0, mz = 0; const core = P.filter(p => hyp(p.x - P.at(-1).x, p.z - P.at(-1).z) < 26); for (const p of core) { mx += p.x / core.length; mz += p.z / core.length; } const far = Math.max(2.6, ...core.map(p => hyp(p.x - mx, p.z - mz))), cx = R.pos.x + Math.sin(R.yaw) * (far + 1.8), cz = R.pos.z + Math.cos(R.yaw) * (far + 1.8), left = []; let out = 0, up = 0, why = '';
     for (const p of [...P].sort((a, b) => (ROOM[b.id] || .9) - (ROOM[a.id] || .9))) { let dx = p.x - mx, dz = p.z - mz; if (!core.includes(p)) { const a = out++ * 1.9; dx = Math.sin(a) * (far + 1.5); dz = Math.cos(a) * (far + 1.5); } const X = cx + dx * co + dz * si, Z = cz - dx * si + dz * co; let ok = null; for (let i = 0; i < 26 && !ok; i++) { const a = i * 2.4, q = .62 * Math.sqrt(i), x = X + Math.cos(a) * q, z = Z + Math.sin(a) * q, w = this.bad(p.id, x, z); if (!w && hyp(x - R.pos.x, z - R.pos.z) > (ROOM[p.id] || .9) + .3) ok = [x, z]; else why = w || why; } if (!ok) { left.push(p); continue; } s.place(p.id, ok[0], ok[1], p.yaw + turn, Math.max(45, p.fuel)); c.fx.burst(ok[0], height(...ok) + .2, ok[1], 8, true); up++; }
-    this.packed = left; this.saddle(); s.dirty = true; if (up) s.flag('moved'); if (!up) return c.toast(`${why || 'There’s no room here'}. Somewhere more open, maybe.`); s.toggle(false); c.sound.thud(); c.sound.tada(false); s.log('camp', 1); if (up > 1) s.deeds.hit('move'); s.save(); c.toast(left.length ? `Home again. The ${NAME[left[0].id]} wouldn’t fit, so it stays packed.` : 'Just the way it was. Home again.', 3200);
+    this.packed = left; this.saddle(); s.dirty = true; if (up) s.flag('moved'); if (!up) return c.toast(`${why || 'There’s no room here'}. Somewhere more open, maybe.`); s.toggle(false); c.sound.thud(); c.sound.tada(false); s.log('camp', 1); if (up > 1) s.deeds.hit('move'); s.save(); const now = this.places(); c.toast(left.length ? `Home again. The ${NAME[left[0].id]} wouldn’t fit, so it stays packed.` : now.camp && now.ranch ? 'Camp pitched. This is home for now.' : 'Just the way it was. Home again.', 3400);
   }
   /** the bundle behind the saddle of the horse she rides */
   saddle() { const H = this.s.c.friend?.(), on = this.packed.length > 0; this.m = this.packed.length; if (this.on && this.on !== H) { this.on.pack?.removeFromParent(); this.on.pack = null; this.on = null; } if (!H?.backG) return; this.on = H; if (on && H.saddle && !H.pack) { H.pack = bundle(); H.backG.add(H.pack); } if (H.pack) { H.pack.visible = on && !!H.saddle; H.pack.children.forEach((m, i) => { m.visible = i < 2 || this.packed.length > i; }); } }
