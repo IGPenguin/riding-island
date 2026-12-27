@@ -1,6 +1,7 @@
 // Life on the plains: five herds of oxen and nine of goats that belong to nobody. A herd grazes, lies down, and after a while walks on to the next good place,
 // so that hardly any stretch of grass stays empty. From some seventy metres on they are drawn all together, as small simple shapes that still walk and graze.
 import * as THREE from 'three';
+import { VENOM } from './archery.js';
 import { height, offshore, fresh, share, noise, smooth as ss, sky, CONE, TEMPLE, CAVE } from './island.js';
 import { grassAt } from './world.js';
 import { Ox } from './ox.js';
@@ -138,7 +139,7 @@ export class Plains {
   led(o) { o.trust = max(o.trust || 0, ROPED); if (!this.mineH.some(h => h.L.includes(o))) this.keep(o, 1); this.s.dirty = true; }
   // ---- the bow. It takes more than one, the others leave, and a bull does not ----
   hit(o, a) {
-    const s = this.s, c = this.c, h = this.H.find(h => h.L?.includes(o)); o.hurt = (o.hurt || 0) + 1; o.rest = 0; o.lieW = 0; o.B.body.attach(a.m); (o.arr ??= []).push(a.m); c.sound.thud(); const [v, p, f] = s.dogs.ear(o.pos), me = c.me(), bull = o.sex === 'm'; c.sound.moo(max(.4, v), p, f, bull ? .75 : 1.15); if (!h) return;
+    const s = this.s, c = this.c, h = this.H.find(h => h.L?.includes(o)); o.hurt = (o.hurt || 0) + (a.venom ? VENOM : 1); if (a.venom) o.venom = 1; o.rest = 0; o.lieW = 0; o.B.body.attach(a.m); (o.arr ??= []).push(a.m); c.sound.thud(); const [v, p, f] = s.dogs.ear(o.pos), me = c.me(), bull = o.sex === 'm'; c.sound.moo(max(.4, v), p, f, bull ? .75 : 1.15); if (!h) return;
     if (o.hurt >= HITS[bull ? 1 : 0]) { o.dead = .01; o.v = 0; o.mad = null; o.side = rnd() < .5 ? -1 : 1; this.lost.push([o.id, s.diary.page.n]); if (!s.flags.oxshot) { s.flag('oxshot'); setTimeout(() => c.toast('That is a lot of meat. And a lot of quiet.', 3800), 1500); } s.dirty = true; }
     this.bolt(h, atan2(h.x - me.x, h.z - me.z), rr(5, 8), 1); if (!o.dead && bull && c.mode() === 'walk' && o.pos.distanceTo(me) < 45) { o.mad = { k: 'go', t: -4, hot: 1 }; h.run = max(h.run, 5); if (!s.flags.bull3) { s.flag('bull3'); c.toast('Now he knows where that came from.', 2600); } }
   }
@@ -150,7 +151,7 @@ export class Plains {
   gone(o, n) { this.oxen.splice(this.oxen.indexOf(o), 1); o.root.removeFromParent(); o.mesh.skeleton.dispose(); o.mat.dispose(); for (const b of this.B) if (b.o === o) b.o = n; for (const q of this.oxen) if (q.mum === o) q.mum = n; }
   drop(o, h) { h.L.splice(h.L.indexOf(o), 1); this.oxen.splice(this.oxen.indexOf(o), 1); o.root.removeFromParent(); o.mesh.skeleton.dispose(); o.mat.dispose(); for (const b of this.B) if (b.o === o) { const L = h.L.filter(q => !q.dead); b.o = L.length ? pick(L) : pick(this.oxen); } }
   actions(near, R) {
-    const s = this.s; for (const o of this.oxen) { const d = hypot(o.pos.x - R.x, o.pos.z - R.z); if (d > 3.2) continue; if (o.dead > 1 && !o.looted) near(o.pos.x, o.pos.z, 3, 'Gather meat', () => { o.looted = true; s.busy = .7; const k = o.sex === 'm' ? 8 : 6; s.add('meat', k); s.add('hide', o.sex === 'm' ? 4 : 3); if (o.arr) { s.add('arrows', o.arr.length); for (const m of o.arr) m.removeFromParent(); o.arr = null; } s.log('ox'); this.c.sound.rustle(); s.save(); }); else if (o.friend && !o.dead && d < 2.4 && !o.kid) near(o.pos.x, o.pos.z, 2.3, `Stroke ${o.name || 'the ox'}`, () => s.pet(o)); }
+    const s = this.s; for (const o of this.oxen) { const d = hypot(o.pos.x - R.x, o.pos.z - R.z); if (d > 3.2) continue; if (o.dead > 1 && !o.looted) near(o.pos.x, o.pos.z, 3, 'Gather meat', () => { o.looted = true; s.busy = .7; const k = o.sex === 'm' ? 8 : 6; s.add('meat', k); s.add('hide', o.sex === 'm' ? 4 : 3); if (o.arr) { s.add('arrows', o.arr.length); for (const m of o.arr) m.removeFromParent(); o.arr = null; } s.log('ox'); this.c.sound.rustle(); s.save(); if (o.venom && !s.flags.venommeat) { s.flag('venommeat'); setTimeout(() => this.c.toast('Venom is for the blood, not for the stomach. I read that. I hope he had tried it.', 5000), 900); } }); else if (o.friend && !o.dead && d < 2.4 && !o.kid) near(o.pos.x, o.pos.z, 2.3, `Stroke ${o.name || 'the ox'}`, () => s.pet(o)); }
   }
   // ---- cattle egrets: where an ox puts its foot, something jumps up that a bird can eat ----
   birds(group) { const O = this.H.filter(h => h.k === 'ox'); this.E = new Flock(egret(), 12, { bend: .05 }); group.add(this.E.mesh); this.B = Array.from({ length: 11 }, (_, i) => { const h = O.filter(h => h.L.length > 1)[i % O.filter(h => h.L.length > 1).length]; return { h, o: h.L[1 + i % (h.L.length - 1)], ride: i < 3, a: rr(0, 6.28), p: new V(h.x, 0, h.z), v: new V(), yaw: rr(0, 6), ph: rr(0, 6), up: 0, fold: 1, amp: 0, leg: 1, nod: 0, turn: 0, roll: 0, pitch: 0, wk: 0, vv: 0, t: rr(0, 9), s: rr(1.25, 1.45) }; }); }

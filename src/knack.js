@@ -34,7 +34,7 @@ export class Knacks {
   }
   begin(D, j) { D.job = { t: 0, ...j }; D.st = 'job'; D.do = {}; D.nap = 0; D.goal = null; D.at = null; }
   stick(D, j, ...a) { return this.s.sticks.run(D, j, ...a); }
-  end(D) { const j = D.job; if (!j) return; if (j.k === 'stick') this.s.sticks.let(D, j); D.job = null; D.st = 'idle'; D.wt = 1.5; D.do = {}; D.at = null; D.wade = 0; D.holds = 0; if (j.m) j.m.removeFromParent(); if (j.got) { this.s.add('arrows'); } }
+  end(D) { const j = D.job; if (!j) return; if (j.k === 'stick') this.s.sticks.let(D, j); D.job = null; D.st = 'idle'; D.wt = 1.5; D.do = {}; D.at = null; D.wade = 0; D.holds = 0; if (j.m) j.m.removeFromParent(); if (j.got) { this.s.add(j.a?.venom ? 'varrows' : 'arrows'); } }
   /** once every frame for a dog of hers that has work to do. False: nothing to do any more */
   work(D, dt, me, sp, walk, d) { const j = D.job; j.t += dt; if (D.sulk > 0 || j.t > (j.T || 100)) { this.end(D); return false; } D.wagW = .3; D.tailW = .5; D.earW = 0; if (!this[j.k](D, j, dt, me, sp, walk, d)) { if (D.job) this.end(D); return false; } return true; }
   // ---- shepherds and collies ----

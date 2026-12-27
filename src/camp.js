@@ -5,7 +5,7 @@ import { height, offshore, fresh } from './island.js';
 import { roll, paint } from './props.js';
 import { cloth } from './matter.js';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
-const $ = id => document.getElementById(id), hyp = Math.hypot, NAME = { fire: 'campfire', bed: 'sleeping bag', tent: 'tent', shelter: 'shelter', post: 'standing torch', rail: 'hitching rail', jump: 'horse jump', bell: 'bell' }, REACH = { tent: 2.9, shelter: 2.9, jump: 2.4, rail: 2.2 }, ROOM = { tent: 1.9, shelter: 1.9, jump: 1.8, rail: 1.6 };
+const $ = id => document.getElementById(id), hyp = Math.hypot, NAME = { fire: 'campfire', bed: 'sleeping bag', tent: 'tent', shelter: 'shelter', post: 'standing torch', rail: 'hitching rail', jump: 'horse jump', bell: 'bell', target: 'straw target' }, REACH = { tent: 2.9, shelter: 2.9, jump: 2.4, rail: 2.2 }, ROOM = { tent: 1.9, shelter: 1.9, jump: 1.8, rail: 1.6 };
 export const canPack = id => !!NAME[id];
 export class Camp {
   constructor(s) { this.s = s; this.packed = []; this.t = -1; this.K = $('bPack'); }
@@ -22,7 +22,7 @@ export class Camp {
   }
   take(l) {
     const s = this.s, c = s.c, R = c.rider, tied = l.find(b => this.tied(b)); if (tied) return c.toast('I should untie the animals first.'); let mx = 0, mz = 0; for (const b of l) { mx += b.x / l.length; mz += b.z / l.length; } const f = l.length > 1 ? Math.atan2(mx - R.pos.x, mz - R.pos.z) : R.yaw; s.busy = .55; s.hands.take(l[0].x, height(l[0].x, l[0].z) + .3, l[0].z, () => {}, 'open'); s.hands.face = Math.atan2(l[0].x - R.pos.x, l[0].z - R.pos.z);
-    for (const b of l) { this.packed.push({ id: b.id, x: b.x, z: b.z, yaw: b.yaw, f, fuel: b.id === 'fire' ? Math.max(0, b.fuel) : 0 }); if (b.id === 'fire' && b.fuel > 0) { for (let i = 0; i < 10; i++) c.fx.emit(b.x + (Math.random() - .5) * .5, b.G.position.y + .3, b.z + (Math.random() - .5) * .5, 0, .7 + Math.random() * .5, 0, .18, 1.8, [.72, .72, .74], .30, -.1, .5); c.sound.hiss_?.(false, .5); } this.remove(b); }
+    for (const b of l) { if (b.id === 'target') s.archery.pull(b, true); this.packed.push({ id: b.id, x: b.x, z: b.z, yaw: b.yaw, f, fuel: b.id === 'fire' ? Math.max(0, b.fuel) : 0 }); if (b.id === 'fire' && b.fuel > 0) { for (let i = 0; i < 10; i++) c.fx.emit(b.x + (Math.random() - .5) * .5, b.G.position.y + .3, b.z + (Math.random() - .5) * .5, 0, .7 + Math.random() * .5, 0, .18, 1.8, [.72, .72, .74], .30, -.1, .5); c.sound.hiss_?.(false, .5); } this.remove(b); }
     c.sound.rustle(); c.sound.thud(); s.log('pack', l.length); s.dirty = true; this.saddle(); s.save(); const first = !s.flags.packed; s.flag('packed'); const n = l.length, more = n === 1 && s.builds.some(q => canPack(q.id) && hyp(q.x - l[0].x, q.z - l[0].z) < 13);
     c.toast(n > 1 ? `All packed. I can set it up anywhere: bag, Make.` : `Packed the ${NAME[l[0].id]}.${first ? ' It goes in the bag, under Make.' : ''}${more && first ? ' Holding the button would pack everything.' : ''}`, first || n > 1 ? 4800 : 2000);
   }
