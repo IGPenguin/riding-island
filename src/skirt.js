@@ -9,6 +9,9 @@ export const NX = 24; const MX = 3, SX = NX * MX, LINEN = 11, PRINT = 14, LEAF =
 export const HANG = {
   dress: { y: 1.045, long: .860, hem: 2.70, full: .78, hold: [1, .85, .45, .12], folds: 12, drag: .080, calm: .985, col: '#ece2cf', kind: PRINT },
   skirt: { y: .985, long: .455, hem: 1.60, full: .85, hold: [1, .70, .25], folds: 11, tuck: [.15, 4.8], drag: .090, calm: .980, col: '#a5573c', kind: LINEN },
+  longskirt: { y: .985, long: .800, hem: 2.55, full: .80, hold: [1, .70, .25], folds: 13, drag: .085, calm: .984, col: '#4d5f4a', kind: LINEN },
+  denimskirt: { y: .985, long: .345, hem: 1.16, full: .75, hold: [1, .80, .45], folds: 0, tuck: [.12, 4.4], drag: .050, calm: .965, col: '#55708f', kind: 3 },
+  kilt: { y: .985, long: .430, hem: 1.95, full: .80, hold: [1, .75, .30], folds: 20, tuck: [.15, 4.8], drag: .070, calm: .975, col: '#a3271f', kind: 15 },
   ridingcoat: { y: 1.040, long: .640, hem: 2.05, full: .85, hold: [1, .85, .45, .12], folds: 6, drag: .060, calm: .984, col: '#7d6248', kind: 13, out: .008, open: 3 },
   palmskirt: { y: .985, long: .400, hem: 1.22, full: .80, hold: [1, .75, .30], folds: 0, tuck: [.15, 4.8], drag: .045, calm: .972, col: '#b3a468', kind: LEAF, strips: 46 },
 };
