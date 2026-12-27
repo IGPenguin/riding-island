@@ -102,7 +102,7 @@ export const ITEMS = {
 for (const [k, v] of Object.entries(wearItems())) ITEMS[k] ??= v; Object.assign(ITEMS, GEAR, PLANT.items, FLOWERS);
 export const TOOLS = ['lasso', 'bow', 'axe', 'shovel', 'bucket', 'rod', 'glass', 'organ', 'coconut', 'stone', 'stick']; ITEMS.hands = ['Bare hands', ICON.hand];
 /** what she can take in hand: nothing at all comes first */
-export const carried = s => { const o = TOOLS.filter(k => s.items[k]); return o.length ? ['hands', ...o] : o; };
+export const carried = s => { const o = TOOLS.filter(k => s.items[k] > (k === 'stone' && s.flags.flint ? 2 : 0)); return o.length ? ['hands', ...o] : o; };
 const RECIPES = [
   { id: 'torch', g: 'Tools', n: 1, need: { wood: 1, fronds: 1 }, once: 1, note: 'Light, on foot or riding' }, { id: 'rod', g: 'Tools', n: 1, need: { wood: 1, fur: 1 }, once: 1, note: 'Goat hair makes a good line' }, { id: 'bow', g: 'Tools', n: 1, need: { wood: 1, hair: 3 }, once: 1, tool: 'axe', note: 'A bent branch, a horsehair string' }, { id: 'arrows', g: 'Tools', n: 4, need: { wood: 1 }, note: 'Whittle four' }, { id: 'boards', g: 'Tools', n: 2, need: { wood: 1 }, tool: 'axe', note: 'Split a log' }, { id: 'bucket', g: 'Tools', n: 1, need: { boards: 3 }, once: 1, note: 'Water, and baths for horses' }, { id: 'stick', g: 'Tools', n: 1, need: { wood: 1 }, note: 'To throw. A dog brings it back' },
   { id: 'fire', name: 'Campfire', need: { wood: 3 }, build: 1, g: 'Camp', note: 'For cooking, supper, for company' }, { id: 'post', name: 'Standing torch', need: { wood: 1, fronds: 1 }, build: 1, g: 'Camp', note: 'Lights itself at dusk' }, { id: 'bed', g: 'Camp', name: 'Sleeping bag', need: { fur: 4 }, build: 1, note: 'Sleep until morning' },

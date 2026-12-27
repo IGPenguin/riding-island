@@ -37,7 +37,7 @@ export class Input {
   poll(dt) {
     const k = (...c) => c.some(q => this.keys.has(q)) ? 1 : 0; let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (this.take('slow')) this.slow = !this.slow; if (this.slow) { x *= .6; y *= .6; } // keys know no halfway: Z switches between walking and running
     let gal = !!k('ShiftLeft', 'ShiftRight'), pull = !!k('KeyF', 'KeyE') || this.lasso, legs = !!k('Space') || this.legB;
-    if (this.take('cruise')) { this.cruise = !this.cruise; this.onCruise?.(this.cruise); } if (this.cruise && (x || y)) this.stop(); if (this.cruise) { x = 0; y = .7; } if (this.stick) { x = this.stick.dx; y = -this.stick.dy; } if (this.toggleGallop) { if (Math.hypot(x, y) > .45) this.rest = 0; else if ((this.rest = (this.rest || 0) + dt) > .5) this.toggleGallop = false; } if (this.mode === 'touch') gal ||= this.toggleGallop; // a sprint ends with the thumb off the stick
+    if (this.take('cruise')) { this.cruise = !this.cruise; this.onCruise?.(this.cruise); } if (this.cruise && (x || y)) this.stop(); if (this.cruise) { x = 0; y = .7; } if (this.stick) { x = this.stick.dx; y = -this.stick.dy; } if (this.mode === 'touch') gal ||= this.toggleGallop; // stays on until it is tapped again
     let gps = []; try { gps = navigator.getGamepads?.() || []; } catch { }
     for (const g of gps) {
       if (!g || !g.connected) continue; const dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84, b = i => g.buttons[i]?.pressed || g.buttons[i]?.value > .4;
@@ -49,7 +49,7 @@ export class Input {
       if (b(7) || b(6)) { gal = true; this.set('pad'); } if (b(2) || b(5)) pull = true; if (b(0)) legs = true; this.gp = g; break;
     }
     if (this.photo) { x = y = 0; gal = pull = false; const c = this.tap.close; this.tap = {}; if (c) document.getElementById('pX').click(); }
-    if (this.frozen) { if (this.cruise) this.stop(); x = y = 0; gal = pull = false; this.lx = this.ly = 0; for (const n of ['jump', 'mount', 'whistle', 'act', 'swap', 'pet']) this.tap[n] = 0; } this.x = x; this.y = y; this.gallop = gal; this.pull = pull; this.legs = legs && !this.frozen;
+    if (this.frozen) { if (this.cruise) this.stop(); x = y = 0; gal = pull = false; if (!this.free) this.lx = this.ly = 0; for (const n of ['jump', 'mount', 'whistle', 'act', 'swap', 'pet']) this.tap[n] = 0; } this.x = x; this.y = y; this.gallop = gal; this.pull = pull; this.legs = legs && !this.frozen;
   }
   rumble(s, ms) { if (this.mode === 'pad') try { this.gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: s, weakMagnitude: s * .6 })?.catch?.(() => { }); } catch { } else if (this.mode === 'touch') try { navigator.vibrate?.(ms / 3); } catch { } }
   take(n) { const v = this.tap[n]; this.tap[n] = 0; return !!v; }
