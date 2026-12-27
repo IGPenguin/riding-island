@@ -136,7 +136,7 @@ export const SHOES = {
 };
 
 /** leather shoes are her riding boots, cut lower: height at the sides, how much more at the heel and on the instep, colour against that of the boots */
-export const CUT = { ankleboots: [.150, .012, .012, '#e9cdb4'], lowshoes: [.060, .022, .030, '#ffd9a8'] };
+export const CUT = { ankleboots: [.150, .012, .012, '#e9cdb4'], lowshoes: [.060, .022, .030, '#ffd9a8'], moccasins: [.088, .010, .016, '#ffe9c4'] };
 export const rim = ([A, H, I], z) => A + H * ss(-.075, -.115, z) + I * ss(-.015, .045, z);
 /** a rolled edge that closes the gap between shoe and leg, and laces */
 const laced = id => kept(id, (K, F, R) => {
@@ -150,7 +150,7 @@ const laced = id => kept(id, (K, F, R) => {
     const e = E.at(-1) + 3, k0 = at(0, e, .0040); for (const g of [-1, 1]) { tube(K, flip([0, 1, 2, 3, 4, 5, 6].map(i => { const t = i / 6 * PI * 2, q = .5 - .5 * cos(t); return k0.clone().add(v(g * (.020 * q), -.006 * q + .0055 * sin(t), .006 * sin(q * PI) + .002)); })), .0016, cord, wt, 4); tube(K, flip([0, .33, .66, 1].map(q => k0.clone().add(v(g * .012 * q, -.021 * q, .006 * sin(q * 2) + .002)))), .0015, cord, wt, 4); }
   });
 });
-export const LACED = { ankleboots: laced('ankleboots'), lowshoes: laced('lowshoes') };
+export const LACED = { ankleboots: laced('ankleboots'), lowshoes: laced('lowshoes'), moccasins: laced('moccasins') };
 
 // ---- hats ----
 /** a sheet of the hats, as a plain mesh in the frame of R.hat */
