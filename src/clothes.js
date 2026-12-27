@@ -11,7 +11,7 @@ import { rough } from './see.js';
 import { casters } from './warm.js';
 const V = THREE.Vector3, { min, max, abs, hypot, sin, cos, atan2, PI } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 /** what can be put on her so far. The page (wardrobe.js) offers nothing else */
-export const LOOKS = new Set(['bare', 'bikini', 'blouse', 'breeches', 'boots', 'belt', 'hat', 'crown', 'scarf', 'pearls', 'coat', 'pony', 'plait', 'plaits', 'loose', 'bun', 'pixie', 'bob', 'strands', 'slick', 'wavy', 'curly', 'buzz', 'undercut', 'dyehair', 'dye', 'sunhat', 'palmhat', 'tricorn', 'bandana', 'headband', 'feather', 'hairrose', 'hairsun', 'thorncrown', 'flowerband', 'clogs', 'flipflops', 'snakeboots', 'ankleboots', 'lowshoes', ...Object.keys(SHADES), 'tank', 'crop', 'bandtop', 'knotblouse', 'shirt', 'knotshirt', 'fishnet', 'coconutbikini', 'shorts', 'denimshorts', 'jeans', 'leggings', 'shortleggings', 'overall', 'denimjacket', 'dress', 'skirt', 'palmskirt', 'shellbikini', 'shellnecklace', 'pearlband', 'ridinggloves', 'snakegloves', 'ridingcoat', 'leathervest', 'leatherjacket', 'leathertrousers', 'furvest', 'furcoat', 'furtrousers']);
+export const LOOKS = new Set(['bare', 'bikini', 'blouse', 'breeches', 'boots', 'belt', 'hat', 'crown', 'scarf', 'pearls', 'coat', 'pony', 'plait', 'plaits', 'loose', 'bun', 'pixie', 'bob', 'strands', 'slick', 'wavy', 'curly', 'buzz', 'undercut', 'dyehair', 'dye', 'sunhat', 'palmhat', 'tricorn', 'bandana', 'headband', 'feather', 'hairrose', 'hairsun', 'thorncrown', 'flowerband', 'clogs', 'flipflops', 'snakeboots', 'ankleboots', 'lowshoes', ...Object.keys(SHADES), 'tank', 'crop', 'bandtop', 'knotblouse', 'shirt', 'knotshirt', 'fishnet', 'coconutbikini', 'shorts', 'denimshorts', 'jeans', 'leggings', 'shortleggings', 'overall', 'denimjacket', 'dress', 'skirt', 'palmskirt', 'leatherbikini', 'snakebikini', 'shellbikini', 'shellnecklace', 'pearlband', 'ridinggloves', 'snakegloves', 'ridingcoat', 'leathervest', 'leatherjacket', 'leathertrousers', 'furvest', 'furcoat', 'furtrousers']);
 /** kinds of stuff: the fourth number of a colour, see kitMat() in dress.js */
 const METAL = 2, DENIM = 3, SNAKE = 4, FUR = 5, PALM = 6, NET = 7, WOOD = 8, SHELL = 9, JERSEY = 10, LINEN = 11, STRIPES = 12, stuff = (h, kind, k = .92) => [...lin(h).map(q => q * k), kind];
 
@@ -137,6 +137,8 @@ function swimsuit(K, F, R, w, c, cd = c) {
 const CREAM = '#efe6d2', SUIT = (c, cd) => (K, F, R, w) => swimsuit(K, F, R, w, c, cd);
 const UNDER = {
   bikini: SUIT(stuff(CREAM, JERSEY)),
+  leatherbikini: SUIT(stuff('#6b4326', 1), stuff('#3f2817', 1)),
+  snakebikini: SUIT(stuff('#8a7f55', SNAKE), stuff('#4a3a24', 1)),
   /** two scallops on a cord */
   shellbikini(K, F, R, w) {
     const cloth = stuff('#e8d3c0', JERSEY), rope = stuff('#cdbb98', 1, .9), open = !w.top || w.top === 'fishnet' || w.top === 'overall', out = []; if (open) out.push(cords(K, R, rope, scallops(K, R.neckForm ??= joined(R)), w.top === 'overall'));

@@ -3,7 +3,6 @@
 As of 27 Dec 2026. Half-done patches are on the Mac in `.claude/unfinished/` (made against commit 0c1f778: merge by hand, not with `git apply`).
 
 ## Clothes
-- Leather bikini, snakeskin bikini
 - Poncho: looks bad, taken off the Make page (`when: () => false` at `id: 'coat'` in `src/survival.js`; who has one keeps it). Model it anew, then offer it again
 
 ## Things to do and make
