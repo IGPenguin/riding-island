@@ -91,13 +91,12 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `cave_rain.py` | heavy rain, and she stands in the mouth of the cave, inside and in front of it: no drop under the rock |
 | `roast.py` | supper on a stick, five kinds, frame by frame and close; getting up early; the pot in the old house (`WHAT="film rest pot"`, `ONLY=fish`, `TOD=.93`) |
 | `cave_fire.py` | the stones and the old firewood beside the ashes in the cave: picked up, lit, saved, never back |
+| `bow.py` | bare hands in the belt, in the bag and saved; the string let down without a shot by a second finger, by sliding, by X, on horseback, through her eyes (`UP=1` upright) |
+| `courier.py` | Eva's boat gets its last rib and a frigate bird brings the blanket: the bird close by, its way, the fall, a stray cat or dog beside it, five old saves (`WHAT="near film saves"`) |
 | `cape.py` | the six capes: hood by button and in the rain, nothing through her or the horse, off in bed, saved |
 | `zebra.py` | the zebra from all sides, stubborn first and fast later, its foals, saved once |
 | `tails.py` | short, normal and long tails and the plait, horse and zebra, growing and cutting |
 | `apple.py` | the apple tree, its snake, Eva's pages |
-| `hoof.py` | bare hooves from the side, front, behind and below: a horse, the zebra, a foal; and the prints they leave |
-| `cave_rain.py` | heavy rain, and she stands in the mouth of the cave, inside and in front of it: no drop under the rock |
-| `cave_fire.py` | the stones and the old firewood beside the ashes in the cave: picked up, lit, saved, never back |
 | `hearts.py` | no jump at one heart, a small one at two, a high one at three, and home by itself at four |
 | `mirror.py` | her page with real fingers: scrolling, turning, pinching, her small movements, how strong a dye is, the diamond in the settings (`TALL=1` upright) |
 | `wardrobe.py` | her own page: slots, on and off, the bathing tile, chests, effects, an old save, both ways up |

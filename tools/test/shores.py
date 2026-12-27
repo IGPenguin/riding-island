@@ -29,7 +29,7 @@ def fn(g):
     if 'boat' in W:
         ev("()=>{window.B=S.c.sights.boat;at(B.out(6.5,-2));sim(40)}"); g.wait_for_timeout(300); ok('seen',ev("()=>!!S.seen.s_boat")); I.append(pic(g)); shut(); ok('carved',ev("()=>!!B.horse")); ok('one rib gone',ev("()=>B.wood.visible&&!B.rib.visible"))
         ev("()=>at([B.gap.x,B.gap.z])"); do('Count the ribs'); print('   ',ev("()=>txt()")); ev("()=>{at([B.seat.x+.9,B.seat.z+.5]);sim(20)}"); I.append(pic(g)); do('Take the crooked timber'); wait(1.5); ok('taken',ev("()=>!B.wood.visible")); print('   ',ev("()=>txt()"))
-        ev("()=>at([B.gap.x,B.gap.z])"); do('Fit the rib'); wait(3); ok('fitted',ev("()=>B.rib.visible&&B.open===1")); wait(3); ok('hers',ev("()=>S.boons.has('boat')")); wait(9); shut(); I.append(pic(g))
+        ev("()=>at([B.gap.x,B.gap.z])"); do('Fit the rib'); wait(3); ok('fitted',ev("()=>B.rib.visible")); wait(26); ok('the bird was here',ev("()=>S.boons.puz.mail.st")=='lie'); ev("()=>{const M=S.boons.puz.mail;at([M.x+.5,M.z+.4]);S.busy=0;sim(4)}"); do('Take the blanket'); wait(1); ok('hers',ev("()=>S.boons.has('boat')")); wait(10); shut(); I.append(pic(g))
         ev("()=>{S.items.axe=1;S.items.wood=2;S.items.boards=0;S.craft(__game.surv.recipes?.find(r=>r.id==='boards')||{id:'boards',n:2,need:{wood:1},tool:'axe'})}"); ok('three boards out of a log',ev("()=>S.items.boards")==3,ev("()=>S.items.boards"))
     if 'page' in W:
         for k in ('light','boat'):

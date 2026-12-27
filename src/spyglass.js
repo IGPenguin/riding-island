@@ -1,4 +1,4 @@
-// The lookout's spyglass. It came down with the mast and still hangs in the crow's nest, down the beach. Hold the big button and the island comes
+// The keeper's spyglass. It lies in a fork on the railing of the Old Light, fifteen metres over the rock. Hold the big button and the island comes
 // closer: a round picture, a little sway, and whatever she looks at for a moment she names, and sketches into her map.
 import { high } from './screen.js';
 import * as THREE from 'three';
@@ -6,8 +6,6 @@ import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { height, offshore, shoreR, fresh, CAVE, TEMPLE, CONE, LAGOON, smooth as ss, sky } from './island.js';
 import { SIGHTS } from './sights.js';
 import { frame } from './rider.js';
-import { hullwood, spar } from './wreckage.js';
-import { paint } from './props.js';
 import { ICON } from './icons.js';
 const V = THREE.Vector3, { sin, cos, min, max, abs, PI, atan2, tan, hypot: hyp } = Math, { damp, clamp, lerp } = THREE.MathUtils, wrap = a => atan2(sin(a), cos(a)), v = (x, y, z) => new V(x, y, z), $ = id => document.getElementById(id), DEG = PI / 180;
 /** how wide the picture is, in degrees: held still, and while it is swung about */
@@ -52,21 +50,18 @@ export class Glass {
   draw(k) { this.ext = k; this.d2.position.y = -.118 + .150 * (1 - k); this.d1.position.y = this.d2.position.y - .165 * k + .003; this.d2.visible = this.d1.visible = true; }
   /** how far the eyepiece lies behind the middle */
   get back() { return -(this.d1.position.y - .186); }
-  /** the crow's nest: a barrel cut open on one side, two iron hoops and a snapped piece of the mast, on its side in the sand */
+  /** up on the balcony of the Old Light, in a fork on top of the railing, pulled out and still pointing out to sea */
   nest() {
-    const s = this.s, [x, z] = s.cast.spot(.62, 10.5, 2.2), a = atan2(z, x), g = this.top = new THREE.Group(), wood = [], q = (i, k) => { const n = sin(i * 12.99 + k * 78.2) * 43758.5; return n - Math.floor(n); }, N = 17;
-    for (let i = 0; i < N; i++) { if (i === 4 || i === 5 || i === 12) continue; const w = i / N * 2 * PI, H = 1.02 - (q(i, 1) < .34 ? .16 + .34 * q(i, 2) : 0), b = new THREE.BoxGeometry(.185, H, .030, 4, 12, 1), p = b.attributes.position, u = b.attributes.uv; for (let j = 0; j < p.count; j++) { const Y = p.getY(j) + H / 2, X = p.getX(j), belly = .47 + .055 * sin(min(1, Y / 1.02) * PI), t = H < 1 && Y > H - .14 ? (Y - H + .14) * (.5 + 1.1 * abs(sin(X * 40 + i * 3))) : 0; p.setXYZ(j, X * (belly / .50), Y - t, p.getZ(j) + belly - X * X * .5); u.setXY(j, Y * .5 + i * .31, X * 1.3 + i * .17); } b.computeVertexNormals(); b.rotateY(w + (q(i, 3) - .5) * .05); const k = 1.02 + .40 * q(i, 4), n = b.toNonIndexed(), uv = n.attributes.uv, m = paint(n, (_, y) => k * (y < .1 ? .72 : 1) * (.9 + .14 * sin(y * 31 + i))); m.setAttribute('uv', uv); wood.push(m); }
-    { const f = new THREE.CylinderGeometry(.46, .46, .04, 26).translate(0, .06, 0).toNonIndexed(), uv = f.attributes.uv, m = paint(f, (X, y, Z) => .84 + .2 * abs(sin(X * 9)) - (abs(((X + 5) % .17) - .085) > .078 ? .32 : 0)); m.setAttribute('uv', uv); wood.push(m); }
-    const mast = spar(3.1, .088, .072, 9).translate(0, -1.05, 0); mast.translate(-.535, 0, .335); wood.push(mast); const fix = l => mergeGeometries(l.map(o => { for (const n of Object.keys(o.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(n)) o.deleteAttribute(n); return o; }));
-    s.mesh(fix(wood), hullwood(), g); const iron = new THREE.MeshStandardMaterial({ color: '#5b4335', roughness: .9, metalness: .35 }); s.mesh(mergeGeometries([.17, .80].map(y => new THREE.CylinderGeometry(.535 + (y > .5 ? -.012 : -.018), .535 + (y > .5 ? -.022 : -.010), .045, 34, 1, true).translate(0, y, 0))), iron, g); iron.side = THREE.DoubleSide;
-    { const R = [.30, .36, .68, .74].map((y, i) => new THREE.TorusGeometry(.118, .013, 6, 18).rotateX(PI / 2 + (i % 2 ? .12 : -.08)).scale(1.12, 1, 1.12).translate(-.520, y, .325)); R.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([v(-.44, .30, .40), v(-.18, .06, .44), v(.10, -.34, .40), v(-.10, -.72, .43), v(.30, -1.05, .40)]), 34, .011, 5)); s.mesh(mergeGeometries(R), s.cast.mat('#a48a5c'), g); }
-    g.rotation.order = 'YXZ'; const yaw = atan2(s.wake0[0] - x, s.wake0[1] - z) + .55; g.rotation.set(1.36, yaw, .10); { const h = (o) => height(x + sin(yaw) * o, z + cos(yaw) * o); g.rotation.x = PI / 2 - .10 - atan2(h(1) - h(-1), 2); g.position.set(x, h(0) + .37, z); } s.group.add(g); g.updateMatrixWorld(true); this.at = [x + sin(yaw) * .75, z + cos(yaw) * .75]; this.lie = g.localToWorld(v(.02, .93, -.30)); for (const [u, r] of [[.15, .46], [.75, .46], [-.6, .16]]) { const w = g.localToWorld(v(u < 0 ? -.54 : 0, u, 0)); this.c.solids.push({ x: w.x, z: w.z, r }); }
-    // in its leather loop, just inside the rim
-    this.hang0 = v(.06, .70, .445); this.idle = this.mesh.clone(); this.idle.visible = true; this.idle.traverse(o => { o.castShadow = o.isMesh; }); this.idle.position.copy(this.hang0); this.idle.rotation.set(.06, .4, 1.30); g.add(this.idle); this.tag = v(0, 0, 0); this.idle.getWorldPosition(this.tag);
+    const s = this.s, L = s.c.sights.light, [p, out] = L.fork(), g = this.top = new THREE.Group(), cyl = (r, h, y) => new THREE.CylinderGeometry(r, r * 1.1, h, 9).translate(0, y, 0), old = new THREE.MeshStandardMaterial({ color: '#5d5038', roughness: .62, metalness: .55 });
+    const fork = s.mesh(mergeGeometries([cyl(.013, .075, .030), cyl(.022, .016, .066), new THREE.TorusGeometry(.038, .0062, 7, 18, PI).rotateZ(PI).translate(0, .114, 0), cyl(.0062, .030, .126).translate(.038, 0, 0), cyl(.0062, .030, .126).translate(-.038, 0, 0)].map(q => q.toNonIndexed())), old, g); fork.castShadow = true;
+    g.position.copy(p); g.rotation.y = out; s.group.add(g); this.draw(1); this.idle = this.mesh.clone(); this.draw(0); this.idle.visible = true; this.idle.traverse(o => { o.castShadow = o.isMesh; o.visible = true; }); this.idle.position.set(0, .112, .015); this.idle.rotation.set(PI / 2 - .05, 0, 0); g.add(this.idle); g.updateMatrixWorld(true);
+    this.tag = this.idle.getWorldPosition(new V()); this.at = [p.x - sin(out) * .55, p.z - cos(out) * .55]; this.L = L;
   }
   get have() { return !!this.s.items.glass; }
-  actions(near) { if (!this.have) near(this.at[0], this.at[1], 2.0, 'Take the spyglass', () => { const s = this.s; s.busy = .7; s.hands.face = atan2(this.tag.x - s.c.rider.pos.x, this.tag.z - s.c.rider.pos.z); s.hands.take(this.tag.x, this.tag.y, this.tag.z, () => this.get()); }); }
-  get() { const s = this.s, c = this.c; s.items.glass = 1; s.done.got_glass = true; s.tool = 'glass'; this.idle.visible = false; c.sound.tada(false); c.input.rumble(.4, 140); s.card(`<svg viewBox="0 0 24 24" width="60" style="fill:none;stroke:#7a3a20;stroke-width:1.400;stroke-linecap:round;stroke-linejoin:round">${ICON.glass}</svg>`, 'The lookout’s spyglass', 'He had it with him when we hit the rocks. It was dark, to be fair.', '', 4600); setTimeout(() => c.toast(c.K('Hold E to look through it, and drag to look around.', 'Hold X to look through it.', 'Hold the big button to look through it, and slide.'), 4200), 5200); s.log('spyglass'); s.dirty = true; s.save(); }
+  /** is she up there, and not at the foot of the tower */
+  get up() { return this.s.c.rider.pos.y > this.L.y + this.L.top - 1; }
+  actions(near) { if (!this.have && this.up) near(this.at[0], this.at[1], 1.7, 'Take the spyglass', () => { const s = this.s; s.busy = .7; s.hands.face = atan2(this.tag.x - s.c.rider.pos.x, this.tag.z - s.c.rider.pos.z); s.hands.take(this.tag.x, this.tag.y, this.tag.z, () => this.get()); }); }
+  get() { const s = this.s, c = this.c; s.items.glass = 1; s.done.got_glass = true; s.tool = 'glass'; this.idle.visible = false; c.sound.tada(false); c.input.rumble(.4, 140); s.card(`<svg viewBox="0 0 24 24" width="60" style="fill:none;stroke:#7a3a20;stroke-width:1.400;stroke-linecap:round;stroke-linejoin:round">${ICON.glass}</svg>`, 'The keeper’s spyglass', 'Worn bright where his hands were. It was still looking out for ships.', '', 4600); setTimeout(() => c.toast(c.K('Hold E to look through it, and drag to look around.', 'Hold X to look through it.', 'Hold the big button to look through it, and slide.'), 4200), 5200); s.log('spyglass'); s.dirty = true; s.save(); }
   data() { return { s: this.seen, m: this.marks.map(m => [m.k, Math.round(m.x), Math.round(m.z), m.n]), h: this.hi || 0 }; }
   load(d) { for (const e of SPY) if (d?.s?.[e.id]) this.seen[e.id] = 1; this.marks = (Array.isArray(d?.m) ? d.m : []).filter(m => Array.isArray(m) && Number.isFinite(m[1] + m[2])).slice(0, 8).map(([k, x, z, n]) => ({ k, x, z, n })); this.hi = d?.h | 0; }
   get count() { return SPY.filter(e => this.seen[e.id]).length; }
@@ -141,8 +136,8 @@ export class Glass {
   /** high up, with the glass on her belt: worth a thought, twice at the most */
   high(dt) { if ((this.ht = (this.ht || 3) - dt) > 0) return; this.ht = 2; const s = this.s, me = this.c.me(); this.tidy(me); if (this.hi > 1 || s.rest || s.panel || s.diary.page.n < 2 && this.hi || height(me.x, me.z) < 27 || this.c.weather.fog > .5) return; if ((this.lastHigh ??= -999) > this.c.time() - 240) return; this.lastHigh = this.c.time(); this.hi++; this.c.toast(this.hi === 1 ? 'You can see half the world from up here. Where’s that spyglass?' : 'A good place for the spyglass.', 3600); }
   /** somebody who has none yet, on top of something high: a word about where it might be */
-  wish(me) { const s = this.s; if (this.have || s.flags.wishglass || s.diary.page.n < 3 || height(me.x, me.z) < 30) return; s.flag('wishglass'); this.c.toast('Our lookout had a spyglass. South of the wreck, maybe?', 5200); }
-  update(dt) { const me = this.c.me(); if ((this.ut = (this.ut || 0) - dt) < 0) { this.ut = 1.3; if (!this.have && this.s.cast.up) { if (hyp(this.at[0] - me.x, this.at[1] - me.z) < 34) this.s.cast.say('nest', 'The crow’s nest. It came down with the mast.'); this.wish(me); } this.idle.visible = !this.have; } this.top.visible = this.fp || hyp(this.at[0] - me.x, this.at[1] - me.z) < 170; }
+  wish(me) { const s = this.s; if (this.have || s.flags.wishglass || s.diary.page.n < 3 || height(me.x, me.z) < 30) return; s.flag('wishglass'); this.c.toast(s.seen.s_light ? 'So much to see, and only two eyes. The keeper of that light must have had a glass.' : 'So much to see, and only two eyes. Somebody who watches ships would have a glass for that.', 5200); }
+  update(dt) { const me = this.c.me(); if ((this.ut = (this.ut || 0) - dt) < 0) { this.ut = 1.3; if (!this.have && this.s.cast.up) { if (this.up && this.c.mode() === 'walk' && hyp(this.at[0] - me.x, this.at[1] - me.z) < 4.5) this.s.cast.say('nest', 'A spyglass, still pointing out to sea.'); this.wish(me); } this.idle.visible = !this.have; } this.top.visible = this.fp || hyp(this.at[0] - me.x, this.at[1] - me.z) < 95; }
   // ---- her hands ----
   /** after the rest of her has its pose: the glass goes to her eye */
   pose() {

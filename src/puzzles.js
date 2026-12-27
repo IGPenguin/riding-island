@@ -5,6 +5,7 @@ import { height, noise, shoreR } from './island.js';
 import { matter } from './matter.js';
 import { boulder } from './rock.js';
 import { wind } from './world.js';
+import { Courier } from './courier.js';
 import { RELICS } from './temple.js';
 import { rib as ribBone, paint } from './props.js';
 const V = THREE.Vector3, hyp = Math.hypot, $ = id => document.getElementById(id), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp;
@@ -16,9 +17,9 @@ export class Puzzles {
   get c() { return this.s.c; } get P() { return this.c.sights.spots; }
   far(id, r) { const m = this.c.me(), p = this.P[id]; return hyp(m.x - p.x, m.z - p.z) > r; }
   say(k, t, ms = 3600) { if (this['said_' + k]) return; this['said_' + k] = 1; this.c.toast(t, ms); }
-  build() { this.pump(); this.trail(); this.ribs(); this.stones2(); }
+  build() { this.mail = new Courier(this.s, this.c.sights.boat); this.pump(); this.trail(); this.ribs(); this.stones2(); }
   actions(near, R) { const h = id => this.b.has(id); if (!this.far('home', 32) && !h('home')) this.pumpDo(near); if (!this.far('bones', 24)) this.ribsDo(near); if (!this.far('cave', 20) && !h('cave')) this.wallDo(near); if (!this.far('light', 9)) this.lampDo(near); if (!this.far('boat', 24) && !h('boat')) this.boatDo(near); this.digDo(near); }
-  update(dt, t) { this.pumpGo(dt, t); this.archGo(dt); this.trailGo(dt, t); this.ribsGo(dt, t); this.wallGo(dt, t); this.shoreGo(); }
+  update(dt, t) { this.pumpGo(dt, t); this.archGo(dt); this.trailGo(dt, t); this.ribsGo(dt, t); this.wallGo(dt, t); this.shoreGo(); this.mailGo(dt); }
 
   // ---- the wind pump: a blade is missing, and it looks the wrong way ----
   pump() {
@@ -48,8 +49,11 @@ export class Puzzles {
   // ---- Eva's boat: a rib is missing, and somebody has been sitting on it ----
   boatDo(near) {
     const s = this.s, B = this.c.sights.boat, D = s.done; if (!D.pz_rib) near(B.seat.x, B.seat.z, 1.9, 'Take the crooked timber', () => { D.pz_rib = 1; s.busy = .7; s.hands.take(B.seat.x, height(B.seat.x, B.seat.z) + .4, B.seat.z, () => { s.c.sound.thud(); this.shore = -1; }); s.c.toast(this.counted ? 'That bend. So this is where the eleventh one went.' : 'A bench, with peg holes in it. Nobody makes a bench like that.', 4400); s.save(); });
-    near(B.gap.x, B.gap.z, 1.9, D.pz_rib ? 'Fit the rib' : 'Count the ribs', () => { this.c.rider.yaw = Math.atan2(B.x - this.c.rider.pos.x, B.z - this.c.rider.pos.z); if (!D.pz_rib) { this.counted = 1; return s.c.toast('Eleven over there, ten here. Somebody borrowed one.', 4200); } D.pz_boat = 1; s.busy = 2.2; const y = B.y + 1.2; let i = 0; const hit = () => { s.hands.take(B.gap.x + (B.x - B.gap.x) * .3, y, B.gap.z + (B.z - B.gap.z) * .3, () => { s.c.sound.chop(); s.c.fx.burst(B.gap.x, y, B.gap.z, 6, true); }); if (!i) this.shore = -1; if (++i < 4) setTimeout(hit, 480); }; hit(); setTimeout(() => { s.c.sound.creak(); s.c.toast('It fits. And her chest has jumped open, all by itself.', 4200); }, 2200); this.b.give('boat', 4600); });
+    if (D.pz_boat) { const M = this.mail; if (M.st === 'lie') near(M.x, M.z, 2.0, 'Take the blanket', () => { M.take(); s.c.sound.rustle(); this.b.blanket('boat'); setTimeout(() => s.c.toast('Something hard is folded into it.', 3000), 5400); this.b.give('boat', 7600); }); return; }
+    near(B.gap.x, B.gap.z, 1.9, D.pz_rib ? 'Fit the rib' : 'Count the ribs', () => { this.c.rider.yaw = Math.atan2(B.x - this.c.rider.pos.x, B.z - this.c.rider.pos.z); if (!D.pz_rib) { this.counted = 1; return s.c.toast('Eleven over there, ten here. Somebody borrowed one.', 4200); } D.pz_boat = 1; s.busy = 2.2; const y = B.y + 1.2; let i = 0; const hit = () => { s.hands.take(B.gap.x + (B.x - B.gap.x) * .3, y, B.gap.z + (B.z - B.gap.z) * .3, () => { s.c.sound.chop(); s.c.fx.burst(B.gap.x, y, B.gap.z, 6, true); }); if (!i) this.shore = -1; if (++i < 4) setTimeout(hit, 480); }; hit(); setTimeout(() => { s.c.sound.creak(); s.c.toast('It fits. Eleven, and eleven.', 3000); }, 2200); this.mailT = 3.0; s.save(); });
   }
+  /** the ribs are complete: what belongs to it comes through the air, and where nobody watched it lies there already */
+  mailGo(dt) { const M = this.mail; if (this.s.done.pz_boat && !this.b.has('boat') && !M.st) { if (this.mailT > 0) { if ((this.mailT -= dt) <= 0) M.back(); } else if (this.mailT === undefined && !this.far('boat', 60)) M.wait(); } M.update(dt); }
   /** what both of them look like, by what has been done */
   shoreGo() { const D = this.s.done, S = this.c.sights; if (!S.boat.horse && this.c.herd()[0]) S.boat.carve(this.c.herd()[0]); const k = (this.b.has('light') || D.pz_lamp ? 4 : 0) + (this.b.has('boat') || D.pz_boat ? 2 : D.pz_rib ? 1 : 0); if (k !== this.shore) { this.shore = k; S.light.lit(k > 3); S.boat.state(k & 3); } if (k > 3 && !this.far('light', 70)) this.s.lights.add(S.light.x, S.light.y + S.light.top + 1.5, S.light.z, 1.3); }
 

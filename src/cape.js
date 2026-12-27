@@ -4,6 +4,7 @@ import { soften } from './dye.js';
 import * as THREE from 'three';
 import { Kit, kitMat } from './dress.js';
 import { casters } from './warm.js';
+import { backOf, THICK } from './skirt.js';
 const { PI, sin, cos, abs, max, min, hypot, sqrt } = Math, V = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V(x, y, z), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 export const CAPE = {
   /** points across and down, metres from the collar to the hem, width at the collar and at the hem */ nx: 15, ny: 13, long: 1.00, top: .47, hem: 2.0,
@@ -53,14 +54,14 @@ export class Cape {
     /** what it lies on: two ends and a radius, in the frame of a bone or from joint to joint */
     const J = R.J, fix = (b, x0, y0, z0, x1, y1, z1, r) => ({ b: J[b], a0: v(x0, y0, z0).sub(J[b].bp), b0: v(x1, y1, z1).sub(J[b].bp), r }), limb = (a, b, r) => ({ f: J[a], g: J[b], r });
     this.C = [fix('Spine2', -.150, 1.384, -.062, .150, 1.384, -.062, .082), fix('Spine2', 0, 1.47, -.075, 0, 1.40, -.070, .064), fix('Spine2', -.062, 1.33, -.040, -.050, 1.12, -.036, .118), fix('Spine2', .062, 1.33, -.040, .050, 1.12, -.036, .118), fix('Hips', -.066, 1.05, -.030, -.082, .88, -.046, .128), fix('Hips', .066, 1.05, -.030, .082, .88, -.046, .128), /* the loose blouse over her belt, and between her shoulder blades */ fix('Hips', -.050, 1.03, -.070, .050, 1.03, -.070, .112), fix('Spine2', -.045, 1.33, -.080, .045, 1.33, -.080, .086),
-      ...['Left', 'Right'].flatMap(s => [{ ...limb(s + 'Arm', s + 'ForeArm', .070), arm: s === 'Left' ? 1 : -1 }, { ...limb(s + 'ForeArm', s + 'Hand', .058), arm: s === 'Left' ? 1 : -1 }, limb(s + 'UpLeg', s + 'Leg', .088), limb(s + 'Leg', s + 'Foot', .066)])].map(c => ({ ...c, a: v(), d: v() })); this.H = [{ a: v(), d: v(), r: .33 }, { a: v(), d: v(), r: .37 }];
+      ...['Left', 'Right'].flatMap(s => [{ ...limb(s + 'Arm', s + 'ForeArm', .070), arm: s === 'Left' ? 1 : -1 }, { ...limb(s + 'ForeArm', s + 'Hand', .058), arm: s === 'Left' ? 1 : -1 }, limb(s + 'UpLeg', s + 'Leg', .088), limb(s + 'Leg', s + 'Foot', .066)])].map(c => ({ ...c, a: v(), d: v() })); this.H = [0, 1, 2].map(() => ({ a: v(), d: v(), r: .35 }));
   }
   /** c: its own colour as light, d: what it was dyed with (dye.js) */
   shade(c, d) { const k = String([c, d, d?.k, d?.rain]), e = d && !d.rain ? soften(c, d) : c; if (k === this.h) return; this.h = k; const A = this.mesh.geometry.attributes, C = A.color; for (let i = 0; i < C.count; i++) { const h = -A.rest.getY(i) * 1.1; C.setXYZ(i, ...(d?.rain ? [0, 2 / 3, 1 / 3].map((q, j) => { const x = min(1, max(0, abs((h + q) % 1 * 6 - 3) - 1)); return c[j] + (.04 + .5 * x * x - c[j]) * d.k; }) : e)); } C.needsUpdate = true; }
   /** where bones and horse are now, in the world */
   bodies(W) {
-    for (const c of this.C) { if (c.f) { c.a.copy(c.f.p).applyMatrix4(W); c.d.copy(c.g.p).applyMatrix4(W).sub(c.a); } else { q0.copy(c.b.q).multiply(q1.copy(c.b.bq).invert()); c.a.copy(c.a0).applyQuaternion(q0).add(c.b.p).applyMatrix4(W); c.d.copy(c.b0).applyQuaternion(q0).add(c.b.p).applyMatrix4(W).sub(c.a); } }
-    const s = this.R.wornS, H = s?.c.ridden?.(); this.ride = H || null; if (H) { const M = H.root.matrixWorld, k = H.size || 1, [a, b] = this.H; a.a.set(0, 1.20, .46).applyMatrix4(M); a.d.set(0, 1.24, -.50).applyMatrix4(M).sub(a.a); a.r = .335 * k; b.a.set(0, 1.22, -.42).applyMatrix4(M); b.d.set(0, 1.17, -.66).applyMatrix4(M).sub(b.a); b.r = .345 * k; }
+    let up = 0; for (const c of this.C) { if (c.f) { c.a.copy(c.f.p).applyMatrix4(W); c.d.copy(c.g.p).applyMatrix4(W).sub(c.a); if (c.arm && c.r > .065) { const u = ss(-.16, .02, c.d.y); c.r = (c.r0 ??= c.r) + .045 * u; up = max(up, u); } } else { q0.copy(c.b.q).multiply(q1.copy(c.b.bq).invert()); c.a.copy(c.a0).applyQuaternion(q0).add(c.b.p).applyMatrix4(W); c.d.copy(c.b0).applyQuaternion(q0).add(c.b.p).applyMatrix4(W).sub(c.a); } }
+    this.room = max(this.R.skirt ? .022 : 0, up * .024); /* for a skirt, and for lifted arms: the net is too wide to feel an elbow */ const s = this.R.wornS, H = s?.c.ridden?.(); this.ride = H || null; if (H) { if (this.horse !== H) { this.horse = H; this.back = backOf(H); } const L = this.back; if (L) for (let i = 0; i < 3; i++) { const c = this.H[i]; c.a.copy(L[i].p).applyMatrix4(L[i].b.matrixWorld); c.d.copy(L[i + 1].p).applyMatrix4(L[i + 1].b.matrixWorld).sub(c.a); c.r = (THICK[i] + THICK[i + 1]) / 2 * H.root.scale.x; } else this.ride = null; }
   }
   push(p, o, c, skinny) { d.subVectors(p, c.a); const l2 = c.d.lengthSq(), t = l2 ? min(1, max(0, d.dot(c.d) / l2)) : 0; d.addScaledVector(c.d, -t); const l = d.length() || 1e-4, r = c.r + skinny; if (l >= r) return; d.multiplyScalar(1 / l); p.addScaledVector(d, r - l); /* cloth on cloth does not slide freely */ e.subVectors(p, o); const s = e.dot(d); e.addScaledVector(d, -s); o.addScaledVector(e, .28); if (s < 0) o.addScaledVector(d, s); }
   /** arms that hang or rest on her hips are one shape with her body, and the cloth lies over both: the net is too wide to feel a thin arm. In the frame of her chest, as she was modelled */
@@ -89,7 +90,7 @@ export class Cape {
     { const a = p[3 * NX + 7], b = o[3 * NX + 7], sp = hypot(wind.x * 1.5 - (a.x - b.x) / h, wind.z * 1.5 - (a.z - b.z) / h), calm = 1 - .25 * ss(3, 7, sp); this.free ??= new Uint8Array(p.length); if (calm > .02 && !this.ride) this.hull(W, calm); else this.free.fill(0); }
     for (let it = 0; it < 6; it++) {
       for (let j = 0; j < NY; j++) { const r = width(j); for (let i = 0; i < NX; i++) { const k = j * NX + i; if (i < NX - 1) this.tie(k, k + 1, r, j ? 1 : 0, .004); if (j < NY - 1) { this.tie(k, k + NX, STEP, 1, .55); const x = hypot(STEP, (r + width(j + 1)) / 2); if (i < NX - 1) this.tie(k, k + NX + 1, x, .5, 0); if (i) this.tie(k, k + NX - 1, x, .5, 0); } if (j < NY - 2) this.tie(k, k + 2 * NX, STEP * 2, .5, .05); if (j && i < NX - 2) this.tie(k, k + 2, r * 2, 0, .006); } }
-      if (it % 2) for (let k = NX; k < p.length; k++) { const j = (k / NX) | 0, s = .008 + .004 * min(1, j / 6); const f = this.free[k]; for (const c of this.C) if (!(f && c.arm)) this.push(p[k], o[k], c, s); if (this.ride) for (const c of this.H) this.push(p[k], o[k], c, .015); else if (p[k].y < floor) { p[k].y = floor; o[k].lerp(p[k], .4); } }
+      if (it % 2) for (let k = NX; k < p.length; k++) { const j = (k / NX) | 0, s = .008 + .004 * min(1, j / 6) + (j < 5 ? .010 : 0) + this.room; const f = this.free[k]; for (const c of this.C) if (!(f && c.arm)) this.push(p[k], o[k], c, s); if (this.ride) for (const c of this.H) this.push(p[k], o[k], c, .015); else if (p[k].y < floor) { p[k].y = floor; o[k].lerp(p[k], .4); } }
     }
   }
   /** two points no further apart than r; soft: how much it minds being nearer */

@@ -48,6 +48,8 @@ export class OldLight {
   out(x, z) { const c = cos(this.yaw), s = sin(this.yaw); return [this.x + x * c - z * s, this.z + x * s + z * c]; }
   /** where the keeper sat, and where his page lies now */
   get desk() { return this.out(HUT[0] - 3.5, HUT[1] + 3.7); }
+  /** the top of a railing post that looks straight out to sea: a place in the world, and the way out from there. The posts are set in iron() */
+  fork() { const a = END + .05 + 2 * (TAU - GAP - .16) / 14, p = this.G.localToWorld(v(cos(a) * (GAL - .12), TOP + 1.02, sin(a) * (GAL - .12))); return [p, atan2(p.x - this.x, p.z - this.z)]; }
   /** the stairs at this angle, at or below y; less than nothing where there are none. A slope for her feet: no jolt at every step */
   level(a, y) { let b = -1; for (let u = turn(a - A0); u <= TURN; u += TAU) { const h = TOP * min(1, (u / TURN * N + .75) / N); if (h <= y) b = h; } return b; }
   /** is there balcony at this angle */

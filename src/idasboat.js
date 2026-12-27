@@ -22,13 +22,11 @@ export class IdasBoat {
     this.fine = oldWood('#a8713c', .55, true); const grey = oldWood('#8f8272', .9, true), dark = oldWood('#6d5a47', .9, true), near = this.near = [M(this.frame(), dark), M(this.planks(), grey), M(this.yard(), dark), M(this.boards(), grey), M(palmThatch(4.1, 2.45, 5, 11).applyMatrix4(new THREE.Matrix4().makeBasis(v(1, 0, 0), v(0, -.435, -.900), v(0, .900, -.435)).setPosition(-1.15, 3.15, 0)), thatchMat())];
     near.push(G.add(creeper([{ at: [-3.55, this.dip(-3.55, .3), .5], n: [-1, 0], w: 1.3, h: 1.5, k: 1.5 }, { at: [-2.6, this.dip(-2.6, -1.9), -1.9], r: .075, w: .5, h: 2.5, k: 2 }, { at: [-1.7, this.dip(-1.7, 1.2), 1.22], n: [0, 1], w: 2.2, h: 1.1, k: 1.0, off: .22 }], 17)).children.at(-1));
     { const q = new THREE.Group(); G.add(q); this.rib = M(this.oneRib(GONE, -1), dark, { in: q, live: 1 }); this.rib.visible = false; near.push(q); }
-    // her tools: a chest under the stern that has not been opened for sixty years
-    const C = this.chest = new THREE.Group(), cx = -4.75, cz = -.95; C.position.set(cx, this.dip(cx, cz), cz); C.rotation.y = -.45; G.add(C); M(this.box(), dark, { in: C }); this.lid = new THREE.Group(); this.lid.position.set(0, .40, -.24); this.lid.userData.live = true; C.add(this.lid); M(this.cover(), dark, { in: this.lid, live: 1 }); near.push(C);
-    // and what she sat on instead: a crooked timber on two stones, with a view
+    // what she sat on: a crooked timber on two stones, with a view
     const [bx, bz] = this.out(-1.5, 15.5), B = this.bench = new THREE.Group(); this.seat = { x: bx, z: bz }; B.position.set(bx, height(bx, bz), bz); B.rotation.y = -atan2(bz, bx) + PI / 2; S.group.add(B); const st = matter('field2', { color: '#a89c8b' }, 'q*=.62+.34*b+.22*c+.18*d;', 1, 12); for (const k of [-1, 1]) { const q = M(this.white(boulder(70 + k, { detail: 2, n: 9 }).scale(.24, .26, .25)), st, { in: B }); q.position.set(k * .52, .10, 0); }
     const w = this.wood = M(this.oneRib(GONE, -1, true), dark, { in: B, live: 1 }); w.position.set(0, .33, 0); addLOD({ x: bx, z: bz, r: 0, near: [B], d: 90 });
     const far = [M(this.frame(1), dark), M(this.planks(1), grey)]; far[1].visible = far[0].visible = false; addLOD({ x, z, r: 0, near, far, d: 85 });
-    for (const [a, b, q] of [[-2.8, 0, 1.0], [-1.4, 0, 1.2], [0, 0, 1.25], [1.4, 0, 1.15], [2.6, 0, .75], [3.5, 0, .3], [cx, cz, .42], [-2.6, -1.9, .16], [-2.6, 1.9, .16], [1.0, -1.9, .16], [1.0, 1.9, .16], [1.6, -3.0, .30], [2.9, -3.15, .30], [2.25, -3.08, .3], [-.6, 3.0, .4], [.5, 3.0, .4]]) { const [X, Z] = this.out(a, b); S.solids.push({ x: X, z: Z, r: q, h: 1.6 }); } S.solids.push({ x: bx, z: bz, r: .34, h: .5 });
+    for (const [a, b, q] of [[-2.8, 0, 1.0], [-1.4, 0, 1.2], [0, 0, 1.25], [1.4, 0, 1.15], [2.6, 0, .75], [3.5, 0, .3], [-2.6, -1.9, .16], [-2.6, 1.9, .16], [1.0, -1.9, .16], [1.0, 1.9, .16], [1.6, -3.0, .30], [2.9, -3.15, .30], [2.25, -3.08, .3], [-.6, 3.0, .4], [.5, 3.0, .4]]) { const [X, Z] = this.out(a, b); S.solids.push({ x: X, z: Z, r: q, h: 1.6 }); } S.solids.push({ x: bx, z: bz, r: .34, h: .5 });
     S.clear(x, z, 6.5); S.clear(bx, bz, 3.2); floor(x, z, 3.1); floor(...this.out(-3.6, -.6), 1.6); floor(bx, bz, 1.1); addShade(x, z, 4.6, .55); S.spot('boat', x, z, 20); S.gift('boat', -4.1, this.dip(-4.1, -1.7), -1.7, 0, G); { const [X, Z] = this.out((GONE / (RIBS - 1) * 1.64 - .82) * L, -1.75); this.gap = { x: X, z: Z }; }
   }
   out(x, z) { const c = cos(this.yaw), s = sin(this.yaw); return [this.x + x * c - z * s, this.z + x * s + z * c]; }
@@ -76,8 +74,6 @@ export class IdasBoat {
     for (const e of [-1, 1]) add(new THREE.SphereGeometry(.034, 12, 9).translate(e * .150, 1.950, 1.282), .42);
     const g = new THREE.BufferGeometry(); for (const [k, a, w] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['uv', U, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, w)); const m = this.horse = new THREE.Mesh(g, this.fine); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; this.G.add(m); m.updateMatrixWorld(true); this.near.push(m);
   }
-  box() { const l = [], w = .82, d = .46, h = .38; l.push(this.sawn(w, h, .03, 0, h / 2, d / 2, 0, 0, 0, .9), this.sawn(w, h, .03, 0, h / 2, -d / 2, 0, 0, 0, .7), this.sawn(.03, h, d, w / 2, h / 2, 0, 0, 0, 0, .85), this.sawn(.03, h, d, -w / 2, h / 2, 0, 0, 0, 0, .8), this.sawn(w, .03, d, 0, .05, 0, 0, 0, 0, .45)); for (const [x, a] of [[-.22, .1], [.02, -.15], [.2, .3]]) l.push(this.sawn(.26, .05, .055, x, .16, .02 + a * .2, a, 0, 0, 1.1)); return mergeGeometries(l); }
-  cover() { const l = []; for (const z of [.12, .36]) l.push(this.sawn(.88, .03, .235, 0, .015, z - .005, 0, 0, 0, .8 + z * .4)); for (const x of [-.32, .32]) l.push(this.sawn(.06, .02, .46, x, .038, .24, 0, 0, 0, .6)); return mergeGeometries(l); }
   /** how far things are: 0 as she found it, 1 she has the timber, 2 the boat has all its ribs */
-  state(k) { this.wood.visible = k < 1; this.rib.visible = k > 1; this.open = k > 1 ? 1 : 0; this.lid.rotation.x = -1.75 * this.open; this.lid.updateMatrix(); }
+  state(k) { this.wood.visible = k < 1; this.rib.visible = k > 1; }
 }

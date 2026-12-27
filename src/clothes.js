@@ -4,13 +4,14 @@ import * as THREE from 'three';
 import { Kit, kit, kitMat, wind } from './dress.js';
 import { dyed, tint, soak, soften, force } from './dye.js';
 import { Cape, collar, damp, isCape, SHADES } from './cape.js';
+import { Skirt, HANG, NX } from './skirt.js';
 import { HEADS, BANDS, SHOES, LACED, CUT, rim, hat, falls } from './trim.js';
 import { wearBare } from './face.js';
 import { rough } from './see.js';
 import { casters } from './warm.js';
 const V = THREE.Vector3, { min, max, abs, hypot, sin, cos, atan2, PI } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 /** what can be put on her so far. The page (wardrobe.js) offers nothing else */
-export const LOOKS = new Set(['bare', 'bikini', 'blouse', 'breeches', 'boots', 'belt', 'hat', 'crown', 'scarf', 'pearls', 'coat', 'pony', 'plait', 'plaits', 'loose', 'bun', 'pixie', 'bob', 'dyehair', 'dye', 'sunhat', 'palmhat', 'tricorn', 'bandana', 'headband', 'feather', 'hairrose', 'hairsun', 'thorncrown', 'flowerband', 'clogs', 'flipflops', 'snakeboots', 'ankleboots', 'lowshoes', ...Object.keys(SHADES), 'tank', 'crop', 'bandtop', 'knotblouse', 'shirt', 'knotshirt', 'fishnet', 'coconutbikini', 'shorts', 'denimshorts', 'jeans', 'leggings', 'shortleggings', 'overall', 'denimjacket']);
+export const LOOKS = new Set(['bare', 'bikini', 'blouse', 'breeches', 'boots', 'belt', 'hat', 'crown', 'scarf', 'pearls', 'coat', 'pony', 'plait', 'plaits', 'loose', 'bun', 'pixie', 'bob', 'dyehair', 'dye', 'sunhat', 'palmhat', 'tricorn', 'bandana', 'headband', 'feather', 'hairrose', 'hairsun', 'thorncrown', 'flowerband', 'clogs', 'flipflops', 'snakeboots', 'ankleboots', 'lowshoes', ...Object.keys(SHADES), 'tank', 'crop', 'bandtop', 'knotblouse', 'shirt', 'knotshirt', 'fishnet', 'coconutbikini', 'shorts', 'denimshorts', 'jeans', 'leggings', 'shortleggings', 'overall', 'denimjacket', 'dress', 'skirt', 'palmskirt']);
 /** kinds of stuff: the fourth number of a colour, see kitMat() in dress.js */
 const METAL = 2, DENIM = 3, SNAKE = 4, FUR = 5, PALM = 6, NET = 7, WOOD = 8, SHELL = 9, JERSEY = 10, LINEN = 11, STRIPES = 12, stuff = (h, kind, k = .92) => [...lin(h).map(q => q * k), kind];
 
@@ -201,6 +202,12 @@ const jersey = stuff('#e9e1d0', JERSEY), TOP = {
     for (const [x, z, k] of [[-.112, .06, 1], [.045, .12, .9], [.128, -.05, 1.05]]) { const q = nearest(S, new V(x, .992, z)), t = new V(0, 1, 0).cross(q.n).normalize(), o = q.p.clone().addScaledVector(q.n, .017); K.sheet(12, 7, (u, v) => { const a = u * PI * 2, e = v * 2 - 1, b = Math.sqrt(max(0, 1 - e ** 4)); return o.clone().addScaledVector(t, e * .017 * k).addScaledVector(q.n, cos(a) * .0095 * k * b).addScaledVector(new V(0, 1, 0), sin(a) * .0095 * k * b).toArray(); }, cork, () => q.w, true); } return [];
   },
 };
+/** rings round her that cloth can hang from, one below the other: place and bones of every point, and how long each ring is */
+function rings(R, id) {
+  const H = HANG[id], F = R.form, near = { ...F, T: F.T.filter(t => t.some(i => abs(F.P[i].x) < .24 && F.P[i].y > .76 && F.P[i].y < 1.14)) }, step = H.long / Math.round(H.long / .057), pins = [], ring = []; H.hold.forEach((_, j) => { const o = new V(0, H.y - j * step, -.018), d = i => new V(sin(i / NX * PI * 2), 0, cos(i / NX * PI * 2)); let r = Array.from({ length: NX }, (_, i) => reach(near, o, d(i))); for (let k = 0; k < 2; k++) r = r.map((x, i) => max(x, (r[(i + 1) % NX] + r[(i + NX - 1) % NX] + 2 * x) / 4)); const L = r.map((x, i) => { const p = o.clone().addScaledVector(d(i), x + .0080 + .0040 * j); return { p, w: nearest(near, p).w }; }); pins.push(L); ring.push(L.reduce((a, q, i) => a + q.p.distanceTo(L[(i + 1) % NX].p), 0)); }); return [pins, ring];
+}
+/** a band round her waist: what a skirt hangs on. off: how far it stands from her, h: half its height */
+function band(K, R, y, h, off, c) { const F = R.form, near = { ...F, T: F.T.filter(t => t.some(i => abs(F.P[i].x) < .24 && abs(F.P[i].y - y) < .10)) }, N = 44, W = { w: null }, P = [[-1, -.35], [-.92, .8], [-.4, 1], [.4, 1], [.92, .8], [1, -.35]], G = P.map(([a, b]) => Array.from({ length: N }, (_, i) => { const t = i / N * PI * 2, o = new V(0, y + a * h, -.018), d = new V(sin(t), 0, cos(t)), p = o.addScaledVector(d, reach(near, o, d) + off * max(0, b) - (b < 0 ? .002 : 0)); return { p, w: nearest(near, p).w }; })); K.sheet(N, 5, (u, v) => { const q = G[Math.round(v * 5)][Math.round(u * N) % N]; W.w = q.w; return q.p.toArray(); }, c, () => W.w, true); }
 /** dungarees: trousers, a bib in front, a low back, and two straps over the shoulders */
 /** a ribbon of cloth that lies on a shape along points near it. w: half its width, h: how high */
 function strip(K, S, P, w, h, c, n = 46) {
@@ -265,6 +272,9 @@ const LEGS = {
   /** jeans with the legs cut off: white threads at the edge */
   denimshorts: (K, F, R, w) => { const c = stuff('#55708f', DENIM + .3); return legsOf(K, F, R, w, (p, d) => { const e = ss(.008, 0, p.y - .775) * .7; return [...c.slice(0, 3).map(q => mix(q, .52, e)), c[3]]; }, { to: .770, thigh: .0055, hem: .0085, rag: .003 }); },
 };
+TOP.dress = (K, F, R, w) => { const S = R.neckForm ??= joined(R), c = stuff(HANG.dress.col, 14, 1), f = p => { const x = abs(p.x), hole = p.y > 1.262 ? mix(.150, .112, ss(1.262, 1.40, p.y)) - x : max(-arm(p), .19 - x); return min(p.y - 1.034, neck(p, 1.338, 1.352, .076), hole * .9, .2 - x); }, o = [cut(K, S, f, { off: p => .0034 + .0018 * calm(p) + .0014 * ss(1.10, 1.05, p.y), col: () => c, plain: 9, where: p => max(calm(p), .45), hem: .0026 })]; const d = stuff('#8e4a44', LINEN); band(K, R, 1.046, .019, .0125, d); return o; };
+LEGS.skirt = (K, F, R) => { band(K, R, .986, .016, .0125, stuff(HANG.skirt.col, LINEN, .92)); return []; };
+LEGS.palmskirt = (K, F, R) => { band(K, R, .984, .012, .0135, stuff('#b7a25e', PALM, .85)); return []; };
 const FEET = SHOES;
 const OVER = {
   denimjacket: (K, F, R) => { const c = stuff('#5d7a9b', DENIM + .1), a = jacket(K, R, c, { len: OPEN.denimjacket[2], arms: .448, gap: OPEN.denimjacket, flare: .007 }); collarOf(K, R, c, {}); buttons(K, R, [...lin('#b8924c'), METAL], y => .064 + .010 * ss(1.40, 1.02, y), [1.36, 1.285, 1.21, 1.135, 1.06]); return [a]; },
@@ -298,13 +308,14 @@ export const tuck = (R, on) => { if (!!on !== !!R.tucked) { R.tucked = !!on; if 
 export function dress(R, w, s, col) {
   if (s) { if (w.over === 'coat') R.wearPoncho(); if (R.poncho) R.poncho.visible = w.over === 'coat'; if (R.hat) hat(R, w.head, dyed(col, w.head)); if (s.reef?.neck) s.reef.neck.visible = w.neck === 'pearls'; R.wornS = s; }
   if (!R.flesh) return; R.mane.set(w.hair || 'pony'); R.mane.dye(col?.hair, col?.ends, force(col, 'hair')); R.mane.over(w); R.worn = { ...w }; R.wornC = col; const key = JSON.stringify([{ ...w, hair: falls(w) }, R.tucked, R.hood, isCape(w.over) && R.hat?.visible, { ...col, hair: 0, ends: 0, k: { ...col?.k, hair: 0 } }]); if (key === R.wornKey) return; R.wornKey = key; R.wornN = (R.wornN || 0) + 1;
-  const M = parts(R), F = R.form, on = (T, id) => id && Object.hasOwn(T, id), blouse = !!w.top && !on(TOP, w.top), one = w.top === 'overall' || w.top === 'dress', breeches = !!w.legs && !on(LEGS, w.legs) && !R.tucked, boots = !!w.feet && !on(FEET, w.feet) && !R.tucked, cut_ = boots && CUT[w.feet], high = boots && !cut_, belt = !!w.belt, L = [], hide = [], keys = [];
+  const M = parts(R), F = R.form, on = (T, id) => id && Object.hasOwn(T, id), blouse = !!w.top && !on(TOP, w.top), one = w.top === 'overall' || w.top === 'dress', breeches = !!w.legs && !on(LEGS, w.legs) && !R.tucked, boots = !!w.feet && !on(FEET, w.feet) && !R.tucked, cut_ = boots && CUT[w.feet], high = boots && !cut_, belt = !!w.belt && w.top !== 'dress' /* it has a sash of its own */, L = [], hide = [], keys = [];
   soak(M.Shirt.material, 'uDye', dyed(col, w.top), .62); soak(M.Breeches.material, 'uDye', dyed(col, w.legs), .30); soak(M.Boots.material, 'uDye', dyed(col, w.feet), .075); soak(M.Boots.material, 'uBelt', dyed(col, w.belt), .06); { const d = blouse && dyed(col, w.top); R.linen = d && !d.rain ? soften([.62, .57, .48], d) : null; }
   const naked = !blouse || !breeches || !high, add = (id, key, build) => { const q = piece(id + key, R, build); L.push([q, dyed(col, id)]); if (q.cuts.length) { hide.push(...q.cuts); keys.push(id + key); } }, ctx = '|' + [w.top, w.legs, w.over, high, cut_ && w.feet, belt, !!R.tucked, HARD.has(w.under)];
-  const pull = blouse ? 0 : breeches ? .017 : .015; wind.uIn.value = pull; wind.uJack.value.set(...(OPEN[w.over] || [0, 0, 0, 0])); M.Shirt.visible = blouse; M.Breeches.visible = breeches; M.Boots.visible = boots && belt; M.boot.visible = boots && !belt; M.belt.visible = belt && !boots; R.fore.visible = false; /* the arms of the skin serve every outfit */ R.lined = blouse && breeches;
+  const pull = blouse ? 0 : breeches ? .017 : HANG[w.legs] && !R.tucked ? .002 : .015; wind.uIn.value = pull; wind.uJack.value.set(...(OPEN[w.over] || [0, 0, 0, 0])); M.Shirt.visible = blouse; M.Breeches.visible = breeches; M.Boots.visible = boots && belt; M.boot.visible = boots && !belt; M.belt.visible = belt && !boots; R.fore.visible = false; /* the arms of the skin serve every outfit */ R.lined = blouse && breeches;
   if (blouse && !SLEEVED.has(w.over)) add(w.top, '', K => kit(K, R, { rolled: 1 })); if (w.neck === 'scarf') add('scarf', '', K => kit(K, R, { neck: 'scarf' })); if (belt) add('belt', '|' + pull, K => kit(K, R, { belt: 'belt', pull }));
   if (naked) { const u = UNDER[w.under] ? w.under : 'bikini'; add(u, ctx, K => UNDER[u](K, F, R, w)); } for (const [T, id] of [[TOP, w.top], [LEGS, R.tucked ? null : w.legs], [FEET, R.tucked ? null : w.feet], [OVER, w.over], [ARMS, w.arms]]) if (on(T, id)) add(id, T === FEET ? '' : ctx, K => T[id](K, F, R, w));
   const cape = isCape(w.over) && !R.tucked, up = cape && R.hood && !R.hat?.visible; if (cape) { const d = dyed(col, w.over); add(w.over, up ? '|up' : '|down', K => { collar(K, up, lin(SHADES[w.over])); }); R.cape ??= new Cape(R); R.cape.shade(lin(SHADES[w.over]), d); damp(wind.uDamp); } if (R.cape) { if (!cape) R.cape.on = false; R.cape.mesh.visible = cape; } R.mane.mesh.visible = R.mane.knot.visible = !up;
+  { const id = R.tucked ? null : w.top === 'dress' ? 'dress' : HANG[w.legs] ? w.legs : null, A = R.hang ??= {}; if (id) (A[id] ??= new Skirt(R, id, ...rings(R, id))).shade(dyed(col, id)); for (const k in A) A[k].mesh.visible = k === id; R.skirt = A[id] || null; if (!id) wind.uLap.value = 0; }
   for (const id of [up ? null : w.head, w.over ? null : w.arms]) if (on(SMALL, id)) add(id, '|' + [blouse, falls(w)], K => { SMALL[id](K, F, R, w); }); if (boots && LACED[w.feet]) add(w.feet, 'laces', K => { LACED[w.feet](K, F, R, w); });
   // under blouse, breeches and boots there is no skin, except what an open hem might show
   wind.uSnake.value = w.feet === 'snakeboots' ? 1 : 0; wind.uHem.value = breeches && !high ? .462 : 0; wind.uTop.value.set(...(cut_ || [9, 0, 0])); wind.uTone.value.set(cut_?.[3] || '#fff');

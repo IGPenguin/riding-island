@@ -1,7 +1,7 @@
 // Her face and hands as something alive: blood under the skin where the light turns, a little sweat or rain on it, wet eyes that move in their sockets.
 import * as THREE from 'three';
 import { furNoise, lamp } from './hair.js';
-import { wind } from './dress.js';
+import { wind, UNDER } from './dress.js';
 import { LINE, LINE_GLSL, PART } from './scalp.js';
 /** warmth 0..1 (sun, running), wetness is shared with her clothes */
 export const flush = { value: 0 };
@@ -25,11 +25,11 @@ const TONE = 'vec3(.600,.315,.198)', ONE = { face: `{float nk=smoothstep(1.545,1
 function skin(m, key, face) {
   const uGaze = { value: new THREE.Vector2() }; m.onBeforeCompile = s => {
     lamp(s);
-    Object.assign(s.uniforms, { uGaze, uFlush: flush, uHue: hue, uLine: { value: LINE }, uPart: PART, uDamp: wind.uDamp, uFur: { value: furNoise() } });
+    Object.assign(s.uniforms, { uGaze, uFlush: flush, uHue: hue, uLine: { value: LINE }, uPart: PART, uDamp: wind.uDamp, uLap: wind.uLap, uFur: { value: furNoise() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying float vEye;uniform vec2 uGaze;vec3 look(vec3 p){float s=sin(uGaze.y),c=cos(uGaze.y);p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);s=sin(uGaze.x);c=cos(uGaze.x);return vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s);}')
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvP=position;vEye=0.;' + (face ? 'if(uv.x>.206&&uv.x<.3205&&uv.y>.874&&uv.y<.990){vEye=1.;objectNormal=look(objectNormal);}' : ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (face ? 'if(vEye>.5){vec3 ec=vec3(sign(position.x)*.0300,1.61267,.02927);transformed=ec+look(position-ec);}' : ''));
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying float vEye;uniform float uFlush,uDamp;uniform vec4 uHue;uniform highp sampler3D uFur;float eyeK,sheenK,irisK,hairK;' + (face ? LINE_GLSL : ''))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying float vEye;uniform float uFlush,uDamp;uniform vec4 uHue;uniform highp sampler3D uFur;float eyeK,sheenK,irisK,hairK;' + (face ? LINE_GLSL : '') + (key === 'bare' ? UNDER : ''))
       .replace('#include <map_fragment>', `#include <map_fragment>
         eyeK=step(.5,vEye);irisK=0.;hairK=0.;vec3 P=vP;${face ? SCALP : ''}${ONE[key]}vec4 nz=texture(uFur,P*7.),np=texture(uFur,P*23.);float X=abs(P.x);
         ${face ? `if(eyeK>.5){vec2 q=(vMapUv-vec2(.2628,.9310))/.0185;float r=length(q),an=atan(q.y,q.x);irisK=smoothstep(1.08,.92,r);
@@ -41,7 +41,7 @@ function skin(m, key, face) {
           float cheek=exp(-(pow((X-.040)/.020,2.)+pow((P.y-1.575)/.020,2.)))*step(.0,P.z),nose=exp(-(pow(X/.014,2.)+pow((P.y-1.582)/.014,2.)))*step(.05,P.z),lip=smoothstep(.10,.22,diffuseColor.r-diffuseColor.g*1.35)*smoothstep(.030,.022,X)*step(1.530,P.y)*step(P.y,1.566);
           diffuseColor.rgb*=mix(vec3(1.),vec3(1.05,.82,.78),clamp(cheek*(.32+.60*uFlush)+nose*(.28+.4*uFlush),0.,1.));
           float fr=smoothstep(.80,.92,np.r)*(cheek*.8+nose*.6);diffuseColor.rgb*=1.-fr*.22; /* freckles: she has been here for a while */ sheenK=lip*.9;}` : ''}
-        if(eyeK<.5){diffuseColor.rgb*=.96+.08*nz.g;sheenK=max(sheenK,max(uDamp,uFlush*.6)*(.4+.6*smoothstep(.45,.7,nz.r)));sheenK*=1.-hairK;diffuseColor.rgb*=1.-.12*uDamp;${key === 'bare' ? 'float so=smoothstep(.030,.004,P.y+(np.r-.5)*.028)*(.35+.65*smoothstep(.35,.62,np.b));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.385,.245),so*.62*(1.-.85*uDamp));sheenK*=1.-so;' : ''}}`)
+        if(eyeK<.5){diffuseColor.rgb*=.96+.08*nz.g;sheenK=max(sheenK,max(uDamp,uFlush*.6)*(.4+.6*smoothstep(.45,.7,nz.r)));sheenK*=1.-hairK;diffuseColor.rgb*=1.-.12*uDamp;${key === 'bare' ? 'float so=smoothstep(.030,.004,P.y+(np.r-.5)*.028)*(.35+.65*smoothstep(.35,.62,np.b));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.385,.245),so*.62*(1.-.85*uDamp));sheenK*=1.-so;{float un=under_(vP);diffuseColor.rgb*=un;sheenK*=un;}' : ''}}`)
       .replace('#include <normal_fragment_maps>', key === 'bare' ? THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale*(1.-.9*smoothstep(.070,.100,abs(vP.x))*step(abs(vP.x),.24)*smoothstep(1.12,1.18,vP.y)*smoothstep(1.42,1.36,vP.y));') : '#include <normal_fragment_maps>' + (face ? '\nnormal=normalize(mix(normal,nonPerturbedNormal,hairK));' : '')) // an old crease beside her chest
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=eyeK>.5?mix(.22,.07,irisK):clamp(roughness*(.90+.24*np.g)-.20*sheenK+.3*hairK,.2,1.);')
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + LIGHT)

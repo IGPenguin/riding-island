@@ -47,7 +47,7 @@ export class Cats {
   food() { return TREAT.find(k => this.s.items[k] > 0); }
   actions(near, R) {
     const s = this.s; if (this.on || s.hens.held || s.dogs.on) return; const f = this.food(); let w = null, m = 11;
-    for (const D of this.L) { const d = hyp(D.pos.x - R.x, D.pos.z - R.z); if (D.flee > 0 || D.jp) continue; if (D.tame) { if (d > 1.9 || D.v > .8 || D.gy - R.y > 1.5) continue; if (D.fed < .45 && f && !D.on) near(D.pos.x, D.pos.z, 1.9, `Feed ${D.name}`, () => this.put(f)); else near(D.pos.x, D.pos.z, 1.7, `Stroke ${D.name}`, () => this.stroke(D)); continue; } if (D.trust >= NEED && d < 2.0 && D.st === 'come') { near(D.pos.x, D.pos.z, 2.0, 'Let it sniff my hand', () => this.hand(D)); return; } if (d < m && D.trust < NEED && !(D.chew > 0)) { m = d; w = D; } }
+    for (const D of this.L) { const d = hyp(D.pos.x - R.x, D.pos.z - R.z); if (D.flee > 0 || D.jp) continue; if (D.tame) { if (d > 1.9 || D.v > .8 || D.gy - R.y > 1.5) continue; if (D.fed < .45 && f && !D.on) near(D.pos.x, D.pos.z, 1.9, `Feed ${D.name}`, () => this.put(f)); else near(D.pos.x, D.pos.z, 1.7, `Stroke ${D.name}`, () => this.stroke(D)); continue; } if (D.trust >= NEED && d < 2.0 && D.st === 'come') { near(D.pos.x, D.pos.z, 2.0, 'Let it sniff my hand', () => this.hand(D)); return; } if (d < m && abs(D.pos.y - R.y) < 3 && D.trust < NEED && !(D.chew > 0)) { m = d; w = D; } }
     if (w && f && !this.bait.some(b => !b.eaten && hyp(b.x - R.x, b.z - R.z) < 14)) { const d = hyp(w.pos.x - R.x, w.pos.z - R.z) || 1; /* an arm's length ahead: what she stands at comes first */ near(R.x + (w.pos.x - R.x) / d * 1.2, R.z + (w.pos.z - R.z) / d * 1.2, 3, `Put down ${NAME[f]}`, () => this.put(f, w)); }
   }
   /** on the ground, an arm's length away. What happens then is not up to her */
