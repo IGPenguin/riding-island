@@ -12,7 +12,6 @@ As of 27 Dec 2026. Half-done patches are on the Mac in `.claude/unfinished/` (ma
 
 ## To check
 - Rain under other roofs: stable, tent, old house (the cave is fixed)
-- First person while fishing and brushing: switched on, not looked at
 - Camera indoors: done for the old house; tent and shelter not checked
 - Lure button: planting still sits on the big button (only with the spade on a bed)
 - `tools/test/target.py`: the shot at a cow can miss because a calf stands in the way (aim of the test, not the game)
