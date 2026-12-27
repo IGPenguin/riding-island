@@ -44,7 +44,7 @@ class Swing {
 }
 
 /** what lies round her head and presses the hair down */
-const BAND = new Set(['bandana', 'headband', 'crown', 'thorncrown']);
+const BAND = new Set(['bandana', 'headband', 'headsash', 'crown', 'thorncrown']);
 
 export class HerHair {
   constructor(R) {
