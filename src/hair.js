@@ -92,7 +92,8 @@ let PLAIT = null;
 export function plait(G, len, period, rad, rings, sides, put) {
   for (let q = 0; q < 3; q++) { const base = G.p.length / 3, id = (q * .37 + .13) % 1, at = (d, o) => { const k = d / len, r = rad(k), w = d / period * 6.283 + q * 2.0944, A = r * (k > .87 ? .62 * ss(.96, .87, k) : .62); return o.set(sin(w) * A, sin(2 * w) * A * .58, d); }, c = new V(), c2 = new V(), T = new V(), B = new V(), N = new V(), e = len / rings * .3;
     for (let i = 0; i <= rings; i++) { const d = i / rings * len, k = i / rings, r = rad(k) * .60; at(d, c); at(min(len, d + e), c2).sub(at(max(0, d - e), T)); T.copy(c2).normalize(); B.set(0, 1, 0).cross(T).normalize(); N.crossVectors(T, B); for (let j = 0; j < sides; j++) { const a = j / sides * 6.283, n = B.clone().multiplyScalar(cos(a)).addScaledVector(N, sin(a)), x = c.x + n.x * r, y = c.y + n.y * r, z = c.z + n.z * r * .5, lift = min(1, max(0, .5 + y / (rad(k) * 2.2))), v2 = (d / period * .5) % 1; put(G, x, y, z, n, k, .46 + .54 * lift * (.6 + .4 * abs(sin(a * .5))), id); G.uv.push((q + .28 + .44 * abs(j / sides * 2 - 1)) / 4, .05 + .13 * abs(v2 * 2 - 1)); } }
-    for (let i = 0; i < rings; i++) for (let j = 0; j < sides; j++) { const a = base + i * sides + j, b = base + i * sides + (j + 1) % sides; G.i.push(a, b, a + sides, b, b + sides, a + sides); } }
+    for (let i = 0; i < rings; i++) for (let j = 0; j < sides; j++) { const a = base + i * sides + j, b = base + i * sides + (j + 1) % sides; G.i.push(a, b, a + sides, b, b + sides, a + sides); }
+    if (G.d) for (let i = 0; i < rings; i += 2) { const off = (min(rings, i + 2) - i) * sides; for (let j = 0; j < sides; j++) { const a = base + i * sides + j, b = base + i * sides + (j + 1) % sides; G.d.push(a, b, a + off, b, b + off, a + off); } } }
 }
 /** a row of plaits down the neck, and one thick one for the tail. Made the first time somebody asks for it */
 export function horsePlaits(coat) {

@@ -5,7 +5,7 @@ import { smooth as ss } from './island.js';
 import { horseCoat } from './genes.js';
 import { CLOTHS } from './sights.js';
 import { skins, saddle, ropeMat, BELLY } from './tack.js';
-import { rough } from './see.js';
+import { rough, lists } from './see.js';
 import { Motion } from './gait.js';
 import { bareHooves, hornShader } from './hoof.js';
 import { wearHair, hangFlowers } from './mane.js';
@@ -13,7 +13,7 @@ import { STRIPES } from './zebra.js';
 import { cutMouth, mouthMaterial, LIPS } from './mouth.js';
 import { furNoise, lamp, horseHair, noDock, hairUniforms, hairMaterial, hairDepth, Strings } from './hair.js';
 
-const V = THREE.Vector3, tmp = new V(), tmpM = new THREE.Matrix4();
+const V = THREE.Vector3, tmp = new V(), tmpA = new V(), tmpB = new V(), tmpT = new V(), tmpM = new THREE.Matrix4();
 let BLANK = null; const spotless = () => BLANK ??= (() => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; })();
 const REIN = 18, ROUND = 8, lerp = THREE.MathUtils.lerp; // pieces in a rein
 
@@ -46,7 +46,7 @@ export class Horse {
       if (!m.isMesh) return; m.material = m.material.clone(); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
       const n = m.material.name;
       if (n === 'Lash') { m.castShadow = false; (this.small ??= []).push(m); }
-      if (n === 'Horn') hornShader(m.material, { ...this.uC, wet: this.uWet });
+      if (n === 'Horn') { hornShader(m.material, { ...this.uC, wet: this.uWet }); const g = m.geometry, L = g.userData.hornL ??= lists(g, [.018, .036]); m.userData.asIs = 1; m.onBeforeRender = (r, s, cam) => g.setDrawRange(...L[cam.position.distanceToSquared(this.pos) < 25 ? 0 : 1]); m.onBeforeShadow = () => g.setDrawRange(...L[2]); m.onAfterShadow = () => g.setDrawRange(...L[0]); }
       if (n === 'Eye_Brown') { m.castShadow = false; this.eyes(m.material); }
       if (n === 'Coat') { this.coat = m; m.material.envMapIntensity = .75; m.material.roughness = .54; m.material.normalScale.setScalar(.62); this.coatShader(m.material); }
     });
@@ -202,7 +202,7 @@ export class Horse {
   clear(p, F, gap) { let w = 0, d = 0, best = 1e9, tan = 0, nx = 0, ny = 0, nz = 0; const P = F.p, D = F.d, px = p.x, py = p.y, pz = p.z; for (let j = 0, m = F.n * 3; j < m; j += 3) { const x = px - P[j], y = py - P[j + 1], z = pz - P[j + 2], e = x * x + y * y + z * z; if (e > .20) continue; const a = D[j], b = D[j + 1], c = D[j + 2], h = x * a + y * b + z * c, t = e - h * h, r = t + e * .15 + .0012, k = 1 / (r * r); w += k; d += h * k; nx += a * k; ny += b * k; nz += c * k; if (t < best) { best = t; tan = t; } } if (!w || tan > .017) return 0; d /= w; const o = (gap - d) * ss(.017, .008, tan); if (o > 0) { const l = o / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); p.x += nx * l; p.y += ny * l; p.z += nz * l; } return o; }
   /** L, R: her left and right hand in the world, or null where the reins rest on the neck. Each runs down its own side, outside the neck, and never crosses */
   updateReins(L, R) { if (!this.reins) return;
-    const a = this.reinGeo.attributes.position, A = new V(), B = new V(), J = this.rp ??= [0, 1, 2].map(() => Array.from({ length: REIN + 1 }, () => new V())), S = this.full && this.sides(), sx = Math.cos(this.yaw), sz = -Math.sin(this.yaw), T = new V(), size = this.size || 1;
+    const a = this.reinGeo.attributes.position, A = tmpA, B = tmpB, J = this.rp ??= [0, 1, 2].map(() => Array.from({ length: REIN + 1 }, () => new V())), S = this.full && this.sides(), sx = Math.cos(this.yaw), sz = -Math.sin(this.yaw), T = tmpT, size = this.size || 1;
     for (let r = 0; r < 2; r++) {
       const s = r ? -1 : 1, h = r ? R : L, l = J[r]; this.bit(s, A); if (h) B.copy(h); else this.crestAt(B).y += .018; // left alone they lie over the neck, whatever the neck does
       const low = ss(.25, 1.0, B.y - A.y - .1), sag = (h ? lerp(.055, .13, low) : .06) * size, out = (S ? .035 : .13) * size;
@@ -223,7 +223,7 @@ export class Horse {
     if (this.hang) { const M = this.motion, W = M.w, k = M.m, hs = this.hs ??= [0, 0, 0, 0], own = this.ridden ? .28 : 1, h = Math.min(dt, .033), b = Math.cos((this.phase - .1) * 6.2832 * (W[0] + W[1] > .5 ? 2 : 1)) * k * (W[0] * .05 + W[1] * .30 + W[2] * .24 + W[3] * .20) * own, back = Math.min(.5, this.speed * .028) * own - M.acc * .012; for (const i of [0, 1]) { hs[i * 2 + 1] += ((-back + b * .7 - hs[i * 2]) * 60 - hs[i * 2 + 1] * 7) * h; hs[i * 2] += hs[i * 2 + 1] * h; this.hang[i].rotation.x = -hs[i * 2]; this.hang[i].rotation.z = (i ? 1 : -1) * (.165 + Math.max(0, b) * .35) - this.roll * .6; } }
     if (this.backG) { const I = (this.mi ??= new THREE.Matrix4()).copy(this.model.matrixWorld).invert(), h = this.bits.visible ? this.bits : this.knot; this.backG.matrix.copy(this.backMatrix(tmpM)).premultiply(I); this.backG.updateMatrixWorld(true); h.matrix.multiplyMatrices(this.head.matrixWorld, this.headInv).premultiply(I); h.updateMatrixWorld(true); }
     if (this.maneF) { const I = (this.mi ??= new THREE.Matrix4()).copy(this.model.matrixWorld).invert(), Q = this.nInv ??= this.neck.map(b => { const p = this.bind[this.sk.bones.indexOf(b)]; return new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z); }); for (const m of this.maneF.children) { const n = m.userData.n; m.matrix.multiplyMatrices(this.neck[n].matrixWorld, Q[n]).premultiply(I); m.updateMatrixWorld(true); } }
-    if (this.garland) { this.garland.matrix.multiplyMatrices(this.neck[0].matrixWorld, this.neckInv).premultiply(this.model.matrixWorld.clone().invert()); this.garland.updateMatrixWorld(true); } this.animateHair(dt, windL);
+    if (this.garland) { this.garland.matrix.multiplyMatrices(this.neck[0].matrixWorld, this.neckInv).premultiply((this.mi ??= new THREE.Matrix4()).copy(this.model.matrixWorld).invert()); this.garland.updateMatrixWorld(true); } this.animateHair(dt, windL);
   }
 }
 /** where the hair of the tail starts, seen from the three bones of the dock: up, back */

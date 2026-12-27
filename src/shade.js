@@ -75,6 +75,7 @@ vec4 turf(vec2 p,vec4 B,float n1,float n2){float k=n2*.6+n1*.4;vec3 c=mix(vec3(.
 export const GLSL_WRACK = /* glsl */`float wrack1(float a){return 10.+.9*abs(sin(29.*a+.7))+.55*sin(83.*a+2.);}float wrack2(float a){return 17.2+1.6*abs(sin(17.*a+2.))+.7*sin(61.*a);}`;
 /** shade that crowns throw beyond the reach of the real shadows, along the sun: torn at the edges and full of holes, melting together where trees stand close. s: towards the sun, mid: where the real shadows are */
 export const GLSL_SHADE = /* glsl */`
-float crownShade(vec2 p,vec3 s,vec2 mid,float k){float far=smoothstep(17.,25.,distance(p,mid))*k;if(far<.01)return 0.;vec2 t=s.xz/max(s.y,.16)*6.5,q=p+t*min(1.,16./length(t));
-  q+=(vec2(vn(p*.23+3.),vn(p*.23+41.))-.5)*6.4+(vec2(vn(p*.85+11.),vn(p*.85+71.))-.5)*2.6;float a=textureLod(uShade,${onMap('q')},.8).r,g=textureLod(uShade,${onMap('(p+t*min(1.,16./length(t)))')},3.2).r,h=vn(p*.62+9.)*.55+vn(p*1.7+5.)*.45;
+float crownShade(vec2 p,vec3 s,vec2 mid,float k){float far=smoothstep(17.,25.,distance(p,mid))*k;if(far<.01)return 0.;vec2 t=s.xz/max(s.y,.16)*6.5,b=p+t*min(1.,16./length(t));
+  float g=textureLod(uShade,${onMap('b')},3.2).r;if(g<.004)return 0.;vec2 q=b+(vec2(vn(p*.23+3.),vn(p*.23+41.))-.5)*6.4+(vec2(vn(p*.85+11.),vn(p*.85+71.))-.5)*2.6;
+  float a=textureLod(uShade,${onMap('q')},.8).r,h=vn(p*.62+9.)*.55+vn(p*1.7+5.)*.45;
   return far*min(1.,.80*smoothstep(.10,.80,a*(.55+.90*h))+.55*smoothstep(.08,.75,g));}`;
