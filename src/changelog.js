@@ -1,6 +1,13 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.11.0', '28 Dec 2026', 'IGPenguin', 'Crouch/prone/slide/vault, ragdolls, horse menu, darker nights, hunting & hints', [
+    'On-foot agility & stealth: crouch to sneak, hold for prone, sprint-to-crouch slide, sprint-to-prone leap, and obstacle vaulting over fences, walls, ruins, jumps, and logs',
+    'Horse customization menu: cloned from Me with 8 tack/hair slots, 3D orbit & zoom, Bareback toggle, removable garlands, mane/tail dye pots, and stat tags',
+    'Ragdoll physics for goat & ox corpses (with auto-sleep and nudge wake-up) plus ballistic tumble for birds and small game',
+    'Survival hunting & feathers: hunt wild or owned adult livestock, wild birds, mice, lizards, and crabs with bow or axe; collect meat, eggs, and dropped feathers to craft 8 fletched arrows; cleaner bow reticle with drop stadia and simple X for barred shots',
+    'Atmosphere & UI: world-anchored rain without moving veil seam, 4 new weather states (drizzle, valley mist, dry lightning, dust haze) with clear sun dominant, darker nights where torches and fires matter, simplified bottom-edge FPS readout, tighter iPhone portrait top gap, and search hints/highlights for Eva’s drawings, Poseidon’s relics, and the intro rope/diary',
+  ]],
   ['v0.10.0', '27 Dec 2026', 'IGPenguin', 'Dark mode, rock climbing, 5-heart bond, smoother dismount, new clothes & perf', [
     'Dark mode UI toggle in Settings covering HUD, menus, diary, map, wardrobe, horse care, and splash',
     'Horses & riding: climb over boulders, 5-heart befriending with split unlocks, smooth high-speed dismount (also exits races), calmer zebra, 50% hunger grazing with livelier idle fidgets, persistent horse hunger bar on foot, and fixed first-person hoof cleaning & hoof pick in hand',

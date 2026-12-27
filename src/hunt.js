@@ -43,15 +43,16 @@ export class Hunt {
   open(id = this.cur, fresh) {
     const s = this.s, i = HUNTS.findIndex(h => h.id === id), h = HUNTS[i]; if (!h) return; if (s.panel && s.panel !== 'page') s.closePanel(); if (s.open) s.toggle(false); s.panel = 'page'; s.c.input.frozen = true; const im = $('pageI'); im.src = `./assets/ida/${h.id}.webp`; im.hidden = false; $('page').classList.add('pic'); $('pageH').textContent = this.has(id) ? h.name : ''; $('pageT').textContent = h.line; $('pageN').textContent = `Drawing ${i + 1} of ${HUNTS.length}${this.has(id) ? ', found' : ''}`; $('pageOk').textContent = fresh ? 'Keep the drawing' : 'Close'; $('page').hidden = false; s.c.sound.rustle(); $('pageOk').focus({ preventScroll: true }); s.lore.after = () => { $('page').classList.remove('pic'); im.hidden = true; if (fresh) setTimeout(() => s.c.toast(s.items.shovel ? 'A cross! Something is buried there. I have to find this view.' : 'A cross! Something is buried there. I need a spade. That old house had a garden.', 5200), 500); };
   }
-  read() { const s = this.s, b = this.b; s.busy = .7; s.hands.take(b.x, b.y, b.z, () => { this.b = null; this.saw = this.heard = 0; this.cur = HUNTS.find(h => !this.got[h.id]).id; this.hits = 0; this.told = 0; s.items.pic = 1; s.c.sound.tone(520, 180, .08, .12, 'triangle'); s.c.sound.burst(1500, .05, .14, 'bandpass', 2, 600); s.log('bottle'); s.dirty = true; s.save(); setTimeout(() => this.open(this.cur, true), 650); }, 'open'); }
+  read() { const s = this.s, b = this.b; s.busy = .7; s.hands.take(b.x, b.y, b.z, () => { this.b = null; this.saw = this.heard = 0; this.cur = HUNTS.find(h => !this.got[h.id]).id; this.hits = 0; this.told = 0; this.searchT = 0; this.hinted = 0; s.items.pic = 1; s.c.sound.tone(520, 180, .08, .12, 'triangle'); s.c.sound.burst(1500, .05, .14, 'bandpass', 2, 600); s.log('bottle'); s.dirty = true; s.save(); setTimeout(() => this.open(this.cur, true), 650); }, 'open'); }
   // ---- the digging ----
   /** the spade went in: is it here? returns true when it had to do with the hunt */
   dig(x, z) {
-    const h = this.H, s = this.s, c = this.c; if (!h || this.box) return false; const d = hyp(h.x - x, h.z - z); if (d > 17) return false; if (d < 1.9) { this.stroke(); return true; }
-    s.spade(x, z, () => { s.farm.dirt({ x, y: height(x, z), z, s: h.sand }); const w = d < 4 ? 'So close!' : d < 8 ? 'Nothing. But it’s close.' : 'Nothing. I should look at the drawing again.'; c.toast(w, 3000); }); return true;
+    const h = this.H, s = this.s, c = this.c; if (!h || this.box) return false; const d = hyp(h.x - x, h.z - z); if (d > 17) return false; if (d < 2.9) { this.stroke(); return true; }
+    this.searchT = (this.searchT || 0) + (d < 8 ? 8 : 4);
+    s.spade(x, z, () => { s.farm.dirt({ x, y: height(x, z), z, s: h.sand }); const w = d < 5 ? 'So close!' : d < 9 ? 'Nothing. But it’s close.' : 'Nothing. I should look at the drawing again.'; c.toast(w, 3000); }); return true;
   }
   stroke() {
-    const h = this.H, s = this.s, c = this.c; if (s.busy > .1 || this.box) return; s.tool = 'shovel'; s.spade(h.x, h.z, () => {
+    const h = this.H, s = this.s, c = this.c; if (s.busy > .1 || this.box) return; s.pointer.drop('hunt'); s.tool = 'shovel'; s.spade(h.x, h.z, () => {
       this.hits++; this.pit(h, this.hits); s.farm.dirt({ x: h.x, y: height(h.x, h.z), z: h.z, s: h.sand }, 20); s.farm.clear(h); c.input.rumble(.3, 80); if (this.hits === 2) c.toast('Soft. Somebody dug here before me.', 2600);
       if (this.hits > 2) { this.chest(h); c.sound.burst(420, .10, .5, 'bandpass', 2, 200); c.sound.tone(190, 120, .12, .2); c.input.rumble(.7, 160); c.toast('That wasn’t a stone!', 2400); }
     });
@@ -65,7 +66,7 @@ export class Hunt {
   chest(h) { const Q = this.box = this.s.tide.make.chest(); Q.scale.setScalar(.72); Q.position.set(h.x, height(h.x, h.z) - .30, h.z); Q.rotation.set(.10, h.x, .06); Q.up_ = height(h.x, h.z) - .06; this.G.add(Q); this.opened = 0; }
   take() {
     const h = this.H, s = this.s, c = this.c, Q = this.box; s.busy = 1.1; this.opened = .001; s.hands.take(h.x, Q.up_ + .25, h.z, () => { c.sound.creak?.(); }, 'open'); for (let i = 0; i < 18; i++) c.fx.emit(h.x, Q.up_ + .35, h.z, rr(-1, 1), rr(1.2, 2.8), rr(-1, 1), .03, 1, [.95, .78, .36], .9, 6); setTimeout(() => c.fx.burst(h.x, Q.up_ + .5, h.z, 26, true), 300);
-    this.got[h.id] = 1; this.cur = null; this.hits = 0; delete s.items.pic; this.next = this.day() + 1; if (h.item) s.items[h.item] = 1; for (const k in h.give || {}) s.add(k, h.give[k]); s.log('treasure', h.name); s.flag('hunted'); c.sound.tada(true); setTimeout(() => s.card(h.d, h.name, h.gain, `Eva’s treasure, ${this.count} of ${HUNTS.length}`, 8200), 700); if (this.count === HUNTS.length) setTimeout(() => c.toast('That’s all of them. Thank you, Eva.', 7000), 9600); this.look(); s.dirty = true; s.save();
+    this.got[h.id] = 1; this.cur = null; this.hits = 0; this.searchT = 0; this.hinted = 0; s.pointer.drop('hunt'); delete s.items.pic; this.next = this.day() + 1; if (h.item) s.items[h.item] = 1; for (const k in h.give || {}) s.add(k, h.give[k]); s.log('treasure', h.name); s.flag('hunted'); c.sound.tada(true); setTimeout(() => s.card(h.d, h.name, h.gain, `Eva’s treasure, ${this.count} of ${HUNTS.length}`, 8200), 700); if (this.count === HUNTS.length) setTimeout(() => c.toast('That’s all of them. Thank you, Eva.', 7000), 9600); this.look(); s.dirty = true; s.save();
   }
   // ---- the mouth organ ----
   play() {
@@ -79,9 +80,34 @@ export class Hunt {
   update(dt, t) {
     const s = this.s, c = this.c, me = c.me(), D = this.day(); if (!this.b && !this.cur && D >= this.next && c.playing() && this.day0 !== D) { this.day0 = D; this.wash(); this.hear = 14; } if (this.hear > 0 && c.playing() && !s.rest && !s.panel && (this.hear -= dt) <= 0 && this.b) { this.heard = 1; c.toast(this.count ? 'Clink. Another bottle, down on the beach.' : 'Something clinks, down by the waves. Glass?', 4600); } this.drift(dt, t);
     if (this.box) { const Q = this.box; Q.position.y += (Q.up_ - Q.position.y) * Math.min(1, dt * 5); if (this.opened > 0 && this.opened < 1) { this.opened = Math.min(1, this.opened + dt * 1.6); s.tide.lid({ G: Q, L: { k: 'chest' } }, this.opened); } if (this.opened >= 1 && hyp(Q.position.x - me.x, Q.position.z - me.z) > 60) this.clear(); }
-    const h = this.H; if (h && c.playing()) { const d = hyp(h.x - me.x, h.z - me.z); if (d < 26 && !this.told) { this.told = 1; c.toast('I know this view. It’s the one in the drawing.', 4200); } else if (d > 60) this.told = 0; }
+    const h = this.H; if (h && c.playing()) {
+      const d = hyp(h.x - me.x, h.z - me.z);
+      if (d < 26 && !this.told) { this.told = 1; c.toast('I know this view. It’s the one in the drawing.', 4200); } else if (d > 60) { this.told = 0; this.hinted = 0; this.searchT = Math.max(0, (this.searchT || 0) - dt * .5); }
+      if (!this.box && !this.hits && !s.rest && !s.panel && d < 34) {
+        this.searchT = (this.searchT || 0) + dt;
+        if (!this.hinted && this.searchT > 16) {
+          this.hinted = 1;
+          c.think(s.items.shovel ? 'Wait—the earth has settled right over there.' : 'Right around here… I need Eva’s spade from the old garden.', 4800);
+          s.pointer.at('hunt', h.x, h.z, { up: .36, r: 2.2, T: 120 });
+        }
+      }
+      if (!this.box && d < 24 && (this.hinted || d < 12)) {
+        if (!this.spotG) {
+          const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 30);
+          g.addColorStop(0, 'rgba(255,244,195,.95)'); g.addColorStop(.32, 'rgba(255,220,130,.55)'); g.addColorStop(1, 'rgba(255,205,110,0)');
+          x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+          this.spotG = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+          this.G.add(this.spotG);
+        }
+        const pulse = .35 + .65 * (.5 + .5 * Math.sin(t * 2.8));
+        this.spotG.visible = true;
+        this.spotG.position.set(h.x, height(h.x, h.z) + .22, h.z);
+        this.spotG.material.opacity = (this.hinted ? .78 : .32 * ss(12, 5, d)) * pulse;
+        this.spotG.scale.setScalar((this.hinted ? .85 : .48) + .18 * pulse);
+      } else if (this.spotG) this.spotG.visible = false;
+    } else if (this.spotG) this.spotG.visible = false;
     if (this.tune > 0) { this.tune -= dt; s.busy = Math.max(s.busy, .3); for (const A of this.crowd || []) { const d = hyp(A.pos.x - me.x, A.pos.z - me.z), i = this.crowd.indexOf(A); if (d > 3.2 + i * .35 && !A.pen) A.to = { x: me.x + Math.sin(i * 2.4) * 2.6, z: me.z + Math.cos(i * 2.4) * 2.6, v: d > 14 ? 5 : 1.8 }; } if (this.tune <= 0) this.end?.(); }
-    const H = c.ridden(); if (this.has('lagoon')) { for (const q of c.herd()) if (q.saddle && !q.lantern) this.hang(q); if (H?.lantern) { const n = ss(.22, .42, c.weather.night); H.lantern.userData.g.emissiveIntensity = n * (3.4 + .4 * Math.sin(t * 13) * Math.sin(t * 7.3)); if (n > 0) { const p = H.lantern.getWorldPosition(this.lp ??= new V()); s.lights.add(p.x + Math.cos(H.yaw) * 1.3 + Math.sin(H.yaw) * .9, p.y + .25, p.z - Math.sin(H.yaw) * 1.3 + Math.cos(H.yaw) * .9, .62 * n); } } }
+    const H = c.ridden(); if (this.has('lagoon')) { for (const q of c.herd()) if (q.saddle && !q.lantern) this.hang(q); if (H?.lantern) { const n = ss(.22, .42, c.weather.night); H.lantern.userData.g.emissiveIntensity = n * (3.4 + .4 * Math.sin(t * 13) * Math.sin(t * 7.3)); if (n > 0) { const p = H.lantern.getWorldPosition(this.lp ??= new V()); s.lights.add(p.x + Math.cos(H.yaw) * 1.3 + Math.sin(H.yaw) * .9, p.y + .25, p.z - Math.sin(H.yaw) * 1.3 + Math.cos(H.yaw) * .9, .85 * n); } } }
     for (const q of c.herd()) if (q.lantern && q !== H) q.lantern.userData.g.emissiveIntensity = 0;
   }
   /** glass and brass, behind the rider's left knee */
@@ -97,7 +123,7 @@ export class Hunt {
   look() { }
   clear() { if (this.box) { this.G.remove(this.box); this.box = null; } if (this.pitM) { this.G.remove(this.pitM); this.pitM = null; } this.pm = null; this.opened = 0; }
   actions(near) {
-    const b = this.b, h = this.H, s = this.s; if (b?.x !== undefined) near(b.x, b.z, 1.9, 'Open the bottle', () => this.read()); if (h && this.box && !this.opened) near(h.x, h.z, 2.3, 'Open the box', () => this.take()); else if (h && s.items.shovel && !this.box) near(h.x, h.z, this.hits ? 2.2 : 1.7, this.hits ? 'Dig deeper' : 'Dig here', () => this.stroke());
+    const b = this.b, h = this.H, s = this.s; if (b?.x !== undefined) near(b.x, b.z, 1.9, 'Open the bottle', () => this.read()); if (h && this.box && !this.opened) near(h.x, h.z, 2.5, 'Open the box', () => this.take()); else if (h && s.items.shovel && !this.box) near(h.x, h.z, this.hits ? 3.4 : 3.2, this.hits ? 'Dig deeper' : 'Dig here', () => this.stroke());
   }
   data() { return { g: Object.keys(this.got), c: this.cur, b: this.b ? [+this.b.a.toFixed(3), +this.b.o.toFixed(1)] : 0, n: this.next, h: this.hits }; }
   load(d) { if (!d) return; for (const k of d.g || []) if (HUNTS.some(h => h.id === k)) this.got[k] = 1; this.cur = HUNTS.some(h => h.id === d.c) && !this.got[d.c] ? d.c : null; if (d.b) { this.b = { a: +d.b[0] || 0, o: +d.b[1] || 0 }; this.heard = 1; } this.next = d.n || 3; if (this.cur && d.h) { this.hits = d.h; this.pit(this.H, d.h); if (d.h > 2) this.chest(this.H); } if (this.cur) this.s.items.pic = 1; else delete this.s.items.pic; }

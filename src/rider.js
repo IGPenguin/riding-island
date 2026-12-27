@@ -267,6 +267,116 @@ export class Rider {
   }
   /** bend the knees and lean over, boots where they are */
   crouch(drop, lean = 0, back = 0) { this.hips.position.y -= drop; this.hips.position.z -= back; this.hips.rotation.x += lean; }
+  /** sneaky crouched walk or stand: keeps grounded foot IK and drops posture cleanly */
+  crouchPose(dt, v, t) {
+    this.walk(dt, v, t);
+    if (this.deep > 1.05 || this.up) return;
+    this.act = this.go ? 'crouchGo' : 'crouch'; this.settle = .22;
+    this.hips.position.y -= .29; this.hips.position.z -= .08;
+    this.hips.rotation.x += .34; this.torso.rotation.x += .28; this.head.rotation.x -= .54;
+    for (const i of [0, 1]) {
+      const s = i ? 1 : -1;
+      this.leg[i].pole.x += s * .14;
+      if (!this.cmd[i].q) this.swing(i, .16 + (this.go ? -Math.cos((this.phase + i * .5) * 6.283) * .12 : 0), .68, .18, .08);
+    }
+  }
+  /** flat on the belly: still or army-crawling along the terrain slope */
+  pronePose(dt, v, t) {
+    const mv = ss(.06, .35, v);
+    if (mv > .01) this.crawlP = ((this.crawlP || 0) + v * 1.15 * dt) % 1;
+    const ph = (this.crawlP || 0) * 6.2832;
+    const slope = clamp((this.lay(0, .45) - this.lay(0, -.45)) / .9, -.6, .6);
+    this.begin(mv > .1 ? 'crawl' : 'prone', 'ground'); this.plant = null; this.settle = .24;
+    const gy = this.lay(0, 0) * .35;
+    this.hips.position.set(Math.sin(ph) * .030 * mv, .165 + gy, -.06);
+    this.hips.rotation.set(1.42 - slope * .85, Math.sin(ph) * .11 * mv, Math.sin(ph) * .07 * mv);
+    this.torso.rotation.set(-.15 + Math.sin(t * 1.4) * .014, -Math.sin(ph) * .15 * mv, 0);
+    this.head.rotation.set(-1.08 + slope * .35, (this.turnTo || 0) * .5 + Math.sin(t * .38) * .12 * (1 - mv), 0);
+    for (const i of [0, 1]) {
+      const s = i ? 1 : -1, p = Math.sin(ph + i * Math.PI) * mv, pull = Math.max(0, p);
+      const fx = s * (.12 + pull * .13), fz = -.80 + pull * .26;
+      this.foot(i, new V(fx, .095 + this.lay(fx, fz), fz), new V(s * (.45 + pull * .7), -.2, -.4), 1.32 - pull * .3, s * .25);
+      const reach = Math.max(0, -p);
+      const hx = s * (.19 - reach * .04), hz = .58 + reach * .18;
+      this.hold(i, new V(hx, .09 + this.lay(hx, hz) + reach * .03, hz), palm(i, new V(0, -1, -.15), new V(-s * .25, 0, 1)), 'flat', new V(s * .85, .25, -.35), true);
+    }
+  }
+  /** sprint-to-crouch momentum slide: one leg extended forward, other tucked, body leaned back */
+  slidePose(u, leg, slope) {
+    const end = ss(.72, 1, u), sg = leg ? 1 : -1;
+    this.begin('slide', 'ground'); this.plant = null; this.settle = .16;
+    this.hips.position.set(0, lerp(.28, .44, end), -.05);
+    this.hips.rotation.set(lerp(-.44, .18, end) - clamp(slope, -.4, .4) * .45, -sg * .24 * (1 - end), sg * .18 * (1 - end));
+    this.torso.rotation.set(lerp(.28, .22, end), sg * .22 * (1 - end), -sg * .14 * (1 - end));
+    this.head.rotation.set(lerp(.16, -.30, end), 0, 0);
+    for (const i of [0, 1]) {
+      const s = i ? 1 : -1, lead = i === leg;
+      if (lead) {
+        const fx = s * .10, fz = lerp(.58, .24, end);
+        this.foot(i, new V(fx, .11 + this.lay(fx, fz), fz), new V(s * .15, .35, 1), -.32 * (1 - end), s * .08);
+      } else {
+        const fx = s * lerp(.23, .11, end), fz = lerp(-.14, -.06, end);
+        this.foot(i, new V(fx, .105 + this.lay(fx, fz), fz), new V(s * .85, .25, .65), .45 * (1 - end), s * .35);
+      }
+      if (lead) this.swing(i, .55 * (1 - end), .95, .32, .12);
+      else this.hold(i, new V(s * .30, .14 + this.lay(s * .30, -.12), -.12), palm(i, new V(0, -1, 0), new V(s * .4, 0, 1)), 'flat', new V(s * .6, .2, -.7), true);
+    }
+  }
+  /** sprint-to-prone leap (dolphin dive) and chest/forearm landing skid */
+  divePose(airU, landU, slope) {
+    this.begin(landU > 0 ? 'diveLand' : 'dive', 'ground'); this.plant = null; this.settle = .15;
+    if (landU <= 0) {
+      const k = ss(0, .55, airU);
+      this.hips.position.set(0, lerp(.72, .30, airU), .04);
+      this.hips.rotation.set(lerp(.62, 1.38, k), 0, 0);
+      this.torso.rotation.set(-.12 * k, 0, 0);
+      this.head.rotation.set(-lerp(.45, 1.02, k), 0, 0);
+      for (const i of [0, 1]) {
+        const s = i ? 1 : -1;
+        this.foot(i, new V(s * .11, lerp(.28, .22, k), lerp(-.58, -.78, k)), new V(s * .25, -.35, -.5), 1.25, s * .1);
+        this.hold(i, new V(s * .20, lerp(.68, .28, airU), lerp(.64, .74, k)), palm(i, new V(0, -1, -.3), new V(0, 0, 1)), 'flat', new V(s * .65, -.2, -.45), true);
+      }
+    } else {
+      const sk = 1 - ss(0, 1, landU);
+      this.hips.position.set(0, .165 + this.lay(0, 0) * .35, -.05);
+      this.hips.rotation.set(1.42 - clamp(slope, -.5, .5) * .75, 0, 0);
+      this.torso.rotation.set(-.14 - .08 * sk, 0, 0);
+      this.head.rotation.set(-1.06, 0, 0);
+      for (const i of [0, 1]) {
+        const s = i ? 1 : -1, hz = .62 + sk * .12, hx = s * (.20 + sk * .04);
+        this.foot(i, new V(s * .12, .095 + this.lay(s * .12, -.80), -.80), new V(s * .45, -.2, -.4), 1.32, s * .25);
+        this.hold(i, new V(hx, .09 + this.lay(hx, hz), hz), palm(i, new V(0, -1, -.15), new V(-s * .2, 0, 1)), 'flat', new V(s * .85, .25, -.35), true);
+      }
+    }
+  }
+  /** speed-vault or two-hand vault over a fence, ruin wall, or low obstacle */
+  vaultOver(u, handWorld, h, side, two) {
+    this.begin('vault', 'ground'); this.plant = null; this.settle = .15;
+    const mid = Math.sin(u * Math.PI), plantOn = u > .08 && u < .78;
+    const roll = side * (two ? .42 : .64) * mid;
+    this.hips.position.set(-side * .08 * mid, .92 - .10 * mid, .06 * mid);
+    this.hips.rotation.set(.38 * mid, -side * .28 * mid, roll);
+    this.torso.rotation.set(.34 * mid, side * .22 * mid, -roll * .45);
+    this.head.rotation.set(-.45 * mid, 0, -roll * .35);
+    for (const i of [0, 1]) {
+      const s = i ? 1 : -1, lead = (side > 0 ? i === 1 : i === 0);
+      const fx = side * (.24 + (lead ? .12 : -.02)) * mid + s * .09 * (1 - mid);
+      const fy = lerp(.12, .48 + (lead ? .08 : -.04), mid);
+      const fz = lerp(-.22, .26, ss(.1, .9, u)) + (lead ? .10 : -.08) * mid;
+      this.foot(i, new V(fx, fy, fz), new V(side * .55 * mid + s * .14, .35, 1), .55 * mid, s * .1);
+    }
+    const hl = this.own(handWorld);
+    const plantIdx = side > 0 ? 0 : 1; // plant the hand on the inside of the leg swing
+    for (const i of [0, 1]) {
+      const s = i ? 1 : -1;
+      if (plantOn && (two || i === plantIdx)) {
+        const p = hl.clone(); if (two) p.x += s * .15;
+        this.hold(i, p, palm(i, new V(0, -1, 0), new V(0, 0, 1)), 'flat', new V(s * .55, .25, -.75), true);
+      } else {
+        this.swing(i, .65 * mid, .85, .38 * mid + .18, .12);
+      }
+    }
+  }
   /** up onto a horse or down from it. k 0..1; o: side, seat (world), yaw, base (ground under the horse), at (where she stands), stir, thrown */
   vault(k, up, o) {
     const s = o.side, f = new V(Math.sin(o.yaw), 0, Math.cos(o.yaw)), l = new V(f.z, 0, -f.x), sy = o.seat.y - o.base.y, W = (x, y, z) => o.base.clone().addScaledVector(l, x).addScaledVector(f, z).add(new V(0, y, 0)), O = this.root, near = s > 0 ? 1 : 0, far = 1 - near, face = up ? 1 - ss(.42, .84, k) : ss(.55, .95, k) * 0; O.position.copy(o.at); O.rotation.set(0, o.yaw - s * 1.15 * face, 0); O.updateMatrixWorld(true); this.begin(up ? 'up' : 'down', 'ground'); this.plant = null;

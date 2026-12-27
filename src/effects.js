@@ -89,27 +89,30 @@ export class Contact {
   end() { this.mesh.count = this.i; this.mesh.instanceMatrix.needsUpdate = true; }
 }
 
-/** Rain in three depths: real streaks around the camera, long and soft up close and fine further off, that slant with the wind and with the speed of the ride; behind
- *  them veils that blow past; and on the ground every drop that lands throws up a small crown and leaves a ring. */
+/** Rain in continuous world-space depth bands: real streaks around the camera that slant with wind and ride speed,
+ *  soft world-anchored distant rain squalls (never glued to the camera), and impact crowns/rings on the ground. */
 export class Rain {
-  constructor(n = 4400, m = 220) {
+  constructor(n = 4800, m = 220) {
     this.group = new THREE.Group(); this.off = { value: new THREE.Vector2() }; this.uGo = { value: new V() }; this.at = new V(); this.dt = 0; const own = { ...sky, ...roofUniforms, uWind: wind.uWind, uOff: this.off, uGo: this.uGo };
     const q = new Float32Array(n * 4).map(Math.random), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('seed', new THREE.InstancedBufferAttribute(q, 4)); g.instanceCount = n;
-    // near ones live in a box of 6 m, the others in one of 20 m; both wrap around the camera, so a small number fills the view
-    this.drops = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: own, vertexShader: `${GLSL_ROOF}attribute vec4 seed;uniform float uTime,uRain;uniform vec3 uWind,uGo;uniform vec2 uOff;varying float vA;varying vec2 vQ;void main(){vQ=position.xy;float nr=step(seed.w,.24),S=mix(20.,6.,nr),H=mix(13.,7.,nr),fall=15.+5.*fract(seed.x*37.);
+    // three overlapping world-space boxes (6 m near, 14 m mid, 28 m far) wrap smoothly around cameraPosition with no seam
+    this.drops = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: own, vertexShader: `${GLSL_ROOF}attribute vec4 seed;uniform float uTime,uRain;uniform vec3 uWind,uGo;uniform vec2 uOff;varying float vA;varying vec2 vQ;void main(){vQ=position.xy;float b0=step(seed.w,.20),b1=step(.20,seed.w)*step(seed.w,.62),b2=1.-b0-b1;float S=b0*6.+b1*14.+b2*28.,H=b0*7.+b1*12.+b2*18.,fall=14.5+5.5*fract(seed.x*37.);
       vec3 B=vec3(S,H,S),w=seed.xyz*B+vec3(uOff.x,-mod(fall*uTime,H*64.),uOff.y);w=mod(w-cameraPosition+B*.5,B)-B*.5+cameraPosition;float dc=length(w-cameraPosition);
-      vec3 v=vec3(uWind.x*3.2,-fall,uWind.z*3.2)-uGo,e=normalize(v),s=normalize(cross(e,w-cameraPosition));float wd=max(.0016+.0016*fract(seed.y*91.),dc*.00068);
-      vA=smoothstep(S*.5,S*.32,dc)*smoothstep(.8,2.4,dc)*(.35+.65*fract(seed.z*53.))*(1.-.45*nr)*step(fract(seed.w*77.),.15+uRain);
+      float goK=smoothstep(16.,2.,dc)*.62;vec3 v=vec3(uWind.x*3.2,-fall,uWind.z*3.2)-uGo*goK,e=normalize(v),s=normalize(cross(e,w-cameraPosition));float wd=max(.0014+.0014*fract(seed.y*91.),dc*.00062);
+      float fadeIn=b0*smoothstep(.7,1.9,dc)+b1*smoothstep(1.8,3.6,dc)+b2*smoothstep(5.0,8.0,dc);
+      float fadeOut=smoothstep(S*.5,S*.30,dc);
+      vA=fadeIn*fadeOut*(.35+.65*fract(seed.z*53.))*(b0*.58+b1*.88+b2*.62)*step(fract(seed.w*77.),.15+uRain);
       if(uRoofN>0)vA*=1.-roofOver(w);
-      w+=s*position.x*wd-v*(position.y-.5)*mix(.030,.017,nr);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-      fragmentShader: `uniform float uRain,uAmb;uniform vec3 uHor;uniform vec4 uFlash;varying float vA;varying vec2 vQ;void main(){float a=max(0.,1.-vQ.x*vQ.x)*smoothstep(0.,.35,vQ.y)*smoothstep(1.,.55,vQ.y);gl_FragColor=vec4(uHor*1.05+vec3(.20,.23,.26)*(.20+uAmb)+uFlash.w*.7,a*vA*uRain*.50);
+      w+=s*position.x*wd-v*(position.y-.5)*(b0*.017+b1*.026+b2*.032);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+      fragmentShader: `uniform float uRain,uAmb;uniform vec3 uHor;uniform vec4 uFlash;varying float vA;varying vec2 vQ;void main(){float a=max(0.,1.-vQ.x*vQ.x)*smoothstep(0.,.35,vQ.y)*smoothstep(1.,.55,vQ.y);gl_FragColor=vec4(uHor*1.05+vec3(.20,.23,.26)*(.20+uAmb)+uFlash.w*.7,a*vA*uRain*.48);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` })); this.drops.frustumCulled = false; this.drops.renderOrder = 6;
-    // the rain too far off to see drop by drop: streaked veils on a drum around the camera, two sheets that slide over one another
-    this.veil = new THREE.Mesh(new THREE.CylinderGeometry(19, 19, 34, 28, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: { ...own }, vertexShader: 'varying vec2 vQ;varying float vH;varying vec3 vRw;void main(){vQ=uv;vH=position.y;vRw=position+cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(vRw,1.);}', fragmentShader: `${GLSL_ROOF}uniform sampler2D uAirN;uniform float uTime,uRain,uAmb;uniform vec3 uHor,uWind;uniform vec4 uFlash;varying vec2 vQ;varying float vH;varying vec3 vRw;void main(){float sl=vH*.0022*uWind.x;
-      float a=texture2D(uAirN,vec2(vQ.x*47.+sl*21.,vH*.013+uTime*.31),-1.).a,b=texture2D(uAirN,vec2(vQ.x*29.+sl*13.+.37,vH*.008+uTime*.23),-1.).a,g=texture2D(uAirN,vec2(vQ.x*2.+sl+uTime*.05*uWind.x,vH*.006+uTime*.05)).g;
-      float k=(smoothstep(.50,.95,a)*.8+smoothstep(.50,.95,b))*(.30+.9*smoothstep(.30,.75,g))+.16*g;if(uRoofN>0)k*=1.-roofOver(vRw);gl_FragColor=vec4(uHor*1.08+vec3(.05)*uAmb+uFlash.w*.4,k*uRain*.21*smoothstep(17.,7.,abs(vH))*smoothstep(-3.,2.5,vH));
+    // distant rain mist & drifting squall sheets sampled purely in world XZ space so riding never drags a second layer forward
+    this.veil = new THREE.Mesh(new THREE.CylinderGeometry(28, 28, 38, 28, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: { ...own }, vertexShader: 'varying float vH;varying vec3 vRw;void main(){vH=position.y;vRw=position+cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(vRw,1.);}', fragmentShader: `${GLSL_ROOF}uniform sampler2D uAirN;uniform float uTime,uRain,uAmb;uniform vec2 uOff;uniform vec3 uHor,uWind;uniform vec4 uFlash;varying float vH;varying vec3 vRw;void main(){vec2 wp=(vRw.xz-uOff)*.028;float h=(vRw.y)*.012;
+      float g1=texture2D(uAirN,wp+vec2(uTime*.012*uWind.x,h+uTime*.04)).g;
+      float g2=texture2D(uAirN,wp*1.7+vec2(.37-uTime*.009*uWind.z,h*1.4+uTime*.06)).g;
+      float k=(smoothstep(.24,.82,g1)*.65+smoothstep(.28,.86,g2)*.45)*.38;if(uRoofN>0)k*=1.-roofOver(vRw);gl_FragColor=vec4(uHor*1.06+vec3(.04)*uAmb+uFlash.w*.35,k*uRain*.32*smoothstep(19.,7.,abs(vH))*smoothstep(-4.,3.,vH));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` })); this.veil.frustumCulled = false; this.veil.renderOrder = 5;
@@ -122,8 +125,8 @@ export class Rain {
   }
   /** a drop lands here */
   land(x, y, z) { this.i = (this.i + 1) % this.m; const t = sky.uTime.value + Math.random() * .03; this.hit.setXYZW(this.i, x, y, z, y > height(x, z) + .04 ? t : -t); /* minus: on land, where there is no ring */ this.hit.needsUpdate = true; }
-  /** drift is added up, so a change of wind never makes the rain jump */
-  update(dt, k) { const W = wind.uWind.value, o = this.off.value; o.x = (o.x + W.x * 3.2 * dt) % 60; o.y = (o.y + W.z * 3.2 * dt) % 60; this.group.visible = k > .02; this.dt += dt; }
+  /** drift is added up, so a change of wind never makes the rain jump; wrap at 420 (common multiple of 6, 14, 28) */
+  update(dt, k) { const W = wind.uWind.value, o = this.off.value; o.x = (o.x + W.x * 3.2 * dt) % 420; o.y = (o.y + W.z * 3.2 * dt) % 420; this.group.visible = k > .02; this.dt += dt; }
   /** how fast the camera itself moves through the rain, smoothed; a jump of the camera does not count */
   see(p) { if (this.dt < .001) return; const dx = (p.x - this.at.x) / this.dt, dy = (p.y - this.at.y) / this.dt, dz = (p.z - this.at.z) / this.dt, q = this.uGo.value, k = 1 - Math.exp(-this.dt * 6); if (dx * dx + dz * dz + dy * dy < 400) { q.x += (dx - q.x) * k; q.y += (dy - q.y) * k; q.z += (dz - q.z) * k; } this.at.copy(p); this.dt = 0; }
 }

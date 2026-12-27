@@ -1,0 +1,374 @@
+// The horse's own dressing page: cloned from the Me menu (#me). The horse stands in the middle,
+// round it every piece of tack and hair style, slot by slot, with 3D orbit, zoom, dye pots, and stat tags.
+import * as THREE from 'three';
+import { height } from './island.js';
+import { CLOTHS } from './sights.js';
+import { DYES, allDyes, MANES, TAILS, tailEnd, plain, wearHair } from './mane.js';
+import { MILD, slide } from './dye.js';
+import { GEAR } from './care.js';
+import { hearts } from './bond.js';
+import { nature, him } from './nature.js';
+const $ = id => document.getElementById(id), V = THREE.Vector3, { sin, cos, min, max, abs, exp, PI, hypot } = Math;
+const P = d => `<path d="${d}"/>`;
+const svg = (d, c) => `<svg viewBox="0 0 24 24" aria-hidden="true"${c ? ` style="--c:${c}"` : ''}>${d}</svg>`;
+
+const I = {
+  halter: P('M5 6c6-4 12 0 12 5s-5 8-9 6-3-8 2-8 5 6 2 8M10 17l-2 4'),
+  bridle: GEAR.bridle[1],
+  saddle: GEAR.saddle[1],
+  collar: GEAR.collar[1],
+  rug: GEAR.rug[1],
+  garland: P('M3 8c3 9 15 9 18 0') + '<circle cx="5.500" cy="11.500" r="2.200"/><circle cx="12" cy="14.700" r="2.200"/><circle cx="18.500" cy="11.500" r="2.200"/>',
+  bloom: P('M5 20c0-8 3-13 9-15M14 5l4-1-1 4') + '<circle cx="8" cy="13" r="1.700"/><circle cx="10.500" cy="9" r="1.700"/><circle cx="14" cy="6" r="1.700"/>',
+  m0: P('M5 5c5-2 10 0 13 5M6 5.500c0 5-1 8-2.500 11M9 5c.5 5 0 9-1.500 13M12.500 6c.5 5 .5 8-1 12M16 8c.5 4 .5 7-.5 10'),
+  m1: P('M4 6c5-3 11-2 16 2M7 5.500l-1.500 3L7 11l-1.500 3L7 17l-1 3M12.500 5.500 11 8.500l1.500 2.500-1.500 3 1.500 3-1 3M18 7.500l-1.500 3L18 13l-1.500 3 1 3'),
+  m2: P('M4 8c5-3 11-2 16 2M6 7.500v4M9 6.500v4M12 6.500v4.500M15 7.500v4.500M18 9v4'),
+  m3: P('M3 16c5-4 12-4 18 0M5 14.500 4 8M8 13l-.5-7.500M12 12.500V4.500M16 13l1-7.500M19 14.500l1.500-6'),
+  t0: P('M10 3c-2.500 3-3 8-2.500 14M12 3c-.8 4-1.500 9 0 14M14 3c1.700 3 2.500 8 2 14M10 3h4'),
+  t1: P('M10 3h4M10 3l4 4-4 4 4 4-3.500 3.500M14 3l-4 4 4 4-4 4 3.500 3.500M10.500 18.500 12 22l1.500-3.500'),
+  t2: P('M9.500 3h5M9.500 3C8 7 8 11 8 15h8c0-4 0-8-1.500-12M11 15V5M13.500 15V5'),
+  t3: P('M10 2c-4 5-5 12-4 18M12 2c-1 5-2 12 0 18M14 2c3 5 4 12 3.500 18M10 2h4M3 22h18'),
+};
+const SLOTS = [
+  ['head', 'Headstall'], ['mane', 'Mane'], ['garland', 'Garland'], ['collar', 'Breast collar'],
+  ['saddle', 'Saddle'], ['cloth', 'Blanket'], ['bloom', 'Flowers'], ['tail', 'Tail'],
+];
+
+export class HorseMenu {
+  constructor(s) {
+    this.s = s; this.c = s.c; this.H = null; this.on = false; this.at = 'saddle'; this.vat = false;
+    this.spin = 1.25; this.lift = 0; this.zoom = 1; this.eyeP = new V(); this.eyeL = new V();
+    this.bare = {}; this.ui();
+  }
+  ui() {
+    const st = document.createElement('style');
+    st.textContent = `body.hm-open #hud,body.hm-open #think,body.hm-open #card{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+#horseMenu{position:fixed;inset:0;z-index:4;touch-action:none}#horseMenu[hidden]{display:none}#horseMenu svg{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+#horseMenu .top{position:absolute;top:calc(10px + var(--et,var(--t)));left:calc(10px + var(--l,0px));display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 24px - var(--l,0px) - var(--r,0px));pointer-events:none}
+#horseMenu .who{display:flex;gap:6px;align-items:center;pointer-events:auto;overflow-x:auto;max-width:100%}
+#horseMenu .who button{position:relative;flex:none;min-height:36px;padding:0 13px;border-radius:18px;font:600 15px/1 var(--serif);background:var(--card,#f7ecd2);box-shadow:0 0 0 1px var(--line,rgba(94,64,32,.28)),0 3px 10px rgba(20,12,4,.32);color:var(--ink);touch-action:manipulation;display:inline-flex;align-items:center;gap:6px}
+#horseMenu .who button.on{background:var(--sel,#fbd98d);box-shadow:0 0 0 2px var(--sel-ring,#d99a2a),0 3px 10px rgba(20,12,4,.32)}
+#horseMenu .who .hts{margin:0;display:inline-flex;gap:1px}#horseMenu .who .hts svg{width:13px;height:13px}
+#horseMenu .col{position:absolute;top:calc(54px + var(--et,var(--t)));bottom:calc(10px + var(--b));display:flex;flex-direction:column;justify-content:center;gap:8px;pointer-events:none}#horseMenu .col.l{left:calc(10px + var(--l,0px))}
+#horseMenu .slot{pointer-events:auto;position:relative;width:56px;height:56px;flex:0 1 56px;min-height:44px;border-radius:14px;background:var(--card,#f7ecd2);box-shadow:0 0 0 1px var(--line,rgba(94,64,32,.28)),0 3px 10px rgba(20,12,4,.32);color:var(--icon,#5d3d20);display:grid;place-items:center;touch-action:manipulation}
+#horseMenu .slot svg{width:34px;height:34px}#horseMenu .slot.empty svg{opacity:.28}#horseMenu .slot.sel{box-shadow:0 0 0 2.5px var(--sel-ring,#d99a2a),0 3px 10px rgba(20,12,4,.32);background:var(--sel,#fbe3a8)}
+#horseMenu .slot .sw{width:30px;height:26px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(60,36,14,.35)}
+#horseMenu .pick{position:absolute;display:flex;flex-direction:column;background:var(--card,#f7ecd2);border-radius:20px;box-shadow:0 0 0 1px var(--line,rgba(94,64,32,.25)),0 10px 34px rgba(20,12,4,.45);overflow:hidden;color:var(--ink)}
+#horseMenu .pick header{display:flex;align-items:center;gap:4px;padding:6px 6px 2px 12px;flex:none}#horseMenu .pick h2{font:700 18.5px/1.15 var(--slab);margin:0;flex:1;min-width:0;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#horseMenu .dip,#horseMenu .x{flex:none;white-space:nowrap}#horseMenu .pick .x{width:36px;height:36px}#horseMenu .pick .x svg{width:17px;height:17px}
+#horseMenu .dip{min-height:34px;padding:0 10px;border-radius:17px;font:600 13px/1 var(--serif);background:var(--soft,rgba(94,64,32,.12));color:var(--ink);touch-action:manipulation;position:relative}#horseMenu .dip::before{content:"";position:absolute;inset:-4px 0}#horseMenu .dip.on{background:var(--leaf);color:#fff}
+#horseMenu .vat{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--soft,rgba(94,64,32,.12));color:var(--icon,#5d3d20);touch-action:manipulation;flex:none}#horseMenu .vat svg{width:20px;height:20px}#horseMenu .vat.on{background:#d99a2a;color:#24180c}#horseMenu [hidden]{display:none!important}
+#horseMenu .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 10px 10px;touch-action:pan-y}
+#horseMenu .row{display:grid;grid-template-columns:42px 1fr;gap:1px 10px;align-items:center;width:100%;min-height:56px;padding:6px 10px 7px 7px;margin-bottom:6px;border-radius:12px;background:var(--surf,rgba(255,253,246,.62));box-shadow:0 0 0 1px var(--line);text-align:left;color:var(--ink);touch-action:pan-y}
+#horseMenu .row svg.i{grid-row:1/3;width:36px;height:36px;color:var(--icon,#5d3d20)}#horseMenu .row .sw{grid-row:1/3;width:36px;height:30px;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(60,36,14,.32)}
+#horseMenu .row b{font:600 16.5px/1.2 var(--serif)}#horseMenu .row small{font-size:13px;line-height:1.3;color:var(--ink2)}
+#horseMenu .row.sel{background:var(--sel,#fbd98d);box-shadow:0 0 0 2px var(--sel-ring,#d99a2a)}#horseMenu .row.no{opacity:.58}
+#horseMenu .fx{display:inline-flex;gap:3px 9px;flex-wrap:wrap;font:600 12.5px/1.3 "Avenir Next",Avenir,system-ui,sans-serif}#horseMenu .fx i{font-style:normal;color:var(--good,#3f6b35);white-space:nowrap}
+#horseMenu .more{display:block;width:100%;min-height:44px;border-radius:12px;font:600 15px/1 var(--serif);color:var(--ink2);touch-action:manipulation}
+#horseMenu .hint{margin:2px 4px 9px;font-size:13.5px;line-height:1.35;color:var(--ink2)}
+#horseMenu .pots{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:7px}#horseMenu .pots button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:66px;padding:7px 2px 6px;border-radius:12px;background:var(--surf,rgba(255,253,246,.62));box-shadow:0 0 0 1px var(--line);color:var(--ink);font:600 13px/1.1 var(--serif);touch-action:pan-y}#horseMenu .pots i{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(60,36,14,.35)}#horseMenu .pots small{font-size:11px;line-height:1.1;color:var(--ink2)}#horseMenu .pots .no{opacity:.55}#horseMenu .pots .sel{background:var(--sel,#fbd98d);box-shadow:0 0 0 2px var(--sel-ring,#d99a2a)}
+#horseMenu .ends{display:flex;gap:6px;margin-bottom:9px}#horseMenu .ends button{flex:1;min-height:40px;border-radius:20px;font:600 14px/1 var(--serif);background:var(--soft,rgba(94,64,32,.12));color:var(--ink);touch-action:manipulation}#horseMenu .ends .on{background:var(--leaf);color:#fff}
+@media(min-aspect-ratio:1/1){#horseMenu .pick{top:calc(10px + var(--et,var(--t)));bottom:calc(10px + var(--b));right:calc(10px + var(--r));width:min(37vw,310px)}#horseMenu .col{gap:min(7px,1.5vh)}#horseMenu .col.r{right:calc(20px + var(--r) + min(37vw,310px))}#horseMenu .top{max-width:calc(100vw - min(37vw,310px) - 36px - var(--l,0px) - var(--r,0px))}}
+@media(max-aspect-ratio:1/1){#horseMenu .pick{left:calc(10px + var(--l,0px));right:calc(10px + var(--r));bottom:calc(10px + var(--b));height:min(36vh,270px)}#horseMenu .col{bottom:calc(min(36vh,270px) + 18px + var(--b))}#horseMenu .col.r{right:calc(10px + var(--r))}}`;
+    document.head.append(st);
+
+    const M = this.el = document.createElement('div');
+    M.id = 'horseMenu'; M.hidden = true; M.setAttribute('role', 'dialog'); M.setAttribute('aria-label', 'Horse tack and style');
+    M.innerHTML = `<div class="top"><div class="who"></div></div><div class="col l"></div><div class="col r"></div><div class="pick"><header><h2></h2><button class="dip"></button><button class="vat" aria-label="Dye mane and tail">${svg(P('M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9 14.500c0 2 1 3 2.500 3.300'))}</button><button class="x" aria-label="Close">${svg(P('M5 5l14 14M19 5 5 19'))}</button></header><div class="scroll"></div></div>`;
+    document.body.append(M);
+
+    M.querySelector('.x').onclick = () => this.s.closePanel();
+    M.querySelector('.vat').onclick = () => { this.vat = !this.vat; this.c.sound.tick(); this.draw(); };
+    M.querySelector('.dip').onclick = () => this.toggleBare();
+
+    const F = new Map(), gap = () => { const [a, b] = [...F.values()]; return hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+    const near = k => { this.zoom = max(.70, min(2.2, this.zoom * k)); };
+    let g0 = 0;
+    M.addEventListener('pointerdown', e => { if (e.target !== M || F.size > 1) return; F.set(e.pointerId, [e.clientX, e.clientY]); if (F.size > 1) g0 = gap(); M.setPointerCapture?.(e.pointerId); });
+    M.addEventListener('pointermove', e => { const q = F.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; q[0] = e.clientX; q[1] = e.clientY; if (F.size > 1) { const g = gap(); near(g / g0); g0 = g; } else { this.spin -= dx * .011; this.lift += dy / innerHeight * 2.1 / this.zoom; } });
+    for (const k of ['pointerup', 'pointercancel']) M.addEventListener(k, e => F.delete(e.pointerId));
+    M.addEventListener('wheel', e => { if (e.target !== M) return; e.preventDefault(); near(exp(-e.deltaY * .0016)); }, { passive: false });
+  }
+  open(H, slot) {
+    const s = this.s, c = this.c;
+    if (!H) H = s.care.H || s.activeHorse();
+    if (!H) return c.note?.('No horse here.');
+    if (s.open) s.toggle(false);
+    if (s.panel === 'care' || s.panel === 'diary') s.closePanel();
+    if (s.panel || s.rest || s.busy > 5 || !['walk', 'ride'].includes(c.mode()) || c.combo?.()) return c.note?.('Not now.');
+    if (H.lead) s.leads.free(H.lead, true);
+    s.touchHorse?.(H); this.H = H;
+    if (slot) this.at = slot;
+    else if (H.age < 3 && !['mane', 'tail'].includes(this.at)) this.at = 'mane';
+    s.panel = 'horsemenu'; c.input.frozen = true; this.on = true; this.vat = false;
+    this.spin = this.slotSpin(this.at); this.lift = 0; this.zoom = 1; this.fresh_ = true;
+    this.el.hidden = false; document.body.classList.add('hm-open'); c.sound.rustle(); this.draw();
+  }
+  shut() {
+    this.on = this.vat = false; this.el.hidden = true; document.body.classList.remove('hm-open');
+    this.s.panel = null; this.c.input.frozen = false; this.H = null; this.s.save();
+  }
+  slotSpin(k) {
+    if (k === 'tail') return -2.25;
+    if (k === 'collar') return .55;
+    if (k === 'head' || k === 'mane' || k === 'bloom' || k === 'garland') return 1.02;
+    return 1.38; // full left-side profile (mane side)
+  }
+  hasTack(H) { const T = H.tk || {}; return !!(T.b || T.s || T.k || T.c >= 0); }
+  toggleBare() {
+    const H = this.H, s = this.s; if (!H || H.age < 3) return;
+    const T = H.tk || { c: -1 };
+    if (this.hasTack(H)) {
+      this.bare[H.id] = { c: T.c, b: T.b, s: T.s, k: T.k };
+      if (T.k) s.care.wear(H, 'k', 'collar');
+      if (T.s) s.care.wear(H, 's', 'saddle');
+      if (T.b) s.care.wear(H, 'b', 'bridle');
+      if (T.c >= 0) H.setCloth(-1);
+      this.c.sound.rustle(); s.dirty = true; s.save();
+    } else {
+      const q = this.bare[H.id] || { b: 1, s: 1, k: 1, c: Object.keys(s.cloths).map(Number)[0] ?? -1 };
+      if (q.b && (s.items.bridle > 0 || s.ward?.all)) this.putPiece(H, 'b', 'bridle', true);
+      if (q.s && (s.items.saddle > 0 || s.ward?.all)) this.putPiece(H, 's', 'saddle', true);
+      if (q.k && H.tk.s && (s.items.collar > 0 || s.ward?.all)) this.putPiece(H, 'k', 'collar', true);
+      if (q.c >= 0 && (s.cloths[q.c] || s.ward?.all)) H.setCloth(q.c);
+      this.bare[H.id] = null; this.c.sound.creak?.(); s.camp.saddle(); s.dirty = true; s.save();
+    }
+    this.draw();
+  }
+  putPiece(H, key, id, on) {
+    const s = this.s;
+    if (s.ward?.all) {
+      if (on) {
+        if (key === 'k' && !H.tk.s) return this.c.note('It buckles to the saddle. That comes first.', 2600);
+        H.tack({ [key]: 1 }); this.c.sound.creak();
+      } else {
+        H.tack({ [key]: 0 }); if (key === 's' && H.tk.k) H.tack({ k: 0 }); this.c.sound.rustle();
+      }
+      s.camp.saddle(); s.dirty = true; return;
+    }
+    if (!!H.tk[key] !== !!on) s.care.wear(H, key, id);
+  }
+  toggleGarland(H, on) {
+    const s = this.s;
+    if (on) {
+      if (H.garland) return;
+      if (!s.ward?.all && !(s.items.flower >= 6)) return this.c.note(`Six flowers make a garland. I have ${s.items.flower || 0}.`, 2600);
+      if (!s.ward?.all) s.items.flower -= 6;
+      H.wearGarland(this.c.bloom); this.c.sound.rustle(); s.hearts(H); s.nature.kind(H, .6); s.bond.add(H, 2, 'mane', 120); s.dirty = true; s.save();
+    } else {
+      if (!H.garland) return;
+      H.wearGarland(0); this.c.sound.rustle(); s.dirty = true; s.save();
+    }
+  }
+  E(t, c, x) { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }
+  fx(list) {
+    const d = this.E('span', 'fx');
+    for (const label of list) d.append(this.E('i', '', '▲ ' + label));
+    return d;
+  }
+  draw() {
+    const H = this.H, s = this.s, M = this.el; if (!H) return;
+    const T = H.tk || { c: -1 }, hr = H.hr || plain(), all = !!s.ward?.all;
+
+    // horse switcher pills
+    const me = this.c.me();
+    const list = [H, ...this.c.herd().filter(h => h !== H && h.tame && !h.act?.hat && hypot(h.pos.x - me.x, h.pos.z - me.z) < 20).slice(0, 4)];
+    M.querySelector('.who').replaceChildren(...list.map(h => {
+      const b = this.E('button', h === H ? 'on' : '');
+      b.append(h.name);
+      const q = this.E('span', 'hts'); q.innerHTML = hearts(h); b.append(q);
+      b.onclick = () => { if (h === H) return; this.H = h; s.touchHorse?.(h); this.vat = false; this.fresh_ = true; this.c.sound.tick(); this.draw(); };
+      return b;
+    }));
+
+    // left & right slot columns
+    const cols = [M.querySelector('.l'), M.querySelector('.r')];
+    const slotState = k => {
+      if (k === 'head') return [true, T.b ? svg(I.bridle) : svg(I.halter), T.b ? 'Bridle' : 'Rope halter'];
+      if (k === 'mane') return [H.age >= 2, svg(I['m' + (hr.m || 0)]), MANES[hr.m || 0][0]];
+      if (k === 'garland') return [!!H.garland, svg(I.garland), H.garland ? 'Garland' : 'nothing'];
+      if (k === 'collar') return [!!T.k, svg(I.collar), T.k ? 'Breast collar' : 'nothing'];
+      if (k === 'saddle') return [!!T.s, svg(I.saddle), T.s ? 'Saddle' : 'bareback'];
+      if (k === 'cloth') {
+        if (T.c >= 0 && CLOTHS[T.c]) {
+          const [nm, a, b] = CLOTHS[T.c];
+          return [true, `<span class="sw" style="background:linear-gradient(90deg,${a} 22%,${b} 22% 32%,${a} 32% 68%,${b} 68% 78%,${a} 78%)"></span>`, nm];
+        }
+        return [false, svg(I.rug), 'none'];
+      }
+      if (k === 'bloom') return [!!H.mf, svg(I.bloom), H.mf ? 'Mane flowers' : 'nothing'];
+      return [H.age >= 2, svg(I['t' + (hr.t || 0)]), TAILS[hr.t || 0][0]];
+    };
+    cols.forEach((C, j) => C.replaceChildren(...SLOTS.slice(j * 4, j * 4 + 4).map(([k, name]) => {
+      const [here, html, desc] = slotState(k), b = this.E('button', 'slot' + (here ? '' : ' empty') + (k === this.at ? ' sel' : ''));
+      b.setAttribute('aria-label', `${name}: ${desc}`); b.dataset.k = k; b.innerHTML = html;
+      b.onclick = () => { if (this.at !== k) { this.at = k; this.spin = this.slotSpin(k); this.lift = 0; this.zoom = 1; if (k !== 'mane' && k !== 'tail') this.vat = false; } this.c.sound.tick(); this.draw(); };
+      return b;
+    })));
+
+    // header controls
+    const [, slotName] = SLOTS.find(q => q[0] === this.at);
+    M.querySelector('h2').textContent = this.vat ? 'Mane & tail colour' : slotName;
+    const D = M.querySelector('.dip');
+    D.hidden = H.age < 3 || this.vat;
+    const has = this.hasTack(H);
+    D.textContent = has ? 'Bareback' : 'Tack up';
+    D.classList.toggle('on', !has);
+    const V_ = M.querySelector('.vat');
+    V_.hidden = H.age < 2 || !['mane', 'tail'].includes(this.at) && !this.vat;
+    V_.classList.toggle('on', this.vat);
+
+    const S = M.querySelector('.scroll'), top = this.shown === (this.vat ? 'vat' : this.at) ? S.scrollTop : 0;
+    this.shown = this.vat ? 'vat' : this.at;
+
+    if (this.vat) { S.replaceChildren(...this.pots(H)); S.scrollTop = top; return; }
+    S.replaceChildren(...this.rows(H, this.at, T, hr, all));
+    S.scrollTop = top;
+  }
+  row(iconHtml, title, sub, sel, no, click) {
+    const b = this.E('button', 'row' + (sel ? ' sel' : '') + (no ? ' no' : ''));
+    b.innerHTML = iconHtml;
+    const t = this.E('b', '', title), q = this.E('small');
+    typeof sub === 'string' ? q.textContent = sub : q.append(sub);
+    b.append(t, q); b.setAttribute('aria-pressed', !!sel); b.onclick = click;
+    return b;
+  }
+  more(id) {
+    const m = this.E('button', 'more', 'Make tack');
+    m.onclick = () => { this.s.closePanel(); this.s.toggle(true); this.s.page('Make', id); this.s.mk = 'Horse'; this.s.sig = ''; this.s.ui(true); };
+    return m;
+  }
+  rows(H, slot, T, hr, all) {
+    const s = this.s, c = this.c, ic = d => svg(d).replace('<svg', '<svg class="i"');
+    if (['head', 'saddle', 'cloth', 'collar', 'garland'].includes(slot) && H.age < 3) {
+      return [this.E('p', 'hint', `${H.name} is still too young to carry adult tack.`)];
+    }
+    if (['mane', 'tail', 'bloom'].includes(slot) && H.age < 2) {
+      return [this.E('p', 'hint', 'All foal fluff. Ask again once a proper mane grows in.')];
+    }
+    if (slot === 'head') {
+      const have = all || s.items.bridle > 0;
+      return [
+        this.row(ic(I.halter), 'Rope halter', 'Tied from my lasso. Light and simple.', !T.b, false, () => { if (T.b) this.putPiece(H, 'b', 'bridle', false); this.draw(); }),
+        this.row(ic(I.bridle), 'Leather bridle', T.b || have ? this.fx(['Agility', 'Braking', 'Sliding stops']) : 'Needs 1 bridle (4 horsehair).', !!T.b, !T.b && !have, () => { if (T.b) this.putPiece(H, 'b', 'bridle', false); else if (have) this.putPiece(H, 'b', 'bridle', true); else s.care.lack('bridle'); this.draw(); }),
+        this.more('bridle'),
+      ];
+    }
+    if (slot === 'saddle') {
+      const have = all || s.items.saddle > 0;
+      return [
+        this.row(ic(I.halter), 'Bareback', 'Just the coat and my knees.', !T.s, false, () => { if (T.s) this.putPiece(H, 's', 'saddle', false); this.draw(); }),
+        this.row(ic(I.saddle), 'Western saddle', T.s || have ? this.fx(['Gallop speed', 'Camp pack']) : s.items.oldsaddle ? 'Mend Eva’s old saddle first.' : s.done.mended ? 'Needs 1 saddle (wood, hide, hair).' : 'Look in the old house inland.', !!T.s, !T.s && !have, () => { if (T.s) this.putPiece(H, 's', 'saddle', false); else if (have) this.putPiece(H, 's', 'saddle', true); else s.care.lack('saddle'); this.draw(); }),
+        this.more(s.items.oldsaddle ? 'mend' : 'saddle'),
+      ];
+    }
+    if (slot === 'collar') {
+      const have = all || s.items.collar > 0;
+      return [
+        this.row(ic(I.collar), 'None', 'Free chest.', !T.k, false, () => { if (T.k) this.putPiece(H, 'k', 'collar', false); this.draw(); }),
+        this.row(ic(I.collar), 'Breast collar', !T.s && !T.k ? 'Buckles to a saddle — put a saddle on first.' : T.k || have ? this.fx(['Jump height', 'Log hauling']) : 'Needs 1 breast collar (hide, hair).', !!T.k, !T.k && (!have || !T.s), () => { if (T.k) this.putPiece(H, 'k', 'collar', false); else if (have) this.putPiece(H, 'k', 'collar', true); else s.care.lack('collar'); this.draw(); }),
+        this.more('collar'),
+      ];
+    }
+    if (slot === 'cloth') {
+      const own = CLOTHS.map((_, i) => i).filter(i => all || s.cloths[i]);
+      const out = [this.row(ic(I.rug), 'No blanket', 'Bare back under the saddle.', T.c < 0, false, () => { H.setCloth(-1); c.sound.rustle(); s.dirty = true; s.save(); this.draw(); })];
+      for (const i of own) {
+        const [nm, a, b] = CLOTHS[i];
+        const sw = `<span class="sw" style="background:linear-gradient(90deg,${a} 22%,${b} 22% 32%,${a} 32% 68%,${b} 68% 78%,${a} 78%)"></span>`;
+        out.push(this.row(sw, nm, this.fx(['Breath recovery']), T.c === i, false, () => { H.setCloth(T.c === i ? -1 : i); c.sound.rustle(); s.dirty = true; s.save(); this.draw(); }));
+      }
+      if (!s.cloths[0] && !all) out.push(this.more('rug'));
+      return out;
+    }
+    if (slot === 'garland') {
+      const fl = s.items.flower || 0, can = all || fl >= 6;
+      return [
+        this.row(ic(I.garland), 'None', 'Plain neck.', !H.garland, false, () => { this.toggleGarland(H, false); this.draw(); }),
+        this.row(ic(I.garland), 'Flower garland', H.garland ? 'Woven fresh round the neck.' : all ? 'Woven flower ring.' : `${min(6, fl)} of 6 flowers.`, !!H.garland, !H.garland && !can, () => { this.toggleGarland(H, !H.garland); this.draw(); }),
+      ];
+    }
+    if (slot === 'bloom') {
+      const fl = s.items.flower || 0, can = all || fl >= 3;
+      return [
+        this.row(ic(I.bloom), 'None', 'Nothing tucked in.', !H.mf, false, () => { if (H.mf) s.care.bloom(H); this.draw(); }),
+        this.row(ic(I.bloom), 'Mane flowers', H.mf ? 'Tucked along the crest (and tail plait).' : all ? 'Fresh blooms along the mane.' : `${min(3, fl)} of 3 flowers.`, !!H.mf, !H.mf && !can, () => { if (all && !H.mf) { H.mf = 1; H.bloomG = c.bloom; H.wearMane(c.bloom); wearHair(H); c.sound.rustle(); s.dirty = true; } else s.care.bloom(H); this.draw(); }),
+      ];
+    }
+    if (slot === 'mane') {
+      const stub = hr.ml < .72;
+      return MANES.map(([t, d], i) => {
+        const sel = hr.m === i, lock = i === 1 && stub || H.g.Z === 'ZZ' && i !== 3;
+        return this.row(ic(I['m' + i]), t, i === 1 && stub ? 'Too short to plait — still growing.' : H.g.Z === 'ZZ' && i !== 3 ? 'Zebra mane stands upright.' : sel ? 'Wearing now.' : d, sel, lock, () => {
+          if (i === 1 && stub) return c.note('Too short to plait. It grows a little every hour.', 2600);
+          s.care.dress(H, { m: i }); setTimeout(() => this.on && this.draw(), 700);
+        });
+      });
+    }
+    // tail
+    const stubT = hr.tl < .8 * tailEnd(H, 0), longer = hr.t !== 1 && hr.tl < tailEnd(H) - .01;
+    return [2, 0, 3, 1].map(i => {
+      const [t, d] = TAILS[i], sel = hr.t === i, lock = i === 1 && stubT;
+      return this.row(ic(I['t' + i]), t, lock ? 'Too short to plait — still growing.' : sel ? (longer ? 'Still growing in.' : 'Wearing now.') : d, sel, lock, () => {
+        if (lock) return c.note('Too short to plait. It grows a little every hour.', 2600);
+        s.care.dress(H, { t: i }); setTimeout(() => this.on && this.draw(), 700);
+      });
+    });
+  }
+  pots(H) {
+    const s = this.s, hr = H.hr || plain(), now = hr.d || '', hx = q => '#' + new THREE.Color(...q).getHexString(), all = allDyes(s), gift = !!s.ward?.all;
+    const G = this.E('div', 'pots');
+    const pot = (k, t, small, bg, no) => {
+      const b = this.E('button', (now === k ? 'sel' : '') + (no ? ' no' : '')), i = this.E('i');
+      i.style.background = bg; b.append(i, t, this.E('small', '', now === k ? 'now' : small));
+      b.onclick = () => { s.care.dye(H, k); setTimeout(() => this.on && this.draw(), 700); };
+      return b;
+    };
+    G.append(
+      pot('', 'Natural', 'wash it out', '#b89468', false),
+      ...Object.entries(DYES).map(([k, [t, r, p, it, n]]) => {
+        const have = gift ? n : s.items[it] || 0, lock = k === 'rainbow' && !all;
+        return pot(k, t, gift ? '' : lock ? 'secret' : `${s.ICONS[it][0].toLowerCase()} ${min(have, n)}/${n}`, k === 'rainbow' ? 'conic-gradient(#e2574a,#efb544,#6aa84f,#3a8fb7,#7a4fb0,#e27aa0,#e2574a)' : `linear-gradient(160deg,${hx(r)},${hx(p)})`, now !== k && (lock || have < n));
+      })
+    );
+    const L = [G];
+    if (now) L.unshift(slide(hr.k ?? MILD, v => { H.hr = { ...H.hr, k: v }; wearHair(H); s.dirty = true; }));
+    if (now && now !== 'rainbow') {
+      const d = this.E('div', 'ends');
+      [['All of it', 0], ['Only the ends', 1]].forEach(([t, e]) => {
+        const b = this.E('button', (hr.e || 0) === e ? 'on' : '', t);
+        b.onclick = () => { s.care.dress(H, { e }, 1); setTimeout(() => this.on && this.draw(), 700); };
+        d.append(b);
+      });
+      L.unshift(d);
+    }
+    return L;
+  }
+  /** 3D turntable camera framing the horse, cloned from Wardrobe.view */
+  view(dt, cam) {
+    const H = this.H; if (!H) return 0;
+    const S = H.size || 1, yaw = H.yaw + this.spin, tall = cam.aspect < 1, half = Math.tan(15 * PI / 180), fov = 30;
+    const focus = {
+      head: [.92, 1.56, 1.75], mane: [.55, 1.55, 1.95], bloom: [.55, 1.55, 1.95], garland: [.62, 1.44, 1.85],
+      collar: [.52, 1.24, 1.95], saddle: [.0, 1.28, 2.75], cloth: [-.05, 1.28, 2.75], tail: [-.85, 1.15, 2.10],
+    }[this.at] || [0, 1.26, 2.80];
+    const [fz, fy, baseRoom] = focus;
+    const mid0 = fy * S, mid = mid0 + (this.lift = max(.45 * S - mid0, min(2.25 * S - mid0, this.lift)));
+    const room = (baseRoom * S) / this.zoom, H_ = tall ? room / .62 : room / .92, d = H_ / 2 / half;
+    const sy = tall ? .28 : 0, sx = tall ? 0 : .5 * (min(.37 * innerWidth, 310) + 20) / innerWidth * 2;
+    const X = sin(yaw), Z = cos(yaw), wx = sx * H_ / 2 * cam.aspect;
+    const hx = H.pos.x + sin(H.yaw) * fz * S, hz = H.pos.z + cos(H.yaw) * fz * S, y = H.pos.y + mid - sy * H_ / 2;
+    const L = new V(hx + Z * wx, y, hz - X * wx), Q = new V(L.x + X * d, y + .12 * d * .45, L.z + Z * d);
+    Q.y = max(Q.y, height(Q.x, Q.z) + .28);
+    const e = this.fresh_ ? 1 : 1 - exp(-dt * 7); this.fresh_ = false;
+    this.eyeP.lerp(Q, e); this.eyeL.lerp(L, e);
+    cam.position.copy(this.eyeP); cam.lookAt(this.eyeL);
+    if (abs(cam.fov - fov) > .02) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    return yaw + PI;
+  }
+  update(dt) {
+    if (!this.on || !this.H) return;
+    const H = this.H;
+    H.arrived = 2; H.graze = max(0, (H.graze || 0) - dt * 4);
+  }
+}

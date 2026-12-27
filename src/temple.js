@@ -14,11 +14,11 @@ let sd = 4242; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, 
 export const inTemple = (x, z) => [TEMPLE.x + x * CD - z * SD, TEMPLE.z + x * SD + z * CD];
 /** small things lost in the sand: where they lie (temple axes), what she writes about them, and how she draws them */
 export const RELICS = [
-  { id: 'horse', name: 'Bronze horse', note: 'Somebody asked him for a good one. I know the feeling.', at: [-3.9, 1.9], d: 'M5 21c.500-5 1-8 4-9-2-1-3 0-5 1l-1-2 5-6 1-2 1.500 2C15 6 16 9 21 9M9 12c4 1 7 0 9-1v10M12 13v8' },
-  { id: 'coin', name: 'Silver coin', note: 'A trident on one side, a horse on the other. Heads he wins, tails he wins.', at: [12.4, -3.6], d: 'M12 3a9 9 0 1 0 .1 0M12 7v10M8.500 8v3c0 2.500 7 2.500 7 0V8M12 7l-1 1.500M12 7l1 1.500' },
-  { id: 'jar', name: 'Painted jar', note: 'Black ships on red clay, and not one crack in it. After all this time.', at: [-2.6, 9.4], d: 'M9 3h6M10 3v4c-4 2-5 5-4 8 1 3 3 4 4 6h4c1-2 3-3 4-6 1-3 0-6-4-8V3M10 5C6 5 5 8 6.500 10M14 5c4 0 5 3 3.500 5M6 12h12' },
-  { id: 'tile', name: 'Dolphin tile', note: 'It fell out of the floor. There’s a dolphin-shaped hole where it goes.', at: [1.9, 2.3], d: 'M4 4h16v16H4zM6 14c2-6 8-7 12-3-2 0-3 0-4 1 0 2-1 3-2 3 0-1 0-2-1-2-2 0-3 0-5 1z' },
-  { id: 'lamp', name: 'Oil lamp', note: 'It was lying in the surf. Lit, somebody would have seen it a long way out.', at: [-38, 3.5], d: 'M3 13c3-3 13-3 15 0 2 0 3-1 4-2 0 5-4 8-9 8s-10-2-10-6zM21 8c1.500-1.500 0-3 0-4-1.500 1.500-1.500 3 0 4zM9 11c0-2 4-2 4 0' },
+  { id: 'horse', name: 'Bronze horse', hint: 'Something bronze glints in the sand behind the altar.', note: 'Somebody asked him for a good one. I know the feeling.', at: [-3.9, 1.9], d: 'M5 21c.500-5 1-8 4-9-2-1-3 0-5 1l-1-2 5-6 1-2 1.500 2C15 6 16 9 21 9M9 12c4 1 7 0 9-1v10M12 13v8' },
+  { id: 'coin', name: 'Silver coin', hint: 'Something silver caught the light by the front steps.', note: 'A trident on one side, a horse on the other. Heads he wins, tails he wins.', at: [12.4, -3.6], d: 'M12 3a9 9 0 1 0 .1 0M12 7v10M8.500 8v3c0 2.500 7 2.500 7 0V8M12 7l-1 1.500M12 7l1 1.500' },
+  { id: 'jar', name: 'Painted jar', hint: 'There’s painted clay poking out of the sand outside the south wall.', note: 'Black ships on red clay, and not one crack in it. After all this time.', at: [-2.6, 9.4], d: 'M9 3h6M10 3v4c-4 2-5 5-4 8 1 3 3 4 4 6h4c1-2 3-3 4-6 1-3 0-6-4-8V3M10 5C6 5 5 8 6.500 10M14 5c4 0 5 3 3.500 5M6 12h12' },
+  { id: 'tile', name: 'Dolphin tile', hint: 'A blue corner of tile—right near the mosaic floor.', note: 'It fell out of the floor. There’s a dolphin-shaped hole where it goes.', at: [1.9, 2.3], d: 'M4 4h16v16H4zM6 14c2-6 8-7 12-3-2 0-3 0-4 1 0 2-1 3-2 3 0-1 0-2-1-2-2 0-3 0-5 1z' },
+  { id: 'lamp', name: 'Oil lamp', hint: 'Something glints out among the drowned columns in the surf.', note: 'It was lying in the surf. Lit, somebody would have seen it a long way out.', at: [-38, 3.5], d: 'M3 13c3-3 13-3 15 0 2 0 3-1 4-2 0 5-4 8-9 8s-10-2-10-6zM21 8c1.500-1.500 0-3 0-4-1.500 1.500-1.500 3 0 4zM9 11c0-2 4-2 4 0' },
 ];
 
 /** weathered marble: warm stains, grey lichen, darker in the joints; colours come from vertex shade and a picture of noise */
@@ -151,5 +151,5 @@ export class Temple {
   get altarAt() { return inTemple(...this.altar); }
   /** what lies where, given what she has picked up and given back */
   show(have, given) { for (const q of this.rel) { const g = given; q.o.visible = g || !have(q.id); if (g) { q.o.position.set(...q.lay); q.o.rotation.set(0, q.id === 'horse' ? 0 : q.lay[2], 0); } q.o.material.emissiveIntensity = 0; q.o.updateMatrix(); } this.given = given; }
-  update(t, me) { if (Math.hypot(me.x - TEMPLE.x, me.z - TEMPLE.z) > 90) return; for (const q of this.rel) if (q.o.visible) q.o.material.emissiveIntensity = this.given ? .05 : .04 + .55 * Math.max(0, Math.sin(t * 1.7 + q.x)) ** 12; } // a glint now and then
+  update(t, me) { if (Math.hypot(me.x - TEMPLE.x, me.z - TEMPLE.z) > 90) return; for (const q of this.rel) if (q.o.visible) q.o.material.emissiveIntensity = this.given ? .05 : q.glow ? .32 + .95 * (.5 + .5 * Math.sin(t * 3.4 + q.x)) : .06 + .65 * Math.max(0, Math.sin(t * 1.7 + q.x)) ** 10; } // a glint now and then
 }
