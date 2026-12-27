@@ -16,7 +16,7 @@ export const BOONS = {
   cave: { hint: 'One horse is missing from the painted herd.', next: 'From the volcano, under the arch, to two pale stones by the sea. And a hand, pressed down.', name: 'Somebody’s felt cloak', gain: 'It was buried in a jar, folded around a small clay horse. Under it you sleep well anywhere, even on bare rock.', again: '' },
   light: { hint: 'Up the stairs, all the way. The bowl under the glass is dry. What burns, and grows on trees?', name: 'The keeper’s lantern', gain: 'My torch lights up twice as much of the night, and needs no stones.', again: 'The lamp turns every night now. If I can see it, I know where I am. And from the balcony I can draw half the coast.' },
   boat: { hint: 'Eleven ribs on one side, ten on the other.', name: 'Eva’s plane', gain: 'One more board out of every log.', again: 'She never finished it. I think that was the idea.' },
-  temple: { hint: 'The altar has five lines on it, and nothing else.', name: 'Poseidon’s favour', gain: 'Fish bite sooner, horses swim faster.', again: '' },
+  temple: { hint: 'The altar at the god’s feet has five carved shapes on it, and five lines.', name: 'Poseidon’s favour', gain: 'Fish bite sooner, horses swim faster.', again: '' },
 };
 export class Boons {
   constructor(s) { this.s = s; this.side = 0; this.cool = 0; this.puz = new Puzzles(this); }

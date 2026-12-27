@@ -8,11 +8,11 @@ const { min, max, sin, cos, abs, hypot } = Math, rnd = Math.random, pick = l => 
 export const ZEBRA = {
   /** at full gallop and over a jump, against an ordinary horse; the fastest trait of a horse is 1.07, the best jumper 1.16 */ fast: 1.12, jump: 1.24, reach: 1.16,
   /** on the rope: how much sooner it slips, how much slower it calms down. On its back: how wildly it goes. How far off it notices her */ slip: 1.35, calm: .62, buck: 1.4, shy: 1.35, /* and in the round pen, how much longer */ ring: 1.5,
-  /** seconds between two ideas of its own, at most and at least; how much of what a horse learns it takes in */ mind: [44, 15], learn: .75,
+  /** seconds between two ideas of its own, at most and at least; how much of what a horse learns it takes in */ mind: [150, 50], learn: .75,
 };
 export const isZebra = H => H?.g?.Z === 'ZZ';
-/** 1: does what it likes, 0: a friend that has been taught. hearts 0..4, taught: what it has learned, 0..1 */
-export const stubborn = (H, hearts, taught) => isZebra(H) ? max(0, min(1, 1.05 - .20 * hearts - .75 * taught)) : 0;
+/** 1: does what it likes, 0: a friend that has been taught. hearts 0..5, taught: what it has learned, 0..1 */
+export const stubborn = (H, hearts, taught) => isZebra(H) ? max(0, min(1, 1.0 - .26 * hearts - .60 * taught)) : 0;
 export const SAYS = ['NAME has stopped. There’s nothing here. That’s why, I think.', 'NAME would like to know who decided this.', 'No, says NAME, and looks at a bush.', 'NAME is counting its stripes. I wait.', 'We were going that way. NAME wasn’t.'];
 /** where it is found: open grass, a long way from the beach she woke up on */
 export function whereabouts(from) { const q = dice(4177); let best = null, b = -1e9; for (let i = 0; i < 1500; i++) { const x = -620 + q() * 1100, z = -470 + q() * 940; if (offshore(x, z) > -40 || fresh(x, z) < 14 || hypot(x, z) < CONE.R + 40 || grassAt(x, z) < .6 || pathAt(x, z) > .05 || reserved(x, z, 8) || abs(height(x + 4, z) - height(x - 4, z)) + abs(height(x, z + 4) - height(x, z - 4)) > 2) continue; const d = min(620, hypot(x - from[0], z - from[1])) + q() * 90; if (d > b) { b = d; best = [x, z]; } } return best; }

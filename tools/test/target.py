@@ -44,15 +44,17 @@ def fn(g):
         print('  ',said); ok('she says what the teeth are for',any('teeth' in q for q in said)); shot(g,'target_snake')
         ev("()=>{S.items.arrows=5;S.tool='bow';S.toggle(true);S.page('Make')}"); go(g,.2); g.wait_for_timeout(200); shot(g,'target_make'); r=ev("()=>{const b=[...document.querySelectorAll('.rec')].find(e=>/^Venom arrows/.test(e.querySelector('b').textContent));b?.querySelector('.do')?.click();S.open&&S.toggle(false);return [S.items.varrows,S.items.arrows,S.items.venom||0,S.archery.on]}"); ok('three dipped, not yet on the string',r==[3,2,0,False],r); go(g,.3); print('  ',ev(SAY))
         ok('plain ones on the string',ev("()=>[S.archery.left,S.archery.on]")==[2,False]); ev("()=>S.swap()"); go(g,.4); t=ev("()=>[document.getElementById('bAct').textContent.trim(),S.archery.on,S.tool]"); ok('and Venom once chosen',t==['Venom 3',True,'bow'],t); g.wait_for_timeout(200); shot(g,'target_venom')
-        # a real one, through the air at a cow
-        ev("()=>{const o=window.O_=S.plains.oxen.find(o=>!o.dead&&!o.kid&&!o.friend&&!o.hurt&&o.sex==='f');const a=o.yaw+1.5;R.pos.set(o.pos.x+Math.sin(a)*13,0,o.pos.z+Math.cos(a)*13);R.yaw=a+Math.PI;G.camSet(a+Math.PI);S.busy=0}"); go(g,.6)
+        # a real one, through the air at a cow — pick a clear line so no calf or other ox stands along the 46m sightline
+        ev("()=>{S.archery.sway=0;window.O_=S.plains.oxen.find(o=>!o.dead&&!o.kid&&!o.friend&&!o.hurt&&o.sex==='f');S.busy=0}")
         for i in range(2):
+            if i: go(g,9,None,1/10)
+            ev("""()=>{const o=O_;let best=o.yaw+1.5,clear=-1;for(let k=0;k<24;k++){const a=o.yaw+1.5+k*Math.PI/12,rx=o.pos.x+Math.sin(a)*13,rz=o.pos.z+Math.cos(a)*13,dx=-Math.sin(a),dz=-Math.cos(a);let m=99;for(const q of [...S.plains.oxen,...G.herd,...G.animals.goats]){if(q===o||q.dead)continue;const vx=q.pos.x-rx,vz=q.pos.z-rz,u=vx*dx+vz*dz;if(u>-1&&u<47)m=Math.min(m,Math.hypot(vx-dx*u,vz-dz*u))}if(m>clear){clear=m;best=a}}R.pos.set(o.pos.x+Math.sin(best)*13,0,o.pos.z+Math.cos(best)*13);R.yaw=best+Math.PI;G.camSet(best+Math.PI);S.busy=0}"""); go(g,.5)
             ev("()=>{const o=O_,a=Math.atan2(o.pos.x-R.pos.x,o.pos.z-R.pos.z);G.camSet(a);G.input.lasso=true}"); go(g,.8); ev("()=>{const o=O_,c=G.camera,p=o.pos.clone();p.y+=.53*o.root.scale.x;p.sub(c.position);const f=c.getWorldDirection(new G.V()),a=Math.atan2(p.x,p.z)-Math.atan2(f.x,f.z);G.input.lx-=Math.atan2(Math.sin(a),Math.cos(a));G.input.ly-=Math.asin(p.y/p.length())-Math.asin(f.y)}"); go(g,.1)
             if i==0: shot(g,'target_cow')
             ev("()=>{G.input.lasso=false}"); go(g,1); print('   cow',ev("()=>[O_.hurt,O_.dead>0,S.items.varrows||0,S.items.arrows,S.archery.on]"))
         ok('two through the air bring her down',ev("()=>O_.dead>0&&O_.hurt===5"),ev("()=>[O_.dead,O_.hurt]"))
         for sex,n in (('f',2),('m',2)):
-            ev("x=>{const o=window.O_=S.plains.oxen.find(o=>!o.dead&&!o.kid&&!o.friend&&o.sex===x);window.h0=0;for(let i=1;i<9&&!o.dead;i++){const m=new S.nock.constructor(S.arrowGeo(true),S.arrowM);S.group.add(m);S.plains.hit(o,{m,venom:true});window.h0=i}}",sex); ok('falls: '+sex,ev("()=>[O_.dead>0,h0]")==[True,n],ev("()=>[O_.dead,h0]"))
+            ev("x=>{const o=window.O_=S.plains.oxen.find(o=>!o.dead&&!o.kid&&!o.friend&&!o.hurt&&o.sex===x);window.h0=0;for(let i=1;i<9&&!o.dead;i++){const m=new S.nock.constructor(S.arrowGeo(true),S.arrowM);S.group.add(m);S.plains.hit(o,{m,venom:true});window.h0=i}}",sex); ok('falls: '+sex,ev("()=>[O_.dead>0,h0]")==[True,n],ev("()=>[O_.dead,h0]"))
         ev("()=>{const o=O_;R.pos.set(o.pos.x+1.6,0,o.pos.z);S.busy=0;S.items.arrows=0}"); go(g,1.6); l=ev("()=>S.action()?.label"); ok('its meat',l=='Gather meat',l); ev("()=>S.action()?.run()"); go(g,.2); said=[]
         for i in range(10): g.wait_for_timeout(400); go(g,.5); q=ev(SAY); said+=[q] if q and q not in said[-1:] else []
         print('  ',said); ok('a word about the meat',any('stomach' in q for q in said)); ok('the arrows are plain again',ev("()=>S.items.arrows")==2)

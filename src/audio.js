@@ -20,8 +20,11 @@ export class Sound {
   rumble_(dur, v) { this.burst(70, dur, .9 * v, 'lowpass', .7, 38); this.burst(130, dur * .7, .35 * v, 'lowpass', .5, 50); }
   boom_(v) { this.burst(95, 2.6, 1.0 * v, 'lowpass', .5, 32); this.burst(520, .8, .22 * v, 'lowpass', .5, 80); this.tone(58, 26, 1.2, .30 * v); }
   set(music, fx) { this.on = !!fx; this.tunes = !!music; if (!this.ctx) return; const t = this.ctx.currentTime; this.master.gain.setTargetAtTime(this.on ? .8 : 0, t, .05); this.band?.set(this.tunes); }
+  /** 0..1: under a built roof (stable, tent, shelter, old house). Quieter rain and wind, without the cave's echo */
+  roof_(k) { this.rhush = k < .02 ? 0 : k; }
   ambient(shore, surge, wind, speed, rain = 0, night = 0) { // shore 0..1 closeness, surge 0..1 swash
     if (this.hush) { const k = this.hush; shore *= 1 - .6 * k; wind *= 1 - .65 * k; rain *= 1 - .62 * k; speed *= 1 - .5 * k; }
+    if (this.rhush) { const r = this.rhush; wind *= 1 - .45 * r; rain *= 1 - .52 * r; }
     if (!this.ctx) return; const t = this.ctx.currentTime, s = (g, v) => g.gain.setTargetAtTime(v, t, .25);
     const r = this.rough || 0; /* a storm at sea: deeper, louder, and it never quite falls silent between two waves */ s(this.sea.g, .05 + .05 * r + shore * (.30 + .34 * r)); this.sea.fl.frequency.setTargetAtTime(500 - 190 * r, t, 1); s(this.surf.g, shore * (.03 + .07 * r + surge * (.16 + .16 * r))); s(this.hiss.g, shore * surge * (.035 + .04 * r)); s(this.wind.g, .02 + wind * .05 + speed * .012); this.wind.fl.frequency.setTargetAtTime(300 + wind * 260 + speed * 30, t, .3);
     s(this.rainBed.g, rain * .11); 

@@ -8,14 +8,14 @@ const { min, max, sin, cos } = Math;
 /** like a line in TRICKS: name, how hard, what she says when it has got it */
 export const CAP = ['Kick out', 4, 'flies, and kicks the sky on the way.'];
 /** hearts and jumping it takes; seconds the kick lasts */
-export const HEART = 3, JUMP = .4, LEN = .52;
+export const HEART = 4, JUMP = .4, LEN = .52;
 export class Kick {
   constructor(s) { this.s = s; this.H = null; this.q = 0; }
   ready(H) { return level(H) >= HEART && skill(H, 'jump') >= JUMP; }
   /** Jump was pressed while H is in the air */
   tap(H) {
     const s = this.s, c = s.c; if (!H?.tame || !H.air || H.cap || H.swim > .3 || c.combo() || H.vy < -3.2) return false; const Q = s.tricks, known = sure(H, 'cap'), open = known || this.ready(H), n = min(1, (H.tl?.cap || 0) / 3);
-    if (!open) { if (level(H) < 2) return false; H.cap = { t: 0, w: .22 }; this.H = H; s.hbook.once('cap0', level(H) < HEART ? 'A small kick, up there. NAME has ideas. One more heart, and we’ll see.' : 'NAME has the idea, but not the legs yet. More jumping first.', H, 4200, 700); return true; }
+    if (!open) { if (level(H) < 3) return false; H.cap = { t: 0, w: .22 }; this.H = H; s.hbook.once('cap0', level(H) < HEART ? 'A small kick, up there. NAME has ideas. One more heart, and we’ll see.' : 'NAME has the idea, but not the legs yet. More jumping first.', H, 4200, 700); return true; }
     H.cap = { t: 0, w: known ? 1 : .40 + .45 * n }; this.H = H; H.vy = max(H.vy, 1.0 + H.cap.w * .9); c.sound.swish(); if (known) { c.input.rumble?.(.5, 120); return true; }
     if (Q.full(H)) { if (c.time() > this.q) { this.q = c.time() + 40; setTimeout(() => c.playing() && c.toast(Q.say(H), 2600), 900); } return true; }
     const got = Q.lesson(H, 'cap', CAP); s.school.learn(H, 'jump', .008); s.hbook.once('cap1', 'Half a kick and half a hiccup. But NAME meant it. Again!', H, 3800, 900); if (!got) return true;

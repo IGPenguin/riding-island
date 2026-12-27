@@ -29,13 +29,33 @@ export class Think {
     const X = clamp(this.left ? Math.max(fit, hx - this.w - 26) : hx + 26, 8, W - this.w - 8), top = this.clear(X, fit), Y = clamp(hy - this.h - 22, top, Math.max(top, H - this.h - 40)), k = this.x === null ? 1 : Math.min(1, dt * 14); this.x = (this.x ?? X) + (X - (this.x ?? X)) * k; this.y = (this.y ?? Y) + (Y - (this.y ?? Y)) * k; if (k < 1) this.x = clamp(this.x, 8, Math.max(8, W - this.w - 8)); /* a longer thought in the same cloud must not hang over the edge */ const d = clamp(hx - this.x + (this.left ? -13 : 13), 16, this.w - 16); e.style.setProperty('--d', d.toFixed(0) + 'px'); e.style.setProperty('--e', (d + clamp(hx - this.x - d, -9, 9)).toFixed(0) + 'px'); e.style.transform = `translate(${this.x.toFixed(1)}px,${this.y.toFixed(1)}px)`;
   }
 }
-/** a small light on the thing she could use now. It lies in the world: what stands in front of it hides it */
+/** a grounded parchment-and-ink marker over whatever the big button would act on (matches HUD style, no magical glow) */
 export function makePin() {
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(255,247,226,.55)'); g.addColorStop(.45, 'rgba(255,236,196,.20)'); g.addColorStop(1, 'rgba(255,236,196,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); x.beginPath(); x.arc(32, 32, 6, 0, 7); x.fillStyle = '#fffaf0'; x.fill(); x.beginPath(); x.arc(32, 32, 13, 0, 7); x.lineWidth = 2.5; x.strokeStyle = 'rgba(255,250,240,.9)'; x.stroke();
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.shadowColor = 'rgba(20,12,4,.52)'; x.shadowBlur = 5; x.shadowOffsetY = 2;
+  x.beginPath(); x.moveTo(32, 11); x.lineTo(49, 28); x.lineTo(32, 47); x.lineTo(15, 28); x.closePath();
+  const g = x.createLinearGradient(16, 12, 48, 46); g.addColorStop(0, '#fbf2de'); g.addColorStop(1, '#e6cfa1'); x.fillStyle = g; x.fill();
+  x.shadowColor = 'transparent'; x.lineWidth = 3.2; x.strokeStyle = '#3a2918'; x.stroke();
+  x.beginPath(); x.arc(32, 28, 5.2, 0, 7); x.fillStyle = '#d4553a'; x.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, sizeAttenuation: false, toneMapped: false })); s.renderOrder = 50; s.visible = false; s.k = 0; return s;
 }
-/** a soft shaft of light over something far away */
-export function makeShaft(col = '#ffe2a0') {
-  const c = document.createElement('canvas'); c.width = 32; c.height = 128; const x = c.getContext('2d'), I = x.createImageData(32, 128), q = new THREE.Color(col).convertLinearToSRGB(); for (let j = 0; j < 128; j++) for (let i = 0; i < 32; i++) { const u = Math.abs(i - 15.5) / 15.5, v = 1 - j / 127, k = (j * 32 + i) * 4; I.data[k] = q.r * 255; I.data[k + 1] = q.g * 255; I.data[k + 2] = q.b * 255; I.data[k + 3] = 255 * Math.min(1, (Math.exp(-u * u * 4) * .75 + Math.exp(-u * u * 60) * .6) * (1 - u) * Math.min(1, v * 12) * (1 - v) ** .9); } x.putImageData(I, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); s.center.set(.5, 0); s.renderOrder = 49; s.visible = false; s.k = 0; return s;
+/** a hand-drawn red X for pointed-out spots, matching the map and notebook aesthetic */
+export function makeCross() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.lineCap = 'round';
+  const stroke = () => { x.beginPath(); x.moveTo(16, 17); x.lineTo(48, 47); x.moveTo(47, 16); x.lineTo(17, 48); x.stroke(); };
+  x.shadowColor = 'rgba(20,12,4,.62)'; x.shadowBlur = 5; x.shadowOffsetY = 2; x.strokeStyle = '#fcf6e7'; x.lineWidth = 11.5; stroke();
+  x.shadowColor = 'transparent'; x.strokeStyle = '#d4553a'; x.lineWidth = 6.5; stroke();
+  x.strokeStyle = '#8f2918'; x.lineWidth = 1.6; stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, fog: false, sizeAttenuation: false, toneMapped: false })); s.renderOrder = 49; s.visible = false; s.k = 0; return s;
+}
+/** a hand-drawn red flag for a player map waypoint */
+export function makeFlag() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.lineCap = x.lineJoin = 'round';
+  x.shadowColor = 'rgba(20,12,4,.58)'; x.shadowBlur = 5; x.shadowOffsetY = 2;
+  x.beginPath(); x.moveTo(22, 54); x.lineTo(22, 12); x.strokeStyle = '#fcf6e7'; x.lineWidth = 7.5; x.stroke();
+  x.beginPath(); x.moveTo(22, 13); x.lineTo(50, 22); x.lineTo(22, 33); x.closePath(); x.fillStyle = '#fcf6e7'; x.fill(); x.lineWidth = 4; x.stroke();
+  x.shadowColor = 'transparent';
+  x.beginPath(); x.moveTo(22, 54); x.lineTo(22, 12); x.strokeStyle = '#3a2918'; x.lineWidth = 3.6; x.stroke();
+  x.beginPath(); x.moveTo(23, 14); x.lineTo(48, 22); x.lineTo(23, 32); x.closePath(); x.fillStyle = '#d4553a'; x.fill(); x.strokeStyle = '#8a2f1c'; x.lineWidth = 2; x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, fog: false, sizeAttenuation: false, toneMapped: false })); s.center.set(.35, .14); s.renderOrder = 49; s.visible = false; s.k = 0; return s;
 }

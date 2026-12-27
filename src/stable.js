@@ -100,7 +100,7 @@ export class Stable {
   /** nature.end was called on a horse in its stall: it cannot simply stop being there. It walks out first */
   leave(H, A) { if (H.ridden || H.lead) { A.b.doors[A.i].hold = 5; return null; } if (A.p > 1 && this.inside(A.b, H.pos, .4)) { if (A.p !== 5) { A.p = 5; A.w = 0; } A.quick = 1; A.b.doors[A.i].hold = 3; return A; } return null; }
   /** she wants to ride it, or brush it: there is no room for two in there, so it comes out first */
-  fetch(H, then) { const A = H.act; if (A?.k !== 'stall' || A.p < 2 || !this.inside(A.b, H.pos, .4)) return false; this.leave(H, A); this.want = { H, then, t: 14 }; return true; }
+  fetch(H, then) { const A = H.act; if (A?.k !== 'stall' || A.p < 2 || !this.inside(A.b, H.pos, .4)) return false; this.s.touchHorse?.(H); this.leave(H, A); this.want = { H, then, t: 14 }; return true; }
   /** a mare with a foal makes room for it: she stands on the left, and it on the right */
   side(H, A) { return A.foal ? .62 : A.p > 2 && this.herd.some(f => f !== H && f.act?.foal && f.act.i === A.i && f.act.b === A.b && f.act.p > 2) ? -.38 : 0; }
   drive(H, A, dt) {

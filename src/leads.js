@@ -13,7 +13,7 @@ export class Leads {
   neck(A, out = new V()) { if (A.neck) return A.neck[1].getWorldPosition(out).add(new V(0, -.08, 0)); const s = A.root.scale.x; if (A.rig.ox) return A.B.neck.getWorldPosition(out).add(new V(Math.sin(A.yaw) * .05 * s, .045 * s, Math.cos(A.yaw) * .05 * s)); return out.set(A.pos.x + Math.sin(A.yaw) * .36 * s, A.root.position.y + .70 * s, A.pos.z + Math.cos(A.yaw) * .36 * s); }
   take(A, quiet) {
     if (!this.can(A)) return false; if (this.active.length >= MAX) { this.c.toast('Three on a rope is plenty. I have two hands.'); return false; } const rope = this.pool.pop() || (() => { const r = new Rope(); this.group.add(r.group); return r; })();
-    this.list.push(A.lead = { A, rope, tie: null, t: 0 }); if (A.neck) { A.comeT = 0; A.goal = null; A.scare = 0; if (A.wild) A.calmed = 1e6; } else { A.friend = true; A.follow = 0; A.goal = null; if (A.rig.ox) this.c.ox(A); } if (this.active.length === 1) this.trail = []; if (!quiet) this.c.sound.swish(); this.c.log('lead'); return true;
+    this.list.push(A.lead = { A, rope, tie: null, t: 0 }); if (A.neck) { this.c.touchHorse?.(A); A.comeT = 0; A.goal = null; A.scare = 0; if (A.wild) A.calmed = 1e6; } else { A.friend = true; A.follow = 0; A.goal = null; if (A.rig.ox) this.c.ox(A); } if (this.active.length === 1) this.trail = []; if (!quiet) this.c.sound.swish(); this.c.log('lead'); return true;
   }
   free(l, quiet) {
     const A = l.A; A.lead = null; A.hand = null; l.rope.hide(); this.pool.push(l.rope); this.list.splice(this.list.indexOf(l), 1); if (A.neck) { A.arrived = 5; A.spot = null; A.to = null; A.home = A.pos.clone(); if (A.wild) A.calmed = 90; } else { A.wait = 2; A.goal = null; A.follow = 0; A.home.set(A.pos.x, 0, A.pos.z); }
@@ -37,7 +37,7 @@ export class Leads {
         if (!riding && !c.gate(me, 4)) { const y = c.walker().yaw, k = (this.active.indexOf(l) % 2 ? -1 : 1) * (horse ? 1.25 : A.rig.ox ? 1.35 : .75); px += Math.cos(y) * k; pz -= Math.sin(y) * k; } const d = hyp(px - A.pos.x, pz - A.pos.z), top = horse ? 11.4 : A.rig.ox ? 5.6 : 6.4; l.gap = hyp(me.x - A.pos.x, me.z - A.pos.z) - back; if (d > .7 || lead > .5 && d > .35) { want = Math.min(top, lead * .8 + d * (horse ? 1.1 : 1.3)); dir = Math.atan2(px - A.pos.x, pz - A.pos.z); } if (A.balk === 2) { want = A.step || 0; dir = A.eye ?? A.yaw; } else if (A.balk) { want = 0; dir = Math.atan2(me.x - A.pos.x, me.z - A.pos.z); } back += horse ? 2.3 * size + .3 : A.rig.ox ? 1.45 * size : 1.35;
         if (l.gap > 15) { this.free(l, true); c.toast('The rope slipped!'); continue; }
       }
-      if (horse) { A.graze += (((want < .1 && l.t > 3 && A.turf && (l.still = (l.still || 0) + dt) > 5) ? 1 : 0) - A.graze) * Math.min(1, dt * 2); if (want > .1) l.still = 0; c.drive(A, dt, want, dir); } else A.hand = { want, dir };
+      if (horse) { const eat = want < .1 && l.t > 3 && A.turf && (l.still = (l.still || 0) + dt) > 5 && (!A.tame || (A.fed ?? 1) <= .50); A.graze += ((eat ? 1 : 0) - A.graze) * Math.min(1, dt * 2); if (A.graze > .7) A.fed = Math.min(1, (A.fed ?? 1) + dt / 40); if (want > .1) l.still = 0; c.drive(A, dt, want, dir); } else A.hand = { want, dir };
           }
   }
   /** after everyone has moved, so the rope starts in the palm and ends on the neck */

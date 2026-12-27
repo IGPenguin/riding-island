@@ -1,0 +1,66 @@
+// Retrospective and live release changelog shown on the splash screen.
+// Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
+export const CHANGES = [
+  ['v0.10.0', '27 Dec 2026', 'IGPenguin', 'Dark mode, rock climbing, 5-heart bond, smoother dismount, new clothes & perf', [
+    'Dark mode UI toggle in Settings covering HUD, menus, diary, map, wardrobe, horse care, and splash',
+    'Horses & riding: climb over boulders, 5-heart befriending with split unlocks, smooth high-speed dismount (also exits races), calmer zebra, 50% hunger grazing with livelier idle fidgets, persistent horse hunger bar on foot, and fixed first-person hoof cleaning & hoof pick in hand',
+    'Wardrobe: 12 new hats, gloves & wristbands, fingertips-only fingerless gloves, wider back-only cloaks with front-meeting hood, dedicated Carried Gear toggle in Me, and fixed snakeskin trousers icon',
+    'World & UI: Poseidon temple altar moved to the statue remains with carved relic outlines, red X & grounded diamond markers, tap-anywhere map waypoints, dry roofs (stable, tent, shelter, old house), indoor tent/shelter camera, spade lure-button planting, and more flowers/herbs in the pot',
+    'Perf & visuals: -10–20% fewer triangles in dense scenes, glistening wet beach sand & rain puddle reflections, softer contact shadows, plus splash version, author & clickable changelog',
+  ]],
+  ['v0.9.5', '27 Dec 2026', 'IGPenguin', 'Wardrobe expansion: skirts on horseback, gloves, leather & fur, bows & targets', [
+    'Skirts drape over the horse in the saddle; roses and sunflowers can be cooked in the pot',
+    'New clothes: three skirts, shorts, linen & snakeskin trousers, riding coat, leather & fur outfits, bandanas, necklaces, belts, bracers, gardening/riding/snake gloves, shell spurs, moccasins, swimwear',
+    'Straw archery target and snake-venom arrows; cleaner touch button ring, lure button, and indoor camera',
+    'Six new hairstyles, swinging hair, and first-person horse brushing',
+  ]],
+  ['v0.9.0', '26 Dec 2026', 'IGPenguin', 'Real hair, wardrobe & dye, plains oxen, lighthouse, and weather', [
+    'Her own Me wardrobe page with slots, swimming, bare feet, hooded capes, hats, shoes, hair & clothes dye',
+    'Real full-head hair, bare hooves, dry cave, supper on a stick, and a zebra with coat & tail options',
+    'Plains life: herds of wild and tame oxen, calves, egrets, stampedes, garden mice & cats, fetch & 10 new horse tricks',
+    'Tall working lighthouse on a sea rock, Ida’s unfinished boat, relocated cave & south dunes, richer storms/wind/heat',
+    'Wildflowers & blueberries, horse logging & ploughing, injured wild horse & herbs, foal birth & friendships, hen house & wild veggies',
+  ]],
+  ['v0.8.0', '25 Dec 2026', 'IGPenguin', 'Stable, round pen, wild dogs, dog breeds, cats, and bigger island', [
+    'Buildable stable with stalls, hay, water, and mucking out; round pen with whip groundwork, join-up, and foal lessons',
+    'Wild dog pack raids, taming guard dogs, dog breeds & mixed puppies, cats, and splashy horse coats',
+    'Bigger island with taller volcano, salt deposits, falling trees that smash obstacles, horse diaries, and new stay-on-the-island ending',
+    'Major phone performance & UI overhaul: half the triangles, calmer menus, and in-game Speed Test',
+  ]],
+  ['v0.7.0', '24 Dec 2026', 'IGPenguin', 'Reef diving, spyglass, macaw, chickens, horse personality & mane dye', [
+    'Coral reef diving with turtle, clams, pearls, breath, and sunken ship’s bell; lookout spyglass and friendly macaw',
+    'Resculpted horse anatomy, real mouths, muddy coats, horse characters/fears/habits, mane & tail styling and 8 natural dyes',
+    'Wild chickens, eggs & chicks, slithering snakes, physical arrows & thrown coconuts, Flower Round jumps, and riding flow',
+    'Garden beds with Ida’s spade, Ida’s six drawings, sculpted goats, flocks of birds, butterflies/lizards, and pre-compiled shaders',
+  ]],
+  ['v0.6.0', '23 Dec 2026', 'IGPenguin', 'Horse gait engine, rider hands, Poseidon temple, landmarks & story', [
+    'New horse gait & muscle engine with locked hooves, grazing necks, reins, and full rider hand poses for every tool',
+    'Volcano throat, cave, fishing, Poseidon’s temple, riddles at every landmark, camp packing behind the saddle, and Ida’s timed rides',
+    'Biomes, notebook map, compass, breeding with coat genetics, fences & pens, pot cooking, diary, music, save codes, and day/night weather',
+  ]],
+];
+
+const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+/** Wires the short splash-screen changelog button and full history modal. */
+export function initChangelog() {
+  const bar = document.getElementById('chBar'), modal = document.getElementById('changelog'), list = document.getElementById('chList'), x = document.getElementById('chX');
+  if (!bar || !modal || !list) return;
+  const latest = CHANGES[0];
+  if (latest) bar.querySelector('span').textContent = latest[3];
+  let built = false;
+  const open = () => {
+    if (!built) {
+      built = true;
+      list.innerHTML = CHANGES.map(([ver, date, who, title, items]) =>
+        `<section class="ch-rel"><h3><b>${esc(ver)}</b><small>${esc(date)} · by ${esc(who)}</small></h3><p class="ch-sum">${esc(title)}</p><ul>${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>`
+      ).join('');
+    }
+    modal.hidden = false;
+  };
+  const close = () => { modal.hidden = true; };
+  bar.onclick = open;
+  if (x) x.onclick = close;
+  modal.addEventListener('click', e => { if (e.target === modal) close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
+}

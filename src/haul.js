@@ -113,7 +113,7 @@ export class Haul {
 
   // ---- hitching up ----
   hitch(H, D, e) {
-    const s = this.s, c = this.c, b = bodyOf(H); if (this.on || !D) return; const no = b.st ? 'Not on three legs. First the hoof.' : H.fed < .08 ? 'NAME is too hungry for that.' : b.hot > .85 ? 'NAME is still steaming. First a walk.' : ''; if (no) return this.say(no, H);
+    const s = this.s, c = this.c, b = bodyOf(H); if (this.on || !D) return; s.touchHorse?.(H); const no = b.st ? 'Not on three legs. First the hoof.' : H.fed < .08 ? 'NAME is too hungry for that.' : b.hot > .85 ? 'NAME is still steaming. First a walk.' : ''; if (no) return this.say(no, H);
     if (e < 0 && D.kind === 'plough') e = 1; const F = this.end(D, e, this.tmp[0]), a = atan2(cos(D.yaw) * e, -sin(D.yaw) * e), P = { x: F.x + sin(a) * (TIGHT - .1), z: F.z + cos(a) * (TIGHT - .1) };
     if (c.solids.some(o => o.r > 0 && hypot(o.x - P.x, o.z - P.z) < o.r + .75) || abs(height(P.x, P.z) - height(F.x, F.z)) > 1.9 || c.surface(P.x, P.z).water - height(P.x, P.z) > .9) return this.say('No room for NAME in front of it. The other end, maybe.', H);
     this.on = { H, D, e, a, dir: a, P, p: 'come', t: 0, led: !!H.lead, ten: 0, v: 0, eff: 0, str: 0, air: 1, fret: 0, rest: 0, met: 0, pull: 0, stuck: 1, sy: 0, k: 0, F: { x: F.x, z: F.z }, B: { x: 0, z: 0 }, side: [] }; if (H.lead) s.leads.free(H.lead, true); if (H.act) s.nature.end(H); H.comeT = 0; H.arrived = 0; H.graze = 0; s.nature.give(H, { k: 'own', T: 1e9, far: 2, f: (H, A, dt) => this.stand(H, A, dt) }); c.sound.rustle(); s.flags.towhint || s.flag('towhint'); if (!s.flags.hitch1) { s.flag('hitch1'); this.say(D.kind === 'plough' ? 'Eva’s plough and NAME. Let’s see who knows more about it.' : 'Come round to the front, NAME. I have an idea.', H, 3000); }

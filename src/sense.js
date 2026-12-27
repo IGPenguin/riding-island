@@ -11,7 +11,7 @@ export class Sense {
   water(p) { let b = null, m = 1e9; for (const O of [LAGOON, OASIS]) { const d = hyp(p.x - O.x, p.z - O.z), dx = (p.x - O.x) / d, dz = (p.z - O.z) / d; let r = 20; while (fresh(O.x + dx * r, O.z + dz * r) < 1.6 && r < d) r += 1; if (d - r < m) { m = d - r; b = { x: O.x + dx * r, z: O.z + dz * r, d: m }; } } return b; }
   /** what the horse under her would do if nobody told it anything */
   knows() {
-    const s = this.s, c = this.c; if (c.mode() !== 'ride' || c.combo() || document.body.classList.contains('racing') || s.leads.active.length) return ''; const H = c.horse(); if (!H.tame || level(H) < 1 || H.swim > .3) return ''; if (s.body.state(H, 'dry') && this.water(H.pos).d > 14) return 'water'; if (level(H) < 4) return ''; const b = s.cats.base(); return b && hyp(b.x - H.pos.x, b.z - H.pos.z) > FAR ? 'home' : '';
+    const s = this.s, c = this.c; if (c.mode() !== 'ride' || c.combo() || document.body.classList.contains('racing') || s.leads.active.length) return ''; const H = c.horse(); if (!H.tame || level(H) < 1 || H.swim > .3) return ''; if (s.body.state(H, 'dry') && this.water(H.pos).d > 14) return 'water'; if (level(H) < 5) return ''; const b = s.cats.base(); return b && hyp(b.x - H.pos.x, b.z - H.pos.z) > FAR ? 'home' : '';
   }
   take() {
     const c = this.c, H = c.horse(), s = this.s; if (this.on) return this.let('I’ll take the reins again.'); const k = this.knows(); if (!k) return; const T = k === 'water' ? this.water(H.pos) : s.cats.base(), L = find(H.pos.x, H.pos.z, T.x, T.z); if (!L) return c.toast(`${H.name} doesn’t know a way from here either.`, 2600);

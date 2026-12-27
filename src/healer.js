@@ -84,7 +84,7 @@ export class Healer {
   shrink(H, D) { const P = this.P, c = this.c; this.mode('away'); P.tr = max(0, P.tr - .01); c.sound.snort(); c.sound.breath?.(.16, .4); this.once('ring', 'It hobbles away from me, and that hurts. So I stay over here.', 4200); return [.7, atan2(H.pos.x - c.me().x, H.pos.z - c.me().z), 0]; }
   // ---- the first time ----
   found() {
-    const P = this.P, s = this.s; if (P.st) return; P.st = 1; P.D = { n: this.day }; this.birds(0); this.show(); this.c.sound.snort(); s.log('patient'); s.dirty = true; s.save(); this.say(this.H.age < 3 ? 'Not grown up yet, and all alone. And that foot won’t carry it.' : this.no ? 'Another one. On three legs, like the last.' : 'A horse I have never seen. It can’t put that foot down.', 4600); setTimeout(() => this.c.playing() && this.once('slow', 'It would run if it could. Grass, then. And then I go away again a bit.', 4800), 5200);
+    const P = this.P, s = this.s; if (P.st) return; s.touchHorse?.(this.H); P.st = 1; P.D = { n: this.day }; this.birds(0); this.show(); this.c.sound.snort(); s.log('patient'); s.dirty = true; s.save(); this.say(this.H.age < 3 ? 'Not grown up yet, and all alone. And that foot won’t carry it.' : this.no ? 'Another one. On three legs, like the last.' : 'A horse I have never seen. It can’t put that foot down.', 4600); setTimeout(() => this.c.playing() && this.once('slow', 'It would run if it could. Grass, then. And then I go away again a bit.', 4800), 5200);
   }
   /** a neigh from far away that does not stop */
   calls(dt) {

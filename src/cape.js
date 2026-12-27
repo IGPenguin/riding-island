@@ -7,16 +7,21 @@ import { casters } from './warm.js';
 import { backOf, THICK } from './skirt.js';
 const { PI, sin, cos, abs, max, min, hypot, sqrt } = Math, V = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V(x, y, z), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 export const CAPE = {
-  /** points across and down, metres from the collar to the hem, width at the collar and at the hem */ nx: 15, ny: 13, long: 1.00, top: .47, hem: 2.0,
+  /** points across and down, metres from the collar to the hem, width at the collar and at the hem */ nx: 15, ny: 13, long: 1.00, top: .48, hem: 1.66,
   /** what the air does to it: square to the cloth, along it; how much it flutters; what is left of a swing after a sixtieth of a second */ drag: .26, slip: .10, flutter: .34, calm: .982,
 };
 /** what they are called in WEAR, and the wool */
 export const SHADES = { cape: '#7d1f22', capeblack: '#17161a', capegrey: '#63676c', capebrown: '#523420', capegreen: '#2a4526', capeblue: '#1d3560' }, isCape = id => !!SHADES[id];
 const WOOL = 13, METAL = 2, { nx: NX, ny: NY } = CAPE, SX = (NX - 1) * 3 + 1, SY = (NY - 1) * 2 + 1, STEP = CAPE.long / (NY - 1);
-/** round her neck, from the left in front over the back to the right: where the cloth begins, as she was modelled */
+/** round her neck, from the left in front over the back to the right: where the collar and clasp sit */
 const neck = u => { const a = (u - .5) * 2 * 2.52, f = .5 - .5 * cos(a); return v(-sin(a) * .094, 1.449 - .030 * f * f, -.068 - cos(a) * mix(.080, .098, f)); };
-/** where it lies over the shoulders: two more rows that follow her chest, loosely */
-const yoke = (u, j) => { const a = (u - .5) * 2 * 2.30, s = sin(a), c = cos(a), f = .5 - .5 * c, k = abs(s); return j === 1 ? v(-s * .168, 1.447 - .046 * f * f - .010 * k, -.066 - c * mix(.106, .112, f)) : v(-s * .240, 1.384 - .026 * f * f - .008 * k, -.064 - c * mix(.128, .128, f)); };
+/** where the hood base meets the neck and upper back */
+const yoke = (u, j) => { const a = (u - .5) * 2 * 1.90, s = sin(a), c = cos(a), f = .5 - .5 * c, k = abs(s); return j === 1 ? v(-s * .136, 1.446 - .032 * f * f - .008 * k, -.068 - c * mix(.100, .106, f)) : v(-s * .168, 1.404 - .022 * f * f - .008 * k, -.072 - c * mix(.112, .112, f)); };
+/** back-only drape pins: spans full hood & shoulder-blade width behind her shoulders without wrapping over front/arms */
+const backPin = (u, j) => {
+  const a = (u - .5) * 2 * (j === 0 ? 1.34 : j === 1 ? 1.22 : 1.12), s = sin(a), c = cos(a), f = .5 - .5 * c;
+  return j === 0 ? v(-s * .168, 1.446 - .014 * f, -.078 - c * mix(.082, .090, f)) : j === 1 ? v(-s * .208, 1.408 - .012 * f, -.088 - c * .096) : v(-s * .234, 1.342 - .008 * f, -.094 - c * .104);
+};
 const width = j => mix(CAPE.top, CAPE.hem, (j / (NY - 1)) ** .42) / (NX - 1);
 
 // ---- the parts that do not fly ----
@@ -26,12 +31,12 @@ export function collar(K, up, col) {
   if (!up) { // the hood lies on her back: a fat roll behind, thin in front
     K.sheet(N, 12, (u, t) => { const p = neck(u), a = t * 2 * PI, b = (.5 + .5 * cos((u - .5) * 2 * 2.52)) ** 1.6, out = v(p.x, 0, p.z + .068).normalize(), w = mix(.013, .040, b), h = mix(.017, .058, b), fold = 1 + .10 * sin(u * 47) * b + .06 * sin(u * 29 + 2); p.addScaledVector(out, w * .55 + cos(a) * w * fold); p.y += mix(.006, -.022, b) + sin(a) * h * fold * (sin(a) > 0 ? .62 : 1); return p.toArray(); }, (u, t) => t > .22 && t < .55 ? dark : c, wt);
     K.sheet(16, 8, (u, t) => { const x = (u - .5) * 2, q = 1 - x * x; return [x * .092 * (1 - .35 * t), 1.452 - .165 * t * (.35 + .65 * q) + .006 * sin(u * 17), -.150 - .072 * sin(PI * min(1, t * .86 + .10)) * (.45 + .55 * q) + .010 * abs(x) * (1 - t)]; }, (u, t) => { const k = .84 + .22 * abs(sin(u * 9 + t * 5)); return [col[0] * k, col[1] * k, col[2] * k, WOOL]; }, wt); // the point of it hangs down
-  } else { // over her head: a tunnel that closes behind, with a rolled edge round the face
-    const wh = skin(K, true), arch = (t, th) => { const back = ss(.42, 1, t), q = sqrt(max(0, 1 - back * back)), W = mix(.108, .116, ss(0, .4, t)) * q, top = mix(.158, .148, t) * mix(1, q, .85), z = mix(.052, -.232, t ** .92), a = th * 2.56, y0 = 1.602 - .012 * back, c_ = cos(a), low = c_ < 0; return [sin(a) * W * (low ? 1 + .22 * c_ * c_ : 1), y0 + (low ? c_ * mix(.186, .172, t) * mix(1, q, .35) : c_ * top) - .020 * t, z - (low ? .050 * c_ * c_ * (1 - t) : 0) - .010 * (1 - t) * (1 - abs(th)) ** 2]; };
-    for (const o of [0, 1]) K.sheet(30, 16, (u, t) => { const th = (u - .5) * 2, p = arch(t, th); if (!o) return p; const m = [0, 1.600, -.075]; return p.map((q, i) => q + (m[i] - q) * .035); }, (u, t) => { const k = .86 + .16 * sin(u * 23 + t * 6) * .5 + .08; return o ? dark : [col[0] * k, col[1] * k, col[2] * k, WOOL]; }, wh);
-    for (const o of [0, 1]) K.sheet(36, 8, (u, t) => { const s = u < .5 ? 1 : -1, l = 1 - abs(u - .5) * 2, a = arch(l, s), w = mix(.07, .93, u), f = yoke(w, 1).lerp(yoke(w, 2), ss(.55, 1, t) * .55), b = mix(1, .965, o), k = ss(0, .6, t), up = .026 * sin(PI * min(1, t * 1.1)) + .012; return [mix(a[0], f.x * 1.03, k) * b, mix(a[1] + .004, f.y + up, k), mix(a[2], f.z - .008, k) * b]; }, (u, t) => { const k = .88 + .12 * sin(u * 31 + t * 3); return o ? dark : [col[0] * k, col[1] * k, col[2] * k, WOOL]; }, wh); // from its lower edge to the shoulders
-    K.sheet(30, 6, (u, t) => { const p = arch(0, (u - .5) * 2), a = t * 2 * PI, d = v(p[0], p[1] - 1.600, 0).normalize(); return [p[0] + d.x * cos(a) * .0052, p[1] + d.y * cos(a) * .0052, p[2] + sin(a) * .0052]; }, c, wh, false);
-    K.sheet(N, 8, (u, t) => { const p = neck(u), a = t * 2 * PI, out = v(p.x, 0, p.z + .068).normalize(); return p.addScaledVector(out, .004 + cos(a) * .013).add(v(0, sin(a) * .018 + .004, 0)).toArray(); }, c, wt);
+  } else { // over her head: a fitted cowl that closes behind and wraps snug around cheeks/jaw to meet in a clean V right under her chin
+    const wh = skin(K, true), arch = (t, th) => { const back = ss(.42, 1, t), q = sqrt(max(0, 1 - back * back)), W = mix(.095, .105, ss(0, .45, t)) * q, top = mix(.152, .145, t) * mix(1, q, .85), z = mix(.052, -.224, t ** .92), a = th * PI, y0 = 1.596 - .010 * back, c_ = cos(a), low = c_ < 0, chin = ss(.60, 1, abs(th)), vtip = ss(.78, 1, abs(th)); return [sin(a) * W * (low ? mix(1.06, .88, chin) : 1), y0 + (low ? c_ * mix(.164, .156, t) * mix(1, q, .30) - .016 * vtip * (1 - t) : c_ * top) - .016 * t, z - (low ? .032 * c_ * c_ * (1 - .46 * chin) * (1 - t) : 0) - .008 * chin * (1 - t) - .008 * (1 - t) * (1 - abs(th)) ** 2]; };
+    for (const o of [0, 1]) K.sheet(36, 16, (u, t) => { const th = (u - .5) * 2, p = arch(t, th); if (!o) return p; const m = [0, 1.590, -.072]; return p.map((q, i) => q + (m[i] - q) * .036); }, (u, t) => { const k = .86 + .16 * sin(u * 23 + t * 6) * .5 + .08; return o ? dark : [col[0] * k, col[1] * k, col[2] * k, WOOL]; }, wh);
+    for (const o of [0, 1]) K.sheet(36, 8, (u, t) => { const s = u < .5 ? 1 : -1, l = 1 - abs(u - .5) * 2, a = arch(l, s), w = mix(.05, .95, u), f = yoke(w, 1).lerp(yoke(w, 2), ss(.55, 1, t) * .45), b = mix(1, .965, o), k = ss(0, .6, t), up = .014 * sin(PI * min(1, t * 1.1)) + .004; return [mix(a[0], f.x * 1.02, k) * b, mix(a[1] + .004, f.y + up, k), mix(a[2], f.z - .006, k) * b]; }, (u, t) => { const k = .88 + .12 * sin(u * 31 + t * 3); return o ? dark : [col[0] * k, col[1] * k, col[2] * k, WOOL]; }, wh); // from its lower edge to the collar and upper back
+    K.sheet(36, 6, (u, t) => { const p = arch(0, (u - .5) * 2), a = t * 2 * PI, d = v(p[0], p[1] - 1.594, 0).normalize(); return [p[0] + d.x * cos(a) * .0048, p[1] + d.y * cos(a) * .0048, p[2] + sin(a) * .0048]; }, c, wh, false);
+    K.sheet(N, 8, (u, t) => { const p = neck(u), a = t * 2 * PI, out = v(p.x, 0, p.z + .068).normalize(), b = (.5 + .5 * cos((u - .5) * 2 * 2.52)) ** 1.4; return p.addScaledVector(out, mix(-.008, .003, b) + cos(a) * mix(.004, .011, b)).add(v(0, sin(a) * mix(.006, .014, b) + mix(.010, .002, b), 0)).toArray(); }, c, wt);
   }
   const at = s => neck(s > 0 ? .012 : .988).add(v(0, -.004, .012)), gold = [...lin('#b08a45'), METAL]; for (const s of [-1, 1]) { const o = at(s); K.sheet(12, 4, (u, t) => { const a = u * 2 * PI, r = .0125 * [1, 1, .72, .62, 0][Math.round(t * 4)], z = [0, .0030, .0046, .0030, .0040][Math.round(t * 4)]; return [o.x + cos(a) * r, o.y + sin(a) * r, o.z + z]; }, gold, wt, true); }
   const a = at(1), b = at(-1); K.sheet(14, 4, (u, t) => { const g = t * 2 * PI, link = .0017 + .0011 * abs(sin(u * PI * 9)); return [mix(a.x, b.x, u), mix(a.y, b.y, u) - .010 * sin(PI * u) + cos(g) * link, a.z + .004 + .006 * sin(PI * u) + sin(g) * link]; }, gold, wt);
@@ -50,7 +55,7 @@ export const sample = () => new THREE.Mesh(shape(), material());
 const q0 = new THREE.Quaternion(), d = v(), e = v(), n = v(), w = v(), INV = new THREE.Matrix4();
 export class Cape {
   constructor(R) {
-    this.R = R; const N = NX * NY; this.p = Array.from({ length: N }, () => v()); this.o = Array.from({ length: N }, () => v()); this.n = Array.from({ length: N }, () => v(0, 0, -1)); this.pin = [0, 1, 2].flatMap(j => Array.from({ length: NX }, (_, i) => j ? yoke(i / (NX - 1), j) : neck(i / (NX - 1)))); this.left = 0; this.t = 0; this.on = false;
+    this.R = R; const N = NX * NY; this.p = Array.from({ length: N }, () => v()); this.o = Array.from({ length: N }, () => v()); this.n = Array.from({ length: N }, () => v(0, 0, -1)); this.pin = [0, 1, 2].flatMap(j => Array.from({ length: NX }, (_, i) => backPin(i / (NX - 1), j))); this.left = 0; this.t = 0; this.on = false;
     const m = this.mesh = new THREE.Mesh(shape(), material()); m.name = 'Cape'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; casters(m); m.userData.asIs = 1; R.root.add(m); this.A = new Float32Array(SX * NY * 3);
     /** what it lies on: two ends and a radius, in the frame of a bone or from joint to joint */
     const J = R.J, fix = (b, x0, y0, z0, x1, y1, z1, r) => ({ b: J[b], a0: v(x0, y0, z0).sub(J[b].bp), b0: v(x1, y1, z1).sub(J[b].bp), r }), limb = (a, b, r) => ({ f: J[a], g: J[b], r });
@@ -75,7 +80,7 @@ export class Cape {
       if (far < .17) continue; const z = d.z + .058, wide = mix(.165, far, calm), deep = mix(.150, z < 0 ? back : fore, calm), r = ((d.x / wide) ** 4 + (z / deep) ** 4) ** .25; if (r >= 1) continue; const f = min(1 / max(r, .25), 1 + .022 / max(.05, hypot(d.x, z))) - 1; e.set(d.x * f, 0, z * f).transformDirection(M).multiplyScalar(hypot(d.x * f, z * f)); q.add(e); this.o[k].addScaledVector(e, .85); this.free[k] = 1;
     }
   }
-  reset(W) { const { p, o } = this; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, q = this.pinAt(i, W, e), u = (i / (NX - 1) - .5) * 2 * 2.3, f = min(1, j / 3); p[k].copy(q); d.set(-sin(u), 0, -cos(u)).transformDirection(W); p[k].addScaledVector(d, .125 * f + .012 * j); p[k].y -= STEP * max(0, j - .9) + .02 * f; o[k].copy(p[k]); } this.on = true; this.left = 0; }
+  reset(W) { const { p, o } = this; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, q = this.pinAt(i, W, e), u = (i / (NX - 1) - .5) * 2 * 1.04, f = min(1, j / 3); p[k].copy(q); d.set(-sin(u), 0, -cos(u)).transformDirection(W); p[k].addScaledVector(d, .090 * f + .012 * j); p[k].y -= STEP * max(0, j - .9) + .02 * f; o[k].copy(p[k]); } this.on = true; this.left = 0; }
   pinAt(i, W, out) { const s = this.R.J.Spine2; q0.copy(s.q).multiply(q1.copy(s.bq).invert()); return out.copy(this.pin[i]).sub(s.bp).applyQuaternion(q0).add(s.p).applyMatrix4(W); }
   update(dt, wind) {
     if (!this.mesh.visible || !(dt > 0)) return; const R = this.R, W = R.root.matrixWorld, { p, o } = this; this.pinAt(7, W, w); const far = this.on && w.distanceToSquared(p[7]) > 2.2; if (!this.on || far) { this.bodies(W); this.reset(W); for (let i = 0; i < 40; i++) this.step(1 / 60, wind, W); }

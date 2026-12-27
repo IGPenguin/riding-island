@@ -98,10 +98,34 @@ export class Temple {
       for (let k = 0; k < 4; k++) ring(.104, [.045, .047, .045, .038][k], Math.PI + .55, 4.7, .140 - k * .089); ring(.118, .050, Math.PI - .35, -2.5, .215, -.05);
       const pm = loft([[-.20, .05, .075], [-.14, .075, .105], [0, .082, .120], [.13, .080, .112], [.21, .05, .07]], 20, 4).translate(-.140, .01, -.015); f.push(pm); const w = loft([[0, .080, .100], [.14, .082, .094], [.30, .096, .104], [.52, .112, .118], [.66, .114, .120]], 22, 4), p = w.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > .5) p.setY(i, p.getY(i) + (noise(p.getX(i) * 9 + 3, p.getZ(i) * 9 + 6) - .5) * .30); w.rotateZ(1.95).translate(-.14, -.05, -.02); f.push(w, new THREE.SphereGeometry(.105, 14, 10).translate(-.14 - .55 * Math.sin(1.95), -.05 + .55 * Math.cos(1.95), -.02));
       N(mergeGeometries(f.map(q => { for (const k in q.attributes) if (k !== 'position') q.deleteAttribute(k); q.computeVertexNormals(); return shade(q.index ? q.toNonIndexed() : q, () => 1); })).scale(1.18, 1.18, 1.18).translate(tx, y, tz)); }
-    // an altar under the open sky, where the ground falls away towards the island
-    B(block(.95, .82, 2.0, .05, 4).translate(16.2, .30, 0)); B(block(1.2, .16, 2.3, .04, 4).translate(16.2, .78, 0)); rock(16.2, 0, .95, 1); this.altar = [16.2, 0];
-    const one = l => mergeGeometries(l.map(g => { for (const k in g.attributes) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return g; })), mesh = (g, m = M) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; G.add(o); return o; }, A = mesh(one(near)), L = mesh(one(far)); L.castShadow = false; L.visible = false; this.mosaic(G); this.relics(G); addLOD({ x: TEMPLE.x, z: TEMPLE.z, r: 14, near: [A, this.floorM], far: [L], d: 120, is: false });
-    addShade(TEMPLE.x, TEMPLE.z, 13, .20); reserve(TEMPLE.x, TEMPLE.z, 15); floor(TEMPLE.x, TEMPLE.z, 12.5); { const [x, z] = inTemple(16.2, 0); reserve(x, z, 4); } S.spot('temple', TEMPLE.x, TEMPLE.z, 34);
+    // the altar stands directly before the remains of the god's statue, with carved outlines for the five offerings
+    B(block(.95, .82, 2.0, .05, 4).translate(-3.80, .30, 0)); { const g = block(1.10, .16, 2.35, .03, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > .05) p.setY(i, .08); g.computeVertexNormals(); B(g.translate(-3.75, .78, 0)); } rock(-3.75, -.55, .58, 1); rock(-3.75, .55, .58, 1); this.altar = [-3.75, 0];
+    const one = l => mergeGeometries(l.map(g => { for (const k in g.attributes) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return g; })), mesh = (g, m = M) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; G.add(o); return o; }, A = mesh(one(near)), L = mesh(one(far)); L.castShadow = false; L.visible = false; this.mosaic(G); this.altarTop(G); this.relics(G); addLOD({ x: TEMPLE.x, z: TEMPLE.z, r: 14, near: [A, this.floorM, this.altarM], far: [L], d: 120, is: false });
+    addShade(TEMPLE.x, TEMPLE.z, 13, .20); reserve(TEMPLE.x, TEMPLE.z, 15); floor(TEMPLE.x, TEMPLE.z, 12.5); S.spot('temple', TEMPLE.x, TEMPLE.z, 34);
+  }
+  /** carved marble slab on the altar top with visible recessed outlines for each needed relic */
+  altarTop(G) {
+    const W = 1024, H_ = 460, c = document.createElement('canvas'); c.width = W; c.height = H_; const x = c.getContext('2d');
+    x.fillStyle = '#ddd1b7'; x.fillRect(0, 0, W, H_);
+    for (let i = 0; i < 650; i++) { const a = noise(i * 1.7, 3.1), b = noise(i * 2.3, 9.7), k = (noise(i * 5.1, 1.3) - .5) * 32; x.fillStyle = `rgba(${165 + k | 0},${148 + k | 0},${118 + k | 0},.18)`; x.fillRect(a * W, b * H_, 18 + a * 44, 10 + b * 24); }
+    x.strokeStyle = '#6f614a'; x.lineWidth = 5; x.strokeRect(20, 20, W - 40, H_ - 40);
+    x.strokeStyle = 'rgba(255,248,230,.55)'; x.lineWidth = 2.5; x.strokeRect(25, 25, W - 50, H_ - 50);
+    const span = 2.24;
+    RELICS.forEach((r, i) => {
+      const zi = -.84 + i * .42, cx = (.5 - zi / span) * W, cy = H_ * .50, R = 76;
+      x.save(); x.translate(cx, cy);
+      x.fillStyle = 'rgba(72,58,40,.15)'; x.beginPath(); x.roundRect(-R, -R * 1.18, R * 2, R * 2.36, 16); x.fill();
+      x.strokeStyle = '#6d5e48'; x.lineWidth = 3; x.stroke();
+      x.strokeStyle = 'rgba(252,244,224,.55)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect(-R + 3, -R * 1.18 + 3, R * 2 - 6, R * 2.36 - 6, 14); x.stroke();
+      const s = 5.4, p = new Path2D(r.d); x.translate(-12 * s, -12 * s); x.scale(s, s); x.lineCap = x.lineJoin = 'round';
+      x.strokeStyle = 'rgba(252,245,226,.70)'; x.lineWidth = 1.85; x.save(); x.translate(.28, .28); x.stroke(p); x.restore();
+      x.strokeStyle = 'rgba(54,88,80,.42)'; x.lineWidth = 2.15; x.stroke(p);
+      x.strokeStyle = '#33271b'; x.lineWidth = 1.25; x.stroke(p);
+      x.restore();
+    });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const m = this.altarM = new THREE.Mesh(new THREE.PlaneGeometry(span, 1.02).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, roughness: .82, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.position.set(-3.75, .864, 0); m.receiveShadow = true; G.add(m);
   }
   /** a round picture in small stones: a horse in front, a fish behind, waves all round */
   mosaic(G) {
@@ -120,7 +144,7 @@ export class Temple {
       jar: () => { const g = new THREE.LatheGeometry([[0, 0], [.055, 0], [.05, .02], [.10, .10], [.155, .22], [.165, .30], [.13, .38], [.062, .43], [.052, .50], [.072, .54], [.060, .545]].map(q => new THREE.Vector2(...q)), 30), h = s => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([v(s * .055, .50, 0), v(s * .13, .50, 0), v(s * .155, .43, 0), v(s * .125, .36, 0)]), 12, .013, 7), q = mergeGeometries([g, h(1), h(-1)]), p = q.attributes.position, c = new Float32Array(p.count * 3), a = new THREE.Color('#b4552e'), b = new THREE.Color('#2b211b'), k = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i), w = Math.atan2(p.getZ(i), p.getX(i)); k.copy(y > .42 || y < .05 || Math.abs(y - .365) < .012 || y > .13 && y < .17 ? b : a); c.set([k.r, k.g, k.b], i * 3); } q.setAttribute('color', new THREE.BufferAttribute(c, 3)); return [q, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, side: THREE.DoubleSide })]; },
       tile: () => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#2b7690'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#e4d7b4'; x.lineWidth = 6; x.strokeRect(8, 8, 112, 112); x.fillStyle = '#efe6cd'; x.fill(new Path2D('M18 82C30 44 66 32 96 50l14 2-12 8c-10 0-18 2-26 6 0 10-4 16-12 20 1-8 0-12-3-15-14 2-22 6-28 14l-4 14-8-10z')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return [new THREE.BoxGeometry(.22, .05, .22), new THREE.MeshStandardMaterial({ map: t, roughness: .35 })]; },
       lamp: () => { const b = new THREE.SphereGeometry(1, 22, 12).scale(.105, .045, .085).translate(0, .045, 0), s = new THREE.CylinderGeometry(.022, .036, .11, 12).rotateZ(-1.35).translate(.125, .055, 0), h = new THREE.TorusGeometry(.034, .010, 7, 16).translate(-.125, .06, 0), t = new THREE.TorusGeometry(.030, .008, 6, 18).rotateX(Math.PI / 2).translate(0, .088, 0); return [mergeGeometries([b, s, h, t].map(g => g.toNonIndexed())), new THREE.MeshStandardMaterial({ color: '#a8643c', roughness: .75 })]; } };
-    this.rel = RELICS.map((r, i) => { const [g, m] = L[r.id](), o = new THREE.Mesh(g, m.clone()), [x, z] = inTemple(...r.at), y = height(x, z) - this.y + (r.id === 'horse' || r.id === 'tile' ? .06 : .015); o.castShadow = o.receiveShadow = true; o.position.set(r.at[0], y, r.at[1]); o.rotation.set(r.id === 'jar' ? 1.30 : r.id === 'coin' ? .25 : .04, i * 1.9 + .4, r.id === 'lamp' ? .22 : .05); if (r.id === 'jar') o.position.y += .12; o.material.emissive = new THREE.Color('#ffe2a0'); o.userData.live = true; G.add(o); return { ...r, o, x, z, lay: [16.2, .865, -.82 + i * .41] }; });
+    this.rel = RELICS.map((r, i) => { const [g, m] = L[r.id](), o = new THREE.Mesh(g, m.clone()), [x, z] = inTemple(...r.at), y = height(x, z) - this.y + (r.id === 'horse' || r.id === 'tile' ? .06 : .015); o.castShadow = o.receiveShadow = true; o.position.set(r.at[0], y, r.at[1]); o.rotation.set(r.id === 'jar' ? 1.30 : r.id === 'coin' ? .25 : .04, i * 1.9 + .4, r.id === 'lamp' ? .22 : .05); if (r.id === 'jar') o.position.y += .12; o.material.emissive = new THREE.Color('#ffe2a0'); o.userData.live = true; G.add(o); return { ...r, o, x, z, lay: [-3.75, .868, -.84 + i * .42] }; });
   }
   /** one of them finds its place on the altar */
   lay(id) { const q = this.rel.find(q => q.id === id); q.o.visible = true; q.o.position.set(...q.lay); q.o.rotation.set(0, id === 'horse' ? 0 : q.lay[2], 0); q.o.updateMatrix(); }
