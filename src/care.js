@@ -13,7 +13,7 @@ import { saddle as saddleShape } from './tack.js';
 import { CHAR, FOOD, SPOT, FEAR, nature, he, him, his } from './nature.js';
 import { HorseBook } from './horsebook.js';
 import { Pals, FACE } from './pals.js';
-import { TRICKS, ARROW, NEED, sure } from './tricks.js';
+import { TRICKS, ARROW, NEED, sure, SATED } from './tricks.js';
 import { CAP, HEART } from './kick.js';
 const V = THREE.Vector3, $ = id => document.getElementById(id), hyp = Math.hypot, clamp = THREE.MathUtils.clamp, rr = (a, b) => a + Math.random() * (b - a), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, P = d => `<path d="${d}"/>`;
@@ -131,7 +131,7 @@ body.grooming .pad,body.grooming .left,body.grooming .low,body.grooming .right,b
   /** teach, then ask. Dots are lessons; a filled tile is a trick it knows */
   tabTricks(H, n, kn, k) {
     const s = this.s, Q = s.tricks, E = (...a) => this.E(...a); if (H.age < 3) return [E('p', 'say', 'Later. First it has to find out how legs work.')]; const f = this.bait(H), ids = Object.keys(TRICKS), any = ids.some(q => sure(H, q)), full = Q.full(H); const heart = q => { const e = E('span', 'hts'); e.innerHTML = svg('<path d="M12 20.500S3.500 15 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 6-8.500 11.500-8.500 11.500z" fill="#d9573f" stroke="none"/>').repeat(q); return e; };
-    return [E('p', 'say', any ? `Tap a green one. From afar: ${this.c.K('hold H', 'hold D-pad up', 'the Tricks button')}.` : 'Tap a trick to teach it.'), ids.every(q => sure(H, q)) ? null : E('p', 'hint' + (f && !full ? '' : ' bad'), full ? Q.say(H) : f ? 'One bite per lesson. Three lessons, then a break.' : 'A lesson costs food. Grass would do.'),
+    return [E('p', 'say', any ? `Tap a green one. From afar: ${this.c.K('hold H', 'hold D-pad up', 'the Tricks button')}.` : 'Tap a trick to teach it.'), ids.every(q => sure(H, q)) ? null : E('p', 'hint' + (f && !full ? '' : ' bad'), full ? Q.say(H) : H.fed > SATED ? `${H.name} is not hungry. Later, before supper.` : f ? 'One bite per lesson. Three lessons, then a break.' : 'A lesson costs food. Grass would do.'),
       this.tiles(['wait', 'heel'].map(q => this.tile(DO[q][1], DO[q][0], 'any time', () => { s.closePanel(); s.call.pick(q, H); }, 'knows')).concat(ids.map(id => { const t = TRICKS[id], knows = sure(H, id), open = knows || k >= t[1]; return this.tile(ARROW[id], t[0], !open ? heart(t[1]) : knows ? 'knows it' : Q.dots(H, id, t), () => open ? Q.horse(H, id) : this.c.note(`${H.name} doesn’t know me well enough. ${['', 'One heart', 'Two hearts', 'Three hearts'][t[1]]}, then.`, 2800), !open || full && !knows ? 'no' : knows ? 'knows' : ''); }), this.air(H, k, full, heart)), 1)];
   }
   tabAbout(H, n, kn, k) {

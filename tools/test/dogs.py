@@ -21,7 +21,7 @@ def fn(g):
     if 'feed' in WHAT:
         T(g,"const d=Z.den;R.pos.set(d.x+15,0,d.z);R.pos.y=G.land.height(R.pos.x,R.pos.z);R.yaw=-1.57;G.camSet(-1.57);Z.L.forEach((D,i)=>{D.pos.set(d.x+i*1.5,0,d.z+i);D.flee=0;D.nerve=0;D.st='idle'})"); wait(g,1); I=[]; got=0
         for k in range(26):
-            l=ev("()=>{if(S.busy>0||Z.on)return null;const D=Z.wild.sort((a,b)=>a.pos.distanceTo(R.pos)-b.pos.distanceTo(R.pos))[0];if(D){R.yaw=Math.atan2(D.pos.x-R.pos.x,D.pos.z-R.pos.z);G.camSet(R.yaw)}const a=S.action();if(a&&/Throw it|Hold out/.test(a.label)){a.run();return a.label}return a&&a.label}"); wait(g,2.5)
+            l=ev("()=>{if(S.busy>0||Z.on)return null;const D=Z.wild.sort((a,b)=>a.pos.distanceTo(R.pos)-b.pos.distanceTo(R.pos))[0];if(D){R.yaw=Math.atan2(D.pos.x-R.pos.x,D.pos.z-R.pos.z);G.camSet(R.yaw)}const a=(()=>{const a=S.action();return S.lure||a})();if(a&&/Throw it|Hold out/.test(a.label)){a.run();return a.label}return a&&a.label}"); wait(g,2.5)
             if l and('Throw' in l or 'Hold' in l): print(k,l,ev("say.splice(0)")); dcam(g,'Z.wild.sort((a,b)=>a.pos.distanceTo(R.pos)-b.pos.distanceTo(R.pos))[0]',.9,2.6); I.append(grab(g))
             if l and 'Hold' in l:
                 rcam(g,[0,.7,.5],1.3,2.6,.2,38); I.append(grab(g)); go(g,.4); rcam(g,[0,.7,.5],-.9,2.4,.2,38)

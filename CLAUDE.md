@@ -38,7 +38,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 **Controls and screen**
 - A tool is taken in hand and used with the big action button (axe, spade, bucket…). The Make page is for what costs material.
 - Compass on top; the journal top right with the cog under it, the meters top left on the same line as the task. Bag bottom left, the horse button beside it, only while a horse of hers is near. No empty gap while the compass is not found yet.
-- The big button stands off the corner, so that a thumb has room to aim with it; sprint is in the corner. What she holds sits on the rim of the big button. The big button says one or two words (`terse()` in `src/verb.js`); no odd colours, nothing half see-through.
+- The big button stands off the corner, so that a thumb has room to aim with it; sprint is in the corner. The others stand round it at the same distance (`--cx`, `--cy` in `index.html`; `--o` makes all of them larger). What she holds sits on the rim of the big button. The big button says one or two words (`terse()` in `src/verb.js`); no odd colours, nothing half see-through.
 - Map and compass show symbols, no names. Pins must not lag. Everything has to fit upright and sideways: check both.
 - Sprint is a button that is switched on; running is the stick at its edge. No walking by itself from the stick.
 
@@ -46,6 +46,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 
 - `src/main.js` holds the loop, herd, camera, lasso and the buttons; `src/survival.js` (`Survival`, called `s` or `surv`) the bag, recipes, saving, and one object for each part of the game: `s.ranch`, `s.stable`, `s.ring`, `s.school`, `s.ground`, `s.body`, `s.hbook`, `s.dogs`, `s.cats`, `s.hens`, `s.farm`, `s.story`, `s.diary`…
 - A new part is a class in its own file with `constructor(s)`, `update(dt, t)`, `actions(near, R)` (what the big button may offer here), `data()` and `load(d)`. Hook it into `survival.js` next to its neighbours, inside `safely(...)`, so that an error in it does not stop the game. `s.c` is the bridge to `main.js` (rider, herd, camera, sound, fx, toast…).
+- What she puts down or scatters goes to a small button of its own: `near(x, z, r, label, run, 1)` sets `s.lure`, never the big button.
 - What a horse does is `H.act = {k, …}`, given with `s.nature.give(H, …)`, driven in `Nature.drive`, which returns `[speed, yaw]`. Head, ears and mouth are asked for through `H.motion.life` (`at`, `ear`, `lowW`, `longW`, `lickW`, `hark`…) and drawn in `gait.js`.
 - Her arms are posed in `hands.js`: `R.hold(hand, position, frame|palm, shape, elbow)`.
 - Wood: `oldWood(color)` in `src/matter.js` for boards, `campWood()` in `src/landcamp.js` for poles made with `timber()`. Both use the grain in `src/grain.js` and need `uv`; `paint()` in `props.js` drops it.
@@ -68,6 +69,8 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | the capes: size, how the air takes them, flutter; colours | `CAPE`, `SHADES` in `src/cape.js` (what they lie on: `this.C` for her, `this.H` for the horse) |
 | mice: from which day, how many, how often, what they eat, how often a cat gets one | `FROM`, `MANY`, `VISIT`, `BITE`, `CATCH` in `src/mice.js` |
 | how near a wild herd has to be for a dog to bring it in, how long it tries | `NEAR`, `HERDING` in `src/knack.js` |
+| how full a horse may be and still learn; tricks that work from the saddle | `SATED`, `Tricks.SADDLE` in `src/tricks.js` |
+| marks: the light on a thing she can use, the shaft of light over what was pointed out | `makePin()`, `makeShaft()` in `src/think.js` |
 | tricks: lessons in a row, the break after them, lessons per trick; and all their names | `ROW`, `BREAK`, `NEED`, `TRICKS`, `DOG`, `CAT` in `src/tricks.js`; what clears a full head: calls of `ease()` |
 | fetch: throws until a dog brings it back every time, throws until it is tired, sticks on the island | `KNOW`, `TIRED`, `MANY` in `src/sticks.js` |
 | dog breeds, and what puppies inherit | `BREEDS` and `cross()` in `src/dogbody.js`; which strays turn up: `genes()` in `src/dogs.js` |
@@ -108,7 +111,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | the bird that brings the blanket | `src/courier.js` |
 | how strong a dye is before she moves the slider | `MILD` in `src/dye.js` (each piece its own: `col.k`; a horse: `hr.k`) |
 | what she does in front of the mirror, and how long | `MIRROR` in `src/wardrobe.js`, the poses in `wait()` of `src/hands.js` |
-| her own eyes: where the camera sits | `view()` in `src/eyes.js`; the button under the cog, held: how far the camera is |
+| her own eyes: where the camera sits; how the camera stays inside the old house (`HOME`, `indoors()`) | `view()` in `src/eyes.js`; the button under the cog, held: how far the camera is |
 | when a horse finds home (four hearts) or water by itself, what its ears point at | `knows()`, `hear()` in `src/sense.js`; what ground costs it: `price()` in `src/way.js` |
 | which cats live where at the start | `START`, `SEX` and `lair()` in `src/cats.js` (add new ones at the end: old saves get them) |
 | how near a cat lets her come, how often it eats | `lim` and `D.ate` in `think()` of `src/cats.js` |

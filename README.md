@@ -21,7 +21,8 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 | Bow, coconut, stone: hold to aim, let go. Lasso: hold to pull. Rod: hold to cast, tap on a bite, hold and release to reel | hold the big button, slide to aim | hold E | hold X |
 | Get on / down | Get on, Get down | G | B |
 | Whistle for the horse you rode last | Whistle | Q | Y |
-| Stroke whoever is near. Hold it to choose who, and what for: come, wait, come along, a trick; and for dogs, stay and guard, fetch, or whatever their breed is good at. With nobody near, a tap opens the same menu | Stroke / Tricks | H | D-pad up |
+| A small menu for whoever is near: stroke, come, wait, come along, a trick; and for dogs, stay and guard, fetch, or whatever their breed is good at. In the saddle: the tricks a horse can do with her on top | Tricks | H | D-pad up |
+| Put down or scatter something for an animal | Lure, only while there is somebody to lure | N | D-pad right |
 | A horse's own page: stroke, feed, brush, hooves, water, mane and tail, tack, tricks, its diary | horse button under the bag | B | |
 | Switch what is in your hand (nothing, lasso, bow, axe, spade, bucket, rod, coconut, stone) | small button | X | LB |
 | Bow drawn, but no shot: the string goes back and the arrow is kept | Let down: tap it, or slide the thumb onto it and let go | X | LB |
@@ -162,7 +163,7 @@ You wake up beside a shipwreck with nothing, and a horse is standing over you. F
 
 **Fetch** (`src/sticks.js`). Sticks lie under trees and along the beach, or are cut from wood. With one in her hand the dogs come round to the front and stare at it, crouch when she winds up, and run while it is still in the air. Every dog runs; labradors bring it back from the start, the others tease her with it first and learn the rest by playing. What falls into the sea is washed back. After ten in a row a dog has had enough.
 
-**Tricks** (`src/tricks.js`). Horses know 18, dogs nine, cats five. One bite is one lesson; three lessons in a row and a head is full until a ride, a walk, a good brush, a game or simply time has cleared it. Easy tricks take three lessons, hard ones four or six, and horses learn them only from somebody they like. Cats learn as fast as dogs, and then do it when they feel like it.
+**Tricks** (`src/tricks.js`). Horses know 18, dogs nine, cats five. One bite is one lesson, and only a horse with some hunger left takes one; three lessons in a row and a head is full until a ride, a walk, a good brush, a game or simply time has cleared it. Easy tricks take three lessons, hard ones four or six, and horses learn them only from somebody they like. Cats learn as fast as dogs, and then do it when they feel like it.
 
 **What they are good at** (`src/knack.js`). Shepherds walk loose goats home and collies the hens, through an open gate if there is one: at dusk by themselves, or when asked. Labradors bring arrows back, and things out of the surf. Hounds follow a scent to a place she has not seen, or to a horse that has gone missing. Golden retrievers calm horses, and strays are less afraid near them. Island dogs feed themselves and smell a snake sooner. Ship’s cats hunt and leave presents, Maine Coons come along on walks, a manul stares at the hills before the wild dogs come, a ragdoll seeks company and calms the horses. Crossbreeds can do a share of both. It stands on the naming card and in the diary under Animals.
 

@@ -99,6 +99,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `apple.py` | the apple tree, its snake, Eva's pages |
 | `hearts.py` | no jump at one heart, a small one at two, a high one at three, and home by itself at four |
 | `pad.py` | the buttons on the right: none on another, Stroke in the menu of tricks, looking round meanwhile, sprint that stays on, the slider (`TALL=1` upright) |
+| `lure.py` | the small button for what is put down, arrows that stay in what they hit, hunger and lessons, tricks from the saddle, tools out of sight, the marks |
 | `mirror.py` | her page with real fingers: scrolling, turning, pinching, her small movements, how strong a dye is, the diamond in the settings (`TALL=1` upright) |
 | `wardrobe.py` | her own page: slots, on and off, the bathing tile, chests, effects, an old save, both ways up |
 | `frames.py` | the setting Frames 60 / 30 in the real loop, and what became of "Cool" |

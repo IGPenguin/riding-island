@@ -1,11 +1,11 @@
 // What she points at and where she wants to go. When a thought says "over there", a pin stands there until she comes near.
 // And one flag, which she puts on the map herself: it shows on the compass, and in the open once she is not too far away.
 import { height } from './island.js';
-import { makePin } from './think.js';
+import { makeShaft } from './think.js';
 import { high } from './screen.js';
 const $ = id => document.getElementById(id), hyp = Math.hypot, { min, max, sin } = Math, FAR = 260;
 export class Pointer {
-  constructor(s) { this.s = s; this.L = []; this.way = null; this.P = [0, 1, 2].map(i => { const p = makePin(i ? '#efb544' : '#2f7f8a', i ? 0 : 1); p.layers.set(1); s.group.add(p); return p; }); this.t = 0; }
+  constructor(s) { this.s = s; this.L = []; this.way = null; this.P = [0, 1, 2].map(i => { const p = makeShaft(i ? '#ffdf98' : '#a9e4e4'); s.group.add(p); return p; }); this.t = 0; }
   /** something she has just thought about. o: a thing that moves, with pos; r: how near is near enough; T: seconds */
   at(id, x, z, { up = 1.1, r = 6, T = 75, o = null } = {}) { const q = this.L.find(q => q.id === id) || {}; Object.assign(q, { id, x, z, up, r, T, o }); if (!this.L.includes(q)) this.L.unshift(q); this.L.length = min(this.L.length, 2); }
   drop(id) { this.L = this.L.filter(q => q.id !== id); }
@@ -20,8 +20,8 @@ export class Pointer {
     this.draw(0, this.way, show, 2.2, dt); this.draw(1, this.L[0], show, 0, dt); this.draw(2, this.L[1], show, 0, dt);
   }
   draw(i, q, show, up, dt) {
-    const P = this.P[i], c = this.s.c, cam = c.camera, me = c.me(), d = q ? hyp(q.x - me.x, q.z - me.z) : 0, on = show && !!q && d < FAR; P.k = max(0, min(1, P.k + dt * (on ? 4 : -6))); if (q) { const S = c.surface(q.x, q.z), y = max(q.o ? q.o.pos.y : S.h, S.water ?? -9) + (up || q.up) + d * .012; P.position.set(q.x, y, q.z); }
-    P.visible = P.k > .01; if (!P.visible) return; const e = P.k * P.k * (3 - 2 * P.k) * (d > FAR * .8 ? .7 : 1); P.center.y = .06 - .10 * Math.abs(sin(this.t * 2.6 + i)); P.scale.set(.8, 1, 1).multiplyScalar(max(.001, e) * max(29, min(36, high() * .045)) / high() * 2 / cam.projectionMatrix.elements[5]);
+    const P = this.P[i], c = this.s.c, cam = c.camera, me = c.me(), d = q ? hyp(q.x - me.x, q.z - me.z) : 0, on = show && !!q && d < FAR; P.k = max(0, min(1, P.k + dt * (on ? 4 : -6))); if (q) { const S = c.surface(q.x, q.z), y = max(q.o ? q.o.pos.y : S.h, S.water ?? -9) - .15; P.position.set(q.x, y, q.z); }
+    P.visible = P.k > .01; if (!P.visible) return; const e = P.k * P.k * (3 - 2 * P.k) * (d > FAR * .8 ? .7 : 1); P.material.opacity = e * (.86 + .14 * sin(this.t * 1.9 + i)) * min(1, .35 + d / 14); P.scale.set(max(1.5, d * .042), max(5, d * .22), 1); /* as wide and high as it takes to be seen from there */
   }
   data() { return this.way ? [Math.round(this.way.x), Math.round(this.way.z)] : null; }
   load(d) { if (Array.isArray(d) && Number.isFinite(d[0]) && Number.isFinite(d[1])) this.way = { x: d[0], z: d[1] }; }

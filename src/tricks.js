@@ -5,6 +5,8 @@ const { sin, cos, min, max, abs, hypot, atan2, PI } = Math, R = Math.random, wra
 /** lessons in a row; seconds until a full head is clear again, when nothing else happens; how many lessons a trick takes, by how hard it is */
 export const ROW = 3, BREAK = 300, NEED = [0, 3, 4, 6, 8];
 /** name, how hard (for a horse: how many hearts it takes), and a line for when it has got it */
+/** fuller than this a horse does nothing for a bite */
+export const SATED = .92;
 export const TRICKS = {
   yes: ['Say yes', 1, 'agrees with everything I say now.'], no: ['Say no', 1, 'has opinions, and a way to say so.'], hand: ['Shake', 1, 'shakes hands like a banker.'], smile: ['Smile', 1, 'smiles. All the teeth.'], spin: ['Spin', 1, 'dances. I hum.'], back: ['Step back', 1, 'steps back. A gentleman, or a lady.'], count: ['Count', 1, 'can count. Not always the same as me.'],
   bow: ['Bow', 2, 'takes a bow. I curtsied back.'], lie: ['Lie down', 2, 'lies down beside me when I ask.'], rear: ['Rear up', 2, 'stands up on two legs, like on a coin.'], side: ['Side step', 2, 'goes sideways, like a crab with manners.'], march: ['High step', 2, 'marches. There should be a band.'], round: ['Circle me', 2, 'trots once round me, and nobody is holding a rope.'],
@@ -48,7 +50,7 @@ export class Tricks {
   /** it is told what to do, or shown how. For a horse */
   horse(H, id) {
     const s = this.s, c = this.c, T = TRICKS[id]; if (H.act?.k === 'trick' || H.rearT >= 0) return; if (H.jel > .5) return c.note(`${H.name} pretends not to hear me.`, 2400); const known = sure(H, id); let got = false;
-    if (!known) { if (this.full(H)) return c.note(this.say(H), 2800); const f = s.care.bait(H); if (!f) return c.note(`Not without something to eat, says ${H.name}.`, 2600); s.items[f]--; H.fed = min(1, H.fed + .06); c.sound.munch(); const first = !H.tl?.[id]; got = this.lesson(H, id, T); if (first && R() < .55) { H.motion.do(['no', 'yawn', 'shake'][(R() * 3) | 0]); return c.note([`Close. That was something else, ${H.name}.`, `${H.name} ate it and thought about it.`, 'Very nice. Not what I asked for.'][(R() * 3) | 0], 2600); } }
+    if (!known) { if (this.full(H)) return c.note(this.say(H), 2800); if (H.fed > SATED) return c.note(`${H.name} has just eaten. No hunger, no lesson.`, 2800); const f = s.care.bait(H); if (!f) return c.note(`Not without something to eat, says ${H.name}.`, 2600); s.items[f]--; H.fed = min(1, H.fed + .02); c.sound.munch(); const first = !H.tl?.[id]; got = this.lesson(H, id, T); if (first && R() < .55) { H.motion.do(['no', 'yawn', 'shake'][(R() * 3) | 0]); return c.note([`Close. That was something else, ${H.name}.`, `${H.name} ate it and thought about it.`, 'Very nice. Not what I asked for.'][(R() * 3) | 0], 2600); } }
     s.nature.give(H, { k: 'trick', n: id, T: 30 }); if (!got) return s.nature.kind(H, .2);
     setTimeout(() => { s.hearts(H); c.sound.tada(false); c.note(`${H.name} ${T[2]}`, 3600); s.bond.add(H, 4, 'trick'); s.hbook.write(H, `Learned something: ${T[0].toLowerCase()}.`); s.log('trick', H.name); s.deeds.hit('trick'); if (Object.keys(TRICKS).filter(k => sure(H, k)).length > 5) s.deeds.hit('circus'); if (s.care.H) s.care.draw(); if (!s.flags.called && !this.told) { this.told = 1; setTimeout(() => c.note(c.K('Hold H to ask for it from anywhere.', 'Hold D-pad up to ask for it from anywhere.', 'The Tricks button asks for it from anywhere.'), 5200), 3900); } }, 1700);
   }
@@ -87,6 +89,12 @@ export class Tricks {
   }
   /** everything a trick may have left switched on */
   calm(H) { const L = H.motion.life; H.hi = 0; H.pf = 0; H.hold = 0; L.rise = null; L.flatW = 0; L.bowW = 0; if (L.act?.k === 'paw') L.act.end = 1; this.live.delete(H); }
+  /** what a horse can show with her in the saddle */
+  static SADDLE = ['yes', 'no', 'smile', 'count', 'spin', 'back', 'side', 'march', 'dance', 'bow', 'rear', 'tall'];
+  mounted(H, n) { this.up = { H, A: { k: 'trick', n, t: 0 }, N: { end: () => this.down(), face: () => [0, null], go: () => null } }; }
+  down() { const u = this.up; if (!u) return; this.up = null; this.calm(u.H); }
+  /** while it is at it, [how fast, which way, what else]; the reins end it */
+  ride(dt, H, mag, input) { const u = this.up; if (!u) return null; if (u.H !== H || mag > .3 || input.jumpNow || this.s.c.combo()) { this.down(); return null; } if (H.speed > .5 && !u.A.p) return [0, null]; u.A.t += dt; return this.act(H, u.A, dt, H.pos, u.N) || [0, null]; }
   // ---- dogs and cats: once every frame while they are at it ----
   dog(D, dt, me, d) {
     const T = D.trick, G = this.s.dogs, n = T.n; D.at = { x: me.x, y: me.y + 1.3, z: me.z }; D.wagW = .9; D.tailW = .7; D.jawW = 0; if (this.come(D, T, dt, me, d, G, 1.9)) return; const u = T.t += dt, end = { sit: 4, paw: 4.2, down: 5, speak: 3.6, spin: 6, roll: 4.4, beg: 4.6, dead: 6.4, dance: 5.4 }[n]; D.do = {};

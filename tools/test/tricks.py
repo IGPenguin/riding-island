@@ -25,7 +25,7 @@ PAL="""k=>{const D=window.D=S[k+'s'].add({sex:'f',g:k==='dog'?{c:'ginger',f:[0,1
 def fn(g):
     ev=g.evaluate; tour(g,.40); ride(g); ev(SET)
     if 'learn' in W:
-        r=ev("""()=>{S.items.carrot=99;const Q=S.tricks,o=[];LU.tl={};LU.ln=null;const one=id=>{const a=S.items.carrot;Q.horse(LU,id);const ate=a-S.items.carrot;go(3);if(LU.act)S.nature.end(LU);LU.rearT=-1;go(3);return ate};
+        r=ev("""()=>{S.items.carrot=99;const Q=S.tricks,o=[];LU.tl={};LU.ln=null;const one=id=>{LU.fed=.5;const a=S.items.carrot;Q.horse(LU,id);const ate=a-S.items.carrot;go(3);if(LU.act)S.nature.end(LU);LU.rearT=-1;go(3);return ate};
           for(let i=0;i<5;i++)o.push(one('yes'));const first=[LU.tl.yes,LU.ln.b];const other=one('no');go(30*100);const b1=LU.ln.b;LU.ln.b=300;LU.ridden=true;for(let i=0;i<60;i++){LU.speed=5;Q.t=0;LU.ridden=true;Q.update(1)}const b2=LU.ln.b;LU.ridden=false;LU.speed=0;LU.ln.b=300;Q.ease(LU,150);const b3=LU.ln.b;
           LU.ln={n:0,b:0,t:0};let n=0;while(LU.tl.sit!==3&&n<20){if(LU.ln.b>0)LU.ln.b=0;one('sit');n++}LU.tl.bow=2;return {ate:o,first,other,b1,b2,b3,sit:n}}""")
         print('   ',r); ok('three bites, then nothing more',r['ate']==[1,1,1,0,0] and r['first'][0]==3 and r['other']==0); ok('time clears it slowly',150<r['b1']<230,r['b1']); ok('a ride clears it faster',r['b2']<140,r['b2']); ok('a brush too',r['b3']==150); ok('a hard one takes six',r['sit']==6)

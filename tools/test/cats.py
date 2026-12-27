@@ -19,7 +19,7 @@ def fn(g):
     if 'feed' in WHAT:
         home(9); I=[]; T(g,"Z.L.forEach((D,i)=>{if(D.pos.distanceTo(R.pos)>11){const p=Z.free(R.pos,6,9);D.on=null;D.pos.set(p.x,0,p.z)}})"); wait(g,1)
         for k in range(70):
-            l=ev("()=>{if(S.busy>0||Z.on)return null;const D="+NEAR+";if(D){R.yaw=Math.atan2(D.pos.x-R.pos.x,D.pos.z-R.pos.z);G.camSet(R.yaw)}const a=S.action();if(a&&/Put down|sniff/.test(a.label)){a.run();return a.label}return null}"); wait(g,1.5)
+            l=ev("()=>{if(S.busy>0||Z.on)return null;const D="+NEAR+";if(D){R.yaw=Math.atan2(D.pos.x-R.pos.x,D.pos.z-R.pos.z);G.camSet(R.yaw)}const a=(()=>{const a=S.action();return S.lure||a})();if(a&&/Put down|sniff/.test(a.label)){a.run();return a.label}return null}"); wait(g,1.5)
             if l and 'Put' in l: T(g,"const y=R.yaw+3.14;R.pos.x+=Math.sin(y)*2.6;R.pos.z+=Math.cos(y)*2.6;R.pos.y=G.land.height(R.pos.x,R.pos.z)")
             if l or k%8==0: print(k,l,st(),ev("say.splice(0)"))
             if k%6==3: dcam(g,NEAR,.9,1.5); I.append(grab(g))
@@ -34,7 +34,7 @@ def fn(g):
             wait(g,2.5 if k<5 else 6); dcam(g,'Z.mine[0]',.9,1.3); I.append(grab(g))
             if k%4==0: print(k,st(),ev("say.splice(0)"))
         sheet('camp',I,6,380)
-        T(g,"const D=Z.mine[0];D.on=null;D.st='idle';D.do={};D.nap=0;D.wt=30;D.goal=null;D.pos.set(R.pos.x+.2,0,R.pos.z+1.1)"); wait(g,.5); print('act',ev("()=>{const a=S.action();a&&a.run();return a&&a.label}")); I=[]
+        T(g,"const D=Z.mine[0];D.on=null;D.st='idle';D.do={};D.nap=0;D.wt=30;D.goal=null;D.pos.set(R.pos.x+.2,0,R.pos.z+1.1)"); wait(g,.5); print('act',ev("()=>{const a=(()=>{const a=S.action();return S.lure||a})();a&&a.run();return a&&a.label}")); I=[]
         for a in (1.2,-1.0,.4,1.6): go(g,.7); rcam(g,[0,.45,.4],a,1.9,.2,40); I.append(grab(g))
         sheet('stroke',I,4,420); wait(g,3); print(ev("say.splice(0)"))
     if 'night' in WHAT:
