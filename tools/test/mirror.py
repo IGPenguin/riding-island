@@ -13,7 +13,7 @@ def fn(g):
     tour(g,.40); ev("()=>{window.G=__game;window.S=G.surv;window.W=S.ward;window.R=G.rider;S.think&&(S.think.say=()=>{});document.getElementById('start')?.remove();G.input.set('touch');window.N=n=>{for(let i=0;i<n;i++)G.step(1/60);G.render()};N(20);W.open('hair');N(30)}")
     shot=lambda: cv2.imdecode(np.frombuffer(g.screenshot(type='png'),np.uint8),1)
     L=g.locator('#me .scroll').bounding_box(); x=L['x']+L['width']/2; r=ev("()=>{const s=document.querySelector('#me .scroll');return [s.scrollHeight,s.clientHeight,s.scrollTop]}"); drag([(x,L['y']+L['height']*.8)],[(x,L['y']+L['height']*.2)]); g.wait_for_timeout(300); s=ev("()=>document.querySelector('#me .scroll').scrollTop"); ok('a finger scrolls the hairstyles',s>40,r+[s])
-    tap('#me .row >> nth=3'); ok('and a tap still chooses one',ev("()=>W.w.hair")!='pony',ev("()=>W.w.hair"))
+    tap('#me .row >> nth=5'); ok('and a tap still chooses one',ev("()=>W.w.hair")!='pony',ev("()=>W.w.hair"))
     ev("()=>{W.at='top';W.draw()}"); w,h=ev("()=>[innerWidth,innerHeight]"); cx,cy=(w*.45,h*.3); q=ev("()=>[W.spin,W.lift,W.zoom]"); drag([(cx,cy)],[(cx+60,cy+50)]); q1=ev("()=>[W.spin,W.lift,W.zoom]"); drag([(cx-20,cy),(cx+20,cy)],[(cx-60,cy),(cx+60,cy)]); ev("()=>N(40)"); q2=ev("()=>[W.spin,W.lift,W.zoom]"); ok('turns, goes up and down, comes nearer',abs(q1[0]-q[0])>.2 and q1[1]>.1 and q2[2]>1.6,[q,q1,q2]); a=shot(); ev("()=>{W.zoom=1;W.lift=0;W.spin=.3;N(40)}")
     F=[]; seen=ev("()=>{const o={};window.B=0;for(let i=0;i<4200;i++){G.step(1/60);const k=S.hands.ge?.k;if(k)o[k]=(o[k]||0)+1;if(R.face.morphTargetInfluences[R.mo.eyeBlinkLeft]>.5)B++}return [o,B]}"); ok('small movements, and she blinks',len(seen[0])>=4 and seen[1]>8,seen)
     ev("()=>{W.w.head=null;W.show()}")
