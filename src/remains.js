@@ -11,6 +11,7 @@ import { paint, vertebra } from './props.js';
 import { snag, greywood, ragMesh } from './marks.js';
 import { rope, ropeMat } from './landcamp.js';
 import { addLOD, scattered } from './world.js';
+import { lists } from './see.js';
 const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z), { sin, cos, abs, max, min, PI, hypot, atan2, sqrt } = Math;
 /** every piece ends up the same kind of thing: triangles with a colour, no picture coordinates */
 const raw = g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; };
@@ -41,7 +42,7 @@ export class Remains {
     G.position.set(x, y0, z); G.rotation.y = yaw; this.group.add(G); this.L.push(P); if (keep) reserve(x, z, keep); addLOD({ x, z, r: 0, near: [G], d: see }); return P;
   }
   /** many stones of one shape. l: [x, y, z, size, flatness, turn, shade] */
-  stones(P, l, seed, mat = this.mats.F, shape = {}) { const m = new THREE.InstancedMesh(paint(boulder(seed, { detail: 2, n: 9, flat: 1, rough: .08, ...shape }), () => 1), mat, l.length), o = new THREE.Object3D(), c = new THREE.Color(); l.forEach(([x, y, z, s, f = .7, a = 0, k = 1, t = 0], i) => { o.position.set(x, y, z); o.rotation.set(t, a, t * .7); o.scale.set(s * 1.25, s * f, s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.setRGB(k, k * .98, k * .94)); }); m.castShadow = m.receiveShadow = true; P.G.add(m); return m; }
+  stones(P, l, seed, mat = this.mats.F, shape = {}) { const g = paint(boulder(seed, { detail: 2, n: 9, flat: 1, rough: .08, ...shape }), () => 1), L = lists(g, [.32], 0, 0, g.index ? g.index.array : Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i)), m = new THREE.InstancedMesh(g, mat, l.length), o = new THREE.Object3D(), c = new THREE.Color(); l.forEach(([x, y, z, s, f = .7, a = 0, k = 1, t = 0], i) => { o.position.set(x, y, z); o.rotation.set(t, a, t * .7); o.scale.set(s * 1.25, s * f, s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.setRGB(k, k * .98, k * .94)); }); m.castShadow = m.receiveShadow = true; m.userData.asIs = 1; m.onBeforeShadow = () => g.setDrawRange(...L[1]); m.onAfterShadow = () => g.setDrawRange(...L[0]); P.G.add(m); return m; }
   wheel(r, seed, gone = 0) { const l = [], n = 10; { const g = new THREE.TorusGeometry(r, .036, 6, 30).scale(1, 1, 1.35); l.push(raw(paint(g, (x, y) => { const c = .62 + .4 * noise(x * 9 + seed, y * 9); return [c, c * .96, c * .9]; }))); l.push(iron(new THREE.TorusGeometry(r + .036, .012, 4, 30).scale(1, 1, 3))); } for (let i = 0; i < n; i++) if (i >= gone) { const a = i / n * 2 * PI; l.push(board(v(cos(a) * .07, sin(a) * .07, 0), v(cos(a) * r, sin(a) * r, 0), .045, .032, seed + i)); } l.push(raw(paint(new THREE.CylinderGeometry(.085, .10, .22, 10).rotateX(PI / 2), (x, y, z) => { const c = .55 + .3 * noise(x * 20, z * 20); return [c, c * .95, c * .88]; }))); return l; }
   // ---- one after the other ----
   cart(q) {
