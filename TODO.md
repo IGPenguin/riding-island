@@ -3,10 +3,8 @@
 As of 27 Dec 2026. Half-done patches are on the Mac in `.claude/unfinished/` (made against commit 0c1f778: merge by hand, not with `git apply`).
 
 ## Clothes
-- Shell necklace, pearl band, shell bikini: names and recipes wait in `WEAR` (`src/wardrobe.js`), shapes are missing. Add to `LOOKS` in `src/clothes.js` when done
 - Leather bikini, snakeskin bikini
 - A nicer poncho
-- Cape stands up in two points over the shoulders (`clothes.patch`)
 
 ## Things to do and make
 - Venomed arrows from snake venom, and a straw target for bow practice: written, never tested (`island.patch`: `src/archery.js`, `tools/test/target.py`)

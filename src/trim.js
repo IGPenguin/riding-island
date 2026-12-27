@@ -92,13 +92,19 @@ export const HEADS = {
   }),
 };
 
-// ---- round her arm ----
+// ---- round her left wrist ----
+/** places round the wrist: at(angle, how far off the skin, how far along the arm) gives a point and the way out */
+const wrist = (K, F, R) => { const J = R.J, a = J.LeftForeArm.bp, b = J.LeftHand.bp, ax = v().subVectors(b, a).normalize(), o = a.clone().lerp(b, .93), f = frame(ax, v(0, 0, 1)), T = pack(F.T.map(t => t.map(q => F.P[q])).filter(t => t[0].distanceTo(o) < .09)), W = [[K.bone('LeftForeArm'), .6], [K.bone('LeftHand'), .4]]; return { ax, wt: () => W, at: (g, h, s = 0) => { const d = f.x.clone().multiplyScalar(cos(g)).addScaledVector(f.y, sin(g)), q = o.clone().addScaledVector(ax, s); return [q.addScaledVector(d, max(.018, reach(T, q, d)) + h), d]; } }; };
+const PEARL = 9;
 export const BANDS = {
-  flowerband: kept('flowerband', (K, F, R, w) => {
-    const J = R.J, a = J.LeftArm.bp, b = J.LeftForeArm.bp, ax = v().subVectors(b, a).normalize(), o = a.clone().lerp(b, .50), f = frame(ax, v(0, 0, 1)), near = p => p.x > .19 && p.x < .36 && p.y > 1.18, T = w.top === 'blouse' ? tris(R, ['shirt'], near) : pack(F.T.map(t => t.map(q => F.P[q])).filter(t => near(t[0]))), W = [[K.bone('LeftArm'), 1]], wt = () => W, rnd = dice(19), at = (g, h, s = 0) => { const d = f.x.clone().multiplyScalar(cos(g)).addScaledVector(f.y, sin(g)), q = o.clone().addScaledVector(ax, s); return [q.addScaledVector(d, max(.030, reach(T, q, d)) + h), d]; };
-    for (let k = 0; k < 2; k++) tube(K, Array.from({ length: 29 }, (_, i) => { const g = i / 28 * 2 * PI; return at(g, .0030 + .0016 * cos(g * 5 + k * PI), .0028 * sin(g * 5 + k * PI))[0]; }), .0020, [...lin('#4f6b2e'), PLAIN], wt, 4);
-    const c = [['#f3c9d2', '#ff8fa6'], ['#fff1c8', '#fffaf0'], ['#c93a1c', '#ff9a4a']].map(q => q.map(lin)); for (let i = 0; i < 11; i++) { const g = i / 11 * 2 * PI + rnd() * .2, [p, d] = at(g, .0070, (i % 2 - .5) * .008), [x, y] = c[i % 3]; bloom(K, p, frame(d, ax), .0135 + .004 * rnd(), x, y, wt, rnd() * 6); if (i % 2) petal(K, at(g + .25, .005)[0], frame(d, ax), rnd() * 6.28, .020, .011, t => .15 * t, .12, ...LEAF, wt, { tip: .8 }); }
-  }, w => w.top === 'blouse' ? 'b' : ''),
+  flowerband: kept('flowerband', (K, F, R) => {
+    const { ax, wt, at } = wrist(K, F, R), rnd = dice(19); for (let k = 0; k < 2; k++) tube(K, Array.from({ length: 29 }, (_, i) => { const g = i / 28 * 2 * PI; return at(g, .0028 + .0012 * cos(g * 5 + k * PI), .0022 * sin(g * 5 + k * PI))[0]; }), .0016, [...lin('#4f6b2e'), PLAIN], wt, 4);
+    const c = [['#f3c9d2', '#ff8fa6'], ['#fff1c8', '#fffaf0'], ['#c93a1c', '#ff9a4a']].map(q => q.map(lin)); for (let i = 0; i < 9; i++) { const g = i / 9 * 2 * PI + rnd() * .2, [p, d] = at(g, .0055, (i % 2 - .5) * .006), [x, y] = c[i % 3]; bloom(K, p, frame(d, ax), .0095 + .003 * rnd(), x, y, wt, rnd() * 6); if (i % 2) petal(K, at(g + .3, .004)[0], frame(d, ax), rnd() * 6.28, .014, .008, t => .15 * t, .12, ...LEAF, wt, { tip: .8 }); }
+  }),
+  pearlband: kept('pearlband', (K, F, R) => {
+    const { ax, wt, at } = wrist(K, F, R), n = 19, c = ['#f6efe6', '#efe2dc', '#e9ebe6'].map(h => [...lin(h), PEARL]); tube(K, Array.from({ length: 29 }, (_, i) => at(i / 28 * 2 * PI, .0026)[0]), .0008, [...lin('#cfc3ae'), PLAIN], wt, 4);
+    for (let i = 0; i < n; i++) { const [p, d] = at(i / n * 2 * PI, .0032), r = .0040 + .0005 * sin(i * 2.4), x = v().crossVectors(d, ax).normalize(); K.sheet(9, 6, (u, w) => { const g = u * PI * 2, e = w * PI; return p.clone().addScaledVector(x, cos(g) * sin(e) * r).addScaledVector(ax, sin(g) * sin(e) * r).addScaledVector(d, cos(e) * r).toArray(); }, c[i % 3], wt, true); }
+  }),
 };
 
 // ---- on her feet ----
