@@ -70,7 +70,7 @@ function knot(K, p, d, col, size, ends, wt) {
   ends.forEach(([x, len, w, curl]) => K.sheet(2, 6, (u, t) => { const s = (u - .5) * w * mix(.6, 1.25, t), q = t * len; return p.clone().addScaledVector(f.x, x * q + s).addScaledVector(f.y, -q * .92 - .02 * t * t + (t === 1 ? (u - .5) * w * .5 : 0)).addScaledVector(f.z, size * .3 + curl * sin(t * 2.6) + .004 * cos(u * 6)).toArray(); }, col, wt));
 }
 /** hair that falls over the back of her head, and over the knot of a band */
-export const falls = w => w.hair === 'loose' || w.hair === 'bob' ? 1 : 0;
+export const falls = w => /^(loose|bob|slick|wavy|curly)$/.test(w.hair) ? 1 : 0;
 const RING = line(39, 30, 4); // where a wreath sits
 export const HEADS = {
   bandana: kept('bandana', (K, F, R, w) => { const el = line(50, 27, -19), c = [...lin('#9c2f27'), CLOTH]; band(K, R, el, a => mix(16, 6, ss(20, 165, abs((a + 180) % 360 - 180))), .0050, c, .0011); if (falls(w)) return; const p = spot(R, 180, el(180), .011); knot(K, p, out(180, -8), c, .011, [[.35, .085, .030, .014], [-.30, .070, .028, .010]], onHead(K)); }, falls),

@@ -116,7 +116,7 @@ uniform vec4 uHair;uniform vec4 uShape;uniform vec3 uFall;uniform vec4 uCut;
 ${GD('gd', 'uG')}
 vec3 hairN,hairT;float hairA;
 #ifdef HERS
-attribute vec3 aT;uniform mat3 uHd,uCh;uniform vec3 uSway;vec3 along(vec3 x,vec3 a,vec3 b){vec3 c=cross(a,b);return x+cross(c,x)+cross(c,cross(c,x))/max(.08,1.+dot(a,b));} /* her own hair (herhair.js): how her head and her chest are turned */
+attribute vec3 aT;varying vec3 vSk;uniform mat3 uHd,uCh;uniform vec3 uSway;vec3 along(vec3 x,vec3 a,vec3 b){vec3 c=cross(a,b);return x+cross(c,x)+cross(c,cross(c,x))/max(.08,1.+dot(a,b));} /* her own hair (herhair.js): how her head and her chest are turned */
 #endif
 /* uCut: how long the mane is (1: as it grew), how long the tail, standing up, put away (1 mane, 2 tail, 3 both: it hangs in plaits instead). Kinds: 0 mane, 1 forelock, 2.x tail, 4 plait of the tail, 5 plaits of the mane */
 /* uHair: wider when there are fewer locks, wet, time, stir. uShape: radius across, radius deep, how many weights belong to the dock, spare */
@@ -125,7 +125,7 @@ vec3 hair(vec3 p,vec3 n,mat4 sk){
   if(aH.w<.5&&mod(uCut.w,2.)>.5){hairN=vec3(0.,1.,0.);hairT=vec3(0.,0.,1.);hairA=1.;return vec3(0.,1.2,0.);}
 #ifdef HERS
   if(aH.w>5.5){ /* fixed to her head at the top, further down it goes with the strings. aR: which string (-1 right, 1 left), how far down */
-    float s=aR.y,ax=abs(aR.x),w=smoothstep(1.,4.,s),k=s/8.;int g=aR.x<0.?1:2,g0=ax>1.?g:0;if(ax>1.){g+=2;ax-=1.;}vec3 a=mix(mix(gd(g0,s),gd(g,s),ax),mix(gl(g0,s),gl(g,s),ax),id*.85*smoothstep(1.,7.,s)),o=mix(uHd*p,uCh*p,w)*(1.-.30*wet*w);N=mix(uHd*n,uCh*n,w);T=mix(uHd*aT,uCh*aT,w);
+    float s=aR.y,ax=abs(aR.x),w=smoothstep(1.,4.,s),k=s/8.;int g=aR.x<0.?1:2,g0=ax>1.?g:0;if(ax>1.){g+=2;ax-=1.;}vec3 a=mix(mix(gd(g0,s),gd(g,s),ax),mix(gl(g0,s),gl(g,s),ax),id*.85*smoothstep(1.,7.,s)),o=mix(uHd*p,uCh*p,w)*(1.-.30*wet*w);N=mix(uHd*n,uCh*n,w);T=mix(uHd*aT,uCh*aT,w);vSk=aT;if(aH.w<5.95)T=N; /* layers of cropped hair: it stands up, and aT is the place on the scalp */
     if(s>.01){vec3 d=normalize(mix(gd(g0,min(s+.5,8.)),gd(g,min(s+.5,8.)),ax)-mix(gd(g0,max(s-.5,0.)),gd(g,max(s-.5,0.)),ax)),q=uCh*vec3(0.,-1.,0.);d=normalize(mix(q,d,w)+vec3(1e-5,0.,0.));o=along(o,q,d);N=along(N,q,d);T=along(T,q,d);}
     o+=(uCh*vec3(fract(id*7.31)-.5,(fract(id*5.7)-.5)*.6,fract(id*13.7)-.5))*uShape.w*k*k*uShape.x*.28;a+=(uCh*vec3(sin(tm*7.7+id*41.-s),cos(tm*6.1+id*23.-s),sin(tm*8.3+id*17.-s)))*st*w*(.014+.070*k)*uShape.x;N=normalize(N);if(aR.z>.0){vec3 y=(uSway*(.7+.6*fract(id*9.7))+(uCh*vec3(sin(tm*9.1+id*41.),0.,cos(tm*7.3+id*23.)))*st*.0035)*aR.z;a+=y-N*min(0.,dot(y,N));}hairN=N;hairT=normalize(T);hairA=aH.x;return a+o;
   }
@@ -172,16 +172,22 @@ transformed=hair(transformed,(hs*vec4(normal,0.)).xyz,hs);`;
 export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, .45, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(1, 1, 0, 0) }, uBow: { value: 0 }, uZeb: { value: 0 }, uSd: { value: 0 } });
 export function hairMaterial(U, key = '') {
   const m = new THREE.MeshStandardMaterial({ map: key === 'p' ? fine() : strands(), roughness: .72, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: .8 }); m.name = 'Hair'; if (key === 'p') m.defines = { ...m.defines, HERS: '' };
-  m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, U);
+  m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, U); if (key === 'p') s.uniforms.uFur = { value: furNoise() };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK + '\nvNormal=normalize(normalMatrix*hairN);vT=normalize(normalMatrix*hairT);vH=vec4(aH.y,aH.z,hairA,aH.w);vNk=dot(position.zy-aR.zy-vec2(.60,1.5),vec2(.72,.69));');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow,uZeb,uSd;\n#ifdef HERS\nuniform float uEnds;\n#endif\nfloat hSh,hTh;float zNeck(float s,float sd){return -42.6-s*58.+.8*sin(s*17.+sd)+.45*sin(s*39.+sd*2.);}')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow,uZeb,uSd;\n#ifdef HERS\nuniform float uEnds;varying vec3 vSk;uniform highp sampler3D uFur;\n#endif\nfloat hSh,hTh;float zNeck(float s,float sd){return -42.6-s*58.+.8*sin(s*17.+sd)+.45*sin(s*39.+sd*2.);}')
       .replace('#include <map_fragment>', `vec4 hx=texture2D(map,vMapUv);{
         #ifdef HERS
-        float rt=vH.w>5.5?clamp(vH.w-6.,0.,1.):1.,far=clamp(fwidth(vMapUv.x)*170.-.2,0.,1.);if(rt<1.)hx.a*=smoothstep(-.45*far,.16+.45*far,rt*1.18-hx.b); /* every strand has its root in a place of its own */
+        bool crop=vH.w>5.5&&vH.w<5.95;float frost=smoothstep(.45,.95,vH.y)*step(.5,vMapUv.y);float rt=vH.w>5.5&&!crop?clamp(vH.w-6.,0.,1.):1.,far=clamp(fwidth(vMapUv.x)*170.-.2,0.,1.);if(rt<1.)hx.a*=smoothstep(-.45*far,.16+.45*far,rt*1.18-hx.b); /* every strand has its root in a place of its own */
         #endif
         float a=(hx.a-.42)/max(fwidth(hx.a),.02)+.5;
         #ifdef HERS
         if(rt<1.)a=mix(hx.a*1.2+(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)*.16*step(.03,hx.a),a,smoothstep(.7,1.,rt));
+        #endif
+        #ifdef HERS
+        if(crop){ /* layers: each hair a dot that gets thinner with its height, fewer at the hairline; from far away only how much of the skin is covered */
+          vec4 f=texture(uFur,vSk*150.),g=texture(uFur,vSk*31.);float e=clamp((vH.w-5.6)/.3,0.,1.),z=clamp(length(fwidth(vSk))*150.*8.*.55-.25,0.,1.),q=vH.y,R=mix(.74,.34,q)*(.80+.4*g.r),w=smoothstep(.10,.34,e*1.3-g.g*.55);
+          a=mix(smoothstep(R+.10,R-.10,f.a),mix(.86,.16,q)*(.70+.6*g.b),z)*w;a+=(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)*.2*step(.05,a);hx=vec4(mix(.26,.66,q)*(.76+.48*mix(f.r,.5,z))*(.80+.44*texture(uFur,vSk*11.).b)*(.86+.28*g.g),mix(g.r,.5,z*.6),1.,a);
+        }
         #endif
         if(a<=.02)discard;hTh=1.-smoothstep(.3,1.,hx.a)*.6;diffuseColor.a=min(a,1.);
         
@@ -199,8 +205,8 @@ export function hairMaterial(U, key = '') {
         if(uZeb>.9&&vH.w<1.5){float d=smoothstep(-.3,.3,sin(zNeck(vNk,uSd))+.06+(vH.x-.55)*.5);c=mix(uRoot,uTip,max(d,smoothstep(.72,1.,vH.x)*.75));odd*=.2;}else if(uZeb>.9)c=mix(uRoot,uTip,smoothstep(.30,.52,vH.x+(hx.g-.5)*.2));c=mix(c,uOdd.rgb,odd*.80);
         #ifdef HERS
         /* only the ends: her own blond down to the middle, then the dye. All colours: soft bands down the hair */
-        if(uEnds>.5&&uBow<.5)c=mix(vec3(.300,.172,.074)*mix(1.,1.45,vH.x),uTip*mix(.8,1.,hx.g),smoothstep(.44,.66,vH.x+(hx.g-.5)*.22+(vH.y-.5)*.10));
-        if(uBow>0.){float hu=fract(vH.y*.10+vH.x*1.05+hx.g*.06-.07);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);rb=mix(vec3(.20),rb*rb,.84)*.78;c=mix(c,rb,uBow*(uEnds>.5?smoothstep(.42,.62,vH.x+(hx.g-.5)*.2):1.));}
+        if(uEnds>.5&&uBow<.5)c=mix(vec3(.300,.172,.074)*mix(1.,1.45,vH.x),uTip*mix(.8,1.,hx.g),crop?frost:smoothstep(.44,.66,vH.x+(hx.g-.5)*.22+(vH.y-.5)*.10));
+        if(uBow>0.){float hu=fract(crop?.36-vSk.z*4.2+vSk.y*.8+hx.g*.05:vH.y*.10+vH.x*1.05+hx.g*.06-.07);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);rb=mix(vec3(.20),rb*rb,.84)*.78;c=mix(c,rb,uBow*(uEnds>.5?(crop?frost:smoothstep(.42,.62,vH.x+(hx.g-.5)*.2)):1.));}
         #else
         if(uBow>0.){float hu=fract(vH.y*.92+vH.x*.40);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);c=mix(c,mix(vec3(.20),rb*rb,.86)*.80,uBow);}
         #endif
@@ -223,7 +229,7 @@ export function hairMaterial(U, key = '') {
   }; m.customProgramCacheKey = () => 'hair' + key; return m;
 }
 /** the same movement for the shadow */
-export function hairDepth(U, key = '') { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); if (key) m.defines = { HERS: '' }; m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK); }; m.customProgramCacheKey = () => 'hairdepth' + key; return m; }
+export function hairDepth(U, key = '') { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); if (key) m.defines = { HERS: '' }; m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK + (key ? '\nif(aH.w>5.5&&aH.w<5.95)transformed-=hairN*.012;' : '')); }; /* layers of cropped hair throw no shadow on each other */ m.customProgramCacheKey = () => 'hairdepth' + key; return m; }
 
 const a = new V(), b = new V(), G_ = new V(), wp = new V(), ip = new THREE.Matrix4();
 /** three strings of weights. seg: metres between two weights; pins: how many are held; half[k]: how far the outer strings stand off */

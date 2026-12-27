@@ -103,6 +103,9 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 | what can be roasted on a stick without the pot, and how long it takes | `src/roast.js` |
 | where it is dry in the cave | `dryAt()` in `src/cave.js` |
 | what cloth looks like from near: denim, wool, linen, jersey, snakeskin, fur… | `KINDS` in `src/dress.js` |
+| her hairstyles: shapes; the skull and the hairline they grow from; how they move | `src/hairdo.js`; `src/scalp.js`; `src/herhair.js` |
+| dress and skirts: length, width, folds | `HANG` in `src/skirt.js` |
+| the bird that brings the blanket | `src/courier.js` |
 | how strong a dye is before she moves the slider | `MILD` in `src/dye.js` (each piece its own: `col.k`; a horse: `hr.k`) |
 | what she does in front of the mirror, and how long | `MIRROR` in `src/wardrobe.js`, the poses in `wait()` of `src/hands.js` |
 | her own eyes: where the camera sits | `view()` in `src/eyes.js`; the button under the cog, held: how far the camera is |
@@ -139,6 +142,7 @@ He plays with one other person on an iPhone (Chrome, 725×331 sideways, 390×664
 - `s.hatted` means she wears a hat now, not that she owns one. All hats are shown through `R.hat`, because wind and horses take that object.
 - Dye on clothes (`src/dye.js`): all of a piece that has the shade of its first point takes the colour, buckles and laces keep theirs. So the main cloth of a new piece comes first. Blouse, breeches, boots and belt take it in their shader (`uDye`, `uBelt`).
 - Her boots are two shells, a shoe and a tube. `sewn()` in `src/boots.js` draws the tube out onto the shoe while loading.
+- A dress takes the place of top and trousers: put it on with `ward.put()`, never by setting `w.top` alone, or the breeches stay on under it.
 - Scrolling with a finger works only inside what `page()` in `src/screen.js` knows.
 - The diamond at the bottom of the settings lends her every piece and colour (`ward.all`) until the game is loaded again. `own()` is what she may wear, `hers()` what she really has.
 - Low leather shoes and ankle boots are her riding boots, cut lower in the shader (`CUT` in `src/trim.js`, `uTop` in `src/dress.js`); without high boots the breeches end at `uHem`.

@@ -18,7 +18,7 @@ const above = (az, el, r) => { const s = (line(az + .02) - line(max(0, az - .02)
 export const PART = { value: new THREE.Vector2() }, partX = (x, z) => .002 + (x - .002) * ss(-.098, .018, z);
 export const LINE_GLSL = `uniform vec2 uPart;uniform float uLine[${NL}];float hairD(vec3 P){vec3 q=P-vec3(${MID.x.toFixed(4)},${MID.y.toFixed(4)},${MID.z.toFixed(4)});float a=min(atan(abs(q.x),q.z)/3.14159265*${NL - 1}.,${NL - 2}.999),e=atan(q.y,length(q.xz));int i=int(a);float s=min(1.2,abs(uLine[i+1]-uLine[i])*${NL - 1}./3.14159265/max(.3,cos(e)));return (e-mix(uLine[i],uLine[i+1],a-float(i)))*length(q)/sqrt(1.+s*s);}`;
 /** the painted hair was thicker than a scalp: so much of it is taken off, less towards the hairline */
-const SINK = .0050, bare = (az, el) => { const r = crust(az, el); return r - SINK * ss(.001, .020, above(az, el, r)); };
+const SINK = .0050, bare = (az, el) => { const r = crust(az, el), t = min(1, max(0, above(az, el, r) / .046)); return r - SINK * (.6 * t + .4 * ss(0, 1, t)); }; /* evenly: the head has few corners, and would stand over a hollow behind the hairline */
 const polar = d => [atan2(abs(d.x), d.z), atan2(d.y, hypot(d.x, d.z))];
 export const edge = p => { const x = abs(p.x - MID.x), y = p.y - MID.y, z = p.z - MID.z, h = hypot(x, z); return above(atan2(x, z), atan2(y, h), hypot(h, y)); };
 /** a direction from the middle of her head; side: -1 right, 1 left */
