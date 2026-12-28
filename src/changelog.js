@@ -1,6 +1,12 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.13.0', '28 Dec 2026', 'IGPenguin', 'Pirate raids & buried treasure, combat lock-on/dodge/stealth, stamina, bandages, weapons, pickaxe mining & guard dogs', [
+    'Pirate raiders & buried treasure: a weathered sloop arrives every 3–5 days at a different beach cove with distinct crew archetypes (cutlass raiders, archers, crossbowmen, pike/machete lookouts, and cuirass brutes); pirates stay neutral if you keep your distance, bury a chest you can dig up peacefully later with a spade, react to thrown stones/coconuts by investigating, and alert if you whistle nearby',
+    'Combat & stealth: tap/click enemies (or right-stick click on gamepad) to lock on, crouch becomes Dodge/Roll with i-frames in combat, stealth chokeholds/rope-binds/strikes from behind, non-lethal stone/coconut/stick knockouts, lassoing & hogtieing foes, and carrying, dropping, or throwing bodies over your shoulder',
+    'Player vitals & death recovery: Health gauge (left of Food), hunger-capped Stamina with exhaustion and heavy breathing, craftable bandages with persistent arm wraps, visible stuck arrows you can pull out, and respawn at Camp/Ranch/Wreck Beach with journal kept and dropped gear marked by a red cross on the map and compass',
+    'Weapons, mining & Me slots: new cutlass, machete, boarding pike, pickaxe (breaks island boulders into stones and clears paths), crossbow & bolts, balanced melee movesets (including axe & spade), dedicated Weapon & Ranged slots in the Me menu to keep the quick belt clean, and owned adult dogs autonomously supporting you in combat with breed-weighted strengths',
+  ]],
   ['v0.12.0', '28 Dec 2026', 'IGPenguin', 'Animation realism pass, painted island loader with ETA, camp pot packing & visual polish', [
     'Character animation realism pass: active counter-leaning and pommel/mane grip on bucking and rearing horses, 3-phase horse fall-off with ground impact sprawl and push-up recovery, contralateral army-crawl prone movement, anatomical spine/neck/ankle joint clamps, and realistic horseback archery twist limits',
     'Sprint-to-crouch and sprint-to-prone now turn off the Sprint toggle so you stay crouched or prone cleanly after sliding or diving',

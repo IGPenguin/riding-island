@@ -14,7 +14,7 @@ export const CHOP = .92, CHOP_HIT = .42, PUNCH = .50, PUNCH_HIT = .28, DIG = 1.3
 /** the bow on her back: flat against it, over the right shoulder, clear of hat, hair and saddle */
 const BK = [.03, .075, -.172, .66, -1.45], QV = [-.050, .070, -.178, -.50];
 const HEAD = .30, EDGE = .112; // the axe: where its head sits above the chopping grip, and how far the edge stands out
-const SHOW = ['axe', 'shovel', 'bucket', 'rod', 'lasso', 'bow', 'coconut', 'stone', 'stick'];
+const SHOW = ['axe', 'shovel', 'bucket', 'rod', 'lasso', 'bow', 'coconut', 'stone', 'stick', 'pickaxe', 'cutlass', 'machete', 'pike', 'crossbow'];
 
 export class Hands {
   constructor(s) {
@@ -96,14 +96,17 @@ export class Hands {
     if (s.healer?.posing && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; this.on.pail = 0; s.healer.pose(R, v, palm); }
     if (s.bucket?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.bucket.pose(R, v, palm); R.act += '|bucket'; R.settle = .30; }
     if (s.drink?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.drink.pose(R, v, palm); R.act += '|drink'; R.settle = .30; }
+    else if (s.vitals?.posing && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; s.vitals.pose(R, v, palm); R.act += '|vital'; R.settle = .22; }
     else if (this.wh > 0 && !action && mode !== 'trans') this.lips(torch || bowL || lead && s.ropeSide === 1 && !ride ? 0 : 1);
     else if (this.eatT > 0 && !action && mode !== 'trans' && !this.reach) { const i = torch || bowL || lead && !ride ? 0 : 1, k = Math.sin(clamp((1.15 - this.eatT) * 9 - 2, 0, 99) % 6.283), g = i ? 1 : -1; this.busyHand(i); R.head.rotation.set(.06 + k * .02, 0, 0); const m = R.mouth(v(g * .012, -.004, .040 + (this.eatT > .25 ? 0 : .06))); R.hold(i, m.addScaledVector(v(g * .2, -1, .4), .012 + k * .010), palm(i, v(-g * .35, .2, -1).applyQuaternion(R.tq), v(-g * .75, .7, -.25).applyQuaternion(R.tq)), 'pinch', v(g * .8, -1, .1).applyQuaternion(R.tq), true); this.on.bite = i + 1; R.act += '|eat'; }
     if (this.jotT > 0) this.jot(dt, walk && !action && !this.reach && !lead && !torch && !s.tiny.busy && this.eatT <= 0 && !(s.busy > .6) && !s.aiming && s.panel !== 'page' && R.speed < .25 && R.root.visible);
     if (this.reach && walk && !action) this.stoop(); if (s.panel === 'page' && walk && !action) this.read(torch || bowL);
     if (s.petting && !s.aiming) this.stroke(ride, torch); if (s.care.g) this.groom(s.care.g);
     if (s.swing > 0) s.how === 'axe' ? this.chop(torch) : s.how === 'dig' ? this.spade(torch) : this.punch(torch || bowL); else { if (this.slide > 0) R.settle = .40; this.slide = Math.max(0, this.slide - dt * 2.4); }
-    if (s.fish.on) { s.fish.pose(R, torch); this.on.rod = 1; } if (s.toss.on || s.toss.go || s.toss.arm > 0) s.toss.pose(torch); if (rope) this.roping(co, ride, torch); if (s.aiming || this.loose > 0) this.aim(walk, dt); else this.aimT = 0;
-    this.bowK = clamp(this.bowK + (bowL || s.aiming || this.loose > 0 ? dt / .16 : -dt / .22), 0, 1);
+    if (s.fish.on) { s.fish.pose(R, torch); this.on.rod = 1; } if (s.toss.on || s.toss.go || s.toss.arm > 0) s.toss.pose(torch); if (rope) this.roping(co, ride, torch); if ((s.aiming || this.loose > 0) && s.tool !== 'crossbow') this.aim(walk, dt); else this.aimT = 0;
+    s.weapons?.pose?.(R, torch);
+    if (s.combat?.carrying && walk) { this.busyHand(0); s.combat.pose(R, v, palm); }
+    this.bowK = clamp(this.bowK + (bowL || (s.aiming || this.loose > 0) && s.tool !== 'crossbow' ? dt / .16 : -dt / .22), 0, 1);
   }
   /** one small thing after another, with pauses in between. free: nothing in her right hand */
   wait(dt, free) {
@@ -234,6 +237,8 @@ export class Hands {
     this.bite.visible = !!o.bite && this.eatT > .22 && this.eatT < 1.0; if (this.bite.visible) { R.gripAt(o.bite - 1, this.bite.position, this.bite.quaternion); this.bite.scale.setScalar(clamp(this.eatT * 1.1 + .1, .3, 1)); this.bite.updateMatrixWorld(true); }
     { const B = this.book; B.visible = !!o.book; if (o.book) { const h = R.hand(1, new V()), e = R.crownAt.localToWorld(v(0, .02, .06)), u = v(0, 1, 0).applyQuaternion(R.chest.getWorldQuaternion(new Q())); h.addScaledVector(u, .004); const n = e.sub(h).normalize(), y = u.addScaledVector(n, -u.dot(n)).normalize(), x = v().crossVectors(y, n); B.position.copy(h).addScaledVector(x, -.030).addScaledVector(n, .030); B.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, n)); this.pencil.quaternion.setFromUnitVectors(v(0, 1, 0), v(.35, .75, .55).normalize()); this.pencil.position.copy(B.worldToLocal(R.hand(0, new V()))).add(v(.004, .018, .010)); } }
     this.paper.visible = !!o.paper; if (o.paper) { const a = R.hand(1, new V()), b = R.hand(0, new V()), two = o.paper === 2 && !o.axe && !o.rod && !o.coil && !o.nut, e = R.crownAt.localToWorld(v(0, .06, .05)), u = v(0, 1, 0).applyQuaternion(R.chest.getWorldQuaternion(new Q())), m = two ? a.clone().add(b).multiplyScalar(.5) : (o.paper === 1 ? b : a).clone().add(v(o.paper === 1 ? .09 : -.09, 0, 0).applyQuaternion(R.root.quaternion)); m.addScaledVector(u, .07); const n = e.sub(m).normalize(); this.paper.position.copy(m); const y = u.addScaledVector(n, -u.dot(n)).normalize(); this.paper.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(v().crossVectors(y, n), y, n)); }
+    s.weapons?.hang?.(dt);
+    s.combat?.hang?.();
   }
   /** where the coil hangs while the other hand works the loop, or nothing */
   coilAt() { if (!this.on?.coilL) return null; const h = this.R.hand(1, new V()); h.push = v(-.20, 0, .22).applyQuaternion(this.R.root.quaternion); return h; } // the rope swings clear of her face

@@ -10,6 +10,23 @@ const V = THREE.Vector3, { sin, cos, abs, min, max, hypot: hyp, atan2, PI } = Ma
 const BOYS = ['Rufus', 'Biscuit', 'Pirate', 'Moss', 'Barnaby', 'Rocky', 'Pepper', 'Otis', 'Bandit', 'Bosun', 'Rusty', 'Scout', 'Toast', 'Captain'], GIRLS = ['Juno', 'Maple', 'Ginger', 'Nutmeg', 'Bonnie', 'Clover', 'Tansy', 'Millie', 'Wren', 'Cocoa', 'Saffron', 'Poppy', 'Sandy', 'Freckles'];
 export const BAIT = ['meat', 'fish', 'cooked', 'crab'], NEED = 3, MAX_MINE = 8, TOP = 12.6;
 const NAME = { meat: 'some meat', fish: 'the fish', cooked: 'the roast', crab: 'the crab' };
+/** per-breed combat traits: island dog, shepherd, labrador, collie, golden retriever, hound */
+const BITE = [
+  { dmg: 14, stun: 15, spd: 8.0, cd: 1.45, armor: 1.00, r: 22, flank: 0 },
+  { dmg: 22, stun: 22, spd: 8.2, cd: 1.35, armor: 1.25, r: 26, flank: 0 },
+  { dmg: 15, stun: 26, spd: 7.6, cd: 1.50, armor: 1.05, r: 22, flank: 0 },
+  { dmg: 13, stun: 16, spd: 9.4, cd: 1.10, armor: 0.95, r: 24, flank: 1 },
+  { dmg: 12, stun: 24, spd: 7.8, cd: 1.40, armor: 0.95, r: 22, flank: 0 },
+  { dmg: 17, stun: 15, spd: 9.6, cd: 1.25, armor: 1.10, r: 30, flank: 1 },
+];
+function biteOf(D) {
+  const f = D.g?.f; if (!Array.isArray(f) || !f.length) return BITE[0];
+  let dmg = 0, stun = 0, spd = 0, cd = 0, armor = 0, r = 0, flank = 0, w = 0;
+  for (let i = 0; i < BITE.length; i++) { const k = f[i] || 0; if (!k) continue; const b = BITE[i]; dmg += b.dmg * k; stun += b.stun * k; spd += b.spd * k; cd += b.cd * k; armor += b.armor * k; r += b.r * k; flank += b.flank * k; w += k; }
+  if (w <= 0) return BITE[0];
+  const sc = .85 + .15 * (D.size || 1);
+  return { dmg: dmg / w * sc, stun: stun / w * sc, spd: spd / w, cd: cd / w, armor: armor / w, r: r / w, flank: flank / w };
+}
 /** what she would call that colour */
 const coatOf = g => { const n = { ginger: 'ginger', sand: 'sandy', red: 'red', black: 'black', brown: 'brown', grey: 'grey', gold: 'golden', tan: g.s > .5 ? 'black and tan' : 'tan' }[g.c] || 'brown'; return g.p ? `spotted ${n}` : g.b ? 'brindled' : g.s > .5 && g.c === 'black' ? 'black and tan' : g.w > .6 ? `${n} and white` : n; };
 export class Dogs {
@@ -182,8 +199,42 @@ export class Dogs {
   /** hers */
   home(D, dt, me, sp, walk, d, night, fx, fz) {
     const c = this.c, s = this.s; D.fed = max(0, D.fed - dt / 3600 * (1 - .6 * s.knack.dog(D, 0))); D.earW = D.sulk > 0 ? .9 : 0; D.tailW = D.sulk > 0 ? -.6 : D.happy > 0 ? .7 : .45; D.wagW = D.sulk > 0 ? 0 : d < 5 ? .55 : D.happy > 0 ? .5 : .15; D.jawW = 0; if (D.sulk > 0) D.sulk -= dt; if (D.st === 'held') { const o = this.on; if (o?.D !== D) { D.st = 'idle'; return; } D.at = o.k === 'pet' ? null : { x: me.x, y: me.y + 1, z: me.z }; this.face(D, me.x, me.z); D.wagW = 1; D.do = o.roll && o.t > .5 && o.t < o.T - .5 ? { over: 1 } : { sit: 1 }; D.eatW = o.k === 'feed' && o.t > .6 && o.t < 1.5 ? .0 : 0; if (o.k === 'feed') D.jawW = o.t > .6 && o.t < 1.5 ? .22 + .18 * sin(o.t * 22) : 0; return; } D.eatW = 0;
-    // somebody is out there
-    const r = this.raid; if (r && D.age >= 3) { const P = r.T.k === 'her' ? me : r.T.p; if (hyp(D.pos.x - P.x, D.pos.z - P.z) < 85 || d < 60) { const w = r.L.filter(q => !(q.flee > 0) && q.st === 'raid').sort((a, b) => a.pos.distanceTo(D.pos) - b.pos.distanceTo(D.pos))[0]; if (w) { const e = w.pos.distanceTo(D.pos); D.st = 'fight'; D.do = {}; D.at = w.pos; D.tailW = .9; D.wagW = 0; D.hack = 1; if (e > 24 || hyp(w.pos.x - P.x, w.pos.z - P.z) > 27) { /* it does not leave them alone: it stands between */ if (rnd() < dt * .8) this.woof(D, 3); const a = atan2(w.pos.x - P.x, w.pos.z - P.z); if (this.go(D, P.x + sin(a) * 7, P.z + cos(a) * 7, 5, .8)) this.face(D, w.pos.x, w.pos.z); return; } this.go(D, w.pos.x, w.pos.z, 7.6, .5); D.jawW = e < 5 ? .3 : 0; if (rnd() < dt * 1.4) this.woof(D, 2); if (e < 1.5 && (D.sn = (D.sn || 0) - dt) < 0) { D.sn = 1.1; D.fought = 1; const [v, p] = this.ear(D.pos); c.sound.growl(v, p); c.fx.dust(D.pos.x, D.pos.y, D.pos.z, { x: 0, z: 0 }, 4); w.nerve += (D.fed > .15 ? .75 : .4) + .15 * this.guards.length + .3 * s.knack.dog(D, 1) + .15 * s.knack.dog(D, 0); if (w.y === 0) w.vy = 1.6; this.yelp(w); this.fright(w, D.pos.x, D.pos.z, w.nerve > 1 ? 14 : 2.6, 0); } return; } } } if (D.st === 'fight') { D.st = 'idle'; D.wt = 1; D.do = {}; D.hack = 0; }
+    // somebody is out there (wild dogs OR hostile pirates)
+    const r = this.raid; if (r && D.age >= 3) { const P = r.T.k === 'her' ? me : r.T.p; if (hyp(D.pos.x - P.x, D.pos.z - P.z) < 85 || d < 60) { const w = r.L.filter(q => !(q.flee > 0) && q.st === 'raid').sort((a, b) => a.pos.distanceTo(D.pos) - b.pos.distanceTo(D.pos))[0]; if (w) { const e = w.pos.distanceTo(D.pos); D.st = 'fight'; D.do = {}; D.at = w.pos; D.tailW = .9; D.wagW = 0; D.hack = 1; if (e > 24 || hyp(w.pos.x - P.x, w.pos.z - P.z) > 27) { /* it does not leave them alone: it stands between */ if (rnd() < dt * .8) this.woof(D, 3); const a = atan2(w.pos.x - P.x, w.pos.z - P.z); if (this.go(D, P.x + sin(a) * 7, P.z + cos(a) * 7, 5, .8)) this.face(D, w.pos.x, w.pos.z); return; } this.go(D, w.pos.x, w.pos.z, 7.6, .5); D.jawW = e < 5 ? .3 : 0; if (rnd() < dt * 1.4) this.woof(D, 2); if (e < 1.5 && (D.sn = (D.sn || 0) - dt) < 0) { D.sn = 1.1; D.fought = 1; const [v, p] = this.ear(D.pos); c.sound.growl(v, p); c.fx.dust(D.pos.x, D.pos.y, D.pos.z, { x: 0, z: 0 }, 4); w.nerve += (D.fed > .15 ? .75 : .4) + .15 * this.guards.length + .3 * s.knack.dog(D, 1) + .15 * s.knack.dog(D, 0); if (w.y === 0) w.vy = 1.6; this.yelp(w); this.fright(w, D.pos.x, D.pos.z, w.nerve > 1 ? 14 : 2.6, 0); } return; } } }
+    if (D.age >= 3 && s.pirates && !s.rest) {
+      const bt = D._bt ??= biteOf(D), anchor = D.mode === 'guard' && D.post ? D.post : me;
+      const foes = s.pirates.all().filter(p => p && p.state === 'alive' && !p.onBoat && !p.carried && (p.alerted || s.combat?.locked === p) && hyp(p.pos.x - anchor.x, p.pos.z - anchor.z) < bt.r + 6);
+      if (foes.length) {
+        foes.sort((a, b) => {
+          const pa = hyp(a.pos.x - D.pos.x, a.pos.z - D.pos.z) - (bt.flank > .45 && a.ranged ? 6 : 0) - (s.combat?.locked === a ? 3.5 : 0);
+          const pb = hyp(b.pos.x - D.pos.x, b.pos.z - D.pos.z) - (bt.flank > .45 && b.ranged ? 6 : 0) - (s.combat?.locked === b ? 3.5 : 0);
+          return pa - pb;
+        });
+        const P = foes[0], e = hyp(P.pos.x - D.pos.x, P.pos.z - D.pos.z);
+        D.st = 'fight'; D.do = {}; D.at = { x: P.pos.x, y: P.pos.y + 1.0, z: P.pos.z }; D.tailW = .9; D.wagW = 0; D.hack = 1;
+        if (D.dodgeT > 0) {
+          D.dodgeT -= dt;
+          const a = atan2(D.pos.x - P.pos.x, D.pos.z - P.pos.z) + (D.id % 2 ? .6 : -.6);
+          D.dir = a; D.want = bt.spd * .78;
+          return;
+        }
+        if (P.windup > 0 && e < 2.2 && rnd() < dt * 4) { D.dodgeT = .55; return; }
+        this.go(D, P.pos.x, P.pos.z, bt.spd, .85);
+        D.jawW = e < 3.6 ? .34 : 0;
+        if (rnd() < dt * 1.1) this.woof(D, 1);
+        if (e < 1.35 && (D.sn = (D.sn || 0) - dt) < 0) {
+          D.sn = bt.cd; D.dodgeT = .75; D.happy = max(D.happy, 60);
+          const [v, p] = this.ear(D.pos); c.sound.growl(v, p);
+          const dx = P.pos.x - D.pos.x, dz = P.pos.z - D.pos.z, l = hyp(dx, dz) || 1;
+          const boost = D.fed > .15 ? 1 : .65;
+          s.pirates.hitByPlayer(P, bt.dmg * boost, bt.stun * boost, new V(dx / l * 2.2, .3, dz / l * 2.2), { armor: bt.armor });
+          if (D.y === 0) D.vy = 1.4;
+          c.fx.dust(P.pos.x, P.pos.y + .2, P.pos.z, { x: 0, z: 0 }, 4);
+        }
+        return;
+      }
+    }
+    if (D.st === 'fight') { D.st = 'idle'; D.wt = 1; D.do = {}; D.hack = 0; }
     if (D.trick) { if (D.st !== 'trick') { D.trick = null; D.tum = 0; } else return s.tricks.dog(D, dt, me, d); }
     if (D.job) { if (D.st !== 'job') s.knack.end(D); else if (s.knack.work(D, dt, me, sp, walk, d)) return; }
     if (s.sticks.watch(D, dt, me, sp, walk, d)) return;

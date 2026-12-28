@@ -4,8 +4,8 @@ export const EDGE = .80;
 export class Input {
   constructor(el, stickEl) {
     this.x = this.y = 0; this.lx = this.ly = 0; this.gallop = false; this.pull = false; this.tap = {}; this.zoom = 0; this.mode = matchMedia('(pointer:coarse)').matches ? 'touch' : 'keys';
-    this.keys = new Set(); this.toggleGallop = false; this.lasso = false; this.cruise = false; this.stick = null; this.lookId = null; this.pad = {}; this.onMode = null; this.legs = false; this.legB = false; this.crouchB = false; this.crouchPad = false;
-    const K = { Space: 'jump', KeyE: 'act', KeyG: 'mount', KeyH: 'pet', KeyT: 'light', KeyR: 'cruise', KeyZ: 'slow', Digit2: 'swap', KeyQ: 'whistle', KeyF: 'act', KeyC: 'camera', KeyV: 'eyes', KeyN: 'lure', KeyM: 'menu', KeyX: 'swap', Digit1: 'swap', KeyP: 'pack', KeyB: 'care', KeyL: 'head', KeyI: 'bag', KeyJ: 'diary', Tab: 'bag', Escape: 'close' };
+    this.keys = new Set(); this.toggleGallop = false; this.lasso = false; this.cruise = false; this.stick = null; this.lookId = null; this.pad = {}; this.onMode = null; this.legs = false; this.legB = false; this.crouchB = false; this.crouchPad = false; this.tapAt = null;
+    const K = { Space: 'jump', KeyE: 'act', KeyG: 'mount', KeyH: 'pet', KeyT: 'light', KeyR: 'cruise', KeyZ: 'slow', Digit2: 'swap', KeyQ: 'whistle', KeyF: 'act', KeyC: 'camera', KeyV: 'eyes', KeyN: 'lure', KeyM: 'menu', KeyX: 'swap', Digit1: 'swap', KeyP: 'pack', KeyB: 'care', KeyL: 'head', KeyK: 'heal', KeyU: 'lock', KeyI: 'bag', KeyJ: 'diary', Tab: 'bag', Escape: 'close' };
     addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (!(this.mode === 'touch' && /^(Shift|Caps|Control|Alt|Meta|$)/.test(e.code))) this.set('keys'); /* an iPhone sends a Shift of its own when its keyboard closes */ if (!e.repeat && K[e.code]) this.tap[K[e.code]] = 1; this.keys.add(e.code); if (/^(Arrow|Space|Tab)/.test(e.code) && !(this.frozen && e.code !== 'Tab')) e.preventDefault(); });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.tap.ease = 1; this.lasso = this.legB = this.crouchB = this.crouchPad = this.over = false; this.stick = this.lookId = null; stickEl.classList.remove('on'); });
     el.addEventListener('pointerdown', e => {
@@ -17,7 +17,16 @@ export class Input {
       if (this.stick?.id === e.pointerId) { const s = this.stick, dx = e.clientX - s.x, dy = e.clientY - s.y, l = Math.hypot(dx, dy), m = 58; s.dx = dx / Math.max(l, m); s.dy = dy / Math.max(l, m); this.drawStick(stickEl); }
       else if (this.lookId === e.pointerId) { const k = e.pointerType === 'touch' ? .0062 : .0045; this.lx += (e.clientX - this.px) * k; this.ly += (e.clientY - this.py) * k; this.px = e.clientX; this.py = e.clientY; }
     });
-    let dn = null; el.addEventListener('pointerdown', e => { dn = e.pointerType === 'mouse' && e.button === 0 ? [e.clientX, e.clientY, performance.now()] : null; }); el.addEventListener('pointerup', e => { if (dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) < 5 && performance.now() - dn[2] < 260) this.tap.act = 1; }); // a click is the action, a drag looks around
+    let dn = null; el.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button === 1) { e.preventDefault(); this.tap.lock = 1; return; }
+      dn = (e.pointerType === 'mouse' && e.button === 0) || (e.pointerType === 'touch' && e.clientX >= innerWidth * .46) ? [e.clientX, e.clientY, performance.now(), e.pointerType] : null;
+    });
+    el.addEventListener('pointerup', e => {
+      if (dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) < 8 && performance.now() - dn[2] < 280) {
+        this.tapAt = { x: e.clientX, y: e.clientY, mouse: dn[3] === 'mouse' };
+      }
+      dn = null;
+    }); // a click/tap checks target lock first, then mouse click acts; a drag looks around
     this.stickEl = stickEl; const up = e => { if (this.stick?.id === e.pointerId) { stickEl.classList.remove('on'); this.stick = null; } if (this.lookId === e.pointerId) this.lookId = null; };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { this.zoom += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false }); el.addEventListener('contextmenu', e => e.preventDefault());

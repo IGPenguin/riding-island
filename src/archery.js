@@ -7,6 +7,7 @@ import { timber } from './landwood.js';
 import { lashing, campWood, ropeMat } from './landcamp.js';
 import { straw } from './matter.js';
 import { TOOLS } from './survival.js';
+import { MELEE_EQ, RANGED_EQ, EQUIP_INFO } from './wardrobe.js';
 const { sin, cos, PI, hypot, max, min, abs } = Math, V = THREE.Vector3, v = (x, y, z) => new V(x, y, z);
 /** what one arrow with venom counts for on a large animal */
 export const VENOM = 2.5;
@@ -15,10 +16,32 @@ const RINGS = [[.085, 10], [.19, 8], [.31, 6], [.44, 4], [9, 2]], SIZE = .56, TH
 /** how far a new hand trembles (an angle); practice: per arrow in the middle, at most on one day, from how far away */
 const SWAY = .009, GAIN = .022, DAY = .16, FROM = 8, STEPS = [.12, .35, .65], HAND = ['still shaky', 'getting steadier', 'steady', 'steady, and I hardly think about it'];
 const SAYS = ['', 'My arm has stopped arguing.', 'I see it, and it is already there.', 'I hardly think about it any more.'], N = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
-/** what she can take in hand: nothing at all comes first, arrows with venom right after the bow */
-export const carried = s => { const o = TOOLS.filter(k => s.items[k] > (k === 'stone' && s.flags.flint ? 2 : 0)); if (s.items.bow && s.items.varrows > 0) o.splice(o.indexOf('bow') + 1, 0, 'varrows'); return o.length ? ['hands', ...o] : o; };
+/** what she can take in hand: nothing at all comes first, then utility tools + only the equipped weapon & ranged weapon from Me */
+const WEAP_SET = new Set([...MELEE_EQ, ...RANGED_EQ]);
+export const carried = s => {
+  s.ward?.syncWeapons?.();
+  const eqW = s.ward?.equipped?.('weapon'), eqR = s.ward?.equipped?.('ranged');
+  const o = [];
+  for (const k of TOOLS) {
+    if (WEAP_SET.has(k)) continue;
+    if (s.items[k] > (k === 'stone' && s.flags.flint ? 2 : 0)) o.push(k);
+  }
+  const at = o.includes('lasso') ? 1 : 0;
+  if (eqW) o.splice(at, 0, eqW);
+  if (eqR) {
+    const pos = o.includes('lasso') ? (eqW ? 2 : 1) : (eqW ? 1 : 0);
+    o.splice(pos, 0, eqR);
+    if (eqR === 'bow' && s.items.varrows > 0) o.splice(pos + 1, 0, 'varrows');
+  }
+  return o.length ? ['hands', ...o] : o;
+};
 export const held = s => s.tool === 'bow' && s.archery.on ? 'varrows' : s.tool;
-export const take = (s, k) => { if (k === 'bow' || k === 'varrows') s.archery.tip = k === 'varrows'; s.tool = k === 'varrows' ? 'bow' : k; s.dirty = true; };
+export const take = (s, k) => {
+  if (k === 'bow' || k === 'varrows') s.archery.tip = k === 'varrows';
+  const id = k === 'varrows' ? 'bow' : k;
+  if (EQUIP_INFO[id]) s.ward?.equip?.(id);
+  s.tool = id; s.dirty = true;
+};
 let SHAPE = null;
 /** a rope of straw wound into a disc and sewn, three poles behind it, two pegs under it. It looks the way she came from */
 function shape() {
