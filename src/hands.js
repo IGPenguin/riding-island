@@ -77,7 +77,7 @@ export class Hands {
       if (bowL && !s.aiming) { R.load[1] = 1; R.shape[1] = 'bow'; }
       if (torch) { const b = walk ? Math.cos(R.phase * 12.566) * Math.min(1, R.speed / 2) * .008 : 0; R.hold(1, ride ? v(.345, .30, .235) : v(.335, .235 + b, .265), frame(v(.20, 1, .16), v(.18, -.18, 1)), 'torch', v(.75, -.9, -.35), false, true); this.on.torch = 1; }
       if (lead && !rope && !s.aiming) { const i = s.ropeSide, g = i ? 1 : -1, A = s.leads.active[0].A, w = s.leads.neck(A, new V()), d = R.own(w).normalize(), y = d.clone().setY(clamp(d.y, -.5, .3)); if (!(ride && i)) { R.hold(i, R.tor(v(g * .275, .085, .17)).addScaledVector(d, .06), frame(y.multiplyScalar(.45).add(v(-g * .12, .60, .12)), v(-g * .15, -.25, 1)), 'rope', v(g * .5, -.8, -.6).applyQuaternion(R.tq), true); this.on.lead = 1; } R.act += '|lead' + i; } }
-    if (ride) { const one = torch || nut || rope || lead && s.ropeSide === 0; if (one) R.act += '|one'; if (breaking) { const w = Math.sin(this.t * 9); R.hold(1, v(.40 + co.bal * -.10, .42 + w * .05, .10 + w * .04), palm(1, v(.2, -.8, .5), v(.5, .5, .5)), 'flat', v(.6, -.6, -.6)); this.on.free = 1; } }
+    if (ride) { const one = torch || nut || rope || lead && s.ropeSide === 0; if (one) R.act += '|one'; if (breaking) { const bk = c.horse()?.buck || 0, bl = clamp(co.bal || 0, -1, 1), w = Math.sin(this.t * 6.5); R.frown = Math.max(R.frown, .55 + bk * .40); R.smile = -.25; R.hold(0, v(-.04 - bl * .03, .12 - bk * .03, .31 + bk * .04), frame(v(.35, .95, .25), v(.20, -.25, 1)), 'rope', v(-.55, -.85, -.45), true); R.hold(1, v(.34 - bl * .14, .30 + bk * .12 + w * .035, .13 - bl * .05 + bk * .04), palm(1, v(.15, -.85, .45), v(.45, .45, .55)), 'loose', v(.85, -.55, -.45)); this.on.free = 1; R.settle = .16; } }
     if (this.sw > 0 && walk && !action) { const k = Math.sin(clamp(this.sw / .30, 0, 1) * Math.PI), bow = T === 'bow' || want === 'bow', i = bow && !torch ? 1 : 0, g = i ? 1 : -1, C = R.cmd[i], at = R.tor(bow ? v(.20, .43, -.12) : v(-.225, -.015, -.13)); if (!C.q) { C.p.lerp(at, k * .9); C.pole.lerp(v(g * .8, .1, -.6), k); } }
     R.act += '|' + (T || '') + (torch ? '|t' : '') + (this.stow ? '|s' : '');
     // ---- waiting: what she does with herself depends on the hour, the weather and what is near
@@ -191,8 +191,14 @@ export class Hands {
   // ---- bow ----
   /** left arm long, right hand to the jaw, chest turned to the side, eyes along the arrow */
   aim(walk, dt) {
-    const s = this.s, c = s.c, R = this.R; this.aimT += dt; const base = R.root.rotation.y, T = clamp(turn(base, c.camYaw()), -1.9, 1.9), el = clamp(Math.asin(clamp(c.camera.getWorldDirection(new V()).y, -1, 1)) + .05, -.75, 1.18), dr = this.dr = s.aiming ? Math.min(s.draw, 1) * ss(.10, .30, this.aimT) : 0, rel = s.aiming ? 0 : 1; R.calm = 1;
-    if (walk) R.hips.rotation.y += -.30; const hy = walk ? -.30 : 0; R.torso.rotation.set(-.02 - el * .12, T - hy - 1.08, el * -.10); R.head.rotation.set(-Math.min(el, .85) * .55 + .04, .98, .10); R.root.updateMatrixWorld(true);
+    const s = this.s, c = s.c, R = this.R; this.aimT += dt; const base = R.root.rotation.y, T = clamp(turn(base, c.camYaw()), walk ? -1.45 : -1.05, walk ? 1.55 : 1.48), el = clamp(Math.asin(clamp(c.camera.getWorldDirection(new V()).y, -1, 1)) + .05, -.75, 1.12), dr = this.dr = s.aiming ? Math.min(s.draw, 1) * ss(.10, .30, this.aimT) : 0, rel = s.aiming ? 0 : 1; R.calm = 1;
+    const crouched = walk && s.agility?.stance === 'crouch';
+    if (crouched) { R.hips.rotation.x -= .16; R.torso.rotation.x -= .14; }
+    const hy = walk ? clamp(T * .48 - .28, -.68, .68) : clamp(T * .18, -.22, .28);
+    R.hips.rotation.y += hy;
+    const ty = clamp(T - hy - .88, -.92, .92), headY = clamp(T - hy - ty, -1.02, 1.02);
+    R.torso.rotation.set(clamp((crouched ? .10 : -.02) - el * .12, -.42, .45), ty, clamp(el * -.10, -.25, .25));
+    R.head.rotation.set(clamp(-Math.min(el, .85) * .55 + .04, -.65, .55), headY, .08); R.root.updateMatrixWorld(true);
     const a = v(Math.sin(T) * Math.cos(el), Math.sin(el), Math.cos(T) * Math.cos(el)), r = v(-Math.cos(T), 0, Math.sin(T)), up = v().crossVectors(a, r).normalize().multiplyScalar(-1); if (up.y < 0) up.negate(); const S = R.tor(v(0, .36, -.03)), A = S.clone().addScaledVector(v(0, 1, 0), .078).addScaledVector(r, .082).addScaledVector(a, .012), B = A.clone().addScaledVector(a, .625), bu = up.clone().addScaledVector(r, .14).normalize(), N = rel ? A.clone().addScaledVector(a, -.10).addScaledVector(r, .07) : B.clone().addScaledVector(a, -lerp(.21, .625, dr));
     R.hold(1, B.clone().addScaledVector(bu, -.058), frame(bu, a), 'bow', v(.35, -.8, 0).addScaledVector(r, -.6), true); R.hold(0, N, frame(bu.clone().addScaledVector(r, -.55), a.clone().addScaledVector(r, -.12).addScaledVector(up, .06)), rel ? 'relax' : 'string', r.clone().multiplyScalar(.45).add(v(0, -.60, 0)).addScaledVector(a, -1), true); this.on.free = this.on.aim = 1; this.on.axe = this.on.rod = this.on.coil = this.on.nut = 0; R.settle = rel ? .20 : .30; R.act += rel ? '|loose' : '|aim';
   }

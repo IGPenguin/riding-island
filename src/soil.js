@@ -90,8 +90,8 @@ if(vr>287.){float a=atan(p.y,p.x);float lv=soaked(a,uTime),sh=runup(a,uTime);
     diffuseColor.rgb*=1.-.16*wk*smoothstep(.2,.7,n2)*fd;float on=smoothstep(.80-.24*wk,.92-.20*wk,cr)*min(1.,wk*1.6)*fd;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.30,.215,.130),vec3(.60,.50,.38),smoothstep(.40,.70,v31)),on*.55);}}}
   float damp=smoothstep(.62,.12,vW.y+(n2-.5)*.18)*.55;float film=smoothstep(.05,-.01,vW.y-max(lv,sh));wetK=max(damp,film);mirror=film*(1.-smoothstep(.02,.0,vW.y-sh));
   float ln=smoothstep(.03,.0,abs(vW.y-lv-.004))*step(sh,lv)*smoothstep(.02,.10,vW.y);if(ln>.005)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95),ln*smoothstep(.45,.7,vn(p*6.))*.55);
-  // moving light through the shallows
-  float sub=smoothstep(.0,-.25,vW.y);if(sub>0.){vec2 q=p*1.7;float c1=vn(q+uTime*.5),c2=vn(q*1.3-uTime*.4+7.);float ca=pow(max(0.,1.-abs(c1-c2)*1.6),9.);diffuseColor.rgb*=1.+ca*.75*sub*smoothstep(-3.,-.3,vW.y);}
+  // moving light through the shallows with subtle prismatic caustic shimmer in sunlight
+  float sub=smoothstep(.0,-.25,vW.y);if(sub>0.){vec2 q=p*1.7;float c1=vn(q+uTime*.5),c2=vn(q*1.3-uTime*.4+7.),c3=vn(q*1.32-uTime*.42+7.07);vec3 ca=vec3(pow(max(0.,1.-abs(c1-c2)*1.6),8.),pow(max(0.,1.-abs(c1-mix(c2,c3,.5))*1.6),8.5),pow(max(0.,1.-abs(c1-c3)*1.6),8.));diffuseColor.rgb*=1.+ca*vec3(1.06,1.02,.88)*.92*sub*smoothstep(-3.2,-.25,vW.y)*clamp(uSunC.g*1.35,0.,1.);}
 }
 wetK=max(wetK,vK.z*.8);
 // rain darkens the ground. Sand drinks it; on trodden earth and in the dips of the grass it stands in puddles with a muddy rim, and dries slowly

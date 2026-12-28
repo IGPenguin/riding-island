@@ -13,7 +13,7 @@ export class Agility {
     this.s = s; this.c = s.c;
     this.stance = 'stand'; // 'stand' | 'crouch' | 'prone'
     this.move = null; // null | { k: 'slide'|'dive'|'vault', ... }
-    this.holdT = 0; this.down = false; this.fired = false; this.sprint0 = false;
+    this.holdT = 0; this.down = false; this.fired = false; this.sprint0 = false; this.holdSprint = false;
     this.camY = 0; this.stealthK = 1; this.puffT = 0; this.el = null;
   }
   get active() { return !!this.move; }
@@ -30,9 +30,10 @@ export class Agility {
   speedCap() { return this.stance === 'prone' ? .92 : this.stance === 'crouch' ? 1.85 : 99; }
   /** reset stance and moves (on mount, rest, swim, etc.) */
   clear() {
-    this.stance = 'stand'; this.move = null; this.down = false; this.fired = false; this.holdT = 0;
+    this.stance = 'stand'; this.move = null; this.down = false; this.fired = false; this.holdT = 0; this.holdSprint = false;
     this.setRing(0);
   }
+  stopSprint(I) { I.toggleGallop = false; I.gallop = false; this.holdSprint = true; }
   setRing(p) {
     const e = this.el ??= document.getElementById('bCrouch'); if (!e) return;
     e.style.setProperty('--p', p > .02 ? p.toFixed(3) : '0');
@@ -61,6 +62,7 @@ export class Agility {
         if (this.sprint0) this.startDive(R, c);
         else if (!this.move) {
           this.stance = this.stance === 'prone' ? 'stand' : 'prone';
+          if (this.stance !== 'stand') this.stopSprint(I);
           c.sound.rustle();
         }
       }
@@ -70,6 +72,7 @@ export class Agility {
           if (this.sprint0 && R.speed > 3.3 && ground && dep < .35) this.startSlide(R, c);
           else {
             this.stance = this.stance === 'stand' ? 'crouch' : 'stand';
+            if (this.stance !== 'stand') this.stopSprint(I);
             c.sound.tick?.();
           }
         }
@@ -77,9 +80,10 @@ export class Agility {
       }
     } else this.setRing(0);
 
-    // sprinting out of crouch/prone pops back up smoothly
+    // only a fresh sprint press pops back up out of crouch/prone (disabling sprint on slide/dive keeps crouch/prone)
+    if (!I.gallop) this.holdSprint = false;
     const mag = hypot(I.x, I.y);
-    if (!this.move && I.gallop && mag > .35 && this.stance !== 'stand' && !this.down) {
+    if (!this.move && I.gallop && !this.holdSprint && mag > .35 && this.stance !== 'stand' && !this.down) {
       this.stance = 'stand';
     }
     // jump from crouch/prone stands up; jump while standing checks for an obstacle vault first
@@ -115,7 +119,7 @@ export class Agility {
   startSlide(R, c) {
     const spd = max(6.3, R.speed * 1.15);
     this.move = { k: 'slide', t: 0, dur: .62, spd, yaw: R.yaw, leg: (R.phase % 1) < .5 ? 1 : 0 };
-    this.stance = 'crouch'; this.puffT = 0;
+    this.stance = 'crouch'; this.puffT = 0; this.stopSprint(c.input);
     c.sound.burst(340, .18, .14, 'bandpass', .7, 180);
     c.fx.dust(R.pos.x, R.pos.y + .05, R.pos.z, { x: -sin(R.yaw) * 1.6, z: -cos(R.yaw) * 1.6 }, 5);
     c.input.rumble(.25, 70);
@@ -159,7 +163,7 @@ export class Agility {
   startDive(R, c) {
     const spd = max(6.4, R.speed * 1.12);
     this.move = { k: 'dive', t: 0, vx: sin(R.yaw) * spd, vz: cos(R.yaw) * spd, vy: 3.15, yaw: R.yaw, landed: 0, skid: 0 };
-    this.stance = 'prone';
+    this.stance = 'prone'; this.stopSprint(c.input);
     R.vy = 3.15;
     c.sound.burst(380, .14, .16, 'bandpass', .8, 220);
     c.fx.dust(R.pos.x, R.pos.y + .06, R.pos.z, { x: -sin(R.yaw), z: -cos(R.yaw) }, 5);

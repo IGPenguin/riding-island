@@ -1,6 +1,13 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.12.0', '28 Dec 2026', 'IGPenguin', 'Animation realism pass, painted island loader with ETA, camp pot packing & visual polish', [
+    'Character animation realism pass: active counter-leaning and pommel/mane grip on bucking and rearing horses, 3-phase horse fall-off with ground impact sprawl and push-up recovery, contralateral army-crawl prone movement, anatomical spine/neck/ankle joint clamps, and realistic horseback archery twist limits',
+    'Sprint-to-crouch and sprint-to-prone now turn off the Sprint toggle so you stay crouched or prone cleanly after sliding or diving',
+    'Camp packing now includes the campfire and cooking pot within 18m, hangs a blackened iron pot on the horse’s saddle pack, and unpacks packed fires with the pot without needing flint again',
+    'Splash & loading overhaul: sunlit painted island vista replaces the flat black backdrop, granular progress updates across shader compilation and pond reflections (no end-of-bar stall), and a live stage + time-remaining estimate',
+    'Zero-draw-call visual polish: subtle golden-hour optical sun glare & lens ghost, storm rain-edge lens mist, sunlit midtone micro-clarity, and prismatic shallow-water caustics',
+  ]],
   ['v0.11.1', '28 Dec 2026', 'IGPenguin', 'Clear Camp vs Ranch Home with green map/compass glyphs and fallback on pack', [
     'Defined Camp vs My ranch: portable tents/sleeping bags/shelters mark your Camp, while placing a bed/tent/shelter by ranch buildings (stable, pen, coop, round pen) establishes My ranch',
     'Both Camp and My ranch appear with green glyphs on the notebook map and compass (Camp is active home while pitched; packing Camp automatically falls back to My ranch, and unpacking elsewhere moves Camp)',
