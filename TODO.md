@@ -34,24 +34,30 @@
 - [x] Owned adult dogs follow into combat and support independently with per-breed damage/stun/flanking traits (no player-vs-dog combat)
 - [x] Save persistence (`vitals`, `weapons`, `pirates`, `rocksBroken`), `tools/check.sh`, Playwright visual/functional verification in portrait & landscape, changelog & live deploy
 
-## Next Expansion — Chill-but-Deep Souls/Elden Ring Combat Polish & Armor Equipment
-- [ ] **Light vs. Heavy (Charged), Jump & Roll Attacks** (zero extra buttons: tap = light combo, hold = charged armor/poise breaker, attack out of dodge/roll = quick counter-poke, attack mid-jump = jump-slam)
-- [ ] **Block, Timed Parry & Guard Counter** (weapon guard or crafted driftwood/barrel-lid shield; timed parry sparks steel + staggers foe open for a critical riposte)
-- [ ] **Stance / Poise Break** (heavy hits, jump slams, parries, and blunt tools break enemy stance so they drop to one knee for a critical strike or easy hogtie)
-- [ ] **Mounted Melee (Torrent-style Horseback Combat)** — swing cutlass/axe/machete from the saddle or couch the boarding pike for a gallop charge
-- [ ] **Combat Feel & Readability** — clearer pirate windup glints, brief hitstop & steel sparks on cuirass hits, subtle floating HP/stance bar on damaged or locked pirates
-- [ ] **Blade Coatings ("Grease")** — coat melee blades with snake venom or campfire pitch/fire for temporary poison/burn hits
-- [ ] **Campfire Rest ("Bonfire")** — warming/sitting by a lit campfire restores HP & stamina faster
-- [ ] **Defense+ (`def`) Stat Pass on Existing Wardrobe** — review existing `WEAR` pieces (leather jacket/vest/trousers, coconut helmet, fur coat, riding boots, bracers, etc.) and assign sensible defense+ mitigation (with light agility trade-offs where fitting) wired into `Vitals.hurt()`
-- [ ] **10–20 New Armor Pieces (Craftable + Island Finds)** — mix of craftable island armor (hide/bone/bamboo/hardened leather/driftwood lamellar, buckler, brigandine, greaves, helm) and rare scattered finds across the island including a **knight's skeleton** (rusted cuirass, pauldrons, kettle/great helm, gauntlets, mail coif, knight's boots, surcoat, and the **knight's longsword**) plus a separate legendary **two-handed greatsword ("Excalibur")** pulled from a stone in a hidden spot on the island, with procedural meshes in `src/clothes.js`, `src/weapons.js`, and `src/wardrobe.js`
-- [ ] **Post-Upgrade Animation & Aiming Review** — review all new combat/weapon animations and aiming poses after the DS/ER combat upgrade to verify natural fit, alignment, and zero clipping
+## Souls/Elden Ring Combat Polish, Armor Equipment & Sandbox Pirates (Shipped in v0.14.0)
+- [x] **Light vs. Heavy (Charged), Jump & Roll Attacks** (zero extra buttons: tap = light combo, hold = charged armor/poise breaker, attack out of dodge/roll = quick counter-poke, attack mid-jump = jump-slam)
+- [x] **Block, Timed Parry & Guard Counter** (weapon guard or crafted driftwood buckler shield; timed parry sparks steel + staggers foe open for a critical riposte)
+- [x] **Stance / Poise Break** (heavy hits, jump slams, parries, and blunt tools break enemy stance so they drop to one knee for a critical strike or easy hogtie)
+- [x] **Mounted Melee (Torrent-style Horseback Combat)** — swing cutlass/axe/machete from the saddle or couch the boarding pike for a gallop charge
+- [x] **Combat Feel & Readability** — clearer pirate windup glints, brief hitstop & steel sparks on cuirass hits, subtle floating HP/stance bar on damaged or locked pirates
+- [x] **Blade Coatings ("Grease")** — coat melee blades with snake venom or campfire pitch/fire for temporary poison/burn hits
+- [x] **Campfire Rest ("Bonfire")** — warming/sitting by a lit campfire restores HP & stamina faster
+- [x] **Defense+ (`def`) Stat Pass on Existing Wardrobe** — reviewed existing `WEAR` pieces and assigned sensible defense+ mitigation wired into `Vitals.hurt()`
+- [x] **16 New Armor Pieces (Craftable + Island Finds)** — craftable island armor + Fallen Knight's Skeleton (7-piece Knight's Armor + Knight's Longsword), Excalibur in the Stone (two-handed greatsword + Deed), and Corsair's Cache
+- [x] **Volcano Sacrifice → Achievement & Lava Bow** — throwing a hogtied pirate into the volcano crater triggers an eruption, unlocks Deed `'volcano_tribute'`, and awards the flaming-arrow **Lava Bow**
+- [x] **Stow / Remove Hogtied Person on Horse** — stow hogtied pirates across a tame horse's hindquarters and take them back off anytime
+- [x] **Water Drowning** — hogtied or KO'd pirates submerged in water emit bubbles and drown
+- [x] **Physical Pirate Weapon Drops & No Stone-Forged Weapons** — pirates drop unowned weapons on death/KO/hogtie; forged blades/pickaxe/crossbow removed from crafting recipes (pirate/treasure loot only)
+- [x] **Post-Upgrade Animation & Aiming Review + Portrait Horse Hunger HUD** — aligned buckler facing, mounted pike outboard clearance, Excalibur two-hand arm clearance, horseback stow height, and moved `#hBar` directly beneath `#gHp`
+- [x] **Pirate Character Visual Quality Pass** — upgraded articulated anatomical pirates with elbows, knees, sculpted faces, beards, eyepatches, folded-cuff boots, sashes, bandoliers & layered outfits
 
-## Clothes
-- Poncho: looks bad, taken off the Make page (`when: () => false` at `id: 'coat'` in `src/survival.js`; who has one keeps it). Model it anew, then offer it again
-
-## Things to do and make
-- Wild mushrooms, lilies, and bugloss pickable and usable (all current flowers & herbs now go into the pot, and hens eat sunflower seeds)
-- Glowing dye, with a special tool
+## Next Up — End-of-List TODOs, Wildflowers, Second Swimmable Island & Wardrobe Balance/Expansion
+- [ ] **Poncho Remodel** — remodel `coat` (poncho) cleanly in `src/clothes.js` and re-enable it on the Make page (`src/survival.js`)
+- [ ] **Wildflowers Overhaul** — make wild mushrooms, lilies, bugloss, and island wildflowers look good, pickable, and genuinely useful with recipes (cooking, herbal teas/salves/poultices, horse treats, dyes)
+- [ ] **Glowing Dye + Special Tool** — craftable glowing/bioluminescent dye with a dedicated dye-brush/tool and glowing garment/hair tint support
+- [ ] **Small Second Swimmable Island (Islet)** — add a reachable neighboring islet within swimmable distance (on foot or horseback) with unique landmarks, flora, and finds
+- [ ] **Clothing Balance Pass + 20 New Clothing Items** — review bonuses/maluses of all existing wardrobe pieces so they fit logically, then add 20 new clothing items targeting the slots with the least variety (no weapons)
+- [ ] **(Optional Follow-up) Weapon Flavor Variants** — different visual models & stat flavors for existing weapon types (no new weapon types)
 
 ## To check
 - Speed on the iPhone 14 with the new hair and clothes: needs a screenshot of Cog, Speed

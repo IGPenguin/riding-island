@@ -51,6 +51,8 @@ export class Vitals {
     this.deathBag = null;
     this.bandageMesh = null;
     this.arrowWarned = false;
+    this.fireToast = false;
+    this.emberT = 0;
     this._v = new V();
     this._bMat = null;
     this._sMat = null;
@@ -178,12 +180,16 @@ export class Vitals {
     const s = this.s, c = this.c;
     if (this.dying || this.invuln > 0 || s.combat?.iframes > 0 || s.rest) return;
     if (dmg > 2) dmg /= 100;
+    if (!opt.raw) {
+      const def = clamp(s.ward?.k?.('def') || 0, 0, .55);
+      dmg *= (1 - def);
+    }
     this.hp = Math.max(0, this.hp - dmg);
-    this.hurtFlash = .6;
+    this.hurtFlash = opt.blocked ? .22 : .6;
     this.hurtT = 5;
-    c.jolt?.(.32);
-    c.input.rumble?.(.6, 140);
-    c.sound.thud?.();
+    c.jolt?.(opt.blocked ? .12 : .32);
+    c.input.rumble?.(opt.blocked ? .3 : .6, opt.blocked ? 80 : 140);
+    if (!opt.blocked) c.sound.thud?.();
 
     if ((opt.arrow || opt.bolt) && this.stuck.length < 4 && c.rider?.chest) {
       const used = new Set(this.stuck.map(a => a.slot));
@@ -355,6 +361,10 @@ export class Vitals {
       return;
     }
 
+    const activeCombat = !!(s.combat?.active || s.combat?.locked || s.combat?.inCombat?.());
+    const nearFire = !s.rest && !!s.builds?.some(b => b.id === 'fire' && b.fuel > 0 && Math.hypot(b.x - R.pos.x, b.z - R.pos.z) < 4.5);
+    const fireWarm = nearFire && !activeCombat;
+
     const sprint = c.mode() === 'walk' && R.speed > 4.6 && !s.agility?.active && !s.combat?.rolling && !s.rest;
     if (sprint) {
       const drain = s.has_('swift') ? .10 : .155;
@@ -366,6 +376,7 @@ export class Vitals {
       if (s.food > .7) rate *= 1.25;
       if (s.has_('hearty') || s.has_('swift')) rate *= 1.35;
       if (s.drink?.recent) rate *= 1.2;
+      if (fireWarm) rate *= 1.6;
       this.stam = Math.min(maxS, this.stam + rate * dt);
     }
 
@@ -383,8 +394,29 @@ export class Vitals {
       this.breathT = .2;
     }
 
-    if (this.hp < 1 && this.hp > 0 && s.food > .55 && !this.stuck.length && this.hurtT <= 0) {
-      this.hp = Math.min(1, this.hp + (this.bandaged > 0 ? .035 : .012) * dt);
+    if (this.hp < 1 && this.hp > 0 && !this.stuck.length) {
+      if (fireWarm) {
+        if (this.hp < .98) {
+          if (!this.fireToast) {
+            this.fireToast = true;
+            c.toast?.('Warmth from the fire. That helps.', 2800);
+          }
+          this.emberT -= dt;
+          if (this.emberT <= 0) {
+            this.emberT = .38 + Math.random() * .35;
+            c.fx?.emit(
+              R.pos.x + (Math.random() - .5) * .65,
+              R.pos.y + .75 + Math.random() * .55,
+              R.pos.z + (Math.random() - .5) * .65,
+              (Math.random() - .5) * .18, .45 + Math.random() * .35, (Math.random() - .5) * .18,
+              .016, .95, [3.6, 1.5, .35], .9, -.18
+            );
+          }
+        }
+        this.hp = Math.min(1, this.hp + .09 * dt);
+      } else if (s.food > .55 && this.hurtT <= 0) {
+        this.hp = Math.min(1, this.hp + (this.bandaged > 0 ? .035 : .012) * dt);
+      }
     }
 
     if (this.stuck.length > 0) {

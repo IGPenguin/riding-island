@@ -1,16 +1,17 @@
 import * as THREE from 'three';
 import { frame, palm } from './rider.js';
 import { height, offshore } from './island.js';
+import { WEAPONS } from './weapons.js';
 
-const V = THREE.Vector3, Q = THREE.Quaternion, E = THREE.Euler;
+const V = THREE.Vector3, Q = THREE.Quaternion, E = THREE.Euler, M4 = THREE.Matrix4;
 const { sin, cos, abs, min, max, hypot, atan2, PI, exp } = Math;
 const { clamp, lerp, damp } = THREE.MathUtils;
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const wrap = a => atan2(sin(a), cos(a));
 const MELEE = new Set(['axe', 'shovel', 'cutlass', 'machete', 'pike', 'pickaxe', 'stick']);
 
-const _v0 = new V(), _v1 = new V(), _v2 = new V(), _v3 = new V(), _v4 = new V();
-const _q0 = new Q(), _q1 = new Q(), _e0 = new E();
+const _v0 = new V(), _v1 = new V(), _v2 = new V(), _v3 = new V(), _v4 = new V(), _v5 = new V();
+const _q0 = new Q(), _q1 = new Q(), _e0 = new E(), _m4 = new M4();
 const _up = new V(0, 1, 0);
 
 function makeReticle() {
@@ -57,6 +58,11 @@ export class Combat {
     this.locked = null;
     this.dodgeMove = null;
     this.iframes = 0;
+    this.blocking = false;
+    this.blockT = 0;
+    this.guardCounterT = 0;
+    this.rollAttackT = 0;
+    this.hitstop = 0;
     this.carrying = null;
     this.thrownBodies = [];
     this.takedown = null;
@@ -68,6 +74,7 @@ export class Combat {
     this.puffT = 0;
     this._side = 1;
     this._el = null;
+    this._blockEl = null;
     this._biasYaw = 0;
     this._biasPitch = .18;
     this._biasOut = { yaw: 0, pitch: .18 };
@@ -207,11 +214,43 @@ export class Combat {
     }
     this.stepReel(dt);
     this.stepThrown(dt);
+    this.updateStowed(t || 0);
   }
 
   update(dt, t) {
     this.tickWorld(dt, t);
     if (this.carrying && (this.c.mode() !== 'walk' || this.s.rest)) this.dropBody();
+  }
+
+  interceptHit(attacker, dmg) {
+    if (!this.blocking) return false;
+    const s = this.s, c = this.c, R = c.rider;
+    if (this.blockT <= .24) {
+      c.sound?.burst?.(2600, .14, .28, 'bandpass', 4, 1400);
+      c.sound?.chime?.(.22);
+      const mx = attacker?.pos ? (R.pos.x + attacker.pos.x) * .5 : R.pos.x + sin(R.yaw) * .6;
+      const mz = attacker?.pos ? (R.pos.z + attacker.pos.z) * .5 : R.pos.z + cos(R.yaw) * .6;
+      const my = R.pos.y + 1.18;
+      for (let i = 0; i < 14; i++) {
+        c.fx?.emit(mx, my, mz,
+          (Math.random() - .5) * 3.6, .8 + Math.random() * 2.6, (Math.random() - .5) * 3.6,
+          .016, .42, [3.8, 2.6, 1.1], 1, 6.5);
+      }
+      c.jolt?.(.28);
+      c.input?.rumble?.(.7, 130);
+      if (s.weapons) s.weapons.hitstop = .06;
+      this.hitstop = .06;
+      c.toast?.('Parried!', 1200);
+      return 'parry';
+    }
+    const hasShield = (s.items?.buckler || 0) > 0;
+    s.vitals?.spend?.(hasShield ? .07 : .11);
+    this.guardCounterT = 1.15;
+    c.sound?.thud?.();
+    c.sound?.burst?.(1400, .08, .18, 'bandpass', 2.5, 700);
+    c.jolt?.(.14);
+    c.input?.rumble?.(.32, 70);
+    return { blocked: true, dmg: dmg * (hasShield ? .14 : .24) };
   }
 
   step(dt, t, { ground, floor, dep, S_, hot }) {
@@ -220,8 +259,34 @@ export class Combat {
     const combat = this.inCombat();
     this.syncButton(combat);
 
+    this.guardCounterT = max(0, this.guardCounterT - dt);
+    this.rollAttackT = max(0, this.rollAttackT - dt);
+    if (this.hitstop > 0) this.hitstop = max(0, this.hitstop - dt);
+
     const modeBlocked = !c.playing() || c.mode() !== 'walk' || s.rest || s.panel || s.open || s.fish?.on || s.ranch?.mode || s.ring?.on || s.cook?.run || s.care?.g || s.body?.g || s.family?.still || s.healer?.sit || !!c.combo();
     if (this.carrying && (modeBlocked || dep > .82)) this.dropBody();
+
+    // Block / Timed Parry input & touch button sync
+    const hasBlockGear = !!(s.weapons?.isMelee?.(s.tool) || (s.items?.buckler || 0) > 0);
+    const blkEl = this._blockEl ??= document.getElementById('bBlock');
+    if (blkEl) {
+      const showBlk = c.mode() === 'walk' && !s.rest && !s.open && !s.panel && !this.carrying && (combat || !!this.locked) && hasBlockGear;
+      blkEl.hidden = !showBlk;
+    }
+    const wantBlock = !I.frozen && !modeBlocked && c.mode() === 'walk' && !this.carrying && !this.takedown && !this.dodgeMove && !s.aiming && !s.weapons?.atk &&
+      (I.blockB || I.blockMouse || I.keys.has('AltLeft') || I.blockPad) && hasBlockGear && ((s.vitals?.stam ?? 1) > .05);
+    if (wantBlock) {
+      if (!this.blocking) {
+        this.blocking = true;
+        this.blockT = 0;
+      } else {
+        this.blockT += dt;
+      }
+    } else {
+      this.blocking = false;
+      this.blockT = 0;
+    }
+    if (blkEl) blkEl.classList.toggle('on', this.blocking);
 
     if (this.takedown) {
       if (modeBlocked || dep > .75) { this.takedown = null; return false; }
@@ -341,6 +406,7 @@ export class Combat {
     }
     if (u >= 1 || dep > .65) {
       this.dodgeMove = null;
+      this.rollAttackT = .45;
       R.dipV = (R.dipV || 0) + 1.6;
       if (m.roll) c.sound?.rustle?.();
     }
@@ -424,14 +490,16 @@ export class Combat {
   startTakedown(p, kind, weapon = null) {
     if (!p || this.takedown || this.carrying) return false;
     this.s.agility?.clear?.();
-    const dur = kind === 'strike' ? .65 : kind === 'choke' ? .95 : .85;
+    this.blocking = false;
+    this.blockT = 0;
+    const dur = kind === 'riposte' ? .58 : kind === 'strike' ? .65 : kind === 'choke' ? .95 : .85;
     const R = this.c.rider;
     this.takedown = {
       p, kind, weapon, t: 0, dur, done: false,
       x0: R.pos.x, z0: R.pos.z, yaw0: R.yaw,
     };
     if (kind === 'bind' || kind === 'hogtie') this.c.sound?.leather?.(.55);
-    else if (kind === 'strike') this.c.sound?.swish?.();
+    else if (kind === 'strike' || kind === 'riposte') this.c.sound?.swish?.();
     else this.c.sound?.rustle?.();
     return true;
   }
@@ -444,9 +512,17 @@ export class Combat {
     }
     td.t += dt;
     const u = clamp(td.t / td.dur, 0, 1);
-    const fx = sin(p.yaw || 0), fz = cos(p.yaw || 0);
-    const off = td.kind === 'choke' ? -.56 : td.kind === 'strike' ? -.72 : -.65;
-    const tx = p.pos.x + fx * off, tz = p.pos.z + fz * off;
+    let tx, tz;
+    if (td.kind === 'riposte') {
+      const dx = td.x0 - p.pos.x, dz = td.z0 - p.pos.z, dl = hypot(dx, dz) || 1;
+      tx = p.pos.x + (dx / dl) * .92;
+      tz = p.pos.z + (dz / dl) * .92;
+    } else {
+      const fx = sin(p.yaw || 0), fz = cos(p.yaw || 0);
+      const off = td.kind === 'choke' ? -.56 : td.kind === 'strike' ? -.72 : -.65;
+      tx = p.pos.x + fx * off;
+      tz = p.pos.z + fz * off;
+    }
     const ease = ss(0, .35, u);
     R.pos.x = lerp(td.x0, tx, ease);
     R.pos.z = lerp(td.z0, tz, ease);
@@ -459,9 +535,9 @@ export class Combat {
 
     if (p.state === 'alive' && !td.done) p.stunT = max(p.stunT || 0, .25);
 
-    this.poseTakedown(R, td.kind, u);
+    this.poseTakedown(R, td.kind === 'riposte' ? 'strike' : td.kind, u);
 
-    const hitAt = td.kind === 'strike' ? .68 : .86;
+    const hitAt = td.kind === 'riposte' ? .56 : td.kind === 'strike' ? .68 : .86;
     if (!td.done && u >= hitAt) {
       td.done = true;
       if (td.kind === 'bind' || td.kind === 'hogtie') {
@@ -469,6 +545,23 @@ export class Combat {
         p.lassoed = 0;
         c.sound?.leather?.(.85);
         c.input?.rumble?.(.22, 60);
+      } else if (td.kind === 'riposte') {
+        const wep = td.weapon || s.tool;
+        const baseDmg = WEAPONS[wep]?.dmg || 28;
+        const critDmg = max(48, baseDmg * 2.2);
+        _v0.set(sin(R.yaw) * 4.2, .7, cos(R.yaw) * 4.2);
+        if (s.pirates?.hitByPlayer) {
+          s.pirates.hitByPlayer(p, critDmg, 25, _v0, { crit: true, weapon: wep });
+        } else {
+          p.hp = max(0, (p.hp || 0) - critDmg * 1.8);
+          if (p.hp <= 0) p.state = 'dead';
+        }
+        if (s.weapons) s.weapons.hitstop = .07;
+        this.hitstop = .07;
+        c.sound?.burst?.(2200, .14, .30, 'bandpass', 2.4, 950);
+        c.sound?.chime?.(.22);
+        c.jolt?.(.34);
+        c.input?.rumble?.(.65, 130);
       } else if (td.kind === 'strike') {
         _v0.set(sin(R.yaw) * 2.6, .4, cos(R.yaw) * 2.6);
         if ((td.weapon || s.tool) === 'stick') {
@@ -483,7 +576,7 @@ export class Combat {
         c.sound?.burst?.(240, .18, .14, 'lowpass', .8, 110);
         c.input?.rumble?.(.26, 65);
       }
-      if (this.locked === p) this.unlock();
+      if (this.locked === p && p.state !== 'alive') this.unlock();
     }
 
     if (td.t >= td.dur) this.takedown = null;
@@ -575,9 +668,64 @@ export class Combat {
     if (r.t >= r.dur) this._reel = null;
   }
 
-  // ---- Body Carry / Drop / Throw ----
+  // ---- Body Carry / Drop / Throw / Horse Stow ----
   speedCap() {
-    return this.carrying ? 2.5 : 99;
+    let cap = 99;
+    if (this.carrying) cap = min(cap, 2.5);
+    if (this.blocking) cap = min(cap, 1.8);
+    return cap;
+  }
+
+  stowOnHorse(H) {
+    const p = this.carrying;
+    if (!p || !H || !H.tame || H.stowed) return false;
+    this.carrying = null;
+    p.carried = false;
+    p.thrown = false;
+    p.stowedOn = H;
+    H.stowed = p;
+    this.c.sound?.leather?.(.8);
+    this.c.sound?.thud?.();
+    this.c.input?.rumble?.(.25, 65);
+    this.c.toast?.('Stowed across the rump.', 2400);
+    this.updateStowed(this.c.time?.() || 0);
+    return true;
+  }
+
+  takeFromHorse(H) {
+    if (this.carrying || !H?.stowed) return false;
+    const p = H.stowed;
+    H.stowed = null;
+    p.stowedOn = null;
+    return this.pickUp(p);
+  }
+
+  updateStowed(t = 0) {
+    const herd = this.c.herd?.();
+    if (!herd) return;
+    for (const H of herd) {
+      const p = H.stowed;
+      if (!p) continue;
+      if (!p.root || !p.root.parent) {
+        H.stowed = null;
+        continue;
+      }
+      if (!H.spine || !H.spineInv) continue;
+      H.backMatrix(_m4);
+      const bare = !H.saddle;
+      _v0.set(0, bare ? 1.66 : 1.70, -.50).applyMatrix4(_m4);
+      _q0.setFromRotationMatrix(_m4);
+      // Belly-down draped sideways across the hindquarters behind the rider
+      _q1.setFromEuler(_e0.set(PI * .5, PI * .5, 0, 'YXZ'));
+      p.root.quaternion.copy(_q0).multiply(_q1);
+      const waist = .88 * (p.root.scale.y || 1);
+      _v1.copy(_up).applyQuaternion(p.root.quaternion);
+      p.root.position.copy(_v0).addScaledVector(_v1, -waist);
+      p.pos.copy(_v0);
+      p.root.visible = H.root ? H.root.visible : true;
+      p.root.updateMatrixWorld(true);
+      this.s.pirates?.animatePirate?.(p, .016, t);
+    }
   }
 
   pickUp(p) {
@@ -621,7 +769,8 @@ export class Combat {
     const R = this.c.rider;
     const fx = sin(R.yaw), fz = cos(R.yaw);
     const pos = new V(R.pos.x + fx * .38, R.pos.y + 1.38, R.pos.z + fz * .38);
-    const vel = new V(fx * 6.8, 3.6, fz * 6.8);
+    const atRim = hypot(R.pos.x, R.pos.z) < 20 && (fx * -R.pos.x + fz * -R.pos.z) > 0;
+    const vel = new V(fx * (atRim ? 9.2 : 6.8), atRim ? 4.6 : 3.6, fz * (atRim ? 9.2 : 6.8));
     p.carried = false;
     p.thrown = true;
     this.carrying = null;
@@ -671,21 +820,57 @@ export class Combat {
           c.fx?.dust?.(o.pos.x, o.pos.y + .5, o.pos.z, { x: b.vel.x * .3, z: b.vel.z * .3 }, 6);
         }
       }
+      // Volcano sacrifice -> achievement + Lava Bow!
+      const craterY = c.volcano?.crater?.y ?? -99;
+      if (hypot(b.pos.x, b.pos.z) < 13.5 && b.pos.y < craterY + 1.5 && craterY > 40) {
+        c.volcano.crater.gulp?.(b.pos.x, b.pos.z);
+        for (let k = 0; k < 40; k++) {
+          const a = Math.random() * PI * 2, sp = .8 + Math.random() * 4.2;
+          c.fx?.emit(
+            b.pos.x + (Math.random() - .5) * 1.4, craterY + .35, b.pos.z + (Math.random() - .5) * 1.4,
+            cos(a) * sp, 5.5 + Math.random() * 9.5, sin(a) * sp,
+            .045 + Math.random() * .075, 1.8 + Math.random() * 1.1,
+            [4.8, 1.1 + Math.random() * 1.6, .2], 1, 8.8
+          );
+        }
+        c.sound?.burst?.(420, .8, .55, 'lowpass', .7, 110);
+        c.sound?.boom_?.(.45);
+        c.jolt?.(.45);
+        c.input?.rumble?.(.9, 280);
+        p.state = 'dead'; p.thrown = false; p.drownT = 0;
+        if (p.root) p.root.visible = false;
+        p.pos.set(0, -99, 0);
+        if (this.locked === p) this.unlock();
+        s.deeds?.hit?.('volcano_tribute');
+        if (!(s.items?.lavabow > 0)) {
+          s.add?.('lavabow', 1);
+          s.ward?.equip?.('lavabow');
+          c.sound?.chime?.(.25);
+          c.toast?.('The mountain spat something back up. A lava bow, still warm.', 4800);
+        } else {
+          c.toast?.('The mountain accepted the offering.', 3000);
+        }
+        this.thrownBodies.splice(i, 1);
+        continue;
+      }
+
       const surf = c.surface ? c.surface(b.pos.x, b.pos.z) : { h: height(b.pos.x, b.pos.z), water: offshore(b.pos.x, b.pos.z) > 0 ? 0 : -9 };
-      const gy = surf.h, wy = surf.water ?? -9;
-      const inWater = (wy > gy + .12 || offshore(b.pos.x, b.pos.z) > .5) && b.pos.y <= max(wy, 0) + .08;
+      const gy = surf.h, wy = surf.water ?? -9, sub = wy - gy;
+      const inWater = (sub > .12 || offshore(b.pos.x, b.pos.z) > .5) && b.pos.y <= max(wy, 0) + .08;
       if (inWater || b.pos.y <= gy + .18 || b.t > 3.5) {
-        const y = inWater ? max(gy, wy - .08) : gy;
-        p.pos.set(b.pos.x, y, b.pos.z);
+        p.pos.set(b.pos.x, gy, b.pos.z);
         p.thrown = false;
+        if (sub > .35) p.drownT = 0;
         if (p.root) {
-          p.root.position.set(b.pos.x, y + .14, b.pos.z);
+          p.root.position.set(b.pos.x, (inWater ? max(gy, wy - .26) : gy) + .14, b.pos.z);
           p.root.rotation.set(PI * .5, b.yaw, 0);
           p.root.updateMatrixWorld(true);
         }
         if (inWater) {
-          c.fx?.burst?.(b.pos.x, wy, b.pos.z, 18);
-          c.fx?.splash?.(b.pos.x, wy, b.pos.z, _v0.set(b.vel.x * .2, 1, b.vel.z * .2), 4.5, 1.1);
+          c.fx?.burst?.(b.pos.x, wy, b.pos.z, sub > .35 ? 24 : 18);
+          c.fx?.splash?.(b.pos.x, wy, b.pos.z, _v0.set(b.vel.x * .2, 1, b.vel.z * .2), sub > .35 ? 5.6 : 4.5, sub > .35 ? 1.35 : 1.1);
+          c.rings?.add?.(b.pos.x, b.pos.z, 1.3, .9, 1.6);
+          c.sound?.splash?.(sub > .35 ? .45 : .28);
           c.sound?.burst?.(900, .35, .32, 'bandpass', .6, 260);
         } else {
           c.fx?.dust?.(b.pos.x, gy + .08, b.pos.z, { x: b.vel.x * .25, z: b.vel.z * .25 }, 10);
@@ -698,18 +883,51 @@ export class Combat {
   }
 
   pose(R, v, palmFn = palm) {
-    if (!this.carrying) return;
-    R.torso.rotation.z = .10;
-    R.torso.rotation.x += .08;
-    // right arm (hand 0) wraps up over the carried body on her right shoulder
-    R.hold(0, _v0.set(-.21, .31, .18),
-      palmFn(0, _v1.set(.25, .35, -.9), _v2.set(-.2, .9, .3)),
-      'loose', _v3.set(-.68, -.52, -.35));
-    R.act += '|carry';
-    R.settle = .24;
+    if (this.carrying) {
+      R.torso.rotation.z = .10;
+      R.torso.rotation.x += .08;
+      // right arm (hand 0) wraps up over the carried body on her right shoulder
+      R.hold(0, _v0.set(-.21, .31, .18),
+        palmFn(0, _v1.set(.25, .35, -.9), _v2.set(-.2, .9, .3)),
+        'loose', _v3.set(-.68, -.52, -.35));
+      R.act += '|carry';
+      R.settle = .24;
+      return;
+    }
+    if (this.blocking) {
+      const hasShield = (this.s.items?.buckler || 0) > 0;
+      const parryBoost = this.blockT <= .24 ? sin(clamp(this.blockT / .24, 0, 1) * PI) * .08 : 0;
+      R.torso.rotation.x += .10;
+      R.torso.rotation.y += hasShield ? .28 : -.22;
+      R.head.rotation.y += hasShield ? -.22 : .18;
+      R.frown = max(R.frown || 0, .45);
+      R.smile = 0;
+      if (hasShield) {
+        // Left arm raised across chest holding buckler forward
+        R.hold(1, _v0.set(.06, .22 + parryBoost * .4, .34 + parryBoost),
+          palmFn(1, _v1.set(-.15, .15, .96), _v2.set(.25, .94, -.12)),
+          'fist', _v3.set(.78, -.55, -.15));
+        // Right arm braced defensively at side
+        R.hold(0, _v5.set(-.26, .12, .16),
+          frame(_v1.set(-.18, .65, .74), _v2.set(.15, -.74, .65)),
+          'axe', _v3.set(-.72, -.72, -.48));
+      } else {
+        // Cross-guard weapon block across chest
+        R.hold(0, _v0.set(.04, .25 + parryBoost * .4, .32 + parryBoost),
+          frame(_v1.set(.74, .58, .34), _v2.set(-.25, -.35, .90)),
+          'axe', _v3.set(-.75, -.58, -.22));
+        R.hold(1, _v5.set(.14, .18 + parryBoost * .3, .28 + parryBoost),
+          palmFn(1, _v1.set(-.65, .20, .72), _v2.set(-.20, .92, -.30)),
+          'fist', _v3.set(.78, -.62, -.18));
+      }
+      R.act += '|block';
+      R.settle = .16;
+    }
   }
 
   hang() {
+    const t = this.c.time?.() || 0;
+    this.updateStowed(t);
     const p = this.carrying;
     if (!p || !p.root) return;
     const R = this.c.rider;
@@ -723,7 +941,7 @@ export class Combat {
     p.root.position.copy(_v0).addScaledVector(_v1, -.86);
     p.pos.copy(_v0);
     p.root.updateMatrixWorld(true);
-    this.s.pirates?.animatePirate?.(p, .016, this.c.time?.() || 0);
+    this.s.pirates?.animatePirate?.(p, .016, t);
   }
 
   // ---- Contextual Actions ----
@@ -731,10 +949,34 @@ export class Combat {
     const s = this.s, pos = R?.pos || R || this.c.me();
     if (this.takedown || this.dodgeMove) return;
 
+    const herd = this.c.herd?.() || [];
     if (this.carrying) {
-      near(pos.x, pos.z, 3, 'Throw body', () => this.throwBody());
+      let stowH = null, bestD = 2.7;
+      for (const H of herd) {
+        if (!H || !H.tame || H.stowed) continue;
+        const d = hypot(H.pos.x - pos.x, H.pos.z - pos.z);
+        if (d < bestD) { bestD = d; stowH = H; }
+      }
+      if (stowH) {
+        near(stowH.pos.x, stowH.pos.z, 2.7, 'Stow on horse', () => this.stowOnHorse(stowH));
+      } else {
+        near(pos.x, pos.z, 3, 'Throw body', () => this.throwBody());
+      }
       near(pos.x, pos.z, 3, 'Drop body', () => this.dropBody(), 1);
       return;
+    }
+
+    // Take stowed body off a nearby tame horse (on lure button so it never blocks Mount!)
+    if (this.c.mode() === 'walk') {
+      let takeH = null, bestD = 2.7;
+      for (const H of herd) {
+        if (!H || !H.tame || !H.stowed) continue;
+        const d = hypot(H.pos.x - pos.x, H.pos.z - pos.z);
+        if (d < bestD) { bestD = d; takeH = H; }
+      }
+      if (takeH) {
+        near(takeH.pos.x, takeH.pos.z, 2.7, 'Take off horse', () => this.takeFromHorse(takeH), 1);
+      }
     }
 
     // 1. High-priority stealth takedown on unaware nearby pirate
@@ -750,13 +992,17 @@ export class Combat {
       }
     }
 
-    // 2. Hogtie lassoed or KO'd pirates (requires owning lasso)
+    // 2. Critical Strike / Riposte on stance-broken pirates, Hogtie, and Pick up body
     const hasLasso = !!s.items?.lasso;
     const pirates = this.allPirates();
     for (const p of pirates) {
-      if (!p || p === this.carrying || p.thrown) continue;
+      if (!p || p === this.carrying || p.thrown || p.stowedOn) continue;
       const d = hypot(p.pos.x - pos.x, p.pos.z - pos.z);
-      if (hasLasso && ((p.state === 'alive' && p.lassoed > 0) || p.state === 'ko') && d <= 2.1) {
+      if (p.state === 'alive' && p.staggerT > 0 && d <= 2.2) {
+        const hx = pos.x + (p.pos.x - pos.x) * .12, hz = pos.z + (p.pos.z - pos.z) * .12;
+        near(hx, hz, 2.3, 'Critical strike', () => this.startTakedown(p, 'riposte', s.tool));
+        if (hasLasso) near(p.pos.x, p.pos.z, 2.2, 'Hogtie', () => this.startTakedown(p, 'hogtie'), 1);
+      } else if (hasLasso && ((p.state === 'alive' && p.lassoed > 0) || p.state === 'ko') && d <= 2.1) {
         const hx = pos.x + (p.pos.x - pos.x) * .18, hz = pos.z + (p.pos.z - pos.z) * .18;
         near(hx, hz, 2.2, 'Hogtie', () => this.startTakedown(p, 'hogtie'));
       }
@@ -773,10 +1019,18 @@ export class Combat {
   clear() {
     this.unlock();
     if (this.carrying) this.dropBody();
+    for (const H of this.c.herd?.() || []) {
+      if (H.stowed) { H.stowed.stowedOn = null; H.stowed = null; }
+    }
     this.dodgeMove = null;
     this.takedown = null;
     this._reel = null;
     this.iframes = 0;
+    this.blocking = false;
+    this.blockT = 0;
+    this.guardCounterT = 0;
+    this.rollAttackT = 0;
+    this.hitstop = 0;
     this.down = false;
     this.holdT = 0;
     this.fired = false;
@@ -794,11 +1048,19 @@ export class Combat {
       this.carrying.carried = false;
       this.carrying = null;
     }
+    for (const H of this.c.herd?.() || []) {
+      if (H.stowed) { H.stowed.stowedOn = null; H.stowed = null; }
+    }
     this.dodgeMove = null;
     this.takedown = null;
     this._reel = null;
     this.thrownBodies.length = 0;
     this.iframes = 0;
+    this.blocking = false;
+    this.blockT = 0;
+    this.guardCounterT = 0;
+    this.rollAttackT = 0;
+    this.hitstop = 0;
     this.down = false;
     this.holdT = 0;
     this.fired = false;

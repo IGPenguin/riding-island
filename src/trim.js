@@ -210,6 +210,54 @@ const MAKE = {
     return felt((K, wt) => { const C_ = [[1, -.016], [1.01, .008], [.97, .036], [.87, .064], [.68, .086], [.38, .098], [.01, .102]]; round(K, 48, 6, (a, t) => { const [q, y] = C_[Math.round(t * 6)], r = 1 + .008 * sin(a * 5 + y * 60); return [cos(a) * q * .0965 * r, y, sin(a) * q * .1120 * r]; }, [...lin('#6a4527'), 9], wt); round(K, 48, 3, (a, t) => { const j = Math.round(t * 3), o = [.0005, .0030, -.0050, -.0060][j], y = [-.015, -.0185, -.0185, -.008][j]; return [cos(a) * (.0965 + o), y, sin(a) * (.1120 + o)]; }, [...lin('#d8c4a0'), 9], wt);
       const L = new THREE.CatmullRomCurve3([v(-.094, -.008, .004), v(-.084, -.050, .008), v(-.066, -.100, .024), v(-.034, -.140, .046), v(0, -.150, .054), v(.034, -.140, .046), v(.066, -.100, .024), v(.084, -.050, .008), v(.094, -.008, .004)]).getPoints(40); tube(K, L, .0030, [...lin('#4a2f1c'), LEATHER], wt, 5); });
   },
+  /** boiled hardened leather dome with riveted brow band, central crest, and cheek-guards */
+  hidehelm() {
+    return felt((K, wt) => {
+      const lea = [...lin('#653d21'), LEATHER], dark = [...lin('#3f2412'), LEATHER], brass = [...lin('#b89242'), 2];
+      const C_ = [[1.01, -.020], [1.02, .008], [.98, .040], [.88, .070], [.69, .092], [.40, .105], [.01, .109]];
+      round(K, 52, 6, (a, t) => { const [q, y] = C_[Math.round(t * 6)], neck = max(0, -sin(a)) ** 2 * ss(.02, -.02, y) * .022; return [cos(a) * q * .0975, y - neck, sin(a) * q * .1135]; }, (u, t) => { const k = .92 + .12 * sin(u * 25 + t * 5); return [lea[0] * k, lea[1] * k, lea[2] * k, LEATHER]; }, wt);
+      // reinforced brow & rim band
+      round(K, 52, 3, (a, t) => { const j = Math.round(t * 3), o = [.001, .0052, .0052, .001][j], y = [-.022, -.020, .007, .009][j] - max(0, -sin(a)) ** 2 * .018; return [cos(a) * (.0975 + o), y, sin(a) * (.1135 + o)]; }, dark, wt);
+      // central ridge crest front-to-back
+      K.sheet(24, 4, (u, t) => { const th = mix(-.22, PI + .22, u), e = t * 2 - 1, h = .0085 * (1 - e * e), y = .004 + sin(th) * (.106 + h), z = cos(th) * (.114 + h); return [e * .0145, y, z]; }, dark, wt);
+      // riveted cheek-guards on both sides
+      for (const s of [-1, 1]) {
+        K.sheet(8, 6, (u, t) => { const a = mix(-.35, .62, u), y = mix(-.014, -.092, t), r = .099 - .014 * t + .004 * sin(t * PI), z = sin(a) * .058 + .008 * t; return [s * (r - .008 * (u - .5) ** 2), y, z]; }, lea, wt);
+      }
+      // brow rivets
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI, px = cos(a) * .1025, pz = sin(a) * .1185, py = -.006 - max(0, -sin(a)) ** 2 * .016, f = frame(v(cos(a), 0, sin(a))); round(K, 8, 2, (g, t) => { const r = .0038 * (1 - t); return v(px, py, pz).addScaledVector(f.x, cos(g) * r).addScaledVector(f.y, sin(g) * r).addScaledVector(f.z, .0025 * sin(t * PI)).toArray(); }, brass, wt); }
+      const L = new THREE.CatmullRomCurve3([v(-.088, -.086, .016), v(-.066, -.122, .032), v(-.032, -.144, .048), v(0, -.150, .054), v(.032, -.144, .048), v(.066, -.122, .032), v(.088, -.086, .016)]).getPoints(28); tube(K, L, .0028, dark, wt, 5);
+    });
+  },
+  /** weathered iron medieval great helm with dark eye-slit visor and brass cross trim */
+  knighthelm() {
+    return felt((K, wt) => {
+      const iron = lin('#7a8086'), rust = lin('#65432c'), brass = [...lin('#b89242'), 2], slit = [...lin('#101114'), LEATHER];
+      const prow = a => max(0, sin(a)) ** 3 * .016;
+      const col = (a, t) => {
+        const y = mix(-.132, .112, t), front = sin(a) > .55 && abs(cos(a)) < .55;
+        if (front && y > -.016 && y < .002 && abs(cos(a)) > .09) return slit; // visor eye-slits
+        const rw = ss(.42, .85, .5 + .5 * sin(a * 5 + y * 32) * cos(a * 3 - y * 19)) * (.30 + .35 * (1 - t));
+        return [mix(iron[0], rust[0], rw), mix(iron[1], rust[1], rw), mix(iron[2], rust[2], rw), 2];
+      };
+      // main iron barrel (first vertices set base iron colour for dye)
+      const ROW = [[1.04, -.132], [1.03, -.090], [1.02, -.045], [1.02, -.016], [1.01, .004], [1.00, .048], [.97, .092], [.93, .108], [.55, .114], [.01, .116]];
+      round(K, 56, ROW.length - 1, (a, t) => { const [q, y] = ROW[Math.round(t * (ROW.length - 1))], p = prow(a) * ss(.11, -.04, y), dip = max(0, sin(a)) ** 2 * ss(-.04, -.13, y) * .018; return [cos(a) * q * .104, y - dip, sin(a) * q * (.118 + p)]; }, (u, t) => col(u * 2 * PI, t), wt);
+      // dark inner lining at bottom rim
+      round(K, 40, 2, (a, t) => { const q = [1.04, .96, .94][Math.round(t * 2)], y = [-.132, -.133, -.110][Math.round(t * 2)] - max(0, sin(a)) ** 2 * .018; return [cos(a) * q * .104, y, sin(a) * q * (.118 + prow(a))]; }, slit, wt);
+      // brass crown band & lower brow bar
+      for (const [y0, y1, o] of [[.086, .100, .0045], [-.030, -.017, .0055]]) {
+        round(K, 56, 3, (a, t) => { const j = Math.round(t * 3), y = [y0, y0, y1, y1][j], r = [0, o, o, 0][j], p = prow(a) * ss(.11, -.04, y); return [cos(a) * (.104 + r), y, sin(a) * (.118 + p + r)]; }, brass, wt);
+      }
+      // vertical brass nasal cross-bar down the front
+      K.sheet(6, 12, (u, t) => { const e = u * 2 - 1, y = mix(-.138, .106, t), h = .006 * (1 - e * e * .7), z = .118 + prow(PI / 2) * ss(.11, -.04, y) + h; return [e * .011, y, z]; }, brass, wt);
+      // breathing holes on lower front cheeks
+      for (const s of [-1, 1]) for (const [ang, y] of [[.26, -.056], [.42, -.058], [.28, -.084], [.44, -.086]]) {
+        const a = PI / 2 - s * ang, p = prow(a), px = cos(a) * .106, pz = sin(a) * (.120 + p), f = frame(v(cos(a), 0, sin(a)));
+        round(K, 6, 1, (g, t) => { const r = .0046 * (1 - t); return v(px, y, pz).addScaledVector(f.x, cos(g) * r).addScaledVector(f.y, sin(g) * r).addScaledVector(f.z, .001).toArray(); }, slit, wt);
+      }
+    });
+  },
   tricorn() {
     return felt((K, wt) => { const dark = [...lin('#2b2320'), CLOTH], gold = [...lin('#b8902f'), .5], corner = a => max(0, cos(1.5 * (a - PI / 2))) ** 0 * ((1 + cos(3 * (a - PI / 2))) / 2) ** 1.35; /* corners: in front, and behind to both sides */
       const crown = [[.0900, .1050, -.002], [.0905, .1050, .030], [.0870, .1010, .062], [.0720, .0840, .085], [.0450, .0530, .096], [.001, .001, .099]]; round(K, 40, 5, (a, t) => { const [x, z, y] = crown[Math.round(t * 5)]; return [cos(a) * x, y, sin(a) * z]; }, dark, wt);
