@@ -6,7 +6,7 @@ import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { height, offshore, shoreR, waterY, fresh } from './island.js';
 import { oldWood, cloth } from './matter.js';
 import { loft } from './rider.js';
-import { makeWeaponMesh, WEAPONS } from './weapons.js';
+import { makeWeaponMesh, WEAPONS, isBow, isCrossbow } from './weapons.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, C3 = THREE.Color;
 const { sin, cos, abs, min, max, hypot: hyp, atan2, PI } = Math, TAU = PI * 2;
@@ -15,7 +15,13 @@ const rnd = Math.random, rr = (a, b) => a + rnd() * (b - a);
 const wrap = a => atan2(sin(a), cos(a));
 const turn = (a, b, k) => a + wrap(b - a) * min(1, k);
 
-const PIRATE_LOOT_WEAPONS = ['cutlass', 'machete', 'pike', 'pickaxe', 'crossbow'];
+const PIRATE_LOOT_WEAPONS = ['cutlass', 'scimitar', 'machete', 'kukri', 'rapier', 'pike', 'boardaxe', 'pickaxe', 'mattock', 'crossbow', 'arbalest'];
+const VARIANT_ROLL = {
+  cutlass: ['scimitar', 'rapier'],
+  machete: ['kukri'],
+  crossbow: ['arbalest'],
+  brute: ['boardaxe', 'mattock'],
+};
 
 const ARCH = {
   cutlass:  { name: 'Cutlass Raider', hp: 70,  poise: 42, armor: 1.0,  weapon: 'cutlass',  loot: 'cutlass',  range: 2.05, dmg: 14, spd: 3.7, skin: '#c89167', hair: '#251a13', beard: 'full',    shirt: '#e6dcc6', vest: '#6c241f', sash: '#a82c22', pants: '#2d2926', hat: 'bandana', hatCol: '#b02820', bandolier: true, earring: true, scale: 1.0 },
@@ -389,8 +395,9 @@ function makeChest(M, open = false) {
 }
 
 // ---- articulated high-craft anatomical pirate rig (with elbows, knees, sculpted faces & layered outfits) ----
-function makePirateRig(kind, M, s) {
+function makePirateRig(kind, M, s, wepId) {
   const A = ARCH[kind] || ARCH.cutlass;
+  const wep = wepId || A.weapon;
   const root = new THREE.Group();
   const hips = new THREE.Group();
   hips.position.y = .88;
@@ -796,7 +803,7 @@ function makePirateRig(kind, M, s) {
 
   // ---- 5. WEAPON ATTACHMENT (mounted directly in the sculpted hand on foreR / foreL!) ----
   let weaponMesh = null, bowMesh = null;
-  if (A.weapon === 'bow') {
+  if (wep === 'bow') {
     bowMesh = s.bowMesh?.() || null;
     if (bowMesh) {
       bowMesh.position.set(0, -.255, .032);
@@ -805,18 +812,19 @@ function makePirateRig(kind, M, s) {
     }
   } else {
     try {
-      weaponMesh = A.weapon === 'axe' ? (s.axeMesh?.() || makeWeaponMesh?.('cutlass')) : makeWeaponMesh?.(A.weapon);
+      weaponMesh = wep === 'axe' ? (s.axeMesh?.() || makeWeaponMesh?.('cutlass')) : makeWeaponMesh?.(wep);
     } catch { weaponMesh = null; }
     if (weaponMesh) {
+      const rotY = wep === 'axe' || wep === 'boardaxe' || wep === 'pickaxe' || wep === 'mattock' ? -PI * .5 : 0;
       weaponMesh.position.set(0, -.255, .035);
-      weaponMesh.rotation.set(PI * .5, A.weapon === 'axe' ? -PI * .5 : 0, 0);
+      weaponMesh.rotation.set(PI * .5, rotY, 0);
       foreR.add(weaponMesh);
     }
   }
 
   // Windup glint sprite on right-hand weapon tip
   const glint = new THREE.Sprite(M.glint);
-  glint.position.set(0, -.28, A.weapon === 'pike' ? .92 : .42);
+  glint.position.set(0, -.28, wep === 'pike' || wep === 'trident' ? .92 : .42);
   glint.scale.set(.42, .42, 1);
   glint.visible = false;
   foreR.add(glint);
@@ -938,7 +946,11 @@ export class Pirates {
 
   makePirate(kind, x, z) {
     const A = ARCH[kind] || ARCH.cutlass;
-    const rig = makePirateRig(kind, this.M, this.s);
+    const alt = VARIANT_ROLL[kind];
+    const rollAlt = alt && rnd() < .40 ? alt[(rnd() * alt.length) | 0] : null;
+    const wepId = rollAlt || A.weapon;
+    const lootId = rollAlt || A.loot;
+    const rig = makePirateRig(kind, this.M, this.s, wepId);
     const y = height(x, z);
     rig.root.position.set(x, y, z);
     this.group.add(rig.root);
@@ -950,7 +962,7 @@ export class Pirates {
       poisonT: 0, burnT: 0, drownT: 0, drownBubT: 0, poisonFxT: 0, burnFxT: 0,
       droppedWep: false, _barHp: -1, _barPoise: -1, _barStag: -1,
       dmg: A.dmg, range: A.range, spd: A.spd, ranged: A.ranged || null,
-      lootWeapon: A.loot,
+      lootWeapon: lootId,
       state: 'alive', // 'alive' | 'ko' | 'tied' | 'dead'
       alerted: false, looted: false, onBoat: true,
       lassoed: 0, flinch: 0, windup: 0, windupDur: .45, swingT: 0,
@@ -1181,7 +1193,7 @@ export class Pirates {
     const x = p.pos.x + rr(-.45, .45), z = p.pos.z + rr(-.45, .45);
     const y = height(x, z);
     const yaw = rnd() * TAU;
-    const flatX = id === 'crossbow' ? .08 : PI * .5;
+    const flatX = isCrossbow(id) ? .08 : PI * .5;
     m.position.set(x, y + .28, z);
     m.rotation.set(flatX, yaw, rr(-.35, .35));
     this.group.add(m);
@@ -1338,7 +1350,7 @@ export class Pirates {
         hitY = lerp(prev.y, tip.y, u);
       }
       const headshot = headHit || hitY > p.pos.y + 1.45;
-      const baseDmg = (bolt ? 54 : 34) + (fire ? 14 : 0);
+      const baseDmg = (typeof bolt === 'number' ? bolt : bolt ? 54 : 34) + (fire ? 14 : 0);
       const dmg = baseDmg * (headshot ? 2.15 : 1) * (venom ? 1.55 : 1);
       // Bow shots are silent (only alert survivor, never the camp on 1-shot kill or stealth headshot)
       const silent = !bolt || headshot;
@@ -2176,7 +2188,7 @@ export class Pirates {
         this.drops.splice(idx, 1);
         this.group.remove(w.m);
         s.add(w.id, 1);
-        const slot = w.id === 'crossbow' || w.id === 'bow' ? 'ranged' : 'weapon';
+        const slot = isCrossbow(w.id) || isBow(w.id) ? 'ranged' : 'weapon';
         if (s.ward?.equip && !s.ward.equipped?.(slot)) s.ward.equip(w.id);
         c.sound.rustle?.();
         c.sound.chime?.(.12);

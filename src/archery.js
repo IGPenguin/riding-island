@@ -31,14 +31,14 @@ export const carried = s => {
   if (eqR) {
     const pos = o.includes('lasso') ? (eqW ? 2 : 1) : (eqW ? 1 : 0);
     o.splice(pos, 0, eqR);
-    if (eqR === 'bow' && s.items.varrows > 0) o.splice(pos + 1, 0, 'varrows');
+    if ((eqR === 'bow' || eqR === 'hornbow') && s.items.varrows > 0) o.splice(pos + 1, 0, 'varrows');
   }
   return o.length ? ['hands', ...o] : o;
 };
-export const held = s => s.tool === 'bow' && s.archery.on ? 'varrows' : s.tool;
+export const held = s => (s.tool === 'bow' || s.tool === 'hornbow') && s.archery.on ? 'varrows' : s.tool;
 export const take = (s, k) => {
-  if (k === 'bow' || k === 'varrows') s.archery.tip = k === 'varrows';
-  const id = k === 'varrows' ? 'bow' : k;
+  if (k === 'bow' || k === 'hornbow' || k === 'varrows') s.archery.tip = k === 'varrows';
+  const id = k === 'varrows' ? (s.ward?.equipped?.('ranged') === 'hornbow' && s.items.hornbow > 0 ? 'hornbow' : (s.items.bow > 0 ? 'bow' : 'hornbow')) : k;
   if (EQUIP_INFO[id]) s.ward?.equip?.(id);
   s.tool = id; s.dirty = true;
 };

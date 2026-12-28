@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { frame, palm } from './rider.js';
 import { height, offshore } from './island.js';
-import { WEAPONS } from './weapons.js';
+import { WEAPONS, MELEE_WEAPONS } from './weapons.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, E = THREE.Euler, M4 = THREE.Matrix4;
 const { sin, cos, abs, min, max, hypot, atan2, PI, exp } = Math;
 const { clamp, lerp, damp } = THREE.MathUtils;
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const wrap = a => atan2(sin(a), cos(a));
-const MELEE = new Set(['axe', 'shovel', 'cutlass', 'machete', 'pike', 'pickaxe', 'stick']);
+const MELEE = { has: id => !!MELEE_WEAPONS[id] };
 
 const _v0 = new V(), _v1 = new V(), _v2 = new V(), _v3 = new V(), _v4 = new V(), _v5 = new V();
 const _q0 = new Q(), _q1 = new Q(), _e0 = new E(), _m4 = new M4();

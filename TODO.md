@@ -59,8 +59,8 @@
 - [x] **Small Second Swimmable Island (Coral Islet)** — swimmable northeast islet (`src/islet.js`) reachable on foot or horseback with a fresh spring pool, Tidebell Shrine puzzle landmark, Hermit's Sea Chest, unique flora, notebook map coastline, compass icon, and Deeds (`islet`, `islet_shrine`)
 - [x] **Clothing Balance Pass + 20 New Clothing Items** — rebalanced bonuses/maluses across existing wardrobe pieces and added 20 new clothing items across the scarcest slots (`belt` +5, `under` +4, `feet` +4, `neck` +4, `arms` +3, no weapons)
 
-## Optional Follow-ups
-- [ ] **(Optional Follow-up) Weapon Flavor Variants** — different visual models & stat flavors for existing weapon types (no new weapon types)
+## Weapon Flavor Variants (Shipped in v0.16.0)
+- [x] **9 Weapon Flavor Variants** — distinct procedural 3D models, icons & stat flavors across existing weapon types (`scimitar`, `kukri`, `rapier`, `trident`, `boardaxe`, `mattock`, `warclub`, `hornbow`, `arbalest`); natural `warclub` & `hornbow` craftable, forged steel variants exclusively from pirate raiders & treasure chests, and `trident` discoverable on Coral Islet (plus fixed Coral Islet terrain winding)
 
 ## To check
 - Speed on the iPhone 14 with the new hair and clothes: needs a screenshot of Cog, Speed

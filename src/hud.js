@@ -3,6 +3,7 @@
 import { high } from './screen.js';
 import { SIGHTS } from './sights.js';
 import { ITEMS } from './survival.js';
+import { WEAPONS } from './weapons.js';
 import { carried, held, take } from './archery.js';
 import { PLACES } from './island.js';
 /** small signs for the compass, on a 24 x 24 grid */
@@ -49,7 +50,7 @@ export class Hud {
   coach() { if (this.s.c.input.mode !== 'touch') return; const e = $('coach'); e.hidden = false; e.className = ''; const I = this.s.c.input, t0 = performance.now(); let m = 0, l = 0; const f = () => { if (Math.hypot(I.x, I.y) > .3 && !m) { m = 1; e.classList.add('m'); } if (I.lookId !== null && !l) { l = 1; e.classList.add('l'); } if (m && l || performance.now() - t0 > 14000) { e.classList.add('off'); setTimeout(() => { e.hidden = true; }, 700); } else setTimeout(f, 120); }; f(); }
   // ---- tool belt ----
   belt() {
-    const s = this.s, S = s.farm.choice(), sow = S?.length > 1, own = sow ? S : carried(s), e = $('belt'); if (own.length < 3 && !sow || s.c.input.mode !== 'touch') return s.swap(); if (!e.hidden) return this.shut(); e.replaceChildren(...own.map(k => { const b = document.createElement('button'); b.className = k === (sow ? s.farm.seed : held(s)) ? 'on' : ''; b.innerHTML = `<span class="disc"><svg viewBox="0 0 24 24">${sow ? ITEMS[k][1] : ICON[{ coconut: 'nut', hands: 'hand' }[k] || k]}</svg></span><span class="cap">${sow ? ITEMS[k][0] : { hands: 'Hands', stick: 'Stick', lasso: 'Lasso', bow: 'Bow', lavabow: 'Lava bow', crossbow: 'Crossbow', varrows: 'Venom', axe: 'Axe', pickaxe: 'Pickaxe', cutlass: 'Cutlass', machete: 'Machete', longsword: 'Longsword', excalibur: 'Excalibur', pike: 'Pike', shovel: 'Spade', bucket: 'Bucket', rod: 'Rod', glass: 'Spyglass', organ: 'Music', coconut: 'Coconut', stone: 'Stones' }[k]}</span>`; b.style.pointerEvents = 'auto'; b.onclick = () => { if (sow) s.farm.pick(k); else take(s, k); s.dirty = true; s.c.sound.tick(); this.shut(); }; return b; })); e.style.setProperty('--n', own.length > 12 ? 5 : own.length > 4 ? Math.ceil(own.length / 2) : own.length); e.hidden = false; clearTimeout(this.bt); this.bt = setTimeout(() => this.shut(), 4500);
+    const s = this.s, S = s.farm.choice(), sow = S?.length > 1, own = sow ? S : carried(s), e = $('belt'); if (own.length < 3 && !sow || s.c.input.mode !== 'touch') return s.swap(); if (!e.hidden) return this.shut(); e.replaceChildren(...own.map(k => { const b = document.createElement('button'); b.className = k === (sow ? s.farm.seed : held(s)) ? 'on' : ''; b.innerHTML = `<span class="disc"><svg viewBox="0 0 24 24">${sow ? ITEMS[k][1] : ICON[{ coconut: 'nut', hands: 'hand' }[k] || k]}</svg></span><span class="cap">${sow ? ITEMS[k][0] : WEAPONS[k]?.short || { hands: 'Hands', lasso: 'Lasso', bow: 'Bow', varrows: 'Venom', bucket: 'Bucket', rod: 'Rod', glass: 'Spyglass', organ: 'Music', coconut: 'Coconut', stone: 'Stones' }[k] || ITEMS[k]?.[0] || k}</span>`; b.style.pointerEvents = 'auto'; b.onclick = () => { if (sow) s.farm.pick(k); else take(s, k); s.dirty = true; s.c.sound.tick(); this.shut(); }; return b; })); e.style.setProperty('--n', own.length > 12 ? 5 : own.length > 4 ? Math.ceil(own.length / 2) : own.length); e.hidden = false; clearTimeout(this.bt); this.bt = setTimeout(() => this.shut(), 4500);
   }
   shut() { $('belt').hidden = true; }
   // ---- photo mode ----

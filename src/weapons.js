@@ -16,31 +16,50 @@ const turn = (a, b) => atan2(sin(b - a), cos(b - a));
 const rot = (ax, a, q = new Q()) => q.setFromAxisAngle(ax, a);
 
 export const WEAPONS = {
-  stick: { name: 'Wooden stick', dmg: 14, stun: 44, poise: 24, dur: .54, hit: .24, hitAt: .44, reach: 1.70, arc: 1.05, stam: .07, move: 'club', anim: 'club', armor: .7, combo: 2 },
-  shovel: { name: 'Spade', dmg: 28, stun: 34, poise: 28, dur: .68, hit: .30, hitAt: .44, reach: 1.95, arc: 1.15, stam: .13, move: 'club', anim: 'club', armor: .85, knock: 2.6, combo: 2 },
-  machete: { name: 'Machete', dmg: 26, stun: 12, poise: 12, dur: .48, hit: .20, hitAt: .42, reach: 1.80, arc: 1.25, stam: .09, move: 'slash', anim: 'slash', armor: .9, chop: 1, combo: 2, bladed: 1 },
-  cutlass: { name: 'Cutlass', dmg: 36, stun: 16, poise: 18, dur: .58, hit: .25, hitAt: .43, reach: 2.00, arc: 1.25, stam: .11, move: 'slash', anim: 'slash', armor: 1.05, combo: 2, bladed: 1 },
-  longsword: { name: 'Knight’s longsword', dmg: 30, stun: 12, poise: 22, dur: .42, hit: .193, hitAt: .46, reach: 2.35, arc: 1.15, stam: .11, move: 'slash', anim: 'slash', armor: 1.35, combo: 3, bladed: 1 },
-  excalibur: { name: 'Excalibur', dmg: 48, stun: 22, poise: 44, dur: .62, hit: .322, hitAt: .52, reach: 2.85, arc: 1.48, stam: .19, move: 'greatsword', anim: 'greatsword', armor: 1.65, knock: 3.6, twoHand: true, combo: 2, bladed: 1 },
-  axe: { name: 'Axe', dmg: 52, stun: 24, poise: 32, dur: .84, hit: .38, hitAt: .45, reach: 1.88, arc: 1.05, stam: .18, move: 'chop', anim: 'chop', armor: 1.35, combo: 2, bladed: 1 },
-  pickaxe: { name: 'Pickaxe', dmg: 44, stun: 30, poise: 36, dur: .80, hit: .36, hitAt: .45, reach: 1.82, arc: .95, stam: .17, move: 'pick', anim: 'pick', armor: 1.50, mine: 1, combo: 2 },
-  pike: { name: 'Boarding pike', dmg: 38, stun: 18, poise: 26, dur: .72, hit: .30, hitAt: .42, reach: 2.95, arc: .60, stam: .14, move: 'thrust', anim: 'thrust', armor: 1.15, knock: 3.4, twoHand: true, combo: 2, bladed: 1 },
-  crossbow: { name: 'Crossbow', ranged: 1, dmg: 68, stun: 20, poise: 24, speed: 46, grav: 3.2, reload: 1.15, armor: 1.40 },
-  lavabow: { name: 'Lava bow', ranged: 1, bow: 1, fire: 1, dmg: 52, poise: 18, armor: 1.35 },
+  stick: { name: 'Wooden stick', short: 'Stick', dmg: 14, stun: 44, poise: 24, dur: .54, hit: .24, hitAt: .44, reach: 1.70, arc: 1.05, stam: .07, move: 'club', anim: 'club', armor: .7, combo: 2 },
+  warclub: { name: 'Ironwood club', short: 'Club', dmg: 22, stun: 66, poise: 38, dur: .64, hit: .28, hitAt: .44, reach: 1.82, arc: 1.15, stam: .11, move: 'club', anim: 'club', armor: .95, knock: 3.1, combo: 2, stow: 'belt' },
+  shovel: { name: 'Spade', short: 'Spade', dmg: 28, stun: 34, poise: 28, dur: .68, hit: .30, hitAt: .44, reach: 1.95, arc: 1.15, stam: .13, move: 'club', anim: 'club', armor: .85, knock: 2.6, combo: 2 },
+  machete: { name: 'Machete', short: 'Machete', dmg: 26, stun: 12, poise: 12, dur: .48, hit: .20, hitAt: .42, reach: 1.80, arc: 1.25, stam: .09, move: 'slash', anim: 'slash', armor: .9, chop: 1, combo: 2, bladed: 1, stow: 'hip' },
+  kukri: { name: 'Jungle kukri', short: 'Kukri', dmg: 31, stun: 18, poise: 19, dur: .50, hit: .22, hitAt: .44, reach: 1.76, arc: 1.22, stam: .10, move: 'slash', anim: 'slash', armor: 1.12, chop: 1, combo: 2, bladed: 1, stow: 'hip' },
+  cutlass: { name: 'Cutlass', short: 'Cutlass', dmg: 36, stun: 16, poise: 18, dur: .58, hit: .25, hitAt: .43, reach: 2.00, arc: 1.25, stam: .11, move: 'slash', anim: 'slash', armor: 1.05, combo: 2, bladed: 1, stow: 'hip' },
+  scimitar: { name: 'Corsair scimitar', short: 'Scimitar', dmg: 34, stun: 14, poise: 15, dur: .49, hit: .21, hitAt: .43, reach: 2.12, arc: 1.32, stam: .10, move: 'slash', anim: 'slash', armor: .95, combo: 2, bladed: 1, stow: 'hip' },
+  longsword: { name: 'Knight’s longsword', short: 'Longsword', dmg: 30, stun: 12, poise: 22, dur: .42, hit: .193, hitAt: .46, reach: 2.35, arc: 1.15, stam: .11, move: 'slash', anim: 'slash', armor: 1.35, combo: 3, bladed: 1, stow: 'hip' },
+  rapier: { name: 'Duelist’s rapier', short: 'Rapier', dmg: 26, stun: 10, poise: 16, dur: .36, hit: .16, hitAt: .44, reach: 2.55, arc: .92, stam: .09, move: 'slash', anim: 'slash', armor: 1.10, combo: 3, bladed: 1, stow: 'hip' },
+  excalibur: { name: 'Excalibur', short: 'Excalibur', dmg: 48, stun: 22, poise: 44, dur: .62, hit: .322, hitAt: .52, reach: 2.85, arc: 1.48, stam: .19, move: 'greatsword', anim: 'greatsword', armor: 1.65, knock: 3.6, twoHand: true, combo: 2, bladed: 1, stow: 'back' },
+  axe: { name: 'Axe', short: 'Axe', dmg: 52, stun: 24, poise: 32, dur: .84, hit: .38, hitAt: .45, reach: 1.88, arc: 1.05, stam: .18, move: 'chop', anim: 'chop', armor: 1.35, chop: 1, combo: 2, bladed: 1 },
+  boardaxe: { name: 'Boarding axe', short: 'Board axe', dmg: 56, stun: 26, poise: 40, dur: .88, hit: .40, hitAt: .45, reach: 1.94, arc: 1.08, stam: .19, move: 'chop', anim: 'chop', armor: 1.62, chop: 1, combo: 2, bladed: 1, stow: 'belt' },
+  pickaxe: { name: 'Pickaxe', short: 'Pickaxe', dmg: 44, stun: 30, poise: 36, dur: .80, hit: .36, hitAt: .45, reach: 1.82, arc: .95, stam: .17, move: 'pick', anim: 'pick', armor: 1.50, mine: 1, combo: 2, stow: 'belt' },
+  mattock: { name: 'Miner’s mattock', short: 'Mattock', dmg: 48, stun: 34, poise: 42, dur: .82, hit: .37, hitAt: .45, reach: 1.88, arc: 1.02, stam: .18, move: 'pick', anim: 'pick', armor: 1.72, mine: 2, combo: 2, stow: 'belt' },
+  pike: { name: 'Boarding pike', short: 'Pike', dmg: 38, stun: 18, poise: 26, dur: .72, hit: .30, hitAt: .42, reach: 2.95, arc: .60, stam: .14, move: 'thrust', anim: 'thrust', armor: 1.15, knock: 3.4, twoHand: true, charge: 1, combo: 2, bladed: 1, stow: 'back' },
+  trident: { name: 'Sea-king’s trident', short: 'Trident', dmg: 42, stun: 24, poise: 32, dur: .74, hit: .31, hitAt: .42, reach: 3.05, arc: .82, stam: .15, move: 'thrust', anim: 'thrust', armor: 1.25, knock: 4.1, twoHand: true, charge: 1, combo: 2, bladed: 1, stow: 'back' },
+  crossbow: { name: 'Crossbow', short: 'Crossbow', ranged: 1, crossbow: 1, dmg: 68, stun: 20, poise: 24, speed: 46, grav: 3.2, reload: 1.15, armor: 1.40 },
+  arbalest: { name: 'Heavy arbalest', short: 'Arbalest', ranged: 1, crossbow: 1, dmg: 88, stun: 28, poise: 36, speed: 54, grav: 2.2, reload: 1.48, armor: 1.72 },
+  hornbow: { name: 'Horn bow', short: 'Horn bow', ranged: 1, bow: 1, dmg: 38, poise: 16, armor: 1.15, drawMul: 1.28, speedBase: 24, speedDraw: 26 },
+  lavabow: { name: 'Lava bow', short: 'Lava bow', ranged: 1, bow: 1, fire: 1, dmg: 52, poise: 18, armor: 1.35, speedBase: 24, speedDraw: 24 },
 };
 
 export const MELEE_WEAPONS = Object.fromEntries(Object.entries(WEAPONS).filter(([, w]) => !w.ranged));
 
-export const isBow = id => id === 'bow' || id === 'lavabow';
+export const isBow = id => id === 'bow' || !!WEAPONS[id]?.bow;
+export const isCrossbow = id => !!WEAPONS[id]?.crossbow;
 
 export const WEAPON_ITEMS = {
   pickaxe: ['Pickaxe', '<path d="M5 21 15 9M14.2 8.2C10.5 5 6.5 4.2 3.5 5.5c2.4 1.6 5.2 3 7.6 5.3M15.8 9.8c2.3 2.4 3.7 5.2 5.2 7.7 1.3-3 .5-7-2.7-10.7M12.8 7l4.2 4.2"/>'],
+  mattock: ['Miner’s mattock', '<path d="M4.5 20.5 14.5 9M13.5 8.5 7 5l-2.5 2.5 6.5 3.5zM15.5 10c2.2 2 3.8 4.8 5 7.5 1-3 .2-6.5-2.8-9.8M12.5 7.5l4 3.5"/>'],
+  boardaxe: ['Boarding axe', '<path d="M5 21 15.5 4l1.8 1.2L6.8 22zM14.8 5.2C10.8 4 7 5.5 6.2 10.5c2.5 1 4.8.4 6.5-1.5M16.6 6.2l3.6 1.6-2.5 2.4"/>'],
+  warclub: ['Ironwood club', '<path d="M4.5 19.5 10.5 13.5c2.2-2.8 4.5-6.2 7.2-8.8 1.6 1.6 1.6 3.5-.4 6-2.4 2.8-5 4.6-6.8 4.8l-4 4zM14.5 6.5l1.8 1.8M17 9.5l1.6 1.6M12.2 10.2l1.6 1.6"/>'],
   cutlass: ['Cutlass', '<path d="M5 19.5 8.5 16M7 14.5l2.5 2.5M6.2 20.8c2.6.8 5.2-.8 5.2-3.5M9.5 15c3.8-3 7.5-7 10.5-11.8-1 4.8-4.5 9.6-9 13.3"/>'],
+  scimitar: ['Corsair scimitar', '<path d="M4.5 19.5 8 16M6.5 14l3.2 3.2M9 15C13.5 12.2 18 7.8 20.5 3c-.3 6.2-4.6 11.4-10.2 13.8"/><circle cx="4.2" cy="19.8" r="1.2"/>'],
   machete: ['Machete', '<path d="M4.5 19.5 8 16M7.2 15.2l1.8 1.8M8.8 15.4 18 4.2c1.4 1 2.2 2.6 1.8 4.4-.6 2.8-4.2 6.8-8.8 9.4l-2.2-2.6z"/>'],
+  kukri: ['Jungle kukri', '<path d="M4.5 19.5 8 16M7.5 15l1.8 1.8M9 15.5c2.2-2.8 4.5-4.2 6.8-8.5 1.8-2.2 3.2-2.8 4.2-2.2-.8 4.2-2.2 7.5-5 10.2-2 1.8-3.6 2-5.4 1.6z"/>'],
   longsword: ['Knight’s longsword', '<path d="M5 19l3.5-3.5M7 13.5l3.5 3.5M9.5 14.5 19.5 4.5M19.5 4.5 17 5.2 9.5 12.7"/><circle cx="4.6" cy="19.4" r="1.2"/>'],
+  rapier: ['Duelist’s rapier', '<path d="M4.5 19.5 8.5 15.5 20.5 3.5M6.2 13.8c1.5-1.4 4.2-.6 5 1.6.7 2-.5 3.8-2.4 3.6M6 12.8l5.2 5.2"/><circle cx="4.2" cy="19.8" r="1.1"/>'],
   excalibur: ['Excalibur', '<path d="M4.2 19.8l4-4M6.2 12.8l5 5M8.8 15.2 20 4l-1.2 4.5-6.5 6.5M20 4l-4.5 1.2-6.5 6.5M11.5 12.5 17.5 6.5"/><circle cx="3.8" cy="20.2" r="1.4"/>'],
   pike: ['Boarding pike', '<path d="M3.5 20.5 15.5 8.5M14.5 7.5l2 2M15.5 8.5 21 3l-2.2 6.8-3.3-1.3zM12.5 11.5c.8 1.5.5 2.8-.6 3.8"/>'],
+  trident: ['Sea-king’s trident', '<path d="M3.5 20.5 19.5 4.5M12.5 7.5l4-4M16.5 11.5l4-4M12.5 7.5c1.6 1.6 3.4 3.4 4 4M11.5 12.5l-1-1"/>'],
   crossbow: ['Crossbow', '<path d="M4.5 19.5 18 6M7.5 4.5c4.2 1 8.5 5.3 9.5 9.5M7.5 4.5 11.5 12.5 17 14M16 4l4 4M10 14l1.5 3.5"/>'],
+  arbalest: ['Heavy arbalest', '<path d="M4 20 18.5 5.5M6 4.5c5.2.8 10 5.5 11 11M6 4.5 11 13l6 2.5M17 3.5l3.5 3.5M7.5 16.5l3.5 3.5M15.5 4.5a2 2 0 1 1 2.8 2.8"/>'],
+  hornbow: ['Horn bow', '<path d="M5.5 18.5c-1-3.5 1-6.5 3-8.5S13.5 4.5 17 5.5c1.5.5 2.5 2 2.5 3.5M5.5 18.5c1.5 1 3 .8 4-.2M5.5 18.5 18.5 6.5M8.5 15.5l6.5-6.5"/>'],
   lavabow: ['Lava bow', '<path d="M6 19C4.5 12 7.5 5.5 16 4c1 1.5 2 3 2.5 4.5M6 19c2 .5 4 0 5.5-1M6 19 18.5 8.5M12 11c1-2.5 3-3.5 4.5-3M9.5 14.5l1.5-2.5"/>'],
   buckler: ['Driftwood buckler', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6"/><path d="M7.5 6v12M12 4v5.4M12 14.6V20M16.5 6v12"/>'],
   bolts: ['Crossbow bolts', '<path d="M5 19 15.5 8.5M19.5 4.5 17.5 9.8 14.2 6.5zM6.5 17.5H3.5M6.5 17.5v3M9.5 14.5H6.5M9.5 14.5v3"/>'],
@@ -52,10 +71,12 @@ export const WEAPON_RECIPES = [
   { id: 'bandage', name: 'Bandages', g: 'Camp', n: 2, need: { cloth: 1 }, note: 'Stops bleeding and mends wounds' },
   { id: 'bandage2', name: 'Leaf bandages', out: 'bandage', g: 'Camp', n: 1, need: { fronds: 2, fur: 1 }, note: 'Rough, but it binds a wound' },
   { id: 'buckler', g: 'Tools', n: 1, need: { wood: 2, hide: 2, hair: 2 }, once: 1, note: 'A round shield for the left arm. Good for turning a blade.' },
-  { id: 'bolts', g: 'Tools', n: 6, need: { wood: 1, stone: 1 }, when: s => s.items.crossbow > 0 || s.items.bolts > 0, note: 'Heavy stone-tipped crossbow bolts' },
+  { id: 'warclub', g: 'Tools', n: 1, need: { wood: 2, stone: 2, hide: 1 }, once: 1, note: 'Hardwood studded with flint. Knocks raiders out cold.' },
+  { id: 'hornbow', g: 'Tools', n: 1, need: { wood: 2, hide: 2, hair: 4, fur: 1 }, once: 1, tool: 'axe', note: 'Compact laminated recurve. Faster draw, great from the saddle.' },
+  { id: 'bolts', g: 'Tools', n: 6, need: { wood: 1, stone: 1 }, when: s => s.items.crossbow > 0 || s.items.arbalest > 0 || s.items.bolts > 0, note: 'Heavy stone-tipped crossbow bolts' },
 ];
 
-export const WEAPON_TOOLS = ['cutlass', 'machete', 'longsword', 'excalibur', 'pike', 'pickaxe', 'crossbow', 'lavabow'];
+export const WEAPON_TOOLS = ['cutlass', 'scimitar', 'machete', 'kukri', 'longsword', 'rapier', 'excalibur', 'pike', 'trident', 'boardaxe', 'pickaxe', 'mattock', 'warclub', 'crossbow', 'arbalest', 'hornbow', 'lavabow'];
 
 // ---- shared materials & geometry helpers ----
 let MATS = null;
@@ -64,14 +85,22 @@ function mats() {
   MATS = {
     ash: oldWood('#c7a474', .86),
     walnut: oldWood('#6b472c', .82),
+    darkWood: oldWood('#3b271a', .84),
     drift: oldWood('#9c866a', .90),
     iron: new THREE.MeshStandardMaterial({ color: '#45484d', metalness: .82, roughness: .42, side: THREE.DoubleSide }),
+    darkSteel: new THREE.MeshStandardMaterial({ color: '#6b737e', metalness: .88, roughness: .26, side: THREE.DoubleSide }),
     steel: new THREE.MeshStandardMaterial({ color: '#c0c8cf', metalness: .88, roughness: .24, side: THREE.DoubleSide }),
     silver: new THREE.MeshStandardMaterial({ color: '#e8eff6', metalness: .92, roughness: .14, side: THREE.DoubleSide }),
     gold: new THREE.MeshStandardMaterial({ color: '#e6b942', metalness: .88, roughness: .22, side: THREE.DoubleSide }),
     brass: new THREE.MeshStandardMaterial({ color: '#c69a43', metalness: .82, roughness: .32, side: THREE.DoubleSide }),
+    bronze: new THREE.MeshStandardMaterial({ color: '#9c8652', metalness: .80, roughness: .36, side: THREE.DoubleSide }),
+    verdigris: new THREE.MeshStandardMaterial({ color: '#4b8e7f', metalness: .42, roughness: .54, side: THREE.DoubleSide }),
+    bone: new THREE.MeshStandardMaterial({ color: '#e6dec8', roughness: .52, metalness: .04 }),
+    flint: new THREE.MeshStandardMaterial({ color: '#6f6c66', roughness: .78, metalness: .08 }),
     leather: new THREE.MeshStandardMaterial({ color: '#4a2c1b', roughness: .85 }),
+    crimson: new THREE.MeshStandardMaterial({ color: '#7a1f24', roughness: .82 }),
     royal: new THREE.MeshStandardMaterial({ color: '#1d3666', roughness: .78 }),
+    kelp: new THREE.MeshStandardMaterial({ color: '#2b6f6a', roughness: .88 }),
     obsidian: new THREE.MeshStandardMaterial({ color: '#242026', metalness: .36, roughness: .52, side: THREE.DoubleSide }),
     lava: new THREE.MeshStandardMaterial({ color: '#ff6c1a', emissive: '#ff4400', emissiveIntensity: 1.75, roughness: .34, metalness: .10 }),
     cloth: new THREE.MeshStandardMaterial({ color: '#9c261f', roughness: .92, side: THREE.DoubleSide }),
@@ -465,6 +494,259 @@ export function makeWeaponMesh(id) {
     return g;
   }
 
+  if (id === 'mattock') {
+    const handle = prep(loft([
+      [-.38, .013, .011], [-.35, .022, .017], [-.25, .018, .014],
+      [0, .0175, .014], [.26, .019, .015], [.36, .022, .017], [.375, .014, .011],
+    ], 12, 3), true, 'y');
+    addMesh(handle, M.ash, g);
+    // Heavy pick-spike on +X, broad curved adze blade on -X, braced iron cheek straps
+    const pickSlices = [
+      [-.02, .325, .028, .024], [.03, .325, .026, .022], [.085, .318, .017, .015],
+      [.16, .298, .010, .010], [.22, .272, .005, .005], [.248, .258, .001, .001],
+    ].map(([x, y, hy, hz]) => [[x, y + hy, 0], [x, y, hz], [x, y - hy, 0], [x, y, -hz]]);
+    const adzeSlices = [
+      [-.02, .325, .028, .024], [-.065, .319, .018, .026], [-.125, .302, .012, .036],
+      [-.185, .276, .007, .048], [-.222, .256, .0015, .052],
+    ].map(([x, y, hy, hz]) => [[x, y + hy, 0], [x, y, hz], [x, y - hy, 0], [x, y, -hz]]);
+    const collar = prep(new THREE.CylinderGeometry(.027, .027, .062, 10).scale(1.2, 1, .95).translate(0, .322, 0));
+    const strap1 = prep(new THREE.BoxGeometry(.005, .14, .016).translate(.019, .24, 0));
+    const strap2 = prep(new THREE.BoxGeometry(.005, .14, .016).translate(-.019, .24, 0));
+    addMesh(mergeGeometries([collar, strap1, strap2, prep(stripMesh(pickSlices)), prep(stripMesh(adzeSlices))]), M.iron, g);
+    return g;
+  }
+
+  if (id === 'boardaxe') {
+    // Naval bearded boarding axe: dark walnut shaft with brass studs, bearded dark-steel blade + curved rear armor spike
+    const handle = prep(loft([
+      [-.36, .013, .011], [-.33, .021, .016], [-.18, .017, .0135],
+      [.06, .0175, .014], [.28, .020, .016], [.37, .018, .014],
+    ], 12, 3), true, 'y');
+    addMesh(handle, M.walnut, g);
+    const studs = [-.28, -.16, .18].map(y => prep(new THREE.TorusGeometry(.0165, .0032, 6, 12).rotateX(PI / 2).scale(1.08, 1, .86).translate(0, y, 0)));
+    addMesh(mergeGeometries(studs), M.brass, g);
+    // Bearded front blade (+X) sweeping downward + rear armor-piercing spike (-X)
+    const beard = [
+      [.018, .285, .038, .015], [.052, .275, .052, .012], [.095, .258, .072, .007], [.132, .245, .084, .0014],
+    ].map(([x, y, hy, hz]) => [[x, y + hy, 0], [x, y, hz], [x, y - hy, 0], [x, y, -hz]]);
+    const spike = [
+      [-.018, .315, .020, .014], [-.062, .310, .014, .011], [-.118, .292, .008, .007], [-.164, .268, .001, .001],
+    ].map(([x, y, hy, hz]) => [[x, y + hy, 0], [x, y, hz], [x, y - hy, 0], [x, y, -hz]]);
+    const socket = prep(new THREE.CylinderGeometry(.024, .025, .076, 10).scale(1.15, 1, .90).translate(0, .305, 0));
+    addMesh(mergeGeometries([socket, prep(stripMesh(beard)), prep(stripMesh(spike))]), M.darkSteel, g);
+    return g;
+  }
+
+  if (id === 'warclub') {
+    // Tapered dark hardwood club studded with strapped flint stones & rawhide grip wrap
+    const body = prep(loft([
+      [-.24, .013, .013], [-.14, .016, .016], [0, .018, .018],
+      [.16, .026, .024], [.32, .039, .035], [.46, .046, .041], [.54, .036, .032], [.58, .016, .014],
+    ], 12, 3), true, 'y');
+    addMesh(body, M.darkWood, g);
+    // Rawhide grip & head lashings
+    const wraps = [
+      prep(new THREE.CylinderGeometry(.018, .016, .16, 10).translate(0, -.14, 0)),
+      prep(new THREE.TorusGeometry(.038, .006, 6, 14).rotateX(PI / 2).translate(0, .33, 0)),
+      prep(new THREE.TorusGeometry(.044, .006, 6, 14).rotateX(PI / 2).translate(0, .46, 0)),
+    ];
+    addMesh(mergeGeometries(wraps), M.leather, g);
+    // Studded flint knobs around the striking head
+    const stones = [];
+    for (let k = 0; k < 8; k++) {
+      const a = k * PI / 4 + (k % 2 ? .2 : 0), y = k % 2 ? .47 : .36, r = k % 2 ? .044 : .038;
+      stones.push(prep(new THREE.DodecahedronGeometry(.017, 0).scale(1.15, .85, 1.0).translate(cos(a) * r, y, sin(a) * r)));
+    }
+    addMesh(mergeGeometries(stones), M.flint, g);
+    return g;
+  }
+
+  if (id === 'scimitar') {
+    // Corsair Scimitar: crimson wrapped grip, ornate gilded crossguard + crescent pommel, deeply crescent dark-steel blade
+    const grip = prep(loft([
+      [-.074, .012, .014], [-.045, .014, .017], [0, .014, .017], [.045, .014, .017], [.068, .013, .015],
+    ], 12, 3));
+    addMesh(grip, M.crimson, g);
+    const pom = prep(new THREE.TorusGeometry(.018, .0055, 6, 14, PI * 1.45).rotateY(PI / 2).rotateZ(.4).translate(0, -.086, .004));
+    const qSlices = [
+      [-.095, .092, .007, .006], [-.052, .076, .009, .008], [0, .074, .013, .011],
+      [.052, .076, .009, .008], [.095, .092, .007, .006],
+    ].map(([z, y, hy, hx]) => [[hx, y, z], [0, y + hy, z], [-hx, y, z], [0, y - hy, z]]);
+    addMesh(mergeGeometries([pom, prep(stripMesh(qSlices))]), M.gold, g);
+    const n = 16, rings = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, y = lerp(.076, .84, t), zc = .135 * t * t * t + .045 * t * t;
+      const w = t < .76 ? lerp(.028, .046, sin(t * PI * .72)) : lerp(.044, .001, (t - .76) / .24);
+      const th = lerp(.0042, .0013, t), z0 = zc - w * .34, z1 = zc + w * .66;
+      rings.push([[0, y, z0], [th, y, z0 + w * .22], [th * .52, y, zc + w * .22], [0, y, z1], [-th * .52, y, zc + w * .22], [-th, y, z0 + w * .22]]);
+    }
+    addMesh(prep(stripMesh(rings)), M.darkSteel, g);
+    return g;
+  }
+
+  if (id === 'kukri') {
+    // Jungle Kukri: dark horn/wood grip with brass bolster & pommel cap, iconic forward-bent recurve blade
+    const grip = prep(loft([
+      [-.078, .014, .021, -.004], [-.048, .013, .019, -.002], [0, .015, .021, 0],
+      [.045, .012, .017, .002], [.066, .013, .018, .003],
+    ], 10, 2));
+    addMesh(grip, M.darkWood, g);
+    const bolster = prep(new THREE.CylinderGeometry(.016, .017, .016, 10).scale(.85, 1, 1.25).translate(0, .068, .003));
+    const cap = prep(new THREE.CylinderGeometry(.017, .014, .010, 10).scale(.85, 1, 1.35).translate(0, -.082, -.004));
+    addMesh(mergeGeometries([bolster, cap]), M.brass, g);
+    const n = 14, rings = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, y = lerp(.074, .54, t);
+      // Iconic S-bend forward cant around t = 0.45
+      const cant = t < .42 ? -.012 * (t / .42) : lerp(-.012, .068, ((t - .42) / .58) ** 1.15);
+      const spine = cant - .014;
+      const belly = t < .32 ? cant + lerp(.014, .020, t / .32) : t < .78 ? cant + lerp(.020, .054, (t - .32) / .46) : cant + lerp(.054, -.012, ((t - .78) / .22) ** 1.25);
+      const th = lerp(.0046, .0016, t);
+      rings.push([[0, y, spine], [th, y, spine + .005], [th * .52, y, lerp(spine, belly, .72)], [0, y, belly], [-th * .52, y, lerp(spine, belly, .72)], [-th, y, spine + .005]]);
+    }
+    addMesh(prep(stripMesh(rings)), M.steel, g);
+    return g;
+  }
+
+  if (id === 'rapier') {
+    // Duelist's Rapier: navy leather grip, swept silver wire basket-hilt & teardrop pommel, slender needle blade
+    const grip = prep(loft([
+      [-.088, .011, .013], [-.045, .013, .015], [0, .013, .015], [.045, .012, .014], [.068, .011, .013],
+    ], 12, 3));
+    addMesh(grip, M.royal, g);
+    const pom = prep(new THREE.SphereGeometry(.017, 10, 8).scale(.85, 1.35, .85).translate(0, -.104, 0));
+    const qBar = prep(new THREE.CylinderGeometry(.0045, .0045, .21, 8).rotateX(PI / 2).translate(0, .072, 0));
+    const kBow = prep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+      v(0, .072, .078), v(0, .038, .092), v(0, -.025, .086), v(0, -.088, .038), v(0, -.098, .006),
+    ]), 14, .0042, 6));
+    const rSide1 = prep(new THREE.TorusGeometry(.044, .0038, 6, 16).rotateY(PI / 2).scale(1, .85, 1.15).translate(.022, .078, .022));
+    const rSide2 = prep(new THREE.TorusGeometry(.044, .0038, 6, 16).rotateY(PI / 2).scale(1, .85, 1.15).translate(-.022, .078, .022));
+    const n = 16, rings = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, y = lerp(.078, 1.00, t);
+      const w = lerp(.014, .0018, t ** .9);
+      const th = lerp(.0042, .0014, t);
+      rings.push([[0, y, -w], [th, y, 0], [0, y, w], [-th, y, 0]]);
+    }
+    addMesh(mergeGeometries([pom, qBar, kBow, rSide1, rSide2, prep(stripMesh(rings))]), M.silver, g);
+    return g;
+  }
+
+  if (id === 'trident') {
+    // Sea-King's Trident: weathered driftwood haft wrapped in kelp-cord, verdigris-bronze three-pronged barbed head
+    const shaft = prep(loft([
+      [-.86, .014, .014], [-.35, .016, .016], [.15, .0165, .0165], [.75, .015, .015], [1.14, .013, .013],
+    ], 10, 3), true, 'y');
+    addMesh(shaft, M.drift, g);
+    const kelpParts = [
+      prep(new THREE.CylinderGeometry(.0185, .0185, .14, 10).translate(0, -.05, 0)),
+      prep(new THREE.CylinderGeometry(.0175, .0175, .10, 10).translate(0, .98, 0)),
+    ];
+    addMesh(mergeGeometries(kelpParts), M.kelp, g);
+    // Bronze trident crossbar & three barbed tines
+    const sock = prep(new THREE.CylinderGeometry(.018, .015, .12, 10).translate(0, 1.14, 0));
+    const butt = prep(new THREE.ConeGeometry(.015, .09, 6).rotateX(PI).translate(0, -.89, 0));
+    const arch = prep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+      v(-.125, 1.32, 0), v(-.112, 1.22, 0), v(-.055, 1.18, 0), v(0, 1.18, 0),
+      v(.055, 1.18, 0), v(.112, 1.22, 0), v(.125, 1.32, 0),
+    ]), 18, .010, 7));
+    const makeTine = (ox, y0, y1, w0) => stripMesh([
+      [y0, w0, .008], [lerp(y0, y1, .55), w0 * .85, .0065], [lerp(y0, y1, .72), w0 * 1.65, .006],
+      [lerp(y0, y1, .84), w0 * .95, .004], [y1, .001, .001],
+    ].map(([y, wx, wz]) => [[ox + wx, y, 0], [ox, y, wz], [ox - wx, y, 0], [ox, y, -wz]]));
+    const center = prep(makeTine(0, 1.18, 1.62, .014));
+    const leftT = prep(makeTine(-.125, 1.30, 1.54, .011));
+    const rightT = prep(makeTine(.125, 1.30, 1.54, .011));
+    addMesh(mergeGeometries([sock, butt, arch, center, leftT, rightT]), M.bronze, g);
+    // Verdigris patina collars near the trident fork
+    const patina = mergeGeometries([
+      prep(new THREE.TorusGeometry(.018, .0045, 6, 12).rotateX(PI / 2).translate(0, 1.18, 0)),
+      prep(new THREE.SphereGeometry(.014, 8, 6).translate(-.115, 1.24, 0)),
+      prep(new THREE.SphereGeometry(.014, 8, 6).translate(.115, 1.24, 0)),
+    ]);
+    addMesh(patina, M.verdigris, g);
+    return g;
+  }
+
+  if (id === 'hornbow') {
+    // Composite Horn Bow: compact deeply recurved walnut belly + pale bone/horn tips (flexes smoothly!)
+    const curve = new THREE.CatmullRomCurve3([
+      v(0, -.56, -.15), v(0, -.46, -.18), v(0, -.32, -.03), v(0, -.14, .05),
+      v(0, 0, .055), v(0, .14, .05), v(0, .32, -.03), v(0, .46, -.18), v(0, .56, -.15),
+    ]);
+    const segs = 28, limbRings = [];
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs, pt = curve.getPoint(t), tg = curve.getTangent(t);
+      const mid = 1 - abs(t * 2 - 1);
+      const rx = lerp(.007, .014, mid ** .75), rz = lerp(.009, .019, mid ** .75);
+      const nz = v(0, -tg.z, tg.y).normalize();
+      limbRings.push([
+        [pt.x, pt.y + nz.y * rz, pt.z + nz.z * rz],
+        [pt.x + rx, pt.y, pt.z],
+        [pt.x, pt.y - nz.y * rz, pt.z - nz.z * rz],
+        [pt.x - rx, pt.y, pt.z],
+      ]);
+    }
+    g.limbs = addMesh(prep(stripMesh(limbRings), true, 'y'), M.walnut, g);
+    // Bone/horn recurve siyah tips & accent plates (stored on g.veins so flexGeo bends them cleanly too!)
+    const tipParts = [];
+    for (const s of [-1, 1]) {
+      const p0 = curve.getPoint(s < 0 ? .04 : .96), p1 = curve.getPoint(s < 0 ? .16 : .84);
+      tipParts.push(prep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        v(0, s * .57, -.145), p0, p1,
+      ]), 8, .0095, 6)));
+    }
+    g.veins = addMesh(mergeGeometries(tipParts), M.bone, g);
+    const grip = prep(new THREE.CylinderGeometry(.017, .017, .13, 10).translate(0, 0, .055));
+    addMesh(grip, M.leather, g);
+    const sGeo = new THREE.BufferGeometry().setFromPoints([v(0, -.56, -.15), v(0, 0, -.15), v(0, .56, -.15)]);
+    g.string = new THREE.Line(sGeo, M.string);
+    g.add(g.string);
+    return g;
+  }
+
+  if (id === 'arbalest') {
+    // Heavy Arbalest: long brass-bound dark walnut tiller, wide steel prod, foot stirrup & rear windlass crank
+    const stockParts = [
+      prep(new THREE.BoxGeometry(.038, .048, .42).translate(0, .004, .14), true, 'z'),
+      prep(new THREE.BoxGeometry(.032, .042, .20).rotateX(.16).translate(0, -.010, -.13), true, 'z'),
+      prep(new THREE.BoxGeometry(.034, .068, .18).rotateX(.10).translate(0, -.028, -.29), true, 'z'),
+      prep(new THREE.BoxGeometry(.011, .011, .44).translate(-.015, .033, .14), true, 'z'),
+      prep(new THREE.BoxGeometry(.011, .011, .44).translate(.015, .033, .14), true, 'z'),
+    ];
+    addMesh(mergeGeometries(stockParts), M.darkWood, g);
+    // Brass binding bands & trigger housing
+    const brassParts = [
+      prep(new THREE.BoxGeometry(.058, .052, .052).translate(0, .022, .31)),
+      prep(new THREE.BoxGeometry(.044, .052, .028).translate(0, .006, .08)),
+      prep(new THREE.BoxGeometry(.044, .052, .028).translate(0, .004, -.04)),
+      prep(new THREE.CylinderGeometry(.014, .014, .030, 8).rotateZ(PI / 2).translate(0, .030, -.04)),
+    ];
+    addMesh(mergeGeometries(brassParts), M.brass, g);
+    // Wide heavy dark-steel bow prod + front stirrup + rear crank drum
+    const prodCurve = new THREE.CatmullRomCurve3([
+      v(-.42, .034, .19), v(-.28, .034, .285), v(-.10, .034, .320),
+      v(0, .034, .325), v(.10, .034, .320), v(.28, .034, .285), v(.42, .034, .19),
+    ]);
+    const prod = prep(new THREE.TubeGeometry(prodCurve, 24, .0135, 6).scale(1, .64, 1));
+    const stirCurve = new THREE.CatmullRomCurve3([
+      v(-.042, .015, .345), v(-.052, .012, .435), v(0, .010, .458), v(.052, .012, .435), v(.042, .015, .345),
+    ]);
+    const stirrup = prep(new THREE.TubeGeometry(stirCurve, 14, .006, 6));
+    const crank = prep(new THREE.CylinderGeometry(.010, .010, .12, 8).rotateZ(PI / 2).translate(0, .005, -.22));
+    const trig = prep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+      v(0, -.018, -.05), v(0, -.046, -.08), v(0, -.052, -.165),
+    ]), 8, .0048, 5));
+    addMesh(mergeGeometries([prod, stirrup, crank, trig]), M.darkSteel, g);
+    const sGeo = new THREE.BufferGeometry().setFromPoints([v(-.42, .036, .19), v(0, .036, -.02), v(.42, .036, .19)]);
+    g.string = new THREE.Line(sGeo, M.string);
+    g.add(g.string);
+    g.bolt = makeBoltMesh();
+    g.bolt.position.set(0, .043, .19);
+    g.add(g.bolt);
+    return g;
+  }
+
   if (id === 'axe') {
     const h = prep(loft([[-.30, .014, .011], [0, .017, .013], [.34, .018, .014]], 10, 3), true, 'y');
     addMesh(h, M.ash, g);
@@ -545,20 +827,21 @@ export class Weapons {
     return !!WEAPONS[id]?.twoHand;
   }
 
-  isCrossbow(id) {
-    return id === 'crossbow';
+  isCrossbow(id = this.s.tool) {
+    return isCrossbow(id);
   }
 
   canShoot() {
-    return this.s.tool === 'crossbow' && (this.s.items.crossbow || 0) > 0 && (this.s.items.bolts || 0) > 0 && this.reloadT <= 0;
+    const id = this.s.tool;
+    return isCrossbow(id) && (this.s.items[id] || 0) > 0 && (this.s.items.bolts || 0) > 0 && this.reloadT <= 0;
   }
 
   bladePoint(frac = .68, out = _v0) {
     const s = this.s, id = this.atk?.id || s.tool;
     const m = this.meshes[id] || (id === 'axe' ? s.axe : id === 'shovel' ? s.shovel : id === 'stick' ? s.toss?.hold?.stick : null);
     if (m && m.visible) {
-      const len = id === 'excalibur' ? 1.04 : id === 'longsword' ? .90 : id === 'pike' ? 1.48 : id === 'cutlass' ? .76 : id === 'machete' ? .54 : .34;
-      const y0 = id === 'pike' ? 1.05 : .10;
+      const len = id === 'excalibur' ? 1.04 : id === 'rapier' ? .98 : id === 'longsword' ? .90 : id === 'trident' ? 1.58 : id === 'pike' ? 1.48 : id === 'scimitar' ? .82 : id === 'cutlass' ? .76 : id === 'warclub' ? .56 : id === 'machete' || id === 'kukri' ? .54 : .34;
+      const y0 = id === 'pike' || id === 'trident' ? 1.05 : .10;
       return out.set(0, lerp(y0, len, frac), 0).applyMatrix4(m.matrixWorld);
     }
     this.c.rider.hand(0, out);
@@ -667,7 +950,7 @@ export class Weapons {
     if (!opts?.onHit) {
       if (mode === 'ride') {
         const hSpd = c.horse?.()?.speed || 0;
-        kind = (id === 'pike' && hSpd > 5.0) ? 'charge' : 'mounted';
+        kind = (W.charge && hSpd > 5.0) ? 'charge' : 'mounted';
       } else {
         const airborne = R.aloft > .10 || !!R.up || R.air === true;
         if (airborne) kind = 'jump';
@@ -858,15 +1141,16 @@ export class Weapons {
     }
   }
 
-  // ---- contextual actions (pickaxe rock breaking & campfire fire coating) ----
+  // ---- contextual actions (pickaxe/mattock rock breaking & campfire fire coating) ----
   actions(near, R) {
     const s = this.s;
-    if (s.items.pickaxe > 0) {
+    const miner = s.tool === 'mattock' && s.items.mattock > 0 ? 'mattock' : s.tool === 'pickaxe' && s.items.pickaxe > 0 ? 'pickaxe' : s.items.mattock > 0 ? 'mattock' : s.items.pickaxe > 0 ? 'pickaxe' : null;
+    if (miner) {
       for (const o of this.c.solids) {
         if (!o.rock || o.broken) continue;
         if (abs(o.x - R.x) > o.r + 2 || abs(o.z - R.z) > o.r + 2) continue;
         if (hypot(o.x - R.x, o.z - R.z) < o.r + 1.65) {
-          near(o.x, o.z, o.r + 1.65, 'Break rock', () => this.mineRock(o));
+          near(o.x, o.z, o.r + 1.65, 'Break rock', () => this.mineRock(o, miner));
         }
       }
     }
@@ -881,15 +1165,15 @@ export class Weapons {
     }
   }
 
-  mineRock(o) {
+  mineRock(o, id = 'pickaxe') {
     if (!o || o.broken) return;
-    const c = this.c, R = c.rider.pos;
-    this.attack('pickaxe', {
+    const c = this.c, R = c.rider.pos, power = WEAPONS[id]?.mine || 1;
+    this.attack(id, {
       stam: .14,
       target: o,
       onHit: () => {
         if (o.broken) return;
-        o.mineHits = (o.mineHits || 0) + 1;
+        o.mineHits = (o.mineHits || 0) + power;
         const need = o.r > 1.6 ? 4 : 3;
         const dx = R.x - o.x, dz = R.z - o.z, l = hypot(dx, dz) || 1;
         const ex = o.x + dx / l * min(o.r, .9), ez = o.z + dz / l * min(o.r, .9);
@@ -995,8 +1279,8 @@ export class Weapons {
 
   // ---- crossbow shooting & flying bolts ----
   shootBolt() {
-    const s = this.s, c = this.c, W = WEAPONS.crossbow;
-    if (s.tool !== 'crossbow' || !(s.items.crossbow > 0)) return false;
+    const s = this.s, c = this.c, id = s.tool, W = WEAPONS[id];
+    if (!isCrossbow(id) || !(s.items[id] > 0)) return false;
     if (this.reloadT > 0) return false;
     if (!(s.items.bolts > 0)) {
       if (this.warnT <= 0) { this.warnT = 2.4; c.toast('Out of crossbow bolts.', 2000); }
@@ -1011,11 +1295,11 @@ export class Weapons {
     s.items.bolts--;
     s.dirty = true;
 
-    const cam = c.camera, cb = this.meshes.crossbow;
+    const cam = c.camera, cb = this.meshes[id];
     const from = new V();
-    if (cb.visible) {
+    if (cb?.visible) {
       cb.updateMatrixWorld(true);
-      from.set(0, .042, .26).applyMatrix4(cb.matrixWorld);
+      from.set(0, .042, id === 'arbalest' ? .31 : .26).applyMatrix4(cb.matrixWorld);
     } else {
       c.rider.hand(0, from);
       from.y += .06;
@@ -1136,7 +1420,7 @@ export class Weapons {
 
       // 1. Pirates
       if (s.pirates?.hitArrow) {
-        const hitP = s.pirates.hitArrow(miss, prev, tip, b.v, false, true);
+        const hitP = s.pirates.hitArrow(miss, prev, tip, b.v, false, b.dmg || true);
         if (hitP) {
           s.imp?.stir?.(hitP, 1);
           drop(i, b, false);
@@ -1336,8 +1620,9 @@ export class Weapons {
     if (this.reloadT > 0) {
       const was = this.reloadT;
       this.reloadT = max(0, this.reloadT - dt);
-      if (s.tool === 'crossbow') {
-        if ((was > .76 && this.reloadT <= .76) || (was > .38 && this.reloadT <= .38)) {
+      if (isCrossbow(s.tool)) {
+        const rel = WEAPONS[s.tool]?.reload || 1.15;
+        if ((was > rel * .66 && this.reloadT <= rel * .66) || (was > rel * .33 && this.reloadT <= rel * .33)) {
           c.sound?.burst?.(1700, .035, .10, 'bandpass', 3.0, 900);
         }
         if (this.reloadT === 0 && was > 0) {
@@ -1346,7 +1631,7 @@ export class Weapons {
       }
     }
 
-    this.aimT = (s.aiming && s.tool === 'crossbow') ? this.aimT + dt : 0;
+    this.aimT = (s.aiming && isCrossbow(s.tool)) ? this.aimT + dt : 0;
 
     // Active melee swing
     const atk = this.atk;
@@ -1622,14 +1907,14 @@ export class Weapons {
       const E = _v1.set(.2, -.35, .9).normalize();
       R.hold(0, _v2.set(px, py, pz), frame(D, E), 'axe', _v3.set(-.82, -.62, -.50));
       if (W.twoHand && !torch && walk) {
-        const off = T === 'pike' ? .40 : -.18;
+        const off = W.move === 'thrust' ? .40 : -.18;
         R.join(1, _v4.set(0, off, 0), rot(UP, -.12, _q0), 'axe', _v5.set(.74, -.55, .62));
       }
       return;
     }
 
-    // 3. Crossbow aiming or reloading
-    if (T === 'crossbow' && (s.items.crossbow || 0) > 0) {
+    // 3. Crossbow / Arbalest aiming or reloading
+    if (isCrossbow(T) && (s.items[T] || 0) > 0) {
       if (s.aiming) {
         const base = R.root.rotation.y;
         const T_ = clamp(turn(base, c.camYaw()), walk ? -1.45 : -1.05, walk ? 1.55 : 1.48);
@@ -1654,7 +1939,7 @@ export class Weapons {
         return;
       }
       if (walk && this.reloadT > 0) {
-        const u = 1 - clamp(this.reloadT / WEAPONS.crossbow.reload, 0, 1);
+        const u = 1 - clamp(this.reloadT / (WEAPONS[T]?.reload || 1.15), 0, 1);
         const pull = ss(.12, .72, u) * (1 - ss(.82, 1, u) * .3);
         R.calm = 1; R.settle = .24; R.act += '|cb_rel';
         R.torso.rotation.x += .14;
@@ -1678,21 +1963,21 @@ export class Weapons {
     const bob = cos(R.phase * 12.566) * min(1, R.speed / 2) * .010;
     R.act += '|wp_idle_' + T;
 
-    if (T === 'cutlass' || T === 'machete') {
+    if (T === 'cutlass' || T === 'scimitar' || T === 'machete' || T === 'kukri') {
       R.hold(0, _v0.set(-.235, .04 + bob, .205), frame(_v1.set(-.10, .74, .66), _v2.set(.06, -.66, .74)), 'axe', _v3.set(-.6, -.75, -.75));
-    } else if (T === 'longsword') {
+    } else if (T === 'longsword' || T === 'rapier') {
       R.hold(0, _v0.set(-.24, .06 + bob, .22), frame(_v1.set(-.08, .78, .62), _v2.set(.06, -.62, .78)), 'axe', _v3.set(-.62, -.75, -.72));
     } else if (T === 'excalibur') {
       R.hold(0, _v0.set(-.18, .15 + bob, .30), frame(_v1.set(-.14, .86, .48), _v2.set(.08, -.48, .86)), 'axe', _v3.set(-.68, -.74, -.50));
       if (!torch) R.join(1, _v4.set(0, -.18, 0), rot(UP, -.10, _q0), 'axe', _v5.set(.74, -.55, .60));
-    } else if (T === 'pike') {
+    } else if (T === 'pike' || T === 'trident') {
       R.hold(0, _v0.set(-.255, .17 + bob, .215), frame(_v1.set(-.08, .96, .24), _v2.set(.08, -.24, .96)), 'axe', _v3.set(-.65, -.75, -.65));
-    } else if (T === 'pickaxe') {
+    } else if (T === 'pickaxe' || T === 'mattock' || T === 'boardaxe' || T === 'warclub') {
       R.hold(0, _v0.set(-.235, .08 + bob, .195), frame(_v1.set(-.12, .65, .75), _v2.set(.08, -.75, .65)), 'axe', _v3.set(-.65, -.8, -.65));
-    } else if (T === 'crossbow') {
+    } else if (isCrossbow(T)) {
       R.hold(0, _v0.set(-.16, .10 + bob, .24), frame(_v1.set(.12, .96, .22), _v2.set(.45, -.15, .88)), 'axe', _v3.set(-.75, -.8, -.45));
       if (!torch) R.hold(1, _v0.set(.14, .12 + bob, .34), palm(1, _v1.set(-.1, 1, -.1), _v2.set(.35, .1, .92)), 'loose', _v3.set(.75, -.85, -.35));
-    } else if (T === 'lavabow' && !torch) {
+    } else if (WEAPONS[T]?.bow && !torch) {
       R.load[1] = 1;
       R.shape[1] = 'bow';
     }
@@ -1705,8 +1990,9 @@ export class Weapons {
     const light = !!s.ward?.dry || cape || s.eyesOn, hid = s.ward?.bare || {};
     const atk = this.atk, T = atk?.id || s.tool;
     const busy = !walk || c.depth() > 1.05 || s.hands?.stow || s.swing > 0 || s.hens?.held || s.fish?.on || s.petting || c.combo();
-    const lavaAim = !rest && (s.aiming || (s.hands?.loose || 0) > 0) && T === 'lavabow' && (s.items.lavabow || 0) > 0;
-    const active = !rest && (!!atk || (s.aiming && T === 'crossbow') || lavaAim || (!busy && WEAPON_TOOLS.includes(T) && (s.items[T] > 0)));
+    const specBow = !!WEAPONS[T]?.bow;
+    const bowAim = !rest && (s.aiming || (s.hands?.loose || 0) > 0) && specBow && (s.items[T] || 0) > 0;
+    const active = !rest && (!!atk || (s.aiming && isCrossbow(T)) || bowAim || (!busy && WEAPON_TOOLS.includes(T) && (s.items[T] > 0)));
 
     const stowAt = (m, G, px, py, pz, rx, ry, rz) => {
       m.position.set(px, py, pz);
@@ -1718,26 +2004,30 @@ export class Weapons {
     for (const id of WEAPON_TOOLS) {
       const m = this.meshes[id];
       const own = (s.items[id] || 0) > 0;
-      const inHand = active && T === id && !(id === 'lavabow' && s.torchUp && !lavaAim);
+      const isSpBow = !!WEAPONS[id]?.bow, isCb = isCrossbow(id);
+      const inHand = active && T === id && !(isSpBow && s.torchUp && !bowAim);
       const eq = s.ward?.w?.weapon === id || s.ward?.w?.ranged === id || s.tool === id;
       const stowed = !rest && !inHand && own && eq && !light && !hid[id];
       m.visible = inHand || stowed;
       if (!m.visible) continue;
 
       if (inHand) {
-        if (id === 'pickaxe') {
+        if (id === 'pickaxe' || id === 'mattock' || id === 'boardaxe') {
           R.wear(0, m, atk ? -.02 : .06, -PI / 2);
-        } else if (id === 'cutlass' || id === 'machete' || id === 'longsword') {
+        } else if (id === 'warclub') {
+          R.wear(0, m, -.04, 0);
+        } else if (id === 'cutlass' || id === 'scimitar' || id === 'machete' || id === 'kukri' || id === 'longsword' || id === 'rapier') {
           R.wear(0, m, 0, 0);
         } else if (id === 'excalibur') {
           R.wear(0, m, .02, 0);
-        } else if (id === 'pike') {
+        } else if (id === 'pike' || id === 'trident') {
           R.wear(0, m, atk ? -.28 : -.12, 0);
-        } else if (id === 'lavabow') {
+        } else if (isSpBow) {
+          const halfH = id === 'hornbow' ? .56 : .64, strZ = id === 'hornbow' ? -.15 : -.17;
           R.wear(1, m);
           m.position.addScaledVector(_v0.set(0, 0, 1).applyQuaternion(m.quaternion), -.032);
           m.updateMatrixWorld(true);
-          const aimOn = !!s.aiming && s.tool === 'lavabow';
+          const aimOn = !!s.aiming && s.tool === id;
           const aimT = s.hands?.aimT || 0;
           const w = aimOn ? ss(.13, .25, aimT) : 0;
           const dr = w * (s.hands?.dr || 0);
@@ -1747,10 +2037,10 @@ export class Weapons {
             const S = m.string.geometry.attributes.position;
             const h = R.hand(0, _v0), l = m.worldToLocal(_v1.copy(h));
             const hum = (s.hands?.loose || 0) > 0 ? sin((s.hands?.twang || 0) * 170) * .014 * exp(-(s.hands?.twang || 0) * 12) : 0;
-            const z = -.17 - .055 * dr;
-            S.setXYZ(0, 0, -.64 + .045 * dr, z);
-            S.setXYZ(2, 0, .64 - .045 * dr, z);
-            S.setXYZ(1, lerp(hum, l.x, w), lerp(0, l.y, w), lerp(-.17, min(l.z, -.14), w));
+            const z = strZ - .055 * dr;
+            S.setXYZ(0, 0, -halfH + .045 * dr, z);
+            S.setXYZ(2, 0, halfH - .045 * dr, z);
+            S.setXYZ(1, lerp(hum, l.x, w), lerp(0, l.y, w), lerp(strZ, min(l.z, strZ + .03), w));
             S.needsUpdate = true;
           }
           if (aimOn && aimT > .09 && s.nock) {
@@ -1762,7 +2052,7 @@ export class Weapons {
             s.nock.position.copy(h).addScaledVector(d, .40);
             s.nock.updateMatrixWorld(true);
           }
-        } else if (id === 'crossbow') {
+        } else if (isCb) {
           R.gripAt(0, _v0, _q0);
           if (s.aiming) {
             c.camera.getWorldDirection(_v1);
@@ -1792,24 +2082,25 @@ export class Weapons {
         }
       } else {
         // Stowed cleanly on hip or back
-        if (id === 'cutlass' || id === 'machete') {
+        if (id === 'cutlass' || id === 'scimitar' || id === 'machete' || id === 'kukri') {
           stowAt(m, R.belt, .19, -.02, -.02, -2.05, .15, .18);
-        } else if (id === 'longsword') {
+        } else if (id === 'longsword' || id === 'rapier') {
           stowAt(m, R.belt, .20, -.04, -.04, -2.18, .14, .16);
         } else if (id === 'excalibur') {
           stowAt(m, R.chest, .04, .04, -.215, .06, .08, -.52);
-        } else if (id === 'pickaxe') {
+        } else if (id === 'pickaxe' || id === 'mattock' || id === 'boardaxe' || id === 'warclub') {
           stowAt(m, R.belt, -.08, .02, -.185, .06, 0, -1.28);
-        } else if (id === 'pike') {
+        } else if (id === 'pike' || id === 'trident') {
           stowAt(m, R.chest, .04, .06, -.205, .06, 0, -.58);
-        } else if (id === 'crossbow') {
+        } else if (isCb) {
           stowAt(m, R.chest, .0, .06, -.215, 1.55, .12, .52);
-        } else if (id === 'lavabow') {
+        } else if (isSpBow) {
+          const halfH = id === 'hornbow' ? .56 : .64, strZ = id === 'hornbow' ? -.15 : -.17;
           flexGeo(m.limbs?.geometry, 0);
           flexGeo(m.veins?.geometry, 0);
           if (m.string) {
             const S = m.string.geometry.attributes.position;
-            S.setXYZ(0, 0, -.64, -.17); S.setXYZ(1, 0, 0, -.17); S.setXYZ(2, 0, .64, -.17);
+            S.setXYZ(0, 0, -halfH, strZ); S.setXYZ(1, 0, 0, strZ); S.setXYZ(2, 0, halfH, strZ);
             S.needsUpdate = true;
           }
           m.position.set(.03, .075, -.172);
@@ -1819,14 +2110,15 @@ export class Weapons {
         }
       }
 
-      if (id === 'crossbow') {
+      if (isCb) {
         const loaded = (s.items.bolts || 0) > 0 && this.reloadT <= .12;
         if (m.bolt) m.bolt.visible = loaded;
         if (m.string) {
           const S = m.string.geometry.attributes.position;
-          const pull = loaded ? 1 : (this.reloadT > 0 ? 1 - clamp(this.reloadT / WEAPONS.crossbow.reload, 0, 1) : 0);
-          const midZ = lerp(.15, -.02, ss(0, 1, pull));
-          S.setXYZ(1, 0, .034, midZ);
+          const rel = WEAPONS[id]?.reload || 1.15;
+          const pull = loaded ? 1 : (this.reloadT > 0 ? 1 - clamp(this.reloadT / rel, 0, 1) : 0);
+          const midZ = lerp(id === 'arbalest' ? .18 : .15, -.02, ss(0, 1, pull));
+          S.setXYZ(1, 0, id === 'arbalest' ? .036 : .034, midZ);
           S.needsUpdate = true;
         }
       }

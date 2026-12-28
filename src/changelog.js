@@ -1,6 +1,11 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.16.0', '28 Dec 2026', 'IGPenguin', '9 weapon flavor variants (distinct 3D models & stat tradeoffs), Coral Islet Sea-Trident & islet terrain fix', [
+    '9 weapon flavor variants across existing weapon classes (no new weapon types, no stone-forged metal): Corsair scimitar, Jungle kukri, Duelist’s rapier, Sea-king’s trident, Boarding axe, Miner’s mattock, Ironwood war club, Composite horn bow, and Heavy arbalest — each with its own procedural 3D model, custom SVG icon, and distinct speed/reach/poise/armor-break/stun tradeoffs',
+    'Natural crafting vs. pirate & exploration loot: craft the flint-studded Ironwood club (high non-lethal knockout stun) and Composite horn bow (+28% faster draw & flatter arrow arc, venom-arrow compatible) from island materials; forged metal variants come from pirate raiders (who now visibly wield & drop them) and buried pirate treasure hoards',
+    'Coral Islet Sea-Trident & terrain fix: discover the ancient bronze Sea-king’s trident standing in a coral plinth beside Coral Islet’s spring pool (wide thrust, heavy knockback, and horseback couched charge), plus fixed inverted triangle winding on Coral Islet’s terrain mesh so the sunlit limestone crag and beach render solidly from every angle',
+  ]],
   ['v0.15.0', '28 Dec 2026', 'IGPenguin', 'Coral Islet & Tidebell Shrine, Glowing Dye, wildflowers & tonics, named bag dishes, woven poncho & 20 new clothes', [
     'Coral Islet (swimmable second island): swim on foot or horseback across the northeast turquoise strait to a limestone islet with a fresh spring pool, curved palms, abundant glowcaps/lilies/bugloss, a Hermit’s Sea Chest, hand-drawn notebook map coastline, compass icon, and two new Deeds',
     'Tidebell Shrine & Glowing Dye: light all three stone tide-bowls atop Coral Islet’s crag with glowcap mushrooms to ring the bronze tide-bell, awaken the night beacon, and claim the Luminous brush — unlocking bioluminescent Glowing dye for clothes, hair, and horse manes/tails that softly shines after dark',

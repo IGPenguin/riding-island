@@ -8,6 +8,7 @@ import { fieldstone, oldWood } from './matter.js';
 import { bellPiece } from './reef.js';
 import { LOOKS } from './clothes.js';
 import { WEAR } from './wardrobe.js';
+import { makeWeaponMesh } from './weapons.js';
 const { sin, cos, max, hypot, PI } = Math;
 
 const ISLET_CLOTHES = ['coralbelt', 'seaglass', 'reefsarong'];
@@ -20,15 +21,18 @@ export class Islet {
     this.bowls = [0, 0, 0];
     this.solved = false;
     this.chestOpen = false;
+    this.gotTrident = false;
     this.bellT = 0;
     this.shrine = { x: ISLET.x + ISLET.crag.dx, z: ISLET.z + ISLET.crag.dz };
     this.pool = { x: ISLET.x + ISLET.pool.dx, z: ISLET.z + ISLET.pool.dz, r: ISLET.pool.r, y: ISLET.pool.y };
     this.chest = { x: ISLET.x + 15.5, z: ISLET.z + 16.5 };
+    this.tridentAt = { x: this.pool.x - 8.6, z: this.pool.z + 6.8 };
     this.buildTerrain();
     this.buildPool();
     this.buildPalmsAndRocks();
     this.buildShrine();
     this.buildChest();
+    this.buildTridentRelic();
     this.buildFlora();
     s.group.add(this.G);
   }
@@ -58,7 +62,7 @@ export class Islet {
     const stride = A + 1;
     for (let j = 0; j < R; j++) for (let i = 0; i < A; i++) {
       const a = j * stride + i, b = a + 1, c = a + stride, d = c + 1;
-      idx.push(a, c, b, b, c, d);
+      idx.push(a, b, c, b, d, c);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -201,6 +205,22 @@ export class Islet {
     c.solids.push({ x: cx, z: cz, r: .52 });
     addLOD({ x: cx, z: cz, r: 0, near: [G], d: 120 });
   }
+  buildTridentRelic() {
+    const s = this.s, c = this.c, tx = this.tridentAt.x, tz = this.tridentAt.z, ty = height(tx, tz);
+    const G = this.tridentG = new THREE.Group(); G.position.set(tx, ty, tz);
+    const plinth = mergeGeometries([
+      new THREE.CylinderGeometry(.68, .82, .38, 10).translate(0, .16, 0),
+      new THREE.CylinderGeometry(.42, .56, .28, 9).translate(0, .44, 0),
+    ]);
+    s.mesh(plinth, fieldstone(), G);
+    this.tridentProp = makeWeaponMesh('trident');
+    this.tridentProp.position.set(0, .92, 0);
+    this.tridentProp.rotation.set(.10, .65, -.06);
+    G.add(this.tridentProp);
+    this.G.add(G);
+    c.solids.push({ x: tx, z: tz, r: .58 });
+    addLOD({ x: tx, z: tz, r: 0, near: [G], d: 130 });
+  }
   buildFlora() {
     const s = this.s;
     // Pickable glowcap mushrooms, water lilies, and red bugloss on Coral Islet (wired directly into s.forage.spots!)
@@ -263,6 +283,7 @@ export class Islet {
     this.beacon.visible = this.solved;
     this.brushProp.visible = !this.solved;
     this.chestLid.rotation.x = this.chestOpen ? -1.45 : 0;
+    if (this.tridentProp) this.tridentProp.visible = !this.gotTrident;
   }
   fillBowl(i) {
     const s = this.s, c = this.c;
@@ -314,6 +335,21 @@ export class Islet {
     if (got.length) s.ward.tell();
     s.dirty = true; s.save();
   }
+  takeTrident() {
+    const s = this.s, c = this.c;
+    if (this.gotTrident) return;
+    this.gotTrident = true;
+    this.sync();
+    s.busy = .7;
+    s.add('trident', 1);
+    if (s.ward && !s.ward.equipped?.('weapon')) s.ward.equip('trident');
+    c.sound.chime(.28);
+    c.sound.tada(false);
+    const tx = this.tridentAt.x, tz = this.tridentAt.z, ty = height(tx, tz) + 1.1;
+    for (let k = 0; k < 18; k++) c.fx.emit(tx + (Math.random() - .5) * .5, ty + Math.random() * .8, tz + (Math.random() - .5) * .5, (Math.random() - .5) * 1.1, .8 + Math.random() * 1.2, (Math.random() - .5) * 1.1, .042, 1.4, [.38, 2.3, 1.9], 1, -.2);
+    c.toast('A sea-king’s bronze trident! Wide thrust, heavy knockback, and ready to charge from horseback.', 4400);
+    s.dirty = true; s.save();
+  }
   actions(near, R) {
     if (hypot(R.x - ISLET.x, R.z - ISLET.z) > 65) return;
     if (!this.solved) {
@@ -332,6 +368,9 @@ export class Islet {
     }
     if (!this.chestOpen) {
       near(this.chest.x, this.chest.z, 2.1, 'Open the sea chest', () => this.openChest());
+    }
+    if (!this.gotTrident) {
+      near(this.tridentAt.x, this.tridentAt.z, 2.2, 'Pull the sea-trident', () => this.takeTrident());
     }
   }
   marks(add) {
@@ -360,6 +399,10 @@ export class Islet {
       if (d < 150) s.lights.add(this.shrine.x, this.shrineG.position.y + 2.4, this.shrine.z, .85 + .55 * sky.uNight.value);
       if (d < 45 && Math.random() < dt * 2.5) this.c.fx.emit(this.shrine.x + (Math.random() - .5) * 1.5, this.shrineG.position.y + 2.0, this.shrine.z + (Math.random() - .5) * 1.5, (Math.random() - .5) * .3, .5 + Math.random() * .5, (Math.random() - .5) * .3, .035, 1.5, [.3, 2.3, 2.0], .85, -.15);
     }
+    if (this.tridentProp?.visible && d < 32 && Math.random() < dt * 1.8) {
+      const tx = this.tridentAt.x, tz = this.tridentAt.z, ty = this.tridentG.position.y + 2.1;
+      this.c.fx.emit(tx + (Math.random() - .5) * .35, ty, tz + (Math.random() - .5) * .35, 0, .28, 0, .032, 1.1, [.45, 2.3, 1.9], .85, -.1);
+    }
     if (this.bellT > 0) {
       this.bellT = max(0, this.bellT - dt * .35);
       const a = this.bellT * this.bellT;
@@ -367,12 +410,13 @@ export class Islet {
       if (this.bell.clap) this.bell.clap.rotation.z = sin(t * 6.0 - 1.0) * .28 * a;
     }
   }
-  data() { return { b: this.bowls, s: this.solved ? 1 : 0, c: this.chestOpen ? 1 : 0 }; }
+  data() { return { b: this.bowls, s: this.solved ? 1 : 0, c: this.chestOpen ? 1 : 0, t: this.gotTrident ? 1 : 0 }; }
   load(d) {
     if (!d) return;
     if (Array.isArray(d.b) && d.b.length === 3) this.bowls = d.b.map(q => q ? 1 : 0);
     this.solved = !!d.s;
     this.chestOpen = !!d.c;
+    this.gotTrident = !!d.t;
     this.sync();
   }
 }
