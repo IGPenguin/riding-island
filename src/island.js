@@ -35,6 +35,21 @@ const put = (o, x, z) => { [o.x, o.z] = wide(x, z).map(Math.round); return o; };
 export const TEMPLE = put({ y: 5.2, r0: 16, r1: 38 }, 389 * Math.cos(3.05), 389 * Math.sin(3.05));
 /** metres from the waterline: positive = out to sea, negative = inland */
 export const offshore = (x, z) => Math.hypot(x, z) - shoreR(Math.atan2(z, x));
+/** Coral Islet: a small swimmable second island off the northeast coast across a ~44m turquoise strait */
+export const ISLET = (() => {
+  const a = -.82, r = shoreR(a) + 88;
+  return { a, r, x: +(Math.cos(a) * r).toFixed(1), z: +(Math.sin(a) * r).toFixed(1), rad: 42, pool: { dx: 11, dz: -9, r: 7.5, y: 1.42 }, crag: { dx: -11, dz: 9 } };
+})();
+export const isletShoreR = a => ISLET.rad + 4.8 * Math.sin(2 * a + .4) + 3.0 * Math.sin(3 * a + 2.1) + 1.6 * Math.sin(5 * a + .9);
+export const isletOffshore = (x, z) => { const dx = x - ISLET.x, dz = z - ISLET.z; return Math.hypot(dx, dz) - isletShoreR(Math.atan2(dz, dx)); };
+export const anyOffshore = (x, z) => Math.min(offshore(x, z), isletOffshore(x, z));
+/** swimmable corridor between main beach and Coral Islet (plus around Coral Islet itself) */
+export function inStrait(x, z) {
+  if (isletOffshore(x, z) < 16) return true;
+  const ca = Math.cos(ISLET.a), sa = Math.sin(ISLET.a), r0 = shoreR(ISLET.a) - 10;
+  const along = x * ca + z * sa, side = Math.abs(-x * sa + z * ca);
+  return along > r0 && along < ISLET.r + 56 && side < 38;
+}
 /** the reef off Wreck Beach (reef.js): a bowl in the sandy shelf, deep enough to dive. Middle and reach */
 export const REEF = (() => { const a = .475, r = shoreR(a) + 38; return { x: Math.cos(a) * r, z: Math.sin(a) * r, r: 32 }; })();
 const bowl = (x, z, b) => { const X = x - REEF.x, Z = z - REEF.z, d = X * X + Z * Z; if (d > REEF.r * REEF.r) return b; const k = ss(1, .52, Math.sqrt(d) / REEF.r); return b + (-6.2 + 1.5 * noise(x * .10 + 3, z * .10 + 8) - b) * k; };
@@ -98,10 +113,35 @@ function cone(x, z, h) {
 }
 /** how much (0..1) a spot on his flanks belongs to the high woods: a wandering belt well under the bare top and well above the plain, in patches, never by a gully */
 export function pines(x, z) { const r = Math.hypot(x, z); if (r < 50 || r > 146) return 0; const w = r + (noise(x * .03 + 70, z * .03) - .5) * 30, k = ss(54, 70, w) * ss(136, 116, w); return k <= 0 ? 0 : k * ss(.36, .52, fbm(x * .021 + 61, z * .021 + 12)) * ss(1.5, 2.6, inGully(x, z, r)[0]); }
+export function isletHeight(x, z, sea) {
+  const dx = x - ISLET.x, dz = z - ISLET.z, d = Math.hypot(dx, dz);
+  if (d > 76) return sea;
+  const io = d - isletShoreR(Math.atan2(dz, dx));
+  if (io >= 0) {
+    const shelf = Math.max(-5.8, -.105 * io);
+    return Math.max(sea, shelf * ss(28, 0, io) + sea * (1 - ss(28, 0, io)));
+  }
+  const inl = -io;
+  let h = inl < 13 ? .095 * inl : 1.235 + .045 * Math.min(inl - 13, 30);
+  h += ss(8, 22, inl) * (fbm(x * .065 + 13, z * .065 + 7) * 1.65 - .35);
+  // scenic coral-limestone crag on the west/southwest crest with a flat shrine dais at the top
+  const cx = dx - ISLET.crag.dx, cz = dz - ISLET.crag.dz, cd = Math.hypot(cx, cz);
+  const crag = Math.exp(-((cd / 15.5) ** 2)) * 8.4 + Math.exp(-((cd / 8.5) ** 2)) * 1.4;
+  h += crag * ss(2, 12, inl);
+  if (cd < 7.2) h += (9.6 - h) * ss(7.2, 4.4, cd);
+  // sheltered fresh spring pool on the east terrace
+  const px = dx - ISLET.pool.dx, pz = dz - ISLET.pool.dz, pd = Math.hypot(px, pz);
+  if (pd < ISLET.pool.r + 5) {
+    const w = ss(ISLET.pool.r + 5, ISLET.pool.r - 1.5, pd);
+    const basin = ISLET.pool.y + .18 - ss(ISLET.pool.r, 1.5, pd) * 1.05;
+    h = h * (1 - w) + basin * w;
+  }
+  return h;
+}
 export function height(x, z) {
   if (mesh) { const r = Math.hypot(x, z), a = Math.atan2(z, x), R = shoreR(a); if (r < SUM) { const s = summit(x, z); return r < SUM - 4 ? s : s + (onMesh(x, z, r, R, a) - s) * ss(SUM - 4, SUM, r); } if (r < R - 2.01) return onMesh(x, z, r, R, a); }
   const s = offshore(x, z), inl = -s;
-  if (s > 0) return bowl(x, z, Math.max(-7, -.055 * s));
+  if (s > 0) return isletHeight(x, z, bowl(x, z, Math.max(-7, -.055 * s)));
   let h = inl < 26 ? .055 * inl : 1.43 + .02 * Math.min(inl - 26, 90);
   const k = ss(24, 60, inl), far = ss(40, 95, inl), marsh = share('marsh', x, z);
   h += k * (1 - marsh * .8) * (fbm(x * .035 + 7, z * .035) * 3.4 - .6) + ss(18, 34, inl) * ss(60, 36, inl) * (.35 + .9 * noise(x * .06, z * .06));
@@ -153,6 +193,7 @@ uniform float uSea;
 float capeR(float a){float d=atan(sin(a-${CAPE.a}),cos(a-${CAPE.a}))/${CAPE.w};return ${CAPE.A.toFixed(1)}*exp(-d*d);}
 float shoreR(float a){return ${(290 * WIDE).toFixed(2)}${R.map(([k, n, p]) => `+${(k * WIDE).toFixed(3)}*sin(${n.toFixed(1)}*a+${p.toFixed(2)})`).join('')}+capeR(a);}
 float bedY(float s){return max(-7.,-.055*s);}
+float isletBed(vec2 p){vec2 d=p-vec2(${ISLET.x.toFixed(1)},${ISLET.z.toFixed(1)});float l=length(d);if(l>76.)return -9.;float a=atan(d.y,d.x),io=l-(${ISLET.rad.toFixed(1)}+4.8*sin(2.*a+.4)+3.0*sin(3.*a+2.1)+1.6*sin(5.*a+.9));return io<0.?-.095*io:max(-6.5,-.105*io);}
 float wob(float a){return .32*sin(3.*a)+.2*sin(7.*a+1.)+.1*sin(13.*a+2.);}
 float sig(float s){return s/34.+1.2*(1.-exp(-s/24.));}
 float setAmp(float n,float a){return .72+.28*sin(n*2.4+2.*a)*cos(n*1.1+5.*a);}

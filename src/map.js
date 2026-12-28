@@ -1,5 +1,5 @@
 // The map she sketches in her notebook: one pencil, no colours, no names. Only what she has seen is on it, and it grows as she rides.
-import { CONE, shoreR, offshore, PLACES, share } from './island.js';
+import { CONE, ISLET, isletShoreR, shoreR, offshore, PLACES, share } from './island.js';
 import { TRAILS } from './shade.js';
 import { SYM } from './hud.js';
 const N = 56, CELL = 27, HALF = N * CELL / 2, INK = '#34405f', P2 = {}, hash = (i, a = 0) => { const s = Math.sin(i * 12.9898 + a * 78.233) * 43758.5453; return s - Math.floor(s); };
@@ -11,7 +11,7 @@ export class Seen {
   data() { return btoa(String.fromCharCode(...this.b)); }
 }
 /** where the island begins and ends, so the whole sheet is used */
-const SPAN = (() => { let l = 1e9, r = -1e9, t = 1e9, b = -1e9; for (let i = 0; i < 360; i++) { const a = i / 360 * 6.2832, q = shoreR(a), x = Math.cos(a) * q, z = Math.sin(a) * q; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, z); b = Math.max(b, z); } return { l, r, t, b }; })();
+const SPAN = (() => { let l = 1e9, r = -1e9, t = 1e9, b = -1e9; for (let i = 0; i < 360; i++) { const a = i / 360 * 6.2832, q = shoreR(a), x = Math.cos(a) * q, z = Math.sin(a) * q; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, z); b = Math.max(b, z); } l = Math.min(l, ISLET.x - 56); r = Math.max(r, ISLET.x + 56); t = Math.min(t, ISLET.z - 56); b = Math.max(b, ISLET.z + 56); return { l, r, t, b }; })();
 /** what stands where; `at` is filled in with the spot on paper. fresh: things she has not drawn yet, grow: how far the pencil is (0..1) */
 export function drawMap(cv, { seen, eye, me, yaw, camp, ranch, horse, wreck, death, treasures = [], mood = 0, sights = [], faint = [], marks = [], hand, way, sel, fresh = [], grow = 1, name }) {
   const W = cv.clientWidth, H = cv.clientHeight, k = Math.min(devicePixelRatio || 1, 2.5); if (!W || !H) return []; if (cv.width !== Math.round(W * k)) cv.width = Math.round(W * k); if (cv.height !== Math.round(H * k)) cv.height = Math.round(H * k);
@@ -34,6 +34,8 @@ export function drawMap(cv, { seen, eye, me, yaw, camp, ranch, horse, wreck, dea
   const line = (pts, w, a, s = 1) => { for (const pass of [0, 1]) { c.globalAlpha = pass ? a * .42 : a; c.lineWidth = pass ? w * .8 : w; c.beginPath(); let up = true; pts.forEach((p, i) => { if (!p) { up = true; return; } const x = p[0] + (hash(i, pass + s) - .5) * 1.5, y = p[1] + (hash(i, pass + s + 9) - .5) * 1.5; up ? c.moveTo(x, y) : c.lineTo(x, y); up = false; }); c.stroke(); } c.globalAlpha = 1; }, tick = (x, y, d, w = 1.05, a = .5) => { c.globalAlpha = a; c.lineWidth = w; c.save(); c.translate(x, y); c.stroke(P2[d] ??= new Path2D(d)); c.restore(); c.globalAlpha = 1; };
   // ---- the coast, as far as she has followed it, and a little water beyond
   const n = 420, coast = []; for (let i = 0; i <= n; i++) { const a = i / n * 6.2832, r = shoreR(a), x = Math.cos(a) * r, z = Math.sin(a) * r, on = eye.at(x, z); coast.push(on ? [X(x), Y(z)] : null); if (on && i % 5 === 0) { const q = r + 13 + 12 * hash(i, 3), l = 4 + 5 * hash(i, 4), px = X(Math.cos(a) * q), py = Y(Math.sin(a) * q); if (px > 8 && px < W - 8 && py > 5 && py < H - 5 && free(px, py, 4)) tick(px, py, `M${-l} 0q${l / 2}-1.800 ${l} 0t${l} 0`, 1, .42); } } line(coast, 1.9, .95);
+  // Coral Islet coastline once spotted or visited
+  const iCoast = []; for (let i = 0; i <= 72; i++) { const a = i / 72 * 6.2832, r = isletShoreR(a), x = ISLET.x + Math.cos(a) * r, z = ISLET.z + Math.sin(a) * r, on = seen.islet || eye.at(x, z); iCoast.push(on ? [X(x), Y(z)] : null); } if (iCoast.some(Boolean)) line(iCoast, 1.75, .92, 17);
   // ---- trails, dotted
   c.lineWidth = 1.3; c.globalAlpha = .55; c.setLineDash([.5, 4.6]); for (const T of TRAILS) { const l = T.p || T; c.beginPath(); let up = true; for (let i = 0; i < l.length - 1; i++) for (let u = 0; u < 1; u += .125) { const x = l[i][0] + (l[i + 1][0] - l[i][0]) * u, z = l[i][1] + (l[i + 1][1] - l[i][1]) * u, q = eye.at(x, z) && free(X(x), Y(z), 2); q ? up ? c.moveTo(X(x), Y(z)) : c.lineTo(X(x), Y(z)) : 0; up = !q; } c.stroke(); } c.setLineDash([]); c.globalAlpha = 1;
   // ---- what grows where: a few strokes, well apart, never under a symbol

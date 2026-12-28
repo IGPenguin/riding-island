@@ -129,7 +129,7 @@ function trunkGeo(H, lean, bend, thick, boots) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
 }
 /** o: L frond length, up/fall first and last angle, droop, thick trunk, boots: old leaf stumps all the way up, nut: carries coconuts */
-function palmGeometry(H, lean, nF, S = 7, W0 = .70, o = {}) { const { dead = 0, L: fl = 1, up: up0 = 1.15, fall = 1.5, droop = 1, thick = 1, bend = 'c', boots = 0, nut = 0 } = o, T = trunkGeo(H, lean, bend, thick, boots);
+export function palmGeometry(H, lean, nF, S = 7, W0 = .70, o = {}) { const { dead = 0, L: fl = 1, up: up0 = 1.15, fall = 1.5, droop = 1, thick = 1, bend = 'c', boots = 0, nut = 0 } = o, T = trunkGeo(H, lean, bend, thick, boots);
   // fronds: folded strips that arch, roll over and hang their leaflets; dark towards the heart of the crown
   const P = [], U = [], I = [], N = [], C = [], perch = [];
   for (let f = 0; f < nF + dead; f++) {

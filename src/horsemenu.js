@@ -327,8 +327,8 @@ export class HorseMenu {
     G.append(
       pot('', 'Natural', 'wash it out', '#b89468', false),
       ...Object.entries(DYES).map(([k, [t, r, p, it, n]]) => {
-        const have = gift ? n : s.items[it] || 0, lock = k === 'rainbow' && !all;
-        return pot(k, t, gift ? '' : lock ? 'secret' : `${s.ICONS[it][0].toLowerCase()} ${min(have, n)}/${n}`, k === 'rainbow' ? 'conic-gradient(#e2574a,#efb544,#6aa84f,#3a8fb7,#7a4fb0,#e27aa0,#e2574a)' : `linear-gradient(160deg,${hx(r)},${hx(p)})`, now !== k && (lock || have < n));
+        const have = gift ? n : s.items[it] || 0, lock = k === 'rainbow' && !all || k === 'glow' && !gift && !(s.items.glowbrush > 0);
+        return pot(k, t, gift ? '' : k === 'glow' && lock ? 'islet shrine' : lock ? 'secret' : `${s.ICONS[it][0].toLowerCase()} ${min(have, n)}/${n}`, k === 'rainbow' ? 'conic-gradient(#e2574a,#efb544,#6aa84f,#3a8fb7,#7a4fb0,#e27aa0,#e2574a)' : k === 'glow' ? 'radial-gradient(circle at 38% 34%,#94fff0,#2fd6c2 52%,#0c5e66)' : `linear-gradient(160deg,${hx(r)},${hx(p)})`, now !== k && (lock || have < n));
       })
     );
     const L = [G];

@@ -1,6 +1,12 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.15.0', '28 Dec 2026', 'IGPenguin', 'Coral Islet & Tidebell Shrine, Glowing Dye, wildflowers & tonics, named bag dishes, woven poncho & 20 new clothes', [
+    'Coral Islet (swimmable second island): swim on foot or horseback across the northeast turquoise strait to a limestone islet with a fresh spring pool, curved palms, abundant glowcaps/lilies/bugloss, a Hermit’s Sea Chest, hand-drawn notebook map coastline, compass icon, and two new Deeds',
+    'Tidebell Shrine & Glowing Dye: light all three stone tide-bowls atop Coral Islet’s crag with glowcap mushrooms to ring the bronze tide-bell, awaken the night beacon, and claim the Luminous brush — unlocking bioluminescent Glowing dye for clothes, hair, and horse manes/tails that softly shines after dark',
+    'Wildflowers overhaul, tonics & remodeled Poncho: pickable glowcap mushrooms, floating water lilies, and crimson red bugloss across both islands with 23 new pot recipes, craftable Wildflower tonic & Glowcap poultice (healing/stamina/calm), Wildflower horse treats, and a remodeled skinned woven Poncho back on Make → Wear',
+    'Bag dishes & wardrobe expansion: cooked meals in Bag now show their actual dish names with 6 distinct icons (tea, soup/stew, skillet, roast, dessert, salad), balanced stats across all existing garments, and added 20 new clothing items across the scarcest slots (belts, swimwear, footwear, neckwear, armwear)',
+  ]],
   ['v0.14.0', '28 Dec 2026', 'IGPenguin', 'Souls-inspired combat depth, armor & Defense+, Knight’s Skeleton & Excalibur, volcano Lava Bow, horse stowing & upgraded pirates', [
     'Combat depth & feel: charged Heavy attacks (hold attack), Jump-Slams, Roll-Counters, Block/Timed Parry & Guard Counters (with craftable Driftwood Buckler), Stance/Poise breaks with kneeling Critical Ripostes, Torrent-style Mounted Melee & couched Boarding Pike charges, Venom & Campfire Fire blade coatings, Campfire Rest rapid healing, windup glints, hitstop sparks, and subtle world-space enemy HP/stance bars',
     'Armor, Defense+ & Legendary Finds: Defense+ stat mitigation across 23 existing wardrobe pieces plus 16 new craftable and findable armor items; discover the Fallen Knight’s Skeleton (Knight’s Longsword & 7-piece Knight’s Armor), Excalibur in the Stone (two-handed greatsword & Deed), and the Corsair’s Cache',

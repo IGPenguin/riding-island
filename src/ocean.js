@@ -53,7 +53,8 @@ export function makeOcean(normals) {
       vec4 foamAt(vec2 p){return texture(uMat,vec3(p,7.));}
       ${GLSL_WAVES}
       void main(){
-        float depth=mix(runup(vW.z,uTime),vP.y,smoothstep(.5,5.,vS))-bedY(vS);if(depth<.002)discard;
+        float iBed=isletBed(vP.xz);float bed=max(bedY(vS),iBed);
+        float depth=mix(runup(vW.z,uTime),vP.y,smoothstep(.5,5.,vS))-bed;if(depth<.002)discard;
         vec3 V=cameraPosition-vP;float D=length(V);V/=D;roughSea=.42*uSea; // a rough sea mirrors the dark sky higher up, not the pale edge of it
         vec3 rp=ripple(vP.xz,mix(.42,.10,smoothstep(20.,500.,D))*(1.+.7*uSea)*mix(.35,1.,smoothstep(0.,1.2,depth)));
         if(uRain>.02&&D<16.){vec2 rg=(ringsAt(vP.xz,.55,1.7,.8,.30)+ringsAt(vP.xz+7.3,.83,1.3,.8,.42))*.32*uRain*smoothstep(16.,7.,D);rp=vec3(rp.x+rg.x,rp.y,rp.z+rg.y);}
@@ -85,8 +86,9 @@ export function makeOcean(normals) {
         float front=smoothstep(-.150,-.080,f+(t1.a-.5)*.09)*smoothstep(.07,-.01,f)*brk*smoothstep(.40,.72,g)*mix(smoothstep(.30,.56,sect+.25*uSea+.35*smoothstep(16.,8.,vS)),1.,smoothstep(10.,5.,vS)); // tumbling lip
         float trail=smoothstep(-.02,.03,f)*pow(max(0.,1.-f*2.),1.5)*brk;      // carpet left behind
         float edge=smoothstep(.075,.0,depth)*step(vS,6.);                      // swash line
+        float iEdge=smoothstep(.26,.0,depth)*step(12.,vS)*step(-5.5,iBed);     // Coral Islet shore foam
         float cov=max(front*1.35,trail*(.42+.62*g));
-        cov=max(cov,smoothstep(8.,-3.,vS)*(.36+.30*big));cov=max(cov,edge*1.05);
+        cov=max(cov,smoothstep(8.,-3.,vS)*(.36+.30*big));cov=max(cov,edge*1.05);cov=max(cov,iEdge*1.12);
         cov=max(cov,smoothstep(12.,22.,vS)*smoothstep(60.,32.,vS)*.26*smoothstep(.45,.75,big)); // yesterday's foam, still drifting outside the surf
         // whitecaps, and in a storm long streaks drawn out by the wind
         {float fr_=1.-smoothstep(500.,1400.,D);float w=smoothstep(.97-.62*uSea,1.02-.22*uSea,cap+(big-.5)*.30)*(.35+.95*uSea);cov=max(cov,w*fr_);

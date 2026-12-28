@@ -116,6 +116,17 @@ export const BANDS = {
     const { ax, wt, at } = wrist(K, F, R), n = 19, c = ['#f6efe6', '#efe2dc', '#e9ebe6'].map(h => [...lin(h), PEARL]); tube(K, Array.from({ length: 29 }, (_, i) => at(i / 28 * 2 * PI, .0026)[0]), .0008, [...lin('#cfc3ae'), PLAIN], wt, 4);
     for (let i = 0; i < n; i++) { const [p, d] = at(i / n * 2 * PI, .0032), r = .0040 + .0005 * sin(i * 2.4), x = v().crossVectors(d, ax).normalize(); K.sheet(9, 6, (u, w) => { const g = u * PI * 2, e = w * PI; return p.clone().addScaledVector(x, cos(g) * sin(e) * r).addScaledVector(ax, sin(g) * sin(e) * r).addScaledVector(d, cos(e) * r).toArray(); }, c[i % 3], wt, true); }
   }),
+  coralcuffs: kept('coralcuffs', (K, F, R) => {
+    const { ax, wt, at } = wrist(K, F, R), c = [...lin('#e26a58'), PEARL], cream = [...lin('#f4e2cf'), PEARL];
+    for (const off of [-.012, .004]) {
+      tube(K, Array.from({ length: 37 }, (_, i) => at(i / 36 * 2 * PI, .0028, off)[0]), .0022, [...lin('#b89b72'), CLOTH], wt, 4);
+      for (let i = 0; i < 12; i++) { const [p, d] = at(i / 12 * 2 * PI, .0040, off), x = v().crossVectors(d, ax).normalize(), r = .0042; K.sheet(8, 5, (u, w) => { const g = u * PI * 2, e = w * PI; return p.clone().addScaledVector(x, cos(g) * sin(e) * r).addScaledVector(ax, sin(g) * sin(e) * r * .85).addScaledVector(d, cos(e) * r * .9).toArray(); }, i % 3 === 0 ? cream : c, wt, true); }
+    }
+  }),
+  wovenbands: kept('wovenbands', (K, F, R) => {
+    const { wt, at } = wrist(K, F, R), cols = ['#d99e42', '#388688', '#c95246'].map(h => [...lin(h), CLOTH]);
+    for (let k = 0; k < 3; k++) tube(K, Array.from({ length: 49 }, (_, i) => { const g = i / 48 * 2 * PI; return at(g, .0028 + .0010 * cos(g * 7 + k * 2.1), (k - 1) * .0075 + .0016 * sin(g * 7 + k * 2.1))[0]; }), .0022, cols[k], wt, 5);
+  }),
 };
 
 // ---- on her feet ----
@@ -144,10 +155,28 @@ export const SHOES = {
     both(s => { const wt = onFoot(K, s); K.sheet(NU, NV, (u, t) => { const z = mix(Z0, Z1, .5 - .5 * cos(PI * t)), i = Math.round(u * NU) % NU, M = NU / 2, inn = i >= M, m = open(z), th = inn ? mix(m, -m, (i - M) / (M - 1)) : mix(-m, m, i / (M - 1)), a = sin(th), b = cos(th), low = b > 0 /* square below, round above */, W = max(.0004, half(z) - (inn ? .0060 : 0)), lo = up(z), H = top(z) - lo, y = lo + H / 2 * (1 - sign(b) * abs(b) ** (low ? .60 : .80)); return [s * (mid(z) + W * sign(a) * abs(a) ** (low ? .42 : .84)), inn ? max(lo + .0065, y - (y > .045 && m > 3 ? .006 : 0)) : max(-.001, y), inn ? .015 + (z - .015) * .955 : z]; }, (u, t, p) => { const c = lin('#b5895a'), k = u >= .4999 ? .66 : p[1] < .004 ? .5 : .92 + .16 * ss(.0, .05, p[1]); return [c[0] * k, c[1] * k, c[2] * k, WOOD]; }, wt, true); });
     return [p => abs(p.x) > .03 && p.y < .075 && p.z > .030, p => abs(p.x) > .03 && p.y < .012];
   }),
+  /** strapped woven palm & leather sandals */
+  sandals: kept('sandals', (K, F) => {
+    const A = foot(F), H = []; for (const q of A.S) H.push([q.a, q.z], [q.b, q.z]); H.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const half = L => { const o = []; for (const p of L) { while (o.length > 1 && (o.at(-1)[0] - o.at(-2)[0]) * (p[1] - o.at(-2)[1]) - (o.at(-1)[1] - o.at(-2)[1]) * (p[0] - o.at(-2)[0]) <= 0) o.pop(); o.push(p); } return o; }, hull = [...half(H).slice(0, -1), ...half([...H].reverse()).slice(0, -1)], cx = .143, cz = .004;
+    const N = 40, rim = Array.from({ length: N }, (_, i) => { const a = i / N * 2 * PI, d = [cos(a), sin(a)]; let r = 0; hull.forEach((p, k) => { const q = hull[(k + 1) % hull.length], ex = q[0] - p[0], ez = q[1] - p[1], D = d[0] * ez - d[1] * ex; if (abs(D) < 1e-9) return; const t = ((p[0] - cx) * ez - (p[1] - cz) * ex) / D, u = ((p[0] - cx) * d[1] - (p[1] - cz) * d[0]) / D; if (t > 0 && u >= -.001 && u <= 1.001) r = max(r, t); }); return r; }), soft = rim.map((r, i) => (rim[(i + N - 1) % N] + r * 2 + rim[(i + 1) % N]) / 4 + .0060);
+    both(s => {
+      const wt = onFoot(K, s), at = (i, k, y) => [s * (cx + cos(i / N * 2 * PI) * soft[i % N] * k), y, cz + sin(i / N * 2 * PI) * soft[i % N] * k], ROW = [[.30, .0095], [.92, .0098], [.98, .0112], [1, .0085], [1.01, .0030], [.985, -.0015], [.30, -.0015]];
+      K.sheet(N, ROW.length - 1, (u, t) => at(Math.round(u * N) % N, ...ROW[Math.round(t * 6)]), (u, t) => [...lin(t < .35 ? '#c4a46a' : '#6d4728'), t < .35 ? PALM : LEATHER], wt, true);
+      const strapCol = [...lin('#7c4d29'), LEATHER];
+      // two crisscross leather straps across the instep + ankle tie
+      for (const [zA, zB] of [[.062, .012], [.018, .062]]) {
+        const g0 = A.by(zA), g1 = A.by(zB), L = [];
+        for (let i = 0; i <= 14; i++) { const t = i / 14, x = mix(g0.a - .003, g1.b + .003, t), z = mix(zA, zB, t), y = i === 0 || i === 14 ? .008 : max(.014, skin(F, x, z) + .0048); L.push(v(x * s, y, z)); }
+        tube(K, L, .0055, strapCol, wt, 5);
+      }
+      const anL = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * 2 * PI; anL.push(v(s * (.128 + cos(a) * .045), .105 + .006 * sin(a), -.048 + sin(a) * .046)); }
+      tube(K, anL, .0042, [...lin('#b89b66'), PALM], wt, 5);
+    });
+  }),
 };
 
 /** leather shoes are her riding boots, cut lower: height at the sides, how much more at the heel and on the instep, colour against that of the boots */
-export const CUT = { ankleboots: [.150, .012, .012, '#e9cdb4'], lowshoes: [.060, .022, .030, '#ffd9a8'], moccasins: [.088, .010, .016, '#ffe9c4'] };
+export const CUT = { ankleboots: [.150, .012, .012, '#e9cdb4'], lowshoes: [.060, .022, .030, '#ffd9a8'], moccasins: [.088, .010, .016, '#ffe9c4'], espadrilles: [.056, .016, .022, '#e6dac0'] };
 export const rim = ([A, H, I], z) => A + H * ss(-.075, -.115, z) + I * ss(-.015, .045, z);
 /** a rolled edge that closes the gap between shoe and leg, and laces */
 const laced = id => kept(id, (K, F, R) => {
@@ -161,7 +190,7 @@ const laced = id => kept(id, (K, F, R) => {
     const e = E.at(-1) + 3, k0 = at(0, e, .0040); for (const g of [-1, 1]) { tube(K, flip([0, 1, 2, 3, 4, 5, 6].map(i => { const t = i / 6 * PI * 2, q = .5 - .5 * cos(t); return k0.clone().add(v(g * (.020 * q), -.006 * q + .0055 * sin(t), .006 * sin(q * PI) + .002)); })), .0016, cord, wt, 4); tube(K, flip([0, .33, .66, 1].map(q => k0.clone().add(v(g * .012 * q, -.021 * q, .006 * sin(q * 2) + .002)))), .0015, cord, wt, 4); }
   });
 });
-export const LACED = { ankleboots: laced('ankleboots'), lowshoes: laced('lowshoes'), moccasins: laced('moccasins') };
+export const LACED = { ankleboots: laced('ankleboots'), lowshoes: laced('lowshoes'), moccasins: laced('moccasins'), espadrilles: laced('espadrilles') };
 
 // ---- hats ----
 /** a sheet of the hats, as a plain mesh in the frame of R.hat */

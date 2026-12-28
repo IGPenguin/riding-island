@@ -51,12 +51,15 @@
 - [x] **Post-Upgrade Animation & Aiming Review + Portrait Horse Hunger HUD** — aligned buckler facing, mounted pike outboard clearance, Excalibur two-hand arm clearance, horseback stow height, and moved `#hBar` directly beneath `#gHp`
 - [x] **Pirate Character Visual Quality Pass** — upgraded articulated anatomical pirates with elbows, knees, sculpted faces, beards, eyepatches, folded-cuff boots, sashes, bandoliers & layered outfits
 
-## Next Up — End-of-List TODOs, Wildflowers, Second Swimmable Island & Wardrobe Balance/Expansion
-- [ ] **Poncho Remodel** — remodel `coat` (poncho) cleanly in `src/clothes.js` and re-enable it on the Make page (`src/survival.js`)
-- [ ] **Wildflowers Overhaul** — make wild mushrooms, lilies, bugloss, and island wildflowers look good, pickable, and genuinely useful with recipes (cooking, herbal teas/salves/poultices, horse treats, dyes)
-- [ ] **Glowing Dye + Special Tool** — craftable glowing/bioluminescent dye with a dedicated dye-brush/tool and glowing garment/hair tint support
-- [ ] **Small Second Swimmable Island (Islet)** — add a reachable neighboring islet within swimmable distance (on foot or horseback) with unique landmarks, flora, and finds
-- [ ] **Clothing Balance Pass + 20 New Clothing Items** — review bonuses/maluses of all existing wardrobe pieces so they fit logically, then add 20 new clothing items targeting the slots with the least variety (no weapons)
+## Coral Islet, Wildflowers, Glowing Dye, Bag Dishes & Wardrobe Expansion (Shipped in v0.15.0)
+- [x] **Bag Dishes UX** — dishes in Bag show their actual dish names instead of "Meal" with 6 distinct icons (tea, soup/stew, skillet/omelette, roast, dessert, salad)
+- [x] **Poncho Remodel** — remodeled `coat` (poncho) cleanly as a skinned woven poncho in `src/clothes.js` and re-enabled it on Make → Wear (`src/survival.js`)
+- [x] **Wildflowers Overhaul** — pickable glowcap mushrooms, water lilies, and red bugloss across the island & Coral Islet with 23 new cooking recipes, craftable Wildflower tonic (`herbaltea`), Glowcap poultice (`mushsalve`), and Wildflower horse treats (`treat_flower`)
+- [x] **Glowing Dye + Luminous Brush** — bioluminescent Glowing dye (`glow`) for clothes, hair, and horse manes/tails that glows after dark, unlocked by solving the Tidebell Shrine on Coral Islet to claim the Luminous brush (`glowbrush`)
+- [x] **Small Second Swimmable Island (Coral Islet)** — swimmable northeast islet (`src/islet.js`) reachable on foot or horseback with a fresh spring pool, Tidebell Shrine puzzle landmark, Hermit's Sea Chest, unique flora, notebook map coastline, compass icon, and Deeds (`islet`, `islet_shrine`)
+- [x] **Clothing Balance Pass + 20 New Clothing Items** — rebalanced bonuses/maluses across existing wardrobe pieces and added 20 new clothing items across the scarcest slots (`belt` +5, `under` +4, `feet` +4, `neck` +4, `arms` +3, no weapons)
+
+## Optional Follow-ups
 - [ ] **(Optional Follow-up) Weapon Flavor Variants** — different visual models & stat flavors for existing weapon types (no new weapon types)
 
 ## To check
