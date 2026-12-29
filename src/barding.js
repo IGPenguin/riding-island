@@ -32,8 +32,8 @@ vec4 rows(vec2 q,vec2 size,float round_){vec2 g=q/size;float r=floor(g.y);vec4 o
   for(int i=1;i>=0;i--){float rr=r-float(i),x=g.x+.5*mod(rr,2.),c=fract(x),dn=g.y-rr,e=1.02+round_*(sqrt(max(0.,1.-pow(abs(c*2.-1.),2.6)))-1.)*.62+.42;if(dn<e){o=vec4(c,dn/1.44,rnd(vec2(floor(x),rr)),min((e-dn)*size.y,(.5-abs(c-.5))*size.x+(i==1?.004:0.)));if(i==1||true)return o;}}
   return vec4(fract(g.x+.5*mod(r,2.)),fract(g.y)/1.44,rnd(vec2(floor(g.x+.5*mod(r,2.)),r)),.004);}`;
 const PAINT = `float hH=0.;{vec3 b=vB.xyz,c=vec3(.1);float k=vB.w,ax=abs(b.x),sd=1.,strap=1.,bk=1.;vec2 q=vec2(0.);ro=.6;me=0.;
-  if(k<.5){vec2 r=vec2(b.z-1.08,b.y-2.12);float t=r.x*.62-r.y*.78,v=r.x*.78+r.y*.62,w=.088-.026*smoothstep(.10,.18,t)+.020*smoothstep(.25,.33,t)-.024*smoothstep(.36,.50,t);
-    sd=max(max(ax-w,.062+ax*.32-t),t-.498+ax*ax*14.);sd=max(sd,-v-.035);q=vec2(b.x,t);float c1=t-.050+v*.30,c2=t-.405+v*.10;strap=min(max(abs(c1),b.y-2.150),abs(c2))-.0085;bk=min(length(vec2(c1,v+.075)),length(vec2(c2,v+.055)));}
+  if(k<.5){vec2 r=vec2(b.z-1.08,b.y-2.12);float t=r.x*.62-r.y*.78,v=r.x*.78+r.y*.62,w=.046+.016*smoothstep(.10,.20,t)+.020*smoothstep(.25,.33,t)-.024*smoothstep(.36,.50,t);
+    sd=max(max(ax-w,.062+ax*.32-t),t-.498+ax*ax*14.);sd=max(sd,.035-v);q=vec2(b.x,t);float c1=t-.050+v*.30,c2=t-.405+v*.10;strap=min(max(abs(c1),b.y-2.150),abs(c2))-.0085;bk=min(length(vec2(c1,v+.075)),length(vec2(c2,v+.055)));}
   else if(k<1.5){float top=1.455-(b.z-.30)*.26,low=1.055+max(0.,.60-b.z)*.36;sd=max(max(b.y-top,low-b.y),.335-b.z);float c1=b.z-.385+(b.y-1.44)*.20,c2=b.y-1.34-(.34-b.z)*.30,c3=b.y-1.175-(.34-b.z)*.18;strap=min(max(abs(c1),1.40-b.y),max(min(abs(c2),abs(c3)),b.z-.37))-.0145;bk=min(length(vec2(c1,b.y-1.525)),min(length(vec2(c2,b.z-.300)),length(vec2(c3,b.z-.300))));q=vec2(sign(b.x)*(ax*1.05+max(0.,.86-b.z)),1.46-b.y);}
   else if(k>2.5){float c1=b.y-1.376+(b.z-.22)*.075;strap=abs(c1)-.0135;bk=length(vec2(c1,b.z+.12));}
   else{float dn=1.60-b.y+ax*.22,low=.36+.035*cos(b.z*22.);sd=max(dn-low,b.z+.365);float c1=ax-.095,c2=dn-.255;strap=max(min(abs(c1),abs(c2)),-.38-b.z)-.0135;bk=min(length(vec2(c1,b.z+.335)),length(vec2(c2,b.z+.320)));sd=max(sd,-min(length(vec3(ax,b.y-1.500,b.z+.945))-.092,max(max(ax-.080,b.y-1.500),b.z+.80))); /* an arch for the tail, open below */q=vec2(b.z,dn);}
@@ -60,5 +60,5 @@ export function barding(src, geo, uWet, uBelly = { value: 0 }) {
     lamp(s); Object.assign(s.uniforms, { uTier, uWet, uBelly, uFur: { value: furNoise() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bp;varying vec4 vB;' + BELLY).replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;transformed=belly(transformed);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + DRAW).replace('#include <color_fragment>', PAINT).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(ro,ro*.7,uWet.w);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);');
-  }; m.customProgramCacheKey = () => 'barding4'; const q = new THREE.SkinnedMesh(shell(geo), m); q.bind(src.skeleton, src.bindMatrix); q.receiveShadow = true; q.visible = false; q.tier = uTier; return q;
+  }; m.customProgramCacheKey = () => 'barding6'; const q = new THREE.SkinnedMesh(shell(geo), m); q.bind(src.skeleton, src.bindMatrix); q.receiveShadow = true; q.visible = false; q.tier = uTier; return q;
 }
