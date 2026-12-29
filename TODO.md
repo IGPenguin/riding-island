@@ -16,4 +16,5 @@
 ## To fix or check
 
 - A horse that means to leave the stable can wait at its front door for more than a minute (`monkey.py 17 7`, phase `5front`)
+- The drawings in the bottles are older than the island, and `tools/drawings.py` now loses the ground when it draws them again
 - Speed on the iPhone 14 with the new hair and clothes: needs a screenshot of Cog, Speed

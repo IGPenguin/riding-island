@@ -1,6 +1,9 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.21.2', '29 Dec 2026', 'IGPenguin', 'Empty hands nudge, the rope leads', [
+    'Beside an animal: with empty hands the big button nudges, with the rope in hand it leads',
+  ]],
   ['v0.21.1', '29 Dec 2026', 'IGPenguin', 'Fewer buttons, and only the ones that help right now', [
     'Heal and the torch share one place: heal when something hurts or I am hungry, the torch in the dark. Held, it shows everything that helps',
     'Beside an animal the big button nudges, a tap on the star button strokes, holding it asks for tricks',

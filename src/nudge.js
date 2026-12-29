@@ -21,8 +21,8 @@ export class Nudge {
   }
   /** empty hands, nobody on a rope and nobody to fight: then a hand is for this */
   get free() { const s = this.s, c = this.c; return (!s.tool || s.tool === 'hands') && c.mode() === 'walk' && !(c.rider.speed > 2) && !s.leads.active.length && !document.body.classList.contains('fight'); }
-  /** the big button: a nudge where a punch or a stroke would be, the stroke has its own button. Things in the grass wait only for an animal right in front of her */
-  big(best) { if (best && !/^(Stroke |Gather |Pick up the stone)/.test(best.label)) return best; const st = /^Stroke /.test(best?.label || ''), w = this.free && this.who(st); return w && (!best || st || w.a < .5) ? { d: 1, label: 'Nudge', run: () => this.push(w), x: w.p.x, z: w.p.z } : best || null; }
+  /** the big button: a nudge where a punch or a stroke would be, the stroke has its own button, and leading wants the rope in her hand. Things in the grass wait only for an animal right in front of her */
+  big(best) { if (best && !/^(Stroke |Lead |Gather |Pick up the stone)/.test(best.label)) return best; const st = /^(Stroke|Lead) /.test(best?.label || ''), w = this.free && this.who(st); return w && (!best || st || w.a < .5) ? { d: 1, label: 'Nudge', run: () => this.push(w), x: w.p.x, z: w.p.z } : best || null; }
   push({ k, o, p }) {
     const s = this.s, c = this.c, me = c.me(), t = this.way(k, p); s.busy = .5; const d = max(.01, hypot(p.x - me.x, p.z - me.z)), r = k === 'horse' || k === 'ox' ? .55 : .12, S = o.size || o.root?.scale.x || 1; c.rider.yaw = atan2(p.x - me.x, p.z - me.z);
     s.hands.take(p.x - (p.x - me.x) / d * r, (p.y || height(p.x, p.z)) + HOW[k][3] * (k === 'horse' ? S : 1), p.z - (p.z - me.z) / d * r, () => {
