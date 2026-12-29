@@ -69,6 +69,7 @@ export class HorseMenu {
 #horseMenu .row svg.i{grid-row:1/3;width:36px;height:36px;color:var(--icon,#5d3d20)}#horseMenu .row .sw{grid-row:1/3;width:36px;height:30px;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(60,36,14,.32)}
 #horseMenu .row b{font:600 16.5px/1.2 var(--serif)}#horseMenu .row small{font-size:13px;line-height:1.3;color:var(--ink2)}
 #horseMenu .row.sel{background:var(--sel,#fbd98d);box-shadow:0 0 0 2px var(--sel-ring,#d99a2a)}#horseMenu .row.no{opacity:.58}
+@media(max-height:460px){#horseMenu .pick h2{font-size:16px;letter-spacing:-.025em}#horseMenu .pick header{padding-left:10px;gap:3px}#horseMenu .dip{padding:0 9px}}
 #horseMenu .fx{display:inline-flex;gap:3px 9px;flex-wrap:wrap;font:600 12.5px/1.3 "Avenir Next",Avenir,system-ui,sans-serif}#horseMenu .fx i{font-style:normal;color:var(--good,#3f6b35);white-space:nowrap}
 #horseMenu .more{display:block;width:100%;min-height:44px;border-radius:12px;font:600 15px/1 var(--serif);color:var(--ink2);touch-action:manipulation}
 #horseMenu .hint{margin:2px 4px 9px;font-size:13.5px;line-height:1.35;color:var(--ink2)}
