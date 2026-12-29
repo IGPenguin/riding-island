@@ -15,7 +15,7 @@ void more(float k,vec3 p,vec3 n,float hem,inout vec3 c,out float h,out float ro)
   vec4 a=cn(p*34.),b=cn(p*90.),l=cn(p*11.);vec2 q=flatOn(p,n);h=0.;ro=.6;float f=fract(k);
   if(k<17.){ /* mail: every ring goes through four others, each row leans the other way */
     vec2 W=vec2(.0141,.0084);float w=thin((fwidth(q.x)+fwidth(q.y))*190.),top=0.,lit=.6;if(w>.02){float r0=floor(q.y/W.y);for(float j=-1.;j<2.;j++){float r=r0+j,m=mod(r,2.),x=floor(q.x/W.x+.5*m)-.5*m;ring(q,vec2(x*W.x,(r+.5)*W.y),m*2.-1.,top,lit);ring(q,vec2((x+1.)*W.x,(r+.5)*W.y),m*2.-1.,top,lit);}}
-    float on=smoothstep(.0,.0016,top),gl=cn(vec3(q*62.,2.)).r*cn(vec3(q*31.,7.)).g;vec3 st=c*(.45+.50*a.r+.75*lit);st=mix(st,vec3(.15,.065,.03),smoothstep(.58,.80,l.g*.6+a.b*.4)*.55);c=mix(c*(.22+1.7*gl),mix(vec3(.010,.009,.008),st,on),w);c*=.78+.44*l.r;h=0.;h=mix(gl*.0030,top*.75,w)+crease(l.b)*.0030;kMe=mix(.45,.62*on,w);ro=mix(.62,.42,w*on);
+    float on=smoothstep(.0,.0016,top),gl=cn(vec3(q*150.,2.)).r;vec3 st=c*(.45+.50*a.r+.75*lit);st=mix(st,vec3(.15,.065,.03),smoothstep(.58,.80,l.g*.6+a.b*.4)*.55);c=mix(c*(.26+.50*gl+.16*sin(q.y*748.)*thin(fwidth(q.y)*500.)),mix(vec3(.010,.009,.008),st,on),w);c*=.78+.44*l.r;h=0.;h=mix(gl*.0030,top*.75,w)+crease(l.b)*.0030;kMe=mix(.45,.62*on,w);ro=mix(.62,.42,w*on);
     if(hem<.0045&&hem>=0.)c*=.55;
   }else if(k<18.){ /* iron beaten by hand: dents, a rolled edge, rust where water sat. .3: that edge is brass, .6: blackened */
     float ham=cn(p*vec3(27.,24.,27.)).r,fine=b.r,rim=f>.55?.0036:.0062,e=hem;c*=.72+.52*ham+.14*fine;h=(ham-.5)*.0040+(l.g-.5)*.002;kMe=.66;ro=.36+.26*a.g;
@@ -61,7 +61,7 @@ void more(float k,vec3 p,vec3 n,float hem,inout vec3 c,out float h,out float ro)
     vec2 t=cloth(p);float ed=0.;if(f>.05&&f<.15){float s=abs(fract(p.y*30.)-.5)-.25;c=mix(vec3(.72,.65,.50),c,smoothstep(-.03,.03,s));ed=1.;}
     else if(f<.25&&f>.15){vec2 g=t*44.,w_=cn(vec3(g*.23,2.)).rg-.5;g+=w_*3.2;float br=min(abs(sin(g.x*1.3+1.2*sin(g.y*.9))),abs(sin(g.y*1.1+1.5*sin(g.x*.7+2.))));c=mix(c,vec3(.86,.60,.46),smoothstep(.17,.11,br)*thin(fwidth(g.x)*.9)*.9);}
     else if(f<.35&&f>.25){vec2 g=t*30.+(a.rg-.5)*.10,o=floor(g+.5),v=g-o+(vec2(h21(o),h21(o.yx+3.))-.5)*.42;float r=length(v),an=atan(v.y,v.x)+h21(o)*6.,w=thin(fwidth(g.x)*1.5),pet=.20+.075*cos(an*5.);c=mix(c,vec3(.80,.72,.60),smoothstep(.025,-.025,r-pet)*w*step(.18,h21(o+7.)));c=mix(c,vec3(.62,.20,.035),smoothstep(.075,.05,r)*w*step(.18,h21(o+7.)));}
-    else if(f>.35){float s=max(armOf(p)-.006,.047-abs(abs(atan(p.x,p.z+.035))-1.5708)*.125-max(0.,p.y-1.165)*.9-max(0.,.93-p.y)*1.4),fw=min(.0016,fwidth(s));c=mix(c,c*vec3(.26,.28,.36),smoothstep(-fw,fw,s));c=mix(c,vec3(.72,.66,.50),smoothstep(.0015+fw,.0012,abs(s)));}
+    else if(f>.35){float x_=abs(p.x),s=max(p.y>1.26?(x_-.155-(1.26-p.y)*.447)*.913:(x_-.155-(1.26-p.y)*1.1)*.67,.047-abs(abs(atan(p.x,p.z+.035))-1.5708)*.125-max(0.,p.y-1.165)*.9-max(0.,.93-p.y)*1.4),fw=min(.0016,fwidth(s));c=mix(c,c*vec3(.26,.28,.36),smoothstep(-fw,fw,s));c=mix(c,vec3(.72,.66,.50),smoothstep(.0015+fw,.0012,abs(s)));}
     vec3 k_=c;stuff(10.,p,n,hem,c,h,ro);if(hem<.0085){c=ed>.5?vec3(.055,.10,.18):c*.80;h+=smoothstep(.0,.003,hem)*.0010;}
   }else if(k<29.){ /* split bamboo: slats side by side, rounded, a knot here and there; each row is tied to the next through two holes */
     vec2 t=trunk(p);float W=.0165,x=t.x/W,i=floor(x),v=fract(x)-.5,id=h21(vec2(i,floor(t.y*22.))),w=thin(fwidth(x)*1.4),rd=sqrt(max(0.,1.-3.7*v*v)),fb=cn(vec3(t.x*640.,t.y*26.,i*.31)).r;

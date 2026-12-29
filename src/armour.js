@@ -42,10 +42,10 @@ const SIDES = [[1, 'Left'], [-1, 'Right']];
 // ---- round her neck ----
 /** where a gorget or a coif ends on her chest: above 0 inside. What lies under it, collar and all, is left out */
 export const mantle = (id, p) => { const x = abs(p.x), fr = ss(-.07, .02, p.z); return id === 'mailcoif' ? min(p.y - mix(1.345, 1.296, fr) - .040 * ss(.08, .17, x) - .011 * cos(atan2(p.x, p.z + .04) * 10), .196 - x) : min(p.y - mix(1.386, 1.316, fr) - .050 * ss(.05, .135, x), .140 - x); };
-export function neckGuard(K, R, over, id, coat) {
+export function neckGuard(K, R, over, id, coat, helm) {
   const N = R.neckForm ??= joined(R), S = coat ? outer(R) : N, h = coat || !over ? 0 : .0100; /* the shirt is left out below it */
   if (id === 'mailcoif') {
-    const mail = [...lin('#8d8c88'), MAIL], dark = [...lin('#4c4b4a'), MAIL]; cut(K, S, p => min(mantle(id, p), mix(1.462, 1.436, ss(-.08, .02, p.z)) - p.y), { off: p => (coat ? .0040 : .0060) + h + .0025 * ss(1.40, 1.30, p.y), col: () => mail, len: .011, plain: 8, hem: .0040, where: () => .6, skin: 1, fast: 1 }); cowl(K, mail, dark); return;
+    const mail = [...lin('#8d8c88'), MAIL], dark = [...lin('#4c4b4a'), MAIL]; cut(K, S, p => min(mantle(id, p), mix(1.462, 1.436, ss(-.08, .02, p.z)) - p.y), { off: p => (coat ? .0040 : .0060) + h + .0025 * ss(1.40, 1.30, p.y), col: () => mail, len: .011, plain: 8, hem: .0040, where: () => .6, skin: 1, fast: 1 }); cowl(K, mail, dark); if (helm) lame(K, near(N, p => p.y > 1.40 && p.y < 1.56 && abs(p.x) < .12), upright(0, -.055), { a0: -PI, a1: PI, s0: e => 1.425 - .012 * cos(e * PI), s1: 1.520, nu: 30, nv: 4, off: (e, v) => .0130 + .0120 * (1 - v), col: mail, wt: bones(K, [['Neck', .8], ['Spine2', .2]]), closed: 1, soft: 4 }); /* up into the helmet */ return;
   }
   const lea = hide('#6d4427', .6), dark = hide('#46290f', .3), b = bones(K, [['Spine2', 1]]), n = bones(K, [['Neck', .55], ['Spine2', .45]]);
   cut(K, S, p => min(mantle(id, p), mix(1.458, 1.424, ss(-.07, .02, p.z)) - p.y), { off: .0085 + h, col: () => lea, len: .010, plain: 22, hem: .0050, where: () => 1, rigid: b, fast: 1 });
@@ -80,7 +80,7 @@ export function slats(K, R) {
   for (let i = 0; i < 9; i++) { const hi = 1.395 - i * H + .012, lo = 1.395 - (i + 1) * H, f = p => min(vest(p, lo, hi, .172, .146), throat(p, 1.338, 1.392, .100)); const c = cut(K, O, f, { off: p => .0052 + .0095 * min(1, max(0, (hi - p.y) / (hi - lo))) ** 1.2 + .0035 * ss(1.10, 1.00, p.y), col: () => bam, len: .016, plain: 6, where: () => .8, hem: .0048, fast: 1 }); first ??= c; }
   out.push({ f: p => min(vest(p, 1.395 - 9 * H, 1.40, .172, .146), throat(p, 1.338, 1.392, .100)), deep: .055 });
   const S = outer(R); for (const s of [-1, 1]) { strip(K, S, [[.088, 1.330, .10], [.092, 1.375, .055], [.096, 1.425, .005], [.098, 1.442, -.045], [.098, 1.425, -.095], [.094, 1.375, -.135]].map(q => new V(s * q[0], q[1], q[2])), .0165, p => mix(.0165, .0085, ss(1.36, 1.41, p.y)), dark, 26); for (const [y, z] of [[1.345, 1], [1.385, -1]]) { const q = facing(S, s * (z > 0 ? .0885 : .0945), y, z); stud(K, q.p.addScaledVector(q.n, .0175), q.n, .0055, BRASS, q.w); } }
-  const T = near(outer(R), p => abs(p.x) < .24 && p.y > .95 && p.y < 1.35), fr = upright(0, -.018); for (const s of [-1, 1]) for (const y of [1.225, 1.095]) lame(K, T, fr, { a0: s * PI / 2 - .30, a1: s * PI / 2 + .30, s0: y - .008, s1: y + .008, nu: 6, nv: 2, off: .0200, col: dark, wt: p => nearest(T, new V(...p)).w, soft: 2, thick: .0025 });
+  const A = outer(R), T = { ...A, T: A.T.filter(t => t.every(i => abs(A.P[i].x) < .205 && A.P[i].y > .95 && A.P[i].y < 1.33)) }, fr = upright(0, -.018); for (const s of [-1, 1]) for (const y of [1.225, 1.095]) lame(K, T, fr, { a0: s * PI / 2 - .30, a1: s * PI / 2 + .30, s0: y - .008, s1: y + .008, nu: 6, nv: 2, off: .0200, col: dark, wt: p => nearest(T, new V(...p)).w, soft: 2, thick: .0025 });
   return out;
 }
 
