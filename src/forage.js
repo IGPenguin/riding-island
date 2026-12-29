@@ -35,6 +35,9 @@ export class Forage {
   /** the nearest tuft of tall grass within arm's reach */
   tuft(p) { let b = null, d = 1.7; const X = p.x >> 1, Z = p.z >> 1; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const s of this.cells.get((X + i) + '|' + (Z + j)) || []) { if (s.back > 0) continue; const e = Math.hypot(s.x - p.x, s.z - p.z); if (e < d) { d = e; b = s; } } return b; }
   take(s) { s.back = 260; if (s.id === 'grass') this.mown.push(s); s.m.setMatrixAt(s.i, ZERO); s.m.instanceMatrix.needsUpdate = true; if (s.far) { s.far.setMatrixAt(s.i, ZERO); s.far.instanceMatrix.needsUpdate = true; } }
-  near(id, p) { let b = null, d = 1e9; for (const s of this.spots) { if (s.back > 0 || !id.includes(s.id)) continue; const e = (s.x - p.x) ** 2 + (s.z - p.z) ** 2; if (e < d) { d = e; b = s; } } return b; }
+  near(id, p) {
+    if (this.many !== this.spots.length) { this.many = this.spots.length; this.by = {}; for (const s of this.spots) (this.by[s.id] ??= []).push(s); }
+    let b = null, d = 1e9; for (const k in this.by) if (id.includes(k)) for (const s of this.by[k]) { const e = (s.x - p.x) ** 2 + (s.z - p.z) ** 2; if (e < d && !(s.back > 0)) { d = e; b = s; } } return b;
+  }
   update(dt, me) { this.mown = this.mown.filter(s => s.back > 0); for (const s of this.mown.length ? this.spots.concat(this.mown) : this.spots) if (s.back > 0 && (s.back -= dt) <= 0) { if (Math.hypot(s.x - me.x, s.z - me.z) < 25) s.back = 5; else { s.back = 0; s.m.setMatrixAt(s.i, s.matrix); s.m.instanceMatrix.needsUpdate = true; if (s.far) { s.far.setMatrixAt(s.i, s.matrix); s.far.instanceMatrix.needsUpdate = true; } } } }
 }

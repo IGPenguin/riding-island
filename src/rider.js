@@ -286,19 +286,6 @@ export class Rider {
   }
   /** bend the knees and lean over, boots where they are */
   crouch(drop, lean = 0, back = 0) { this.hips.position.y -= drop; this.hips.position.z -= back; this.hips.rotation.x += lean; }
-  /** sneaky crouched walk or stand: keeps grounded foot IK and drops posture cleanly */
-  crouchPose(dt, v, t) {
-    this.walk(dt, v, t);
-    if (this.deep > 1.05 || this.up) return;
-    this.act = this.go ? 'crouchGo' : 'crouch'; this.settle = .22;
-    this.hips.position.y -= .29; this.hips.position.z -= .08;
-    this.hips.rotation.x += .34; this.torso.rotation.x += .28; this.head.rotation.x -= .54;
-    for (const i of [0, 1]) {
-      const s = i ? 1 : -1;
-      this.leg[i].pole.x += s * .14;
-      if (!this.cmd[i].q) this.swing(i, .16 + (this.go ? -Math.cos((this.phase + i * .5) * 6.283) * .12 : 0), .68, .18, .08);
-    }
-  }
   /** flat on the belly: resting on forearms when still, athletic contralateral army-crawl when moving */
   pronePose(dt, v, t) {
     const mv = ss(.04, .28, v);
@@ -371,34 +358,6 @@ export class Rider {
         const s = i ? 1 : -1, hz = .58 + sk * .10, hx = s * (.20 + sk * .03);
         this.foot(i, new V(s * .12, .095 + this.lay(s * .12, -.80), -.80), new V(s * .45, -.2, -.4), 1.30, s * .25);
         this.hold(i, new V(hx, .09 + this.lay(hx, hz), hz), palm(i, new V(0, -1, -.15), new V(-s * .2, 0, 1)), 'flat', new V(s * .85, .25, -.35), true);
-      }
-    }
-  }
-  /** speed-vault or two-hand vault over a fence, ruin wall, or low obstacle */
-  vaultOver(u, handWorld, h, side, two) {
-    this.begin('vault', 'ground'); this.plant = null; this.settle = .15;
-    const mid = Math.sin(u * Math.PI), plantOn = u > .08 && u < .78;
-    const roll = side * (two ? .40 : .58) * mid, clr = clamp(.48 + Math.max(0, h - .85) * .36, .48, .70);
-    this.hips.position.set(-side * .08 * mid, .94 - .08 * mid, .06 * mid);
-    this.hips.rotation.set(.36 * mid, -side * .26 * mid, roll);
-    this.torso.rotation.set(.32 * mid, side * .20 * mid, -roll * .45);
-    this.head.rotation.set(-.42 * mid, 0, -roll * .35);
-    for (const i of [0, 1]) {
-      const s = i ? 1 : -1, lead = (side > 0 ? i === 1 : i === 0);
-      const fx = side * (.24 + (lead ? .12 : -.02)) * mid + s * .09 * (1 - mid);
-      const fy = lerp(.12, clr + (lead ? .08 : -.04), mid);
-      const fz = lerp(-.22, .26, ss(.1, .9, u)) + (lead ? .10 : -.08) * mid;
-      this.foot(i, new V(fx, fy, fz), new V(side * .55 * mid + s * .14, .35, 1), .52 * mid, s * .1);
-    }
-    const hl = this.own(handWorld); hl.y = clamp(hl.y, .55, 1.38); hl.z = clamp(hl.z, -.25, .48);
-    const plantIdx = side > 0 ? 0 : 1; // plant the hand on the inside of the leg swing
-    for (const i of [0, 1]) {
-      const s = i ? 1 : -1;
-      if (plantOn && (two || i === plantIdx)) {
-        const p = hl.clone(); if (two) p.x += s * .15;
-        this.hold(i, p, palm(i, new V(0, -1, 0), new V(0, 0, 1)), 'flat', new V(s * .55, .25, -.75), true);
-      } else {
-        this.swing(i, .62 * mid, .85, .36 * mid + .18, .12);
       }
     }
   }
