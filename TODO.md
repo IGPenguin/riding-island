@@ -72,6 +72,7 @@
 - [ ] Climbing a boulder: on some flanks her feet float or sink up to half a metre (`groundAt` in `src/main.js` takes every rock for the same dome)
 - [ ] Puddles show as pale films on distant grassy hills after rain
 - [ ] Volcano bow: only from the tribute, nothing in the world hints at it
+- [ ] A horse that means to leave the stable can wait at its front door for more than a minute (`monkey.py 17 7`, phase `5front`)
 
 ## To check
 - Speed on the iPhone 14 with the new hair and clothes: needs a screenshot of Cog, Speed
