@@ -29,7 +29,7 @@ class Swing {
     const { p, o, pin, was, dv, air } = this, L = S.seg, wet = H.wet, h0 = min(.05, max(.002, dt)), n = Math.ceil(h0 / .0125), h = h0 / n; a.setFromMatrixPosition(H.R.root.matrixWorld); if (a.distanceToSquared(this.at) > 4) this.on = false; b.subVectors(a, this.at).divideScalar(h0); this.at.copy(a);
     if (!this.on) this.v.copy(b.set(0, 0, 0)); dv.subVectors(b, this.v).clampLength(0, 2).multiplyScalar(.5); this.v.add(dv); dv.divideScalar(n); for (const g of S.run) for (let i = 0; i < 2; i++) { const k = g * 2 + i; was[k].copy(pin[k]); H.head(S.rest[g][i], pin[k]); if (!this.on) was[k].copy(pin[k]); }
     if (!this.on) { this.on = true; for (const g of S.run) for (let i = 0; i < KN; i++) { const q = p[g * KN + i]; if (i < 2) q.copy(pin[g * 2 + i]); else { q.copy(p[g * KN + i - 1]); q.y -= L; } o[g * KN + i].copy(q); this.l[g * KN + i].copy(q).add(this.at).applyMatrix4(H.I); } }
-    for (let s = 1; s <= n; s++) { this.n += h; const N = this.n, gu = 1 + .45 * sin(N * .9) * sin(N * .37 + 1) + .25 * sin(N * 2.3); air.copy(H.wind).multiplyScalar(gu).sub(this.v);
+    for (let s = 1; s <= n; s++) { this.n += h; const N = this.n, gu = 1 + .45 * sin(N * .9) * sin(N * .37 + 1) + .25 * sin(N * 2.3); air.copy(H.wind).multiplyScalar(gu).sub(this.v).multiplyScalar(S.lee ?? 1);
       for (const g of S.run) { const e0 = g * KN; for (let i = 0; i < 2; i++) { const q = p[e0 + i]; o[e0 + i].copy(q); q.lerpVectors(was[g * 2 + i], pin[g * 2 + i], s / n); }
         for (let i = 2; i < KN; i++) { const q = p[e0 + i], u = o[e0 + i], e = (i - 1) / (KN - 2); a.subVectors(q, u).divideScalar(h).clampLength(0, 7).sub(dv); b.subVectors(air, a); const sp = b.length(), f = S.drag * (1 - .62 * wet) * (.95 + .1 * e) * sp / (1 + .10 * sp); /* a storm does not hold it up like a flag */ a.addScaledVector(b, 1 - exp(-(f + .9) * h));
           c.subVectors(p[e0 + i - 1], o[e0 + i - 1]).divideScalar(h).clampLength(0, 14).sub(a); a.addScaledVector(c, 1 - exp(-(S.rub * (1 + 2.6 * wet)) * h)); a.y -= 9.8 * h; /* it rubs on itself; and behind her the air is never quiet */
@@ -44,7 +44,7 @@ class Swing {
 }
 
 /** what lies round her head and presses the hair down */
-const BAND = new Set(['bandana', 'headband', 'headsash', 'crown', 'thorncrown']);
+const BAND = new Set(['bandana', 'headband', 'headsash', 'crown', 'thorncrown', 'goldtiara', 'rubycirclet', 'royalcrown', 'seacrown']);
 
 export class HerHair {
   constructor(R) {
@@ -58,7 +58,7 @@ export class HerHair {
   over(w) { this.roll = isCape(w.over); this.thick = this.roll ? .046 : w.over ? .022 : w.top ? .010 : 0; }
   set(k) { if (!STYLE[k] || k === 'hood') k = 'pony'; if (k === this.k) return; this.k = k; if (STYLE[k + '~']) make(k + '~'); make('hood'); this.use(k); this.sw.on = false; }
   /** with a hat on she ties it at the nape. Both shapes are ready */
-  use(k) { const m = make(k); this.now = k; this.S = STYLE[k]; this.mesh.geometry = m.g; this.ties = m.ties; PART.value.set(this.S.part || 0, k === 'hood' ? 0 : this.S.part === undefined ? 0 : k.startsWith('plaits') ? 2 : 1); }
+  use(k) { const m = make(k); this.now = k; this.S = STYLE[k]; this.mesh.geometry = m.g; this.ties = m.ties; PART.value.set(this.S.part || 0, k === 'hood' ? 0 : this.S.part === undefined ? 0 : /^(long)?plaits/.test(k) ? 2 : 1); }
   /** key: one of DYES, or nothing for her own blond. ends: only the lower half. The scalp takes the colour of the roots (hue in face.js) */
   dye(key, ends, k = 1) {
     const U = this.U, D = DYES[key], own = [[.300, .172, .074], [.56, .365, .170], [.215, .118, .050, .12]], bow = key === 'rainbow'; let [root, tip, odd] = own; if (D?.[1]) { tip = D[2]; if (!ends) { root = D[1].map((q, i) => q * .82 + D[2][i] * .18); odd = [...D[1].map(q => q * .6), .14]; } [root, tip, odd] = [root, tip, odd].map((c, i) => c.map((q, j) => own[i][j] + (q - own[i][j]) * k)); }
@@ -93,7 +93,7 @@ export class HerHair {
     this.hat = hats; const Qv = R.wornS?.hands?.quiver; this.quiver = Qv?.visible ? Qv : null; if (this.quiver) { this.Q.copy(Qv.matrixWorld).invert().multiply(M.makeTranslation(a.x, a.y, a.z)); }
     { const f = R.speed > .3 ? cos((R.phase || 0) * 2 * PI) * min(1, R.speed * .45) : sin(this.sw.n * 6.9) * (.7 + .3 * sin(this.sw.n * .8)) * min(1, own * .28); this.step = f * (S.home ? 2.2 : 4.2) * (1 - .6 * wet); } /* her hips swing, and the tail with them */ this.rest = 1 - (S.head ? .45 : .8) * min(1, v_ * .11); this.loosen = min(1, v_ * .10); if (S.sheet && !S.curtain) this.fall(dt, own, R.torso.rotation.x + R.hips.rotation.x); if (!this.mesh.visible) { sw.on = false; return; } sw.update(dt, S, this); sw.write(U, this, dt);
     U.uHd.value.setFromMatrix4(M.makeRotationFromQuaternion(q)); U.uCh.value.setFromMatrix4(M.makeRotationFromQuaternion(S.head ? q : sq)); this.toss(dt, v_); U.uShape.value.x = S.seg * 8; U.uShape.value.w += (min(1, v_ * .09) * (1 - .8 * wet) - U.uShape.value.w) * min(1, dt * 3); U.uHair.value.set(1, wet, R.clock % 628.3, min(.8, v_ * .10) * (1 - .5 * wet));
-    const K = this.knot, G = U.uG.value; let n = 0; if (/^(pony|plait|bun|strands)$/.test(this.k) && !up) for (let i = 0; i < 3; i++) { const Z = S.low ? LOW : HIGH; this.head(a.copy(Z.p).addScaledVector(Z.n, .004 + i * .0055), obj.position).add(sw.at).applyMatrix4(this.I); obj.quaternion.copy(q).multiply(t.setFromUnitVectors(Zz, Z.n)); obj.scale.setScalar(i === 1 ? 1.06 : .99); obj.updateMatrix(); K.setMatrixAt(n++, obj.matrix); }
+    const K = this.knot, G = U.uG.value; let n = 0; if (/^(long)?(pony|plait|bun|strands)$/.test(this.k) && !up) for (let i = 0; i < 3; i++) { const Z = S.low ? LOW : HIGH; this.head(a.copy(Z.p).addScaledVector(Z.n, .004 + i * .0055), obj.position).add(sw.at).applyMatrix4(this.I); obj.quaternion.copy(q).multiply(t.setFromUnitVectors(Zz, Z.n)); obj.scale.setScalar(i === 1 ? 1.06 : .99); obj.updateMatrix(); K.setMatrixAt(n++, obj.matrix); }
     for (const T of this.ties) { const i = Math.floor(T.at), b0 = T.g * KN; obj.position.lerpVectors(G[b0 + i], G[b0 + i + 1], T.at - i); a.subVectors(G[b0 + i + 1], G[b0 + i]).normalize(); obj.quaternion.setFromUnitVectors(Zz, a); obj.scale.set(T.r / .0135, T.r / .0135, 1.5); obj.updateMatrix(); K.setMatrixAt(n++, obj.matrix); } K.count = n; K.instanceMatrix.needsUpdate = true;
   }
 }

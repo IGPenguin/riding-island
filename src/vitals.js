@@ -186,7 +186,7 @@ export class Vitals {
     if (this.dying || this.invuln > 0 || s.combat?.iframes > 0 || s.rest) return;
     if (dmg > 2) dmg /= 100;
     if (!opt.raw) {
-      const bardDef = c.mode?.() === 'ride' ? (BARDING[c.horse?.()?.tk?.ar]?.def || 0) : 0;
+      const bardDef = c.mode?.() === 'ride' ? ((BARDING[c.horse?.()?.tk?.ar]?.def || 0) + (c.horse?.()?.tk?.fl ? .06 : 0)) : 0;
       const def = clamp((s.ward?.k?.('def') || 0) + bardDef, 0, .68);
       dmg *= (1 - def);
     }

@@ -95,7 +95,7 @@ if(vr>287.){float a=atan(p.y,p.x);float lv=soaked(a,uTime),sh=runup(a,uTime);
 }
 wetK=max(wetK,vK.z*.8);
 // rain darkens the ground. Sand drinks it; on trodden earth and in the dips of the grass it stands in puddles with a muddy rim, and dries slowly
-if(uWet>.01){float rw=uWet*(1.-roofGround(p));if(rw>.01){float soak=sk*(1.-pk),pn=vn(p*.55+3.)*.50+vn(p*1.7+8.)*.24+n1*.14+t2.r*.12+clamp(vH,-.4,.5)*.34+pk*.10,lev=1.-smoothstep(.05,.15,slope),keep=(1.-vK.y)*(1.-soak)*lev,rim=smoothstep(.46,.60,pn)*keep,pud=smoothstep(.605,.635,pn)*keep*smoothstep(.35,.9,rw);
+if(uWet>.01){float rw=uWet*(1.-roofGround(p));if(rw>.01){float soak=sk*(1.-pk),pn=vn(p*.55+3.)*.50+vn(p*1.7+8.)*.24+n1*.14+t2.r*.12+clamp(vH,-.4,.5)*.34+pk*.10,lev=1.-smoothstep(.05,.15,slope),keep=(1.-vK.y)*(1.-soak)*lev,rim=smoothstep(.46,.60,pn)*keep,pud=smoothstep(.605,.635,pn)*keep*smoothstep(.35,.9,rw)*mid;/* from afar grass hides them */
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.72,.62),rim*rw*.5);wetK=max(wetK,rw*max(mix(.34,.50,rim),pud));pudK=pud;if(pud>.02&&near>0.)pudN=(vec2(vn(p*8.+uTime*4.),vn(p.yx*8.-uTime*4.6))-.5)*(.05+.32*uRain)*pud*near;}}
 diffuseColor.rgb*=mix(1.,.50,wetK*(1.-gk*.6));`;
 /** the islet's ground: the same but for its own coast and spring, no volcano, white coral sand, and pale limestone instead of red sandstone */

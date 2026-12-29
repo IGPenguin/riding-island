@@ -13,7 +13,7 @@ function tail(K, R, y, h, off, c, a0, a1, loop) {
 }
 const buckleOn = (K, R, a, y, w, h, off, col, thick) => { const q = round(R, y, off)(a); clasp(K, q.p, q.n, UP, w, h, col, q.w, thick); };
 /** a small plate that lies on a belt: k 2 round, more: square; z(r): its height from the middle outwards */
-function plaque(K, q, w, h, k, col, z, n = 18, m = 5) { const x = side(q), b = K.p.length / 3; K.sheet(n, m, (u, v) => { const a = u * PI * 2, c = cos(a), s = sin(a), r = (abs(c) ** k + abs(s) ** k) ** (-1 / k), l = 1 - v; return q.p.clone().addScaledVector(x, c * r * w * l).addScaledVector(UP, s * r * h * l).addScaledVector(q.n, z(l, a)).toArray(); }, col, () => q.w, true); for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) K.h[b + j * n + i] = j / m * min(w, h); }
+export function plaque(K, q, w, h, k, col, z, n = 18, m = 5) { const x = side(q), b = K.p.length / 3; K.sheet(n, m, (u, v) => { const a = u * PI * 2, c = cos(a), s = sin(a), r = (abs(c) ** k + abs(s) ** k) ** (-1 / k), l = 1 - v; return q.p.clone().addScaledVector(x, c * r * w * l).addScaledVector(UP, s * r * h * l).addScaledVector(q.n, z(l, a)).toArray(); }, col, () => q.w, true); for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) K.h[b + j * n + i] = j / m * min(w, h); }
 /** a bag of hide with a flap and a strap over it, on two loops */
 function pouch(K, q, w, h, d, c, dark) {
   const x = side(q), at = (a, y, z) => q.p.clone().addScaledVector(x, a).addScaledVector(UP, y).addScaledVector(q.n, z), H = (n0, f) => { for (let i = n0; i < K.p.length / 3; i++) K.h[i] = f(i - n0); };

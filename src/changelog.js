@@ -1,6 +1,16 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.19.0', '29 Dec 2026', 'IGPenguin', 'Real treasure in the chests, long hair, and pirates who miss their friends', [
+    'Every pirate chest now holds two real treasures: one for her and one for a horse. They are never crafted and no pirate wears them',
+    'Hers: crowns, a tiara, a circlet, hoops, a ruby necklace, a medallion, bangles, rings, two belts, an evening dress, satin heels and more. Fifteen in all',
+    'For a horse: masks, shabracks with gold braid, breast pieces and leg guards. Thirteen in all, on a new Treasures page in the horse’s dressing room',
+    'Hair to the waist: a long pony tail, a long plait, two long plaits, and loose. Every pony tail now falls from its tie instead of standing out',
+    'Tricorns and the cowboy hat sit down on the brow, and a hide helmet lies over long hair, not in it',
+    'Pirates start with two. If everybody comes home, no more than that are sent. If somebody does not, more come looking next time. No crew is like the last',
+    'The island notices strangers: a parrot shouts at the sail, horses shy from drawn blades or stand their ground, the spyglass counts heads, and the diary has an opinion',
+    'Mended: feet stand on a boulder as it really is, puddles no longer shine on far hills, and a pirate can be a her',
+  ]],
   ['v0.18.0', '29 Dec 2026', 'IGPenguin', 'Pirates of flesh and blood, a real Coral Islet, clothes and weapons made anew', [
     'Pirates are people now, women and men, each with a face, a job and clothes of their own. What they wear is what they leave. They row ashore, dig, quarrel by the fire, and do not all come at once',
     'Coral Islet is more than twice as wide: a spring under palms, a crag, a sea arch, a lagoon, a wreck, giant tortoises, and the shrine with its bell in old marble',

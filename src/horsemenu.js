@@ -7,6 +7,7 @@ import { DYES, allDyes, MANES, TAILS, tailEnd, plain, wearHair } from './mane.js
 import { MILD, slide } from './dye.js';
 import { GEAR } from './care.js';
 import { BARDING } from './barding.js';
+import { FINERY, PLACES, iconOf, has, put, strip } from './finery.js';
 import { MELEE_EQ, RANGED_EQ, EQUIP_INFO } from './wardrobe.js';
 import { ICON } from './icons.js';
 import { hearts } from './bond.js';
@@ -38,6 +39,7 @@ const I = {
 const SLOTS = [
   ['head', 'Head'], ['mane', 'Mane'], ['garland', 'Garland'], ['barding', 'Armour'], ['collar', 'Breast collar'],
   ['saddle', 'Saddle'], ['bag', 'Saddlebags'], ['cloth', 'Blanket'], ['bloom', 'Mane flowers'], ['tail', 'Tail'],
+  ['fine', 'Treasures'],
 ];
 
 export class HorseMenu {
@@ -118,16 +120,17 @@ export class HorseMenu {
   slotSpin(k) {
     if (k === 'tail') return -2.25;
     if (k === 'collar' || k === 'barding') return .62;
-    if (k === 'bag') return 2.02;
+    if (k === 'bag') return 2.02; if (k === 'fine') return 1.15;
     if (k === 'head' || k === 'mane' || k === 'bloom' || k === 'garland') return 1.02;
     return 1.38; // full left-side profile (mane side)
   }
-  hasTack(H) { const T = H.tk || {}; return !!(T.b || T.s || T.k || T.ar || T.sb || T.c >= 0); }
+  hasTack(H) { const T = H.tk || {}; return !!(T.b || T.s || T.k || T.ar || T.sb || T.c >= 0 || T.fm || T.fs || T.fb || T.fl); }
   toggleBare() {
     const H = this.H, s = this.s; if (!H || H.age < 3) return;
     const T = H.tk || { c: -1 };
     if (this.hasTack(H)) {
-      this.bare[H.id] = { c: T.c, b: T.b, s: T.s, k: T.k, ar: T.ar || 0, sb: T.sb || 0 };
+      this.bare[H.id] = { c: T.c, b: T.b, s: T.s, k: T.k, ar: T.ar || 0, sb: T.sb || 0, fine: FINERY.filter(f => T[f.at] === f.n) };
+      strip(s, H);
       if (T.sb) this.putSaddlebag(H, false);
       if (T.ar) this.putBarding(H, 0);
       if (T.k) s.care.wear(H, 'k', 'collar');
@@ -142,6 +145,7 @@ export class HorseMenu {
       if (q.k && H.tk.s && (s.items.collar > 0 || s.ward?.all)) this.putPiece(H, 'k', 'collar', true);
       if (q.sb && H.tk.s && (s.items.saddlebag > 0 || s.ward?.all)) this.putSaddlebag(H, true);
       if (q.ar && (s.items[BARDING[q.ar]?.id] > 0 || s.ward?.all)) this.putBarding(H, q.ar);
+      for (const f of q.fine || []) put(s, H, f, true);
       if (q.c >= 0 && (s.cloths[q.c] || s.ward?.all)) H.setCloth(q.c);
       this.bare[H.id] = null; this.c.sound.creak?.(); s.camp.saddle(); s.dirty = true; s.save();
     }
@@ -155,7 +159,7 @@ export class HorseMenu {
       if (cur && BARDING[cur]) s.items[BARDING[cur].id] = (s.items[BARDING[cur].id] || 0) + 1;
       if (tier && BARDING[tier]) s.items[BARDING[tier].id]--;
     }
-    H.tack({ ar: tier });
+    if (tier) strip(s, H, 'fl'); H.tack({ ar: tier });
     tier ? (this.c.sound.creak?.(), H.motion?.do?.('shake')) : this.c.sound.rustle();
     s.dirty = true; s.save();
   }
@@ -262,10 +266,11 @@ export class HorseMenu {
         }
         return [false, svg(I.rug), 'none'];
       }
+      if (k === 'fine') { const f = FINERY.filter(q => T[q.at] === q.n); return [f.length > 0, svg(iconOf(f[0]?.at || 'fs')), f.length ? f.map(q => q.name).join(', ') : 'nothing']; }
       if (k === 'bloom') return [!!H.mf, svg(I.bloom), H.mf ? 'Mane flowers' : 'nothing'];
       return [H.age >= 2, svg(I['t' + (hr.t || 0)]), TAILS[hr.t || 0][0]];
     };
-    cols.forEach((C, j) => C.replaceChildren(...SLOTS.slice(j * 5, j * 5 + 5).map(([k, name]) => {
+    cols.forEach((C, j) => C.replaceChildren(...SLOTS.slice(j * 5, j * 6 + 5).map(([k, name]) => {
       const [here, html, desc] = slotState(k), b = this.E('button', 'slot' + (here ? '' : ' empty') + (k === this.at ? ' sel' : ''));
       b.setAttribute('aria-label', `${name}: ${desc}`); b.dataset.k = k; b.innerHTML = html;
       b.onclick = () => { if (this.at !== k) { this.at = k; this.spin = this.slotSpin(k); this.lift = 0; this.zoom = 1; if (k !== 'mane' && k !== 'tail') this.vat = false; } this.c.sound.tick(); this.draw(); };
@@ -306,7 +311,7 @@ export class HorseMenu {
   }
   rows(H, slot, T, hr, all) {
     const s = this.s, c = this.c, ic = d => svg(d).replace('<svg', '<svg class="i"');
-    if (['head', 'saddle', 'cloth', 'collar', 'garland', 'barding', 'bag'].includes(slot) && H.age < 3) {
+    if (['head', 'saddle', 'cloth', 'collar', 'garland', 'barding', 'bag', 'fine'].includes(slot) && H.age < 3) {
       return [this.E('p', 'hint', `${H.name} is too young for tack. We both pretend to be patient.`)];
     }
     if (['mane', 'tail', 'bloom'].includes(slot) && H.age < 2) {
@@ -328,13 +333,19 @@ export class HorseMenu {
         this.more(s.items.oldsaddle ? 'mend' : 'saddle'),
       ];
     }
+    if (slot === 'fine') {
+      const own = FINERY.filter(f => all || T[f.at] === f.n || s.items[f.id] > 0), found = FINERY.filter(f => all || has(s, f)).length, out = [];
+      out.push(this.E('p', 'hint', !found ? 'Pirates bury fine things for horses, too. Crossed sticks, fresh sand, a shovel.' : found < FINERY.length ? `${found} of ${FINERY.length} found. The rest is still under crossed sticks somewhere.` : 'All of it. No king had a better dressed horse.'));
+      for (const at in PLACES) { const L = own.filter(f => f.at === at); if (!L.length) continue; out.push(this.E('p', 'hint', PLACES[at][0])); for (const f of L) { const sel = T[at] === f.n; out.push(this.row(ic(iconOf(at)), f.name, sel ? this.fx([PLACES[at][1]]) : f.say, sel, false, () => { put(s, H, f, !sel); s.save(); this.draw(); })); } }
+      return out;
+    }
     if (slot === 'barding') {
       const out = [
         this.row(ic(I.none), 'None', 'Just the coat.', !T.ar, false, () => { if (T.ar) this.putBarding(H, 0); this.draw(); }),
       ];
       for (const tier of [1, 2, 3]) {
         const B = BARDING[tier], have = all || s.items[B.id] > 0, sel = T.ar === tier;
-        const hint = tier === 3 ? 'The pirates have some' : tier === 2 ? 'Clam shells, hide, cloth, horsehair' : 'Hide, cloth, horsehair';
+        const hint = tier === 3 ? 'Somewhere in a pirate chest' : tier === 2 ? 'Clam shells, hide, cloth, horsehair' : 'Hide, cloth, horsehair';
         out.push(this.row(ic(GEAR[B.id][1]), B.name, sel || have ? this.fx(B.tags) : hint, sel, !sel && !have, () => {
           if (sel) this.putBarding(H, 0);
           else if (have) this.putBarding(H, tier);

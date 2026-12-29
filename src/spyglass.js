@@ -27,6 +27,7 @@ export const SPY = [
   { id: 'dolphins', name: 'Dolphins', un: 'out in the bay', far: 'Dolphins! Out there for the fun of it.', d: 'M3 17c3-9 10-11 17-7l1.500-2.500M20 10c-1 3-3 4.500-5.500 5L13 18l-1.500-2.500C8 15.500 5 15.500 3 17zM11 8.300 13.500 5l1.300 3.700' },
   { id: 'whale', name: 'A whale', un: 'far out, if she breathes', far: 'There she blows. I always wanted to say that.', d: 'M2 13c2 6 14 6 17-1 2 0 3-2 3-4-2 0-3 1-4 1.500C17 7 15 7 14 7M2 13c0-3 3-6 8-6M8 4c0-1.500-2-2-3-1M8 4c0-1.500 2-2 3-1M8 4v2' },
   { id: 'smoke', name: 'Smoke over the crater', un: 'look up', far: 'It smokes the way my uncle does. Slowly, and thinking about something.', d: 'M1.500 20 9 11h6l7.500 9zM12 9c-2-2 2-3 0-5M9 8C7.500 6.500 9.500 5 8 3M15 8c-1.500-1.500.5-3-1-5' },
+  { id: 'sail', name: 'A brown sail', un: 'some days, out at sea', far: 'A brown sail.', d: 'M3 17h18l-2.500 4h-13zM12 17V3M12 4c5 2 7 6 7 10h-7M12 6 6 14h6' },
   { id: 'sea', name: 'Something in the surf', un: 'what the tide brings', far: '', d: 'M4 6h12v9H4zM4 9h12M4 12h12M2 19c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0' },
   { id: 'birds', name: 'Flamingos', un: 'pink, on one leg', far: 'Somebody left the pink ones out in the lagoon.', d: 'M12 21v-7M6 11.500c1.500 5 9.500 4.500 12-.500-3-2-6-1.500-8 0 3-2.500-2-4-1-6.500.700-1.800 3-1.500 3 .500l2.500.800' },
   { id: 'moon', name: 'The moon', un: 'after dark', far: 'It has mountains. Nobody ever told me it has mountains.', d: 'M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z' },
@@ -113,7 +114,7 @@ export class Glass {
     if (c.volcano.mood > .10) add('smoke', 0, CONE.H + 8, 0, 14); if (sky.uNight.value > .5 && c.weather.cloud < .75) { const u = sky.uSun.value; add('moon', this.eye.x + u.x * 900, this.eye.y + u.y * 900, this.eye.z + u.z * 900, 24, { sky: 1 }); }
     for (const q of s.tide.list) if (!q.open) { const r = shoreR(q.a) + q.o, x = cos(q.a) * r, z = sin(q.a) * r; add('sea', x, G(x, z) + .4, z, 1.6, { mark: 'crate', say: { crate: 'A crate, over on that beach.', barrel: 'A barrel, rolling in the surf.', chest: 'That is no crate. That’s a chest!' }[q.L.k] }); if (!q.G.visible) { q.G.visible = true; q.G.position.set(x, G(x, z) - .04, z); } }
     for (const q of s.salt.L || []) if (s.salt.here(q)) add('sea', q.x, q.m.position.y + .1, q.z, 1.2, { mark: 'crate', say: 'A pink lump above the tide line. Salt!' });
-    for (const b of s.cast.boxes) add('sea', b.x, b.y + .4, b.z, 1.6, { mark: 'crate', say: 'One of our crates!' }); const B = s.hunt.b; if (B) { const r = shoreR(B.a) + B.o, x = cos(B.a) * r, z = sin(B.a) * r; add('sea', x, G(x, z) + .2, z, 1.3, { mark: 'bottle', say: 'Something glitters in the wet sand. Glass?' }); } return L;
+    for (const b of s.cast.boxes) add('sea', b.x, b.y + .4, b.z, 1.6, { mark: 'crate', say: 'One of our crates!' }); const B = s.hunt.b; if (B) { const r = shoreR(B.a) + B.o, x = cos(B.a) * r, z = sin(B.a) * r; add('sea', x, G(x, z) + .2, z, 1.3, { mark: 'bottle', say: 'Something glitters in the wet sand. Glass?' }); } s.tidings?.far(add); return L;
   }
   /** what is in the middle of the picture, if anything */
   scan(first) {
@@ -129,10 +130,10 @@ export class Glass {
   name(q) {
     const s = this.s, c = this.c, E = SPY.find(e => e.id === q.id), fresh = !this.seen[q.id], D = s.diary.page.n; this.seen[q.id] = 1; (this.said ??= {})[q.id] = D; const been = q.place && s.seen['s_' + q.place]; this.look = 0; this.arc.style.opacity = this.arcWas = 0;
     c.toast(q.say || (fresh || !been ? (been ? E.near : E.far) : E.near) || E.far, 3400); c.sound.scratch(.7); c.input.rumble(.25, 60); if (fresh) { setTimeout(() => c.sound.chime(.10), 420); s.log('spied', E.name.toLowerCase()); s.diary.news = true; }
-    if (q.place) { s.eye.look(q.x, q.z, 46); if (!been) setTimeout(() => c.toast('That goes on my map. In pencil.', 2600), 3900); } if (q.mark) { this.marks = this.marks.filter(m => !(m.k === q.mark && (hyp(m.x - q.x, m.z - q.z) < 40 || ['herd', 'goats', 'oxen'].includes(m.k)))); this.marks.push({ k: q.mark, x: q.x, z: q.z, n: D }); if (this.marks.length > 8) this.marks.shift(); s.eye.look(q.x, q.z, 30); } if (this.count >= 10) s.deeds.hit('spy'); s.dirty = true; s.save();
+    if (q.place) { s.eye.look(q.x, q.z, 46); if (!been) setTimeout(() => c.toast('That goes on my map. In pencil.', 2600), 3900); } if (q.mark) { this.marks = this.marks.filter(m => !(m.k === q.mark && (hyp(m.x - q.x, m.z - q.z) < 40 || ['herd', 'goats', 'oxen', 'sail'].includes(m.k)))); this.marks.push({ k: q.mark, x: q.x, z: q.z, n: D }); if (this.marks.length > 8) this.marks.shift(); s.eye.look(q.x, q.z, 30); } if (this.count >= 10) s.deeds.hit('spy'); s.dirty = true; s.save();
   }
   /** marks fade out: beasts move on by the next day, a crate is off the map once she has been there */
-  tidy(me) { const D = this.s.diary.page.n; this.marks = this.marks.filter(m => !(hyp(m.x - me.x, m.z - me.z) < 9 || D - m.n > (/herd|goats|oxen/.test(m.k) ? 0 : 2))); }
+  tidy(me) { const D = this.s.diary.page.n; this.marks = this.marks.filter(m => !(hyp(m.x - me.x, m.z - me.z) < 9 || D - m.n > (/herd|goats|oxen|sail/.test(m.k) ? 0 : 2))); }
   /** high up, with the glass on her belt: worth a thought, twice at the most */
   high(dt) { if ((this.ht = (this.ht || 3) - dt) > 0) return; this.ht = 2; const s = this.s, me = this.c.me(); this.tidy(me); if (this.hi > 1 || s.rest || s.panel || s.diary.page.n < 2 && this.hi || height(me.x, me.z) < 27 || this.c.weather.fog > .5) return; if ((this.lastHigh ??= -999) > this.c.time() - 240) return; this.lastHigh = this.c.time(); this.hi++; this.c.toast(this.hi === 1 ? 'You can see half the world from up here. Where’s that spyglass?' : 'A good place for the spyglass.', 3600); }
   /** somebody who has none yet, on top of something high: a word about where it might be */

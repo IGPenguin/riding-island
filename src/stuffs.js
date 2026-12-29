@@ -1,7 +1,7 @@
 // What the newer clothes are made of, drawn dot by dot like the stuffs in dress.js: mail, hammered iron, quilted cloth, worn hide, bone, bamboo, braided grass,
 // and cloth with a pattern. Patterns never come from colours on the triangles, those are far too large. Needs BUMP and KINDS before it.
 /** the fourth number of a colour. A tenth or more behind the point changes a detail, see the shader */
-export const MAIL = 16, PLATE = 17, QUILT = 18, STUDDED = 19, HIDE = 20, HERALD = 21, WOVEN = 22, BONE = 23, JUTE = 24, GLASS = 25, GLOSS = 26, SWIM = 27, BAMBOO = 28, PLUME = 29, BRAID = 13.35;
+export const MAIL = 16, PLATE = 17, QUILT = 18, STUDDED = 19, HIDE = 20, HERALD = 21, WOVEN = 22, BONE = 23, JUTE = 24, GLASS = 25, GEM = 25.5, GLOSS = 26, SATIN = 26.5, TIGHTS = 26.8, SWIM = 27, BAMBOO = 28, PLUME = 29, BRAID = 13.35;
 export const STUFFS = `
 float kMe=0.;
 float h21(vec2 p){return fract(sin(dot(p,vec2(41.3,17.7)))*4375.5);}
@@ -54,9 +54,12 @@ void more(float k,vec3 p,vec3 n,float hem,inout vec3 c,out float h,out float ro)
     vec2 t=f>.2?vec2((p.x+p.z*1.3)*1.,p.y):q;float H=f>.2?.0078:.0105,y=t.y/H,r=floor(y),v=fract(y)-.5,s=mod(r,2.)*2.-1.,u=t.x/(H*1.15)+s*v*.95+.5*r,z=fract(u)-.5,w=thin(max(fwidth(u),fwidth(y))*1.7),st=sqrt(max(0.,1.-3.2*v*v))*sqrt(max(0.,1.-3.0*z*z));
     float fb=cn(vec3(t.x*260.+v*90.*s,t.y*420.,3.)).r;c*=mix(.80,.34+.74*st,w)*(.78+.40*fb)*(.86+.28*h21(vec2(floor(u),r)));h=st*.0024*w+fb*.0003;ro=.92;
   }else if(k<26.){ /* glass the sea has ground: dull at the edge, light inside */
-    c*=.80+.30*a.g+.25*l.r;c=mix(c,c*1.5+.10,smoothstep(.55,.9,a.r)*.4);h=(b.r-.5)*.0003;ro=.20+.16*b.g;
+    if(f>.3){ /* a cut stone: every facet throws the light another way */ float z=abs(sin(dot(n,vec3(7.3,11.1,5.7))+dot(normalize(p-vec3(0.,1.2,0.)),n)*3.)),y=abs(sin(dot(n,vec3(13.,4.,9.))*1.7));c*=.38+1.5*z*z*z+.55*y;c+=vec3(.9)*pow(z*y,9.)*.55;kMe=.25;ro=.07;}else{
+    c*=.80+.30*a.g+.25*l.r;c=mix(c,c*1.5+.10,smoothstep(.55,.9,a.r)*.4);h=(b.r-.5)*.0003;ro=.20+.16*b.g;}
   }else if(k<27.){ /* smooth and hard: coral, pearl, glazed clay */
-    c*=.86+.22*a.g;c=mix(c,c*.62,smoothstep(.62,.9,b.r)*.5);h=(b.g-.5)*.0004;ro=.30+.15*a.r;
+    if(f>.7){ /* close-knit tights: matt rhombs on a finer ground */ vec2 t=vec2(atan(p.x-sign(p.x)*.10,p.z+.03)*.062,p.y),g=vec2(t.x+t.y*.55,t.x-t.y*.55)/.0155;vec2 r=abs(fract(g)-.5);float d=min(r.x,r.y),w=thin((fwidth(g.x)+fwidth(g.y))*.8),kn=sin(p.y*2600.)*thin(fwidth(p.y)*2600.);c*=mix(1.,1.+1.5*smoothstep(.10,.04,d),w)*(.95+.05*kn);h=smoothstep(.12,.03,d)*.0006*w;ro=.72;}
+    else if(f>.3){ /* satin: long soft lights that follow the folds */ float s_=cn(vec3(p.x*9.,p.y*2.2,p.z*9.)).r,s2=cn(vec3(p.x*26.,p.y*6.,p.z*26.)).g;c*=.62+.80*s_*s_+.25*s2;c+=c*.8*smoothstep(.58,.85,s_);h=(s_-.5)*.0030+(s2-.5)*.0010;ro=.36+.12*a.g;if(hem<.0060&&hem>=0.)c*=.72;}else{
+    c*=.86+.22*a.g;c=mix(c,c*.62,smoothstep(.62,.9,b.r)*.5);h=(b.g-.5)*.0004;ro=.30+.15*a.r;}
   }else if(k<28.){ /* swimming things: jersey in two colours. .1 stripes, .2 a coral reef, .3 blossoms, .4 dark sleeves and sides, .0 plain */
     vec2 t=cloth(p);float ed=0.;if(f>.05&&f<.15){float s=abs(fract(p.y*30.)-.5)-.25;c=mix(vec3(.72,.65,.50),c,smoothstep(-.03,.03,s));ed=1.;}
     else if(f<.25&&f>.15){vec2 g=t*44.,w_=cn(vec3(g*.23,2.)).rg-.5;g+=w_*3.2;float br=min(abs(sin(g.x*1.3+1.2*sin(g.y*.9))),abs(sin(g.y*1.1+1.5*sin(g.x*.7+2.))));c=mix(c,vec3(.86,.60,.46),smoothstep(.17,.11,br)*thin(fwidth(g.x)*.9)*.9);}

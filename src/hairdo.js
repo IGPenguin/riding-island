@@ -10,11 +10,11 @@ export const HIGH = tieAt(1.660, -.160, .0125, v(0, .20, -1)), LOW = tieAt(1.588
 const down = (a, b, L) => { const A = v(...a), d = v(...b).sub(A).normalize(); return Array.from({ length: KN }, (_, i) => A.clone().addScaledVector(d, i * L)); }, flip = P => P.map(q => v(-q.x, q.y, q.z));
 /** a braid is heavy: tied at the nape, and down from there */
 const NAPE = [LOW.p.toArray(), LOW.p.clone().add(v(0, -.037, -.014)).toArray()];
-const BEHIND = [HIGH.p.clone().addScaledVector(HIGH.n, -.003).toArray(), HIGH.p.clone().add(v(0, -.003, -.034)).toArray()];
-/** seg: metres between two weights. flap: how much the air behind her shakes it. drag: how much the air holds, rub: how soon a swing dies, stiff: how far it stands off the tie, wide: how thick it is where it lies on her.
+const BEHIND = [HIGH.p.clone().addScaledVector(HIGH.n, -.003).toArray(), HIGH.p.clone().add(v(0, -.017, -.030)).toArray()];
+/** seg: metres between two weights. lee: how much of the wind reaches it behind her head. flap: how much the air behind her shakes it. drag: how much the air holds, rub: how soon a swing dies, stiff: how far it stands off the tie, wide: how thick it is where it lies on her.
  * rest: where the strings lie at rest (middle, right, left, and two outer ones), run: which of them move */
 export const STYLE = {
-  pony: { seg: .036, drag: .17, rub: 1.3, stiff: .13, firm: .17, wide: .017, rest: [down(...BEHIND, .036)], run: [0] }, plait: { low: 1, seg: .041, drag: .050, rub: 2.6, stiff: .10, firm: .40, flap: .16, wide: .015, rest: [down(...NAPE, .041)], run: [0] }, bun: { seg: .036, rest: [down(...BEHIND, .036)], run: [] },
+  pony: { seg: .036, drag: .13, lee: .72, rub: 1.5, stiff: .040, firm: .12, wide: .017, rest: [down(...BEHIND, .036)], run: [0] }, plait: { low: 1, seg: .041, drag: .050, rub: 2.6, stiff: .10, firm: .40, flap: .16, wide: .015, rest: [down(...NAPE, .041)], run: [0] }, bun: { seg: .036, rest: [down(...BEHIND, .036)], run: [] },
   plaits: { part: 0, seg: .036, drag: .055, rub: 1.8, stiff: .10, firm: .75, flap: .16, wide: .013, rest: [down([0, 1.572, -.16], [0, 1.536, -.16], .036), down([-.061, 1.575, -.120], [-.071, 1.541, -.124], .036), down([.061, 1.575, -.120], [.071, 1.541, -.124], .036)], run: [1, 2] },
   loose: { part: .012, seg: .036, drag: .22, rub: 2.4, stiff: .03, firm: .04, wide: .011, home: 9, sheet: .082, run: [0, 1, 2, 3, 4], flat: 1 },
   bob: { part: .026, seg: .0108, drag: .17, rub: 3, stiff: .12, firm: .6, wide: .004, home: 90, head: 1, flat: 1, run: [0, 1, 2, 3, 4], rest: [[[0, 1.598, -.166], [0, 1.512, -.146]], [[-.091, 1.602, -.078], [-.080, 1.517, -.076]], [[.091, 1.602, -.080], [.080, 1.517, -.078]], [[-.081, 1.604, -.006], [-.067, 1.519, .006]], [[.081, 1.604, -.014], [.069, 1.519, -.002]]].map(([a, b]) => down(a, b, .0108)) },
@@ -30,8 +30,11 @@ const FRONT = [[.078, 1.600, -.092], [.080, 1.566, -.094], [.086, 1.534, -.080],
 STYLE.slick = { ...STYLE.loose, part: undefined }; { const o = [[.0775, 1.604, -.014], [.0785, 1.568, -.008], [.081, 1.534, .001], [.086, 1.505, .011], [.092, 1.478, .022], [.097, 1.446, .034], [.099, 1.412, .047], [.100, 1.377, .058], [.100, 1.341, .070]].map(q => v(...q)); STYLE.loose = { ...STYLE.loose, curtain: 1, face: 1, rest: [BACK, flip(SIDE), SIDE, flip(o), o] }; } STYLE.strands = { ...STYLE.pony, face: 1, run: [0, 1, 2], rest: [STYLE.pony.rest[0], ...[-1, 1].map(s => down([s * .0640, 1.664, .0265], [s * .0745, 1.630, .0285], .036))] };
 /** waves: at the sides they fall in front of the shoulders */
 const CURTAIN = [[.086, 1.600, -.052], [.089, 1.566, -.046], [.092, 1.534, -.034], [.096, 1.505, -.018], [.099, 1.478, .000], [.101, 1.446, .019], [.102, 1.412, .036], [.102, 1.377, .052], [.102, 1.341, .066]].map(q => v(...q)); STYLE.wavy = { ...STYLE.loose, face: 0, part: -.020, rest: [BACK, flip(SIDE), SIDE, flip(CURTAIN), CURTAIN] };
+/** the same styles down to the waist. as: whose shape it is; the lines they rest on go on downwards */
+const further = (P, L) => { const Q = P.map(q => q.clone()), e = Q.at(-1); for (let i = 1; i < 14; i++) Q.push(v(e.x * (1 + .006 * i), e.y - .036 * i, e.z)); const O = [Q[0].clone()]; let j = 1, from = Q[0].clone(); while (O.length < KN) { let left = L; while (from.distanceTo(Q[j]) < left) { left -= from.distanceTo(Q[j]); from = Q[j++].clone(); } from.lerp(Q[j], left / from.distanceTo(Q[j])); O.push(from.clone()); } return O; };
+const LONGER = { pony: [.060, { drag: .070, lee: .62, rub: 1.7, stiff: .020, firm: .06, flap: .24, wide: .019 }], plait: [.064, { drag: .040, firm: .30 }], plaits: [.057, { drag: .046, firm: .55 }], loose: [.054, { drag: .19 }] }; const longer = (k, e = '') => { const [seg, o] = LONGER[k], S = STYLE[k + e]; STYLE['long' + k + e] = { ...S, ...o, seg, as: k, rest: S.rest.map(P => further(P, seg)) }; };
 /* hood: what shows at her forehead when a hood is up. '~': the same style flat under a hat or a band; what is tied is tied at the nape then. '=': flat under a band, the tie where it was */
-{ const b = [LOW.p.toArray(), LOW.p.clone().add(LOW.n).toArray()]; for (const k of ['pony', 'bun', 'strands']) STYLE[k + '~'] = { ...STYLE[k], low: 1, rest: [down(...b, STYLE[k].seg), ...STYLE[k].rest.slice(1)] }; for (const k of ['pony', 'plait', 'bun', 'plaits', 'strands']) STYLE[k + '='] = { ...STYLE[k] }; STYLE['plait~'] = { ...STYLE.plait }; for (const k in STYLE) if (STYLE[k].flat) STYLE[k + '~'] = { ...STYLE[k] }; STYLE.hood = { ...STYLE['bun~'] }; }
+{ const b = [LOW.p.toArray(), LOW.p.clone().add(v(0, -.030, -.022)).toArray()]; for (const k of ['pony', 'bun', 'strands']) STYLE[k + '~'] = { ...STYLE[k], low: 1, rest: [down(...b, STYLE[k].seg), ...STYLE[k].rest.slice(1)] }; for (const k of ['pony', 'plait', 'bun', 'plaits', 'strands']) STYLE[k + '='] = { ...STYLE[k] }; STYLE['plait~'] = { ...STYLE.plait }; for (const k in STYLE) if (STYLE[k].flat) STYLE[k + '~'] = { ...STYLE[k] }; for (const k in LONGER) for (const e of ['', '~', '=']) if (STYLE[k + e]) longer(k, e); STYLE.hood = { ...STYLE['bun~'] }; }
 
 // ---- streams ----
 /** a line of { p, n, r } with the same distance between its points */
@@ -108,18 +111,18 @@ function ribbon(G, L, w, kind, ao = () => 1, col = 0, rnd = .5, u0 = .02, u1 = .
   if (G.d) for (let k = 0; k < m; k += 2) { const a = b + k * 3, d = b + min(m, k + 2) * 3; G.d.push(a, a + 2, d, a + 2, d + 2, d); }
 }
 /** a tail of hair behind the tie: round bunches that stay together, thinning out in points. Offsets across and out from the middle string */
-function tail(G, r) {
+function tail(G, r, seg = .036) {
   const B = 9, bunch = Array.from({ length: B }, (_, i) => { const a = i * 2.39996, q = sqrt((i + .5) / B); return { x: cos(a) * q, y: sin(a) * q, end: .82 + .18 * r(), ph: r() * 6 }; }), R = k => mix(.0098, .0265, ss(0, .28, k)) * (1 - .62 * ss(.45, 1, k));
   for (let i = 0; i < 50; i++) {
     const ring = i < 24 ? 1 : i < 39 ? .68 : .34, a0 = (i * .618034 % 1) * PI * 2, X = cos(a0) * ring, Y = sin(a0) * ring, b = bunch.reduce((p, q) => hypot(p.x - X, p.y - Y) < hypot(q.x - X, q.y - Y) ? p : q), end = b.end * (.90 + .10 * r()), w = (i % 9 === 4 ? .0062 : .0112) * (.85 + .3 * r()), pt = [];
-    for (let k = 0; k <= 14; k++) { const u = k / 14 * end, q = ss(.18, .95, u) * .66, rr = R(u) * (1 + (i % 7 - 3) * .022), x = mix(X, b.x * .9 + (X - b.x) * .28, q) * rr * 1.12 + .0032 * sin(u * 7 + b.ph) * ss(.1, .5, u), y = mix(Y, b.y * .9 + (Y - b.y) * .28, q) * rr * .92 + .0028 * cos(u * 6 + b.ph * 1.7) * ss(.1, .5, u); pt.push({ o: v(x, y, 0), p: v(x, y, u * .29), n: v(mix(X, x / rr, .6), mix(Y, y / rr, .6) + .18, 0).normalize(), r: [0, u * 7.96, 1] }); }
+    for (let k = 0; k <= 14; k++) { const u = k / 14 * end, q = ss(.18, .95, u) * .66, rr = R(u) * (1 + (i % 7 - 3) * .022), x = mix(X, b.x * .9 + (X - b.x) * .28, q) * rr * 1.12 + .0032 * sin(u * 7 + b.ph) * ss(.1, .5, u), y = mix(Y, b.y * .9 + (Y - b.y) * .28, q) * rr * .92 + .0028 * cos(u * 6 + b.ph * 1.7) * ss(.1, .5, u); pt.push({ o: v(x, y, 0), p: v(x, y, u * 8 * seg), n: v(mix(X, x / rr, .6), mix(Y, y / rr, .6) + .18, 0).normalize(), r: [0, u * 7.96, 1] }); }
     ribbon(G, pt, t => w * (.62 + .55 * ss(0, .3, t)) * (1 - .55 * t * t * t), 4, t => mix(.62, 1, ss(-.75, .7, Y)) * mix(.84, 1, ss(0, .25, t)) * mix(.70, 1, ring), (r() * 4) | 0, (b.ph / 6 * .7 + r() * .3) % 1, .05, .95, .42, 1);
   }
 }
 /** a plait on a string (g: 0 middle, 1 right, 2 left), tied off with a small brush below. Tells where the lower tie sits */
 function braid(G, g, len, r0, r1, period, st) {
   const tip = k => k < .84 ? mix(r0, r1, k / .84) : k < .865 ? r1 * .62 : k < .93 ? r1 * (.62 + .42 * ss(.87, .92, k)) : r1 * 1.04 * (1 - .95 * ss(.93, 1, k));
-  plait(G, len * st, period, tip, g ? 46 : 60, 7, (L, x, y, z, m, k, ao, id) => { L.p.push(x, y, 0); L.n.push(m.x, m.y, m.z); L.t.push(0, 0, 1); L.r.push(0, z / st + .02, 0); L.h.push(ao, .42 + .58 * k, id, 4 + g * .1); }); return { g, at: len * .85, r: r1 * .80 };
+  plait(G, len * st, period, tip, Math.round((g ? 1278 : 1463) * st), 7, (L, x, y, z, m, k, ao, id) => { L.p.push(x, y, 0); L.n.push(m.x, m.y, m.z); L.t.push(0, 0, 1); L.r.push(0, z / st + .02, 0); L.h.push(ao, .42 + .58 * k, id, 4 + g * .1); }); return { g, at: len * .85, r: r1 * .80 };
 }
 /** a plait wound into a snail behind her head */
 function bun(G, O, { p: TIE, n: OUT }) {
@@ -131,7 +134,7 @@ function bun(G, O, { p: TIE, n: OUT }) {
 /** where the strings lie at rest: x across (-2 right .. 2 left), s down */
 const refOf = S => ([x, s]) => { const e = abs(x), g = x < 0 ? 1 : 2, i = floor(min(KN - 1.001, max(0, s))), at = q => S.rest[q][i].clone().lerp(S.rest[q][i + 1], min(KN - 1, max(0, s)) - i); return e > 1 ? at(g).lerp(at(g + 2), e - 1) : at(0).lerp(at(g), e); };
 /** long hair down her back: a place on a half ring between the middle string and the side */
-const backwards = (x, s) => { const f = min(7.999, max(0, s)), j = floor(f), Bk = BACK[j].clone().lerp(BACK[j + 1], f - j), Sd = SIDE[j].clone().lerp(SIDE[j + 1], f - j), g = x < 0 ? -1 : 1, e = abs(x), sn = min(1, e), c = sqrt(1 - sn * sn), q = max(0, e - 1); return { p: v(g * (Sd.x * sn + .004 * q), mix(Sd.y, Bk.y, c), Sd.z + (Bk.z - Sd.z) * c + .012 * q), n: v(g * sn * .9, .05, -c - .25 + .5 * q).normalize() }; };
+const backwards = (x, s, B = BACK, A = SIDE) => { const f = min(7.999, max(0, s)), j = floor(f), Bk = B[j].clone().lerp(B[j + 1], f - j), Sd = A[j].clone().lerp(A[j + 1], f - j), g = x < 0 ? -1 : 1, e = abs(x), sn = min(1, e), c = sqrt(1 - sn * sn), q = max(0, e - 1); return { p: v(g * (Sd.x * sn + .004 * q), mix(Sd.y, Bk.y, c), Sd.z + (Bk.z - Sd.z) * c + .012 * q), n: v(g * sn * .9, .05, -c - .25 + .5 * q).normalize() }; };
 /** a stream over her head from a to the place x on the ring, then down along the strings. Below the head it lets go of the skull little by little */
 function fall(a, x, hang, { low = 1.6, hug = 0, veil = 0, soft = 1.2, seg = .036, easy = 0 } = {}) {
   const e = hang(x, 0), P = over(a, e.p, 24, low, hug, veil), gap = e.p.clone().sub(P[24].p); P.forEach((q, k) => { const t = ss(.42, 1.02, k / 24); q.p.addScaledVector(gap, t); q.n.lerp(e.n, t * .8).normalize(); }); const top = even(P, KH).map(q => ({ ...q, r: [x, 0, 0] })), l = top[KH], L = top; for (let k = 1; k <= KD; k++) { const s = k / KD * 8, q = hang(x, s), t = ss(0, soft, s); q.p.lerp(l.p.clone().add(v(0, -seg * s, 0)), 1 - t); q.n.lerp(l.n, 1 - t).normalize(); L.push({ p: q.p, n: q.n, r: [x, s, 0] }); }
@@ -163,7 +166,7 @@ const row = L => { const c = new THREE.CatmullRomCurve3(L.map(q => v(...q))); re
 /** the parting: metres from the middle (to her left), from the hairline to the crown. The skin draws the same line (partX) */
 const parting = x => { const a0 = atan2(partX(x, .05), .094), P = [onScalp(way(abs(a0), line(a0) - .015, sign(x) || 1)).p.toArray(), ...[[.018, 1.7], [-.012, 1.73], [-.040, 1.74], [-.070, 1.74], [-.098, 1.725]].map(([z, y]) => onScalp(v(partX(x, z), y, z).sub(MID)).p.toArray())]; return row(P); };
 function loose(G, S, r, full, O) {
-  const part = parting(S.part); for (const side of [-1, 1]) { const F = new Field(36, u => fall(part(u ** 1.15).add(v(side * .0006, 0, 0)), side * sin((1 - u) ** .95 * PI / 2), backwards, { low: 1.2, hug: .85 * (1 - u) ** 2, easy: 3 })); mantle(G, F, S, r, { all: .23, full, lift: .0048, root: .006, edge: 1 }); }
+  const part = parting(S.part); for (const side of [-1, 1]) { const F = new Field(36, u => fall(part(u ** 1.15).add(v(side * .0006, 0, 0)), side * sin((1 - u) ** .95 * PI / 2), (x, s) => backwards(x, s, S.rest[0], S.rest[2]), { seg: S.seg, low: 1.2, hug: .85 * (1 - u) ** 2, easy: 3 })); mantle(G, F, S, r, { all: .23, full, lift: .0048, root: .006, edge: 1 }); }
   framing(G, S, r, 2, PARTED(part), 6.2, 15); across(G, O, r, S.part, full); temples(G, S, r, full); nape(G, r, O);
 }
 /** fine hair from the hairline back, under the locks that sweep over it */
@@ -252,8 +255,8 @@ function undercut(G, S, r, full, O) {
 }
 const MADE = {};
 export function make(k) {
-  if (MADE[k]) return MADE[k]; const G = new Locks(), r = rng(99), S = STYLE[k], full = !/[~=]$/.test(k) ? 1 : k.endsWith('=') ? .24 : ({ 'pixie~': .04, 'undercut~': .04, 'bob~': .12, 'curly~': .10, 'loose~': .18, 'slick~': .18, 'wavy~': .12 })[k] ?? .4, id = k.replace(/[~=]/, ''), O = S.rest[0][0].clone(), ties = []; G.t = []; G.d = []; G.n_ = 0;
+  if (MADE[k]) return MADE[k]; const G = new Locks(), r = rng(99), S = STYLE[k], full = !/[~=]$/.test(k) ? 1 : k.endsWith('=') ? .24 : ({ 'pixie~': .04, 'undercut~': .04, 'bob~': .12, 'curly~': .10, 'loose~': .18, 'slick~': .18, 'wavy~': .12 })[k.replace('long', '')] ?? .4, id = S.as || k.replace(/[~=]/, ''), O = S.rest[0][0].clone(), ties = []; G.t = []; G.d = []; G.n_ = 0;
   if (id === 'hood') combed(G, LOW, r, .4); else if (id === 'loose') loose(G, S, r, full, O); else if (id === 'bob') bob(G, S, r, full, O); else if (id === 'pixie') pixie(G, S, r, full, O); else if (id === 'slick') back(G, S, r, full, O); else if (id === 'wavy') wavy(G, S, r, full, O); else if (id === 'curly') curly(G, S, r, full, O); else if (id === 'buzz') stubble(G, r, O); else if (id === 'undercut') undercut(G, S, r, full, O); else if (id === 'plaits') { for (const [g, s] of [[1, -1], [2, 1]]) { const Q = S.rest[g][0], n = v(s * .5, -.6, -.35).normalize(); combed(G, { p: Q.clone(), n }, r, full, s); ties.push(braid(G, g, 7.94, .0128, .0080, .053, S.seg)); } across(G, O, r, 0, full, 20); }
-  else { const Z = S.low ? LOW : HIGH; combed(G, Z, r, full); if (id === 'pony' || id === 'strands') tail(G, r); if (id === 'strands') framing(G, S, r, 1, LOOSENED, 4.8); if (id === 'plait') ties.push(braid(G, 0, 7.94, .0162, .0100, .064, S.seg)); if (id === 'bun') bun(G, O, Z); }
+  else { const Z = S.low ? LOW : HIGH; combed(G, Z, r, full); if (id === 'pony' || id === 'strands') tail(G, r, S.seg); if (id === 'strands') framing(G, S, r, 1, LOOSENED, 4.8); if (id === 'plait') ties.push(braid(G, 0, 7.94, .0162, .0100, .064, S.seg)); if (id === 'bun') bun(G, O, Z); }
   const g = new THREE.BufferGeometry(), A = (n, a, q) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, q)), main = G.i.length, dark = G.d.length, idx = new (G.p.length / 3 > 65535 ? Uint32Array : Uint16Array)(main + dark); idx.set(G.i); idx.set(G.d, main); A('position', G.p, 3); A('normal', G.n, 3); A('uv', G.uv, 2); A('aH', G.h, 4); A('aR', G.r, 3); A('aT', G.t, 3); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.setDrawRange(0, main); g.userData.main = main; g.userData.dark = [main, dark]; return MADE[k] = { g, ties };
 }

@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { Kit, kitMat, strawMat } from './dress.js';
 import { tint, soften } from './dye.js';
 import { lame, strap, clasp, hide, along, upright, near, BRASS } from './armour.js';
+import { LIFT } from './dress.js';
 import { knighthelm, hidehelm, plume } from './helms.js';
-import { JUTE, WOVEN, GLOSS } from './stuffs.js';
+import { JUTE, WOVEN, GLOSS, SATIN } from './stuffs.js';
 const { PI, sin, cos, abs, max, min, hypot, sqrt, sign } = Math, V = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V(x, y, z), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, RAD = PI / 180;
 /** kinds of stuff, see KINDS in dress.js */
 const CLOTH = .02, LEATHER = 1, PALM = 6, WOOD = 8, COCO = 9, PLAIN = 10;
@@ -18,38 +19,38 @@ function reach(T, o, d) {
     const tx = o.x - ax, ty = o.y - ay, tz = o.z - az, u = (tx * px + ty * py + tz * pz) / D; if (u < -1e-4 || u > 1.0001) continue; const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, w = (d.x * qx + d.y * qy + d.z * qz) / D; if (w < -1e-4 || u + w > 1.0001) continue; far = max(far, (e2x * qx + e2y * qy + e2z * qz) / D);
   } return far;
 }
-const tris = (R, names, keep) => { const L = []; R.body.traverse(m => { if (!m.isSkinnedMesh || !names.includes(m.material.name)) return; const P = m.geometry.userData.full || m.geometry.attributes.position, I = m.geometry.index; for (let i = 0; i + 2 < I.count; i += 3) { const t = [0, 1, 2].map(q => new V().fromBufferAttribute(P, I.getX(i + q))); if (keep(t[0])) L.push(t); } }); return pack(L); }; /* full: her head with the hair on it (scalp.js) */
+export const tris = (R, names, keep) => { const L = []; R.body.traverse(m => { if (!m.isSkinnedMesh || !names.includes(m.material.name)) return; const P = m.geometry.userData.full || m.geometry.attributes.position, I = m.geometry.index; for (let i = 0; i + 2 < I.count; i += 3) { const t = [0, 1, 2].map(q => new V().fromBufferAttribute(P, I.getX(i + q))); if (keep(t[0])) L.push(t); } }); return pack(L); }; /* full: her head with the hair on it (scalp.js) */
 /** made once, then only copied: she changes her clothes in no time */
 const KEEP = new Map();
-const kept = (id, f, key = () => '') => (K, F, R, w) => {
+export const kept = (id, f, key = () => '') => (K, F, R, w) => {
   const k = id + key(w); let q = KEEP.get(k); if (!q) { q = new Kit(R); q.hide = f(q, F, R, w) || []; KEEP.set(k, q); }
   const b = K.p.length / 3, add = (a, l) => { for (const e of l) a.push(e); }; add(K.p, q.p); add(K.c, q.c); add(K.si, q.si); add(K.sw, q.sw); for (const i of q.i) K.i.push(b + i); for (const i in q.n) K.n[b + +i] = q.n[i]; for (const i in q.h) K.h[b + +i] = q.h[i]; return q.hide;
 };
 
 // ---- on her head ----
-const C = v(0, 1.615, -.075);
+export const C = v(0, 1.615, -.075);
 /** the way out from the middle of her head: a round from the front to her left, e up; both in degrees */
-const out = (a, e) => v(sin(a * RAD) * cos(e * RAD), sin(e * RAD), cos(a * RAD) * cos(e * RAD));
+export const out = (a, e) => v(sin(a * RAD) * cos(e * RAD), sin(e * RAD), cos(a * RAD) * cos(e * RAD));
 /** a line round the head by its height in front, at the sides and behind */
-const line = (f, s, b) => { const B = (f - b) / 2, q = (f + b) / 2, D = (q - s) / 2, A = (q + s) / 2; return a => A + B * cos(a * RAD) + D * cos(2 * a * RAD); };
+export const line = (f, s, b) => { const B = (f - b) / 2, q = (f + b) / 2, D = (q - s) / 2, A = (q + s) / 2; return a => A + B * cos(a * RAD) + D * cos(2 * a * RAD); };
 let SKULL = null; const skull = R => SKULL ??= tris(R, ['head', 'hair'], p => p.y > 1.50 && abs(p.x) < .083);
 /** a place on her head, h above the hair */
-const spot = (R, a, e, h = 0) => { const d = out(a, e); return C.clone().addScaledVector(d, reach(skull(R), C, d) + h); };
-const onHead = K => { const w = [[K.bone('Head'), 1]]; return () => w; };
+export const spot = (R, a, e, h = 0) => { const d = out(a, e); return C.clone().addScaledVector(d, reach(skull(R), C, d) + h); };
+export const onHead = K => { const w = [[K.bone('Head'), 1]]; return () => w; };
 /** the same line, taut: small hollows are bridged */
-function loop(R, el, n, h) { const L = Array.from({ length: n }, (_, i) => { const a = i / n * 360, d = out(a, el(a)); return { a, d, r: reach(skull(R), C, d) }; }), r = L.map(q => q.r); return L.map((q, i) => ({ ...q, r: max(r[i], (r[(i + 1) % n] + r[(i + n - 1) % n]) / 2, (r[(i + 2) % n] + r[(i + n - 2) % n]) / 2) + h })); }
+export function loop(R, el, n, h) { const L = Array.from({ length: n }, (_, i) => { const a = i / n * 360, d = out(a, el(a)); return { a, d, r: reach(skull(R), C, d) }; }), r = L.map(q => q.r); return L.map((q, i) => ({ ...q, r: max(r[i], (r[(i + 1) % n] + r[(i + n - 1) % n]) / 2, (r[(i + 2) % n] + r[(i + n - 2) % n]) / 2) + h })); }
 /** a band with edges that turn in. half: how wide, in degrees up and down */
 function band(K, R, el, half, h, col, fold = 0) {
   const n = 56, ROW = [[-1, -.0055], [-1, .0002], [-.55, .0012], [0, .0016], [.55, .0012], [1, .0002], [1, -.0055]], L = ROW.map(([k, o]) => loop(R, a => el(a) + k * half(a), n, h + o)); /* one ring for each row */
   K.sheet(n, ROW.length - 1, (u, t) => { const j = Math.round(t * (ROW.length - 1)), i = Math.round(u * n) % n, q = L[j][i], f = fold && j > 0 && j < 6 ? fold * sin(q.a * .19 + j * 2.1) * sin(q.a * .073 + j) : 0; return C.clone().addScaledVector(q.d, q.r + f).toArray(); }, (u, t) => { const k = .90 + .16 * sin(t * 9 + u * 40); return [col[0] * k, col[1] * k, col[2] * k, col[3]]; }, onHead(K), true);
 }
 /** a round cord along points */
-function tube(K, L, r, col, wt, sides = 5) {
+export function tube(K, L, r, col, wt, sides = 5) {
   const n = L.length - 1, F = []; let s = null; L.forEach((p, i) => { const t = v().subVectors(L[min(n, i + 1)], L[max(0, i - 1)]).normalize(); s = (s ? s : abs(t.y) < .9 ? v(0, 1, 0) : v(1, 0, 0)).clone(); s.addScaledVector(t, -s.dot(t)).normalize(); F.push([s, v().crossVectors(t, s)]); }); const rr = typeof r === 'function' ? r : () => r;
   K.sheet(n, sides, (u, t) => { const i = Math.round(u * n), a = t * 2 * PI, [x, y] = F[i], q = rr(i / n); return L[i].clone().addScaledVector(x, cos(a) * q).addScaledVector(y, sin(a) * q).toArray(); }, col, wt);
 }
 /** a frame to put a flower on: z looks out of the flower */
-const frame = (z, up = v(0, 1, 0)) => { z = z.clone().normalize(); const x = v().crossVectors(up, z).normalize(); return { x, y: v().crossVectors(z, x), z }; };
+export const frame = (z, up = v(0, 1, 0)) => { z = z.clone().normalize(); const x = v().crossVectors(up, z).normalize(); return { x, y: v().crossVectors(z, x), z }; };
 /** a petal or a leaf: L long, W wide, starting at angle a, rising by lift, its edge cupped */
 function petal(K, o, f, a, L, W, lift, cup, c0, c1, wt, { tip = .55, start = 0, nu = 2, nv = 3, wave = 0, end = .985 } = {}) {
   const d = f.x.clone().multiplyScalar(cos(a)).addScaledVector(f.y, sin(a)), s = v().crossVectors(f.z, d);
@@ -73,7 +74,7 @@ function knot(K, p, d, col, size, ends, wt) {
   ends.forEach(([x, len, w, curl]) => K.sheet(2, 6, (u, t) => { const s = (u - .5) * w * mix(.6, 1.25, t), q = t * len; return p.clone().addScaledVector(f.x, x * q + s).addScaledVector(f.y, -q * .92 - .02 * t * t + (t === 1 ? (u - .5) * w * .5 : 0)).addScaledVector(f.z, size * .3 + curl * sin(t * 2.6) + .004 * cos(u * 6)).toArray(); }, col, wt));
 }
 /** hair that falls over the back of her head, and over the knot of a band */
-export const falls = w => /^(loose|bob|slick|wavy|curly)$/.test(w.hair) ? 1 : 0;
+export const falls = w => /^(loose|longloose|bob|slick|wavy|curly)$/.test(w.hair) ? 1 : 0;
 const RING = line(39, 30, 4); // where a wreath sits
 export const HEADS = {
   bandana: kept('bandana', (K, F, R, w) => { const el = line(50, 27, -19), c = [...lin('#9c2f27'), CLOTH]; band(K, R, el, a => mix(16, 6, ss(20, 165, abs((a + 180) % 360 - 180))), .0050, c, .0011); if (falls(w)) return; const p = spot(R, 180, el(180), .011); knot(K, p, out(180, -8), c, .011, [[.35, .085, .030, .014], [-.30, .070, .028, .010]], onHead(K)); }, falls),
@@ -88,6 +89,10 @@ export const HEADS = {
     const wt = onHead(K), gold = [...lin('#e0ae35'), 2]; const T = tris(R, ['head'], p => p.y > 1.565 && p.y < 1.66 && abs(p.x) > .068 && p.z > -.12), low = { [-1]: null, 1: null };
     for (let i = 0; i < T.length; i += 3) { const s = sign(T[i]); if (abs(T[i]) > .0715 && (!low[s] || T[i + 1] < low[s].y)) low[s] = v(T[i], T[i + 1], T[i + 2]); }
     for (const s of [-1, 1]) { const p = low[s]; if (!p) continue; const n = 24, r = .0120; tube(K, Array.from({ length: n + 1 }, (_, i) => { const g = i / n * 2 * PI; return p.clone().add(v(s * (.0005 + .0022 * (1 - cos(g))), .003 - r + cos(g) * r, sin(g) * r)); }), t => .0011 + .0009 * sin(t * PI), gold, wt, 7); }
+  }),
+  /** wide rings of gold that swing */
+  goldhoops: kept('goldhoops', (K, F, R) => { const wt = onHead(K), gold = [...lin('#e8b83e'), 2], T = tris(R, ['head'], p => p.y > 1.565 && p.y < 1.66 && abs(p.x) > .068 && p.z > -.12), low = { [-1]: null, 1: null }; for (let i = 0; i < T.length; i += 3) { const s = sign(T[i]); if (abs(T[i]) > .0715 && (!low[s] || T[i + 1] < low[s].y)) low[s] = v(T[i], T[i + 1], T[i + 2]); }
+    for (const s of [-1, 1]) { const p = low[s]; if (!p) continue; const n = 40, r = .0245; tube(K, Array.from({ length: n + 1 }, (_, i) => { const g = i / n * 2 * PI; return p.clone().add(v(s * (.0010 + .0050 * (1 - cos(g))), .0035 - r + cos(g) * r, sin(g) * r * .97)); }), t => .0012 + .0010 * sin(t * PI) + .00025 * sin(t * PI * 60), gold, wt, 8); K.sheet(9, 6, (u, t) => { const a = u * PI * 2, e = t * PI, q = .0030; return [p.x + s * .0030 + cos(a) * sin(e) * q, p.y + .0010 - cos(e) * q, p.z + sin(a) * sin(e) * q]; }, gold, wt, true); }
   }),
   /** a wide cloth round her head, knotted over one ear, with two long ends */
   headsash: kept('headsash', (K, F, R) => { const el = line(44, 27, -19), c = [...lin('#a5432f'), CLOTH], wt = onHead(K); band(K, R, el, a => mix(12, 8, ss(20, 165, abs((a + 180) % 360 - 180))), .0058, c, .0015); const p = spot(R, 126, el(126), .012); knot(K, p, out(126, -6), c, .0125, [[.20, .205, .034, .016], [-.16, .165, .030, .012]], wt); }),
@@ -111,7 +116,7 @@ export const HEADS = {
 
 // ---- round her left wrist ----
 /** places round the wrist: at(angle, how far off the skin, how far along the arm) gives a point and the way out */
-const wrist = (K, F, R) => { const J = R.J, a = J.LeftForeArm.bp, b = J.LeftHand.bp, ax = v().subVectors(b, a).normalize(), o = a.clone().lerp(b, .93), f = frame(ax, v(0, 0, 1)), T = pack(F.T.map(t => t.map(q => F.P[q])).filter(t => t[0].distanceTo(o) < .09)), W = [[K.bone('LeftForeArm'), .6], [K.bone('LeftHand'), .4]]; return { ax, wt: () => W, at: (g, h, s = 0) => { const d = f.x.clone().multiplyScalar(cos(g)).addScaledVector(f.y, sin(g)), q = o.clone().addScaledVector(ax, s); return [q.addScaledVector(d, max(.018, reach(T, q, d)) + h), d]; } }; };
+export const wrist = (K, F, R) => { const J = R.J, a = J.LeftForeArm.bp, b = J.LeftHand.bp, ax = v().subVectors(b, a).normalize(), o = a.clone().lerp(b, .93), f = frame(ax, v(0, 0, 1)), T = pack(F.T.map(t => t.map(q => F.P[q])).filter(t => t[0].distanceTo(o) < .09)), W = [[K.bone('LeftForeArm'), .6], [K.bone('LeftHand'), .4]]; return { ax, wt: () => W, at: (g, h, s = 0) => { const d = f.x.clone().multiplyScalar(cos(g)).addScaledVector(f.y, sin(g)), q = o.clone().addScaledVector(ax, s); return [q.addScaledVector(d, max(.018, reach(T, q, d)) + h), d]; } }; };
 const PEARL = 9;
 export const BANDS = {
   flowerband: kept('flowerband', (K, F, R) => {
@@ -152,6 +157,8 @@ const both = f => { f(1); f(-1); };
 const onFoot = (K, s) => { const S = s > 0 ? 'Left' : 'Right', a = K.bone(S + 'Foot'), b = K.bone(S + 'ToeBase'); return p => { const t = ss(.045, .085, p[2]); return [[a, 1 - t], [b, t]]; }; };
 /** how high her skin is over a place of the ground */
 const skin = (F, x, z) => { const o = v(x, -.05, z), r = reach(foot(F).T, o, v(0, 1, 0)); return r ? min(.16, r - .05) : 0; };
+/** a soft line through [place, value] */
+const tab = (T, z) => { let i = 0; while (i < T.length - 2 && z > T[i + 1][0]) i++; const [a, p] = T[i], [b, q] = T[i + 1], m0 = i ? (q - T[i - 1][1]) / (b - T[i - 1][0]) : (q - p) / (b - a), m1 = i < T.length - 2 ? (T[i + 2][1] - p) / (T[i + 2][0] - a) : (q - p) / (b - a), h = b - a, x = min(1, max(0, (z - a) / h)); return p * (1 + 2 * x) * (1 - x) ** 2 + m0 * h * x * (1 - x) ** 2 + q * x * x * (3 - 2 * x) + m1 * h * x * x * (x - 1); };
 export const SHOES = {
   /** the husk of a coconut under her feet, a cord between the toes. She sinks into it a little, so she is no taller */
   flipflops: kept('flipflops', (K, F) => {
@@ -160,9 +167,20 @@ export const SHOES = {
     both(s => { const wt = onFoot(K, s), at = (i, k, y) => [s * (cx + cos(i / N * 2 * PI) * soft[i % N] * k), y, cz + sin(i / N * 2 * PI) * soft[i % N] * k], ROW = [[.30, .0085], [.90, .0088], [.975, .0105], [1, .0080], [1.01, .0030], [.985, -.0020], [.30, -.0020]]; K.sheet(N, ROW.length - 1, (u, t) => at(Math.round(u * N) % N, ...ROW[Math.round(t * 6)]), (u, t) => [...lin(t < .3 ? '#9a7b52' : '#6a4a2c'), t < .3 ? PALM : COCO], wt, true);
       const g = A.by(.088), post = [g.a + .034, .088], cord = side => { const e = A.by(-.012), end = [side > 0 ? e.b + .004 : e.a - .004, -.012], L = []; for (let i = 0; i <= 12; i++) { const t = i / 12, x = mix(post[0], end[0], t ** .92), z = mix(post[1], end[1], t) + .010 * sin(PI * t), y = max(.012, skin(F, x, z) + .0042); L.push(v(x, i === 12 ? .008 : y, z)); } for (let k = 0; k < 2; k++) for (let i = 1; i < 12; i++) L[i].y = max(L[i].y, (L[i - 1].y + L[i + 1].y) / 2); return [v(post[0], .006, post[1] + .002), ...L].map(p => v(p.x * s, p.y, p.z)); }; for (const e of [-1, 1]) tube(K, cord(e), t => mix(.0030, .0046, ss(0, .4, t)), [...lin('#c8a878'), CLOTH], wt, 6); });
   }),
+  /** pointed, cut low, on a slim heel, with a strap round the ankle. Drawn flat: LIFT raises her heel and the shoe together */
+  satinheels: kept('satinheels', (K, F) => {
+    const red = [...lin('#a01530'), SATIN], sole = [...lin('#1c1012'), LEATHER], gold = [...lin('#e3b23c'), 2], Z0 = -.1290, Z1 = .1600;
+    const half = z => (z < -.112 ? .0340 * sqrt(max(0, (z - Z0) / .017)) : z > .120 ? tab([[.10, .0462], [.120, .0372], [.142, .0225], [Z1, .0040]], z) : tab([[-.112, .0340], [-.085, .0396], [-.04, .0418], [0, .0440], [.04, .0482], [.072, .0496], [.10, .0462], [.120, .0372]], z)), mid = z => mix(mix(.127, .151, ss(-.06, .06, z)), .142, ss(.10, Z1, z)), top = z => tab([[-.129, .098], [-.02, .092], [.045, .066], [.075, .0560], [.10, .0480], [.125, .0390], [.145, .0290], [Z1, .0170]], z), rim_ = z => tab([[-.129, .0660], [-.095, .0580], [-.045, .0385], [.005, .0310], [.045, .0380], [.074, .0520]], z), NV = 44, NU = 30, open = z => { const h = top(z), t = min(1, max(0, (.074 - z) / .022)); return PI - (PI - Math.acos(max(-1, min(1, 1 - 2 * rim_(z) / h)))) * sqrt(t * (2 - t)); };
+    const at = (s, z, th, o = 0) => { const a = sin(th), b = cos(th), low = b > 0, W = half(z) + o, H = top(z), y = H / 2 * (1 - sign(b) * abs(b) ** (low ? .62 : .85)); return v(s * (mid(z) + W * sign(a) * abs(a) ** (low ? .50 : .86)), max(-.0015, y), z); }, zs = t => mix(Z0, Z1, .5 - .5 * cos(PI * t));
+    both(s => { const wt = onFoot(K, s), S = s > 0 ? 'Left' : 'Right'; K.sheet(NU, NV, (u, t) => { const z = zs(t); return at(s, z, mix(-1, 1, u) * open(z)).toArray(); }, (u, t) => abs(u - .5) < .17 * ss(.97, .88, t) ? sole : red, wt);
+      for (const e of [-1, 1]) tube(K, Array.from({ length: 30 }, (_, i) => { const z = mix(Z0 + .002, .0740, i / 29); return at(s, z, e * open(z), .0004); }), .0013, gold, wt, 5);
+      K.sheet(16, 7, (u, t) => { const a = u * PI * 2, c = cos(a), d = sin(a), w = mix(.0300, .0068, ss(0, .62, t) ** .7), l = mix(.0300, .0072, ss(0, .62, t) ** .7), y = mix(.0040, -LIFT + .0006, t); return [s * (.127 + c * w), y, -.0990 + d * l - .010 * t]; }, red, () => [[K.bone(S + 'Foot'), 1]], true); K.sheet(12, 1, (u, t) => { const a = u * PI * 2, r = .0070 * (1 - t); return [s * (.127 + cos(a) * r), -LIFT + .0006, -.1090 + sin(a) * r]; }, sole, () => [[K.bone(S + 'Foot'), 1]], true);
+      const leg = foot(F).T, high = () => [[K.bone(S + 'Leg'), .55], [K.bone(S + 'Foot'), .45]], o = v(.122, .128, -.062), L = Array.from({ length: 36 }, (_, i) => { const a = i / 36 * 2 * PI, d = v(cos(a), 0, sin(a)); return { d, r: reach(leg, o, d) || .034 }; }), P = (i, h, y) => { const q = L[i % 36]; const g = h + .0030 + .0040 * max(0, q.d.z); return v(s * (o.x + q.d.x * (q.r + g)), o.y + y, o.z + q.d.z * (q.r + g)); }, E = [[-.0050, .0002], [-.0044, .0022], [.0044, .0022], [.0050, .0002]]; K.sheet(36, 3, (u, t) => { const [y, h] = E[Math.round(t * 3)]; return P(Math.round(u * 36), h, y).toArray(); }, red, high, true);
+      const p = P(2, .0026, 0), n = v(s * L[2].d.x, 0, L[2].d.z), x = v(0, 1, 0).cross(n).normalize(); K.sheet(14, 3, (u, t) => { const a = u * 2 * PI, r = [.0088, .0080, .0056, 0][Math.round(t * 3)], z = [0, .0022, .0028, .0042][Math.round(t * 3)]; return p.clone().addScaledVector(x, cos(a) * r).add(v(0, sin(a) * r, 0)).addScaledVector(n, z).toArray(); }, (u, t) => t > .5 ? [...lin('#f4ece0'), 26] : gold, high, true); });
+    return [p => abs(p.x) > .03 && p.y < .070 && p.z > .056, p => abs(p.x) > .03 && p.y < .034, p => abs(p.x) > .03 && p.z < -.095 && p.y < .050];
+  }),
   /** cut from one piece of wood: closed over the toes, open behind, the tip turned up */
   clogs: kept('clogs', (K) => {
-    const tab = (T, z) => { let i = 0; while (i < T.length - 2 && z > T[i + 1][0]) i++; const [a, p] = T[i], [b, q] = T[i + 1], m0 = i ? (q - T[i - 1][1]) / (b - T[i - 1][0]) : (q - p) / (b - a), m1 = i < T.length - 2 ? (T[i + 2][1] - p) / (T[i + 2][0] - a) : (q - p) / (b - a), h = b - a, x = min(1, max(0, (z - a) / h)); return p * (1 + 2 * x) * (1 - x) ** 2 + m0 * h * x * (1 - x) ** 2 + q * x * x * (3 - 2 * x) + m1 * h * x * x * (x - 1); };
     const Z0 = -.1310, Z1 = .1620, HALF = [[-.120, .0265], [-.108, .0370], [-.085, .0430], [-.04, .0435], [0, .0455], [.04, .0515], [.07, .0550], [.10, .0510], [.125, .0400], [.146, .0235]], half = z => z < -.120 ? .0265 * sqrt(max(0, (z - Z0) / .011)) : z > .146 ? .0235 * sqrt(max(0, (Z1 - z) / .016)) : tab(HALF, z), mid = z => mix(mix(.127, .151, ss(-.06, .06, z)), .143, ss(.10, Z1, z));
     const top = z => tab([[-.131, .100], [-.02, .094], [.030, .070], [.07, .0600], [.10, .0520], [.125, .0455], [.146, .0410], [.162, .0375]], z), up = z => .030 * ss(.075, .172, z) ** 1.35, rim = z => tab([[-.131, .0570], [-.10, .0530], [-.04, .0490], [.0, .0540], [.034, .0690]], z), NV = 38, NU = 44, open = z => { const h = top(z), t = min(1, max(0, (.036 - z) / .030)); return PI - (PI - Math.acos(max(-1, min(1, 1 - 2 * rim(z) / h)))) * sqrt(t * (2 - t)); };
     both(s => { const wt = onFoot(K, s); K.sheet(NU, NV, (u, t) => { const z = mix(Z0, Z1, .5 - .5 * cos(PI * t)), i = Math.round(u * NU) % NU, M = NU / 2, inn = i >= M, m = open(z), th = inn ? mix(m, -m, (i - M) / (M - 1)) : mix(-m, m, i / (M - 1)), a = sin(th), b = cos(th), low = b > 0 /* square below, round above */, W = max(.0004, half(z) - (inn ? .0060 : 0)), lo = up(z), H = top(z) - lo, y = lo + H / 2 * (1 - sign(b) * abs(b) ** (low ? .60 : .80)); return [s * (mid(z) + W * sign(a) * abs(a) ** (low ? .42 : .84)), inn ? max(lo + .0065, y - (y > .045 && m > 3 ? .006 : 0)) : max(-.001, y), inn ? .015 + (z - .015) * .955 : z]; }, (u, t, p) => { const c = lin('#b5895a'), k = u >= .4999 ? .66 : p[1] < .004 ? .5 : .92 + .16 * ss(.0, .05, p[1]); return [c[0] * k, c[1] * k, c[2] * k, WOOD]; }, wt, true); });
@@ -187,7 +205,7 @@ export const CUT = { ankleboots: [.150, .012, .012, '#e9cdb4'], lowshoes: [.060,
 export const rim = ([A, H, I], z) => A + H * ss(-.075, -.115, z) + I * ss(-.015, .045, z);
 /** a rolled edge that closes the gap between shoe and leg, and laces */
 /** nothing hangs down over her ankles */
-export const shins = w => w.top !== 'overall' && w.top !== 'dress' && (!w.legs || /skirt|short|kilt/.test(w.legs));
+export const shins = w => !['overall', 'dress', 'eveninggown'].includes(w.top) && (!w.legs || /skirt|short|kilt/.test(w.legs));
 const laced = id => kept(id, (K, F, R, w) => {
   const A = CUT[id][0], top = z => rim(CUT[id], z), low = id === 'lowshoes' || id === 'espadrilles', canvas = id === 'espadrilles', boot = tris(R, ['boots'], p => p.x > .02 && p.y < .30), leg = pack(F.T.map(t => t.map(q => F.P[q])).filter(t => t[0].x > .03 && t[0].y < .30)), cz = low ? -.040 : -.052, N = 32, leather = q => canvas ? [...lin('#d8c8a2').map(c => c * q), 11] : [...lin(low ? '#6f4424' : '#643c25').map(c => c * q), LEATHER];
   const RIM = Array.from({ length: N }, (_, i) => { const a = i / N * 2 * PI, d = v(cos(a), 0, sin(a)); let y = A, r = .04; for (let k = 0; k < 6; k++) { r = reach(boot, v(.128, y, cz), d) || r; y = mix(y, top(cz + d.z * r), .7); } return { d, y, r, q: min(r - .001, reach(leg, v(.128, y, cz), d) || r - .012) }; });
@@ -269,9 +287,14 @@ const MAKE = {
     });
   },
 };
+/** how far down on the brow: [down, wider, higher, forward], and flaps that lie over long hair instead of in it */
+const SEAT = { tricorn: [-.034, 1.075, 1.22, .003], plume_tricorn: [-.034, 1.075, 1.22, .003], cowhat: [-.022, 1.085, 1.24, .003], 'hidehelm~': [0, 1, 1, 0, 1] };
+function seat(o, q) {
+  if (!q) return; o.traverse(m => { const P = m.geometry?.attributes.position; if (!P) return; for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (q[4]) { const f = ss(-.018, -.070, y) * ss(-.142, -.104, y); if (abs(x) > .02) x *= 1 + .30 * f; if (z < -.06) z *= 1 + .36 * f; } P.setXYZ(i, x * q[1], (y > 0 ? y * q[2] : y) + q[0], z * q[1] + q[3]); } P.needsUpdate = true; m.geometry.computeVertexNormals(); });
+}
 /** which hat hangs on R.hat. Whether it is on her head at all is decided in wardrobe.js */
-export function hat(R, id, d) {
-  const H = R.hat, own = R.hats ??= { hat: [...H.children] }, k = own[id] || MAKE[id] ? id : 'hat'; if (!own[k]) { const o = MAKE[k](); o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); H.add(o); own[k] = [o]; } for (const q in own) for (const o of own[q]) o.visible = q === k;
+export function hat(R, id, d, long = 0) {
+  const H = R.hat, own = R.hats ??= { hat: [...H.children] }, k0 = own[id] || MAKE[id] ? id : 'hat', k = long && k0 === 'hidehelm' ? 'hidehelm~' : k0; if (!own[k]) { const o = MAKE[k0](); seat(o, SEAT[k]); o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); H.add(o); own[k] = [o]; } for (const q in own) for (const o of own[q]) o.visible = q === k;
   const key = k + (d ? [...d, d.k, d.rain] : ''); if (R.hatD === key) return; R.hatD = key; if (k === 'hat') { R.bandM.color.set('#b8483c'); if (d) R.bandM.color.setRGB(...soften(R.bandM.color.toArray(), d.rain ? Object.assign([.6, .1, .45], { k: d.k }) : d)); return; } /* of a straw hat only the ribbon takes colour */
   own[k][0].traverse(m => { const g = m.geometry, C = g?.attributes.color; if (!C || m.material === SUN) return; const o = g.userData.c ??= C.array.slice(), n = o.slice(); tint(n, g.attributes.position.array, 0, d); C.array.set(n); C.needsUpdate = true; });
 }

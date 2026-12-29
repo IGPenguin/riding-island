@@ -11,6 +11,8 @@ import { moveOf } from './crewmove.js';
 import { longboat, oar, chest as makeChest, mound as makeMound, campfire, LONG, FLOOR, THWART } from './sloop.js';
 import { ropeMat } from './tack.js';
 import { PUFF } from './fxparts.js';
+import { JEWELS } from './jewels.js';
+import { next as nextFine } from './finery.js';
 
 const V = THREE.Vector3, { sin, cos, abs, min, max, hypot: hyp, atan2, PI, exp } = Math, TAU = PI * 2;
 const { clamp, lerp } = THREE.MathUtils, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -21,7 +23,8 @@ const steer = (a, b, v, dt) => { const d = wrap(b - a), m = v * dt; return a + (
 const HOARD = ['cutlass', 'scimitar', 'machete', 'kukri', 'rapier', 'pike', 'boardaxe', 'pickaxe', 'mattock', 'crossbow', 'arbalest'];
 const EXCLUSIVE = ['eyepatch', 'earring', 'plume_tricorn', 'bandolier', 'sailorshirt'];
 const CHEST_CLOTHES = [...EXCLUSIVE, 'tricorn', 'corsaircoat', 'pirateboots', 'headsash', 'sash', 'bandana', 'neckbandanablack', 'neckbandanared', 'braidsash', 'silverbelt', 'leathervest', 'ridingcoat'];
-const OTHER = { cutlass: ['scimitar', 'rapier'], machete: ['kukri'], crossbow: ['arbalest'], brute: ['boardaxe', 'mattock'] };
+/** what else somebody of this trade may carry */
+const OTHER = { cutlass: ['scimitar', 'rapier'], machete: ['kukri', 'machete'], crossbow: ['arbalest', 'crossbow'], brute: ['boardaxe', 'mattock', 'warclub'], archer: ['bow', 'hornbow'] };
 /** wind: seconds a blow is held back before it falls, and one can read it; range: from where it reaches her */
 const ARCH = {
   cutlass:  { name: 'Cutlass raider', hp: 70,  poise: 42, armor: 1,   weapon: 'cutlass',  loot: 'cutlass',  range: 2.05, dmg: 14, spd: 3.7, wind: .62, combo: .35 },
@@ -33,6 +36,7 @@ const ARCH = {
 };
 /** where they sit: across, along, and who rows */
 const SEATS = [[0, -1.22, 1], [0, -.12, 1], [.10, -2.35], [-.27, 1.02], [.27, 1.02], [0, 1.98]];
+const NUM = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six']; // of them
 const STRIKE = .36, HIT_AT = .035, SPEECH = [175, 210, 150, 230, 190, 260];
 
 const barSprite = () => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 32; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearFilter; const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }), sp = new THREE.Sprite(mat); sp.position.set(0, 2.0, 0); sp.scale.set(.56, .14, 1); sp.renderOrder = 20; sp.visible = false; return { bar: sp, barCv: cv, barTex: tex, barMat: mat }; };
@@ -47,7 +51,7 @@ export class Pirates {
     this.group = new THREE.Group(); s.group.add(this.group);
     this.crew = new Crew(s);
     this.glintM = new THREE.SpriteMaterial({ map: glintTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-    this.nextDay = 3 + ((rnd() * 3) | 0); this.raids = 0;
+    this.nextDay = 3 + ((rnd() * 3) | 0); this.strength = 2; this.missed = 0;
     this.due = 0; // time of day at which the sail comes in sight, 0: not yet decided
     this.lastAngles = []; this.raid = null; this.treasures = []; this.leftBehind = []; this.drops = []; this.shots = []; this.saved = null;
     this.shoutT = 0; this.digSndT = 0; this.frame = 0;
@@ -96,7 +100,7 @@ export class Pirates {
   }
 
   makePirate(kind, x, z, old) {
-    const A = ARCH[kind] || ARCH.cutlass, alt = OTHER[kind] && rnd() < .40 ? pick(OTHER[kind]) : null, wep = old?.w || alt || A.weapon, loot = old ? old.l : alt || A.loot, root = new THREE.Group(); root.rotation.order = 'YXZ'; const y = height(x, z); root.position.set(x, y, z); this.group.add(root);
+    const A = ARCH[kind] || ARCH.cutlass, used = (this.fresh_ || []).map(q => q.wep), some = [A.weapon, ...(OTHER[kind] || [])].filter(k => !used.includes(k)), alt = old || !some.length ? null : pick(some), wep = old?.w || alt || A.weapon, loot = old ? old.l : alt && alt !== 'bow' && alt !== 'axe' ? alt : A.loot, root = new THREE.Group(); root.rotation.order = 'YXZ'; const y = height(x, z); root.position.set(x, y, z); this.group.add(root);
     const B = barSprite(); root.add(B.bar); const glint = new THREE.Sprite(this.glintM); glint.visible = false; root.add(glint);
     const p = { kind, name: A.name, root, ...B, glint, wep, pos: new V(x, y, z), vel: new V(), yaw: 0, hp: A.hp, maxHp: A.hp, armor: A.armor, daze: 0, poise: A.poise, maxPoise: A.poise, staggerT: 0, poiseDelay: 0, skill: kind === 'cutlass' || kind === 'pike' ? .24 : .12, poisonT: 0, burnT: 0, drownT: 0, dmg: A.dmg, range: A.range, spd: A.spd, ranged: A.ranged || null, lootWeapon: loot, state: 'alive', alerted: false, looted: false, onBoat: true, lassoed: 0, stunT: 0, flinch: 0, windup: 0, windupDur: A.wind, swingT: 0, aimT: 0, atkCd: rr(.4, 1.1), calmT: 0, fallT: 0, speed: 0, strafeDir: rnd() < .5 ? 1 : -1, digging: false, seatIdx: 0, sus: 0, n: rnd() * 10, near: [], nearT: 0, moveYaw: 0, v: 0, mate: null, look: old?.q || null, age: 0 };
     p.look ??= anybody(kind, (this.raid?.crew || this.fresh_ || []).map(q => q.look).filter(Boolean)); p.order = this.crew.order(p.look, wep, root, M => { if (p.gone) return M.dispose(); p.mate = M; p.order = null; M.ranged = p.ranged; M.bow = isBow(wep); p.tall = p.look.tall; if (old?.lo) for (const e of old.off || []) this.crew.take(M, e); }); p.tall = p.look.tall; return p;
@@ -105,9 +109,13 @@ export class Pirates {
   /** a sail in sight. forceAngle: which beach, for tests */
   spawnNow(forceAngle) {
     if (this.raid) this.despawnRaid(false); const q = this.pickSpot(forceAngle); this.lastAngles.push(q.a); if (this.lastAngles.length > 5) this.lastAngles.shift();
-    const early = forceAngle === undefined ? [2, 3, 4][this.raids] : 0, n = early || (rnd() < .45 ? 4 : rnd() < .75 ? 5 : 6); this.raids++; if (early && early < 4) { this.s.done.raided = 1; this.s.dirty = true; return this.start(q, ['cutlass', 'machete', 'archer'].slice(0, early)); } /* the first ones come to look, not to conquer */
-    const kinds = ['cutlass', rnd() < .52 ? 'archer' : 'crossbow', rnd() < .5 ? 'pike' : 'machete']; kinds.push(rnd() < .7 ? 'brute' : 'machete'); if (n > 4) kinds.push(kinds[2] === 'pike' ? 'machete' : 'pike'); if (n > 5) kinds.push(kinds[1] === 'archer' ? 'crossbow' : 'archer'); // never more than two who shoot
-    this.s.done.raided = 1; this.s.dirty = true; return this.start(q, kinds);
+    const n = forceAngle === undefined ? this.strength : 4 + ((rnd() * 3) | 0); this.s.done.raided = 1; this.s.dirty = true; return this.start(q, this.hands(n));
+  }
+  /** who comes along: anybody may, but never more than two who shoot, and the strong one only with a crew of three or more */
+  hands(n) {
+    const L = [], W = { cutlass: 3, machete: 3, pike: 2, archer: 1.6, crossbow: 1.4, brute: 1.5 }; while (L.length < n) {
+      const can = Object.keys(W).filter(k => { const have = L.filter(q => q === k).length, shots = L.filter(q => ARCH[q].ranged).length; return have < (n > 4 ? 2 : 1) && !(ARCH[k].ranged && (shots > 1 || !L.length || n < 3)) && !(k === 'brute' && (n < 3 || have)); }); let q = rnd() * can.reduce((a, k) => a + W[k], 0); L.push(can.find(k => (q -= W[k]) <= 0) || can[0]); }
+    return L;
   }
   start(q, kinds, old) {
     const side = rnd() < .5 ? 1 : -1, B = longboat(), chest = makeChest(false); B.group.rotation.order = 'YXZ'; this.group.add(B.group, chest); const P = r => new V(cos(q.a) * r, 0, sin(q.a) * r), far = q.a + side * .42, R = shoreR(far) + 290, path = new THREE.CubicBezierCurve3(new V(cos(far) * R, 0, sin(far) * R), new V(cos(q.a + side * .16) * (q.r + 190), 0, sin(q.a + side * .16) * (q.r + 190)), P(q.r + 95), P(q.r));
@@ -122,8 +130,17 @@ export class Pirates {
     const r = this.raid; if (!r) return; this.group.remove(r.boat.group, r.chest); r.boat.oars.dispose(); if (r.fire) this.putOut(r);
     for (const p of r.crew) if (p.carried || p.stowedOn || p.thrown || !p.onBoat && p.state !== 'alive') this.leftBehind.push(p); else this.disposePirate(p);
     while (this.leftBehind.length > 8) { const i = this.leftBehind.findIndex(q => !q.carried && !q.stowedOn && !q.thrown); if (i < 0) break; this.disposePirate(this.leftBehind.splice(i, 1)[0]); }
+    if (next) this.count(r);
     this.raid = null; this.s.combat?.locked && !this.all().includes(this.s.combat.locked) && this.s.combat.unlock(); if (next) { this.nextDay = this.dayNum() + 3 + ((rnd() * 3) | 0); this.due = 0; this.s.dirty = true; }
   }
+
+  /** those at home count who came back. Nobody missing: fewer dare, or no more than before. Somebody missing: friends come along to look for them */
+  count(r) {
+    if (r.phase === 'sail') return; const [n, gone] = this.outcome(r); this.missed = gone; this.strength = n; this.s.dirty = true;
+    if (gone) this.once('missing', gone === r.crew.length ? 'Nobody rows home. Somebody will wonder about that.' : 'One place in that boat stays empty. They will tell the others.', 4200);
+  }
+  /** how many come next time, and how many are missing */
+  outcome(r) { const gone = r.crew.filter(p => p.state !== 'alive' || p.carried || p.stowedOn || p.thrown || r.phase === 'out' && !p.onBoat).length; return [clamp(gone ? this.strength + min(2, gone) : this.strength - 1, 2, 6), gone]; }
 
   // ---- what they bury ----
   addTreasure(x, z, dug = false, seen = false, yaw = rnd() * TAU, grown = 1) {
@@ -134,9 +151,11 @@ export class Pirates {
   unearthTreasure(m) { if (m.dug) return; const s = this.s, c = this.c; m.dug = m.seen = true; m.sticksM.visible = false; m.moundM.scale.y = .4; m.chestM.visible = true; c.fx.burst(m.x, m.y + .45, m.z, 24, true); c.sound.tada?.(true); this.awardTreasureLoot(m.x, m.y, m.z); s.dirty = true; s.save(); }
   awardTreasureLoot(x, y, z) {
     const s = this.s, c = this.c, L = HOARD.filter(k => !s.items[k]), n = L.length >= 2 && rnd() < .55 ? 2 : min(1, L.length), got = []; for (let i = 0; i < n; i++) { const w = L.splice((rnd() * L.length) | 0, 1)[0]; s.add(w, 1); got.push(WEAPONS[w]?.name || w); }
-    if (!s.taken_?.('hbard_iron') && !(s.items.hbard_iron > 0) && rnd() < .45) { s.add('hbard_iron', 1); got.push('Corsair iron armour'); } const cl = this.rollPirateCloth(.5); if (cl) got.push(cl); const gold = 3 + ((rnd() * 5) | 0) + (n ? 0 : 3);
+    if (!s.taken_?.('hbard_iron') && !(s.items.hbard_iron > 0) && rnd() < .45) { s.add('hbard_iron', 1); got.push('Corsair iron armour'); } const cl = this.rollPirateCloth(.5); if (cl) got.push(cl); const jewel = this.jewel(), fine = nextFine(s); if (fine) { s.add(fine.id, 1); got.unshift(fine.name); } if (jewel) got.unshift(this.giveCloth(jewel)); const gold = 3 + ((rnd() * 5) | 0) + (n ? 0 : 3) + (fine ? 0 : 5) + (jewel ? 0 : 5); if (jewel && fine) { const B = s.bird; if (B?.friend && B.st !== 'none') setTimeout(() => B.squawk('Shiny!'), 1800); this.once('jewel', 'Real gold. One thing for me, and one for whoever carries me.', 4600); } if (!this.jewel() && !nextFine(s)) s.deeds.hit('crownjewels');
     s.add('bolts', 8); s.add('bandage', 2); s.add('cloth', 2); s.add('gold', gold); c.fx.burst(x, y + .5, z, 18, true); c.toast(`${got.length ? got.join(', ') + ', ' : ''}${gold} gold, bolts, bandages and cloth. Somebody will miss this.`, 4200);
   }
+  /** real treasure, hers: only ever out of a chest, one at a time */
+  jewel() { const L = JEWELS.filter(id => !this.s.items[id]); return L.length ? pick(L) : null; }
   /** a garment out of a chest: whatever she does not have yet, their own things first */
   rollPirateCloth(chance = .42) { if (rnd() > chance) return null; const s = this.s, own = L => L.filter(id => LOOKS.has(id) && !s.items[id]), ex = own(EXCLUSIVE), L = ex.length && rnd() < .72 ? ex : own(CHEST_CLOTHES); return L.length ? this.giveCloth(pick(L)) : null; }
   giveCloth(id) { const s = this.s; s.items[id] = 1; (s.ward.news ??= new Set()).add(id); s.ward.tell?.(); s.dirty = true; return WEAR[id]?.[1] || id; }
@@ -152,7 +171,7 @@ export class Pirates {
   }
   hearDistraction(pos, kind = 'stone') {
     if (!pos || !this.raid) return false; let best = null, bd = kind === 'coconut' ? 18 : 15; for (const p of this.raid.crew) { if (p.state !== 'alive' || p.alerted || p.onBoat || p.carried || p.lug) continue; const d = hyp(p.pos.x - pos.x, p.pos.z - pos.z); if (d < bd) { bd = d; best = p; } } if (!best) return false;
-    best.invest = { x: pos.x, z: pos.z, t: 11, look: 0 }; best.digging = false; this.voice(best, .35); if (!this._lure) { this._lure = 1; this.c.toast('He heard that. Going to look.', 2400); } return true;
+    best.invest = { x: pos.x, z: pos.z, t: 11, look: 0 }; best.digging = false; this.voice(best, .35); if (!this._lure) { this._lure = 1; this.c.toast('Somebody heard that. Going to look.', 2400); } return true;
   }
   hearWhistle(pos) { if (!pos) return false; const a = this.alertCrew(pos, 28); if (a) this.c.toast('The whistle gave me away.', 2400); return a; }
   under(cam, dir, best) { let hit = null; const u = this._v1; for (const p of this.raid?.crew || []) { if (p.state !== 'alive') continue; const q = this._v2.set(p.pos.x, p.pos.y + 1.2, p.pos.z), l = u.subVectors(q, cam.position).length(); if (l > 48 || l < 1.2) continue; const a = u.divideScalar(l).angleTo(dir); if (a < best + .52 / l) { best = a; hit = { p: q.clone(), g: p }; } } return hit; }
@@ -242,7 +261,7 @@ export class Pirates {
   /** the first she sees of them: a sail, or later their smoke */
   notice(r, d, me, playing) {
     if (!playing || r.noticed > 1) return; const C = this.c.camera, look = (x, z) => { const e = C.matrixWorld.elements, dx = x - C.position.x, dz = z - C.position.z, l = hyp(dx, dz) || 1; return (-e[8] * dx - e[10] * dz) / l > .80; };
-    if (r.noticed < 1 && (d < 330 && look(r.bx, r.bz) || d < 45) && !this.hidden(C.position.x, C.position.y, C.position.z, r.bx, 2.5, r.bz)) { r.noticed = 1; r.spotted = true; this.once('sail', 'A brown sail, coming in. That is nobody I know.', 4200) || (r.phase === 'sail' && this.c.toast(pick(['A sail. Them again.', 'Brown sail. Company.', 'They are back, with another chest.']), 3000)); }
+    if (r.noticed < 1 && (d < 330 && look(r.bx, r.bz) || d < 45) && !this.hidden(C.position.x, C.position.y, C.position.z, r.bx, 2.5, r.bz)) { r.noticed = 1; r.spotted = true; this.once('sail', 'A brown sail, coming in. That is nobody I know.', 4200) || (r.phase === 'sail' && this.c.toast(this.missed ? pick([`A sail. ${NUM[r.crew.length]} of them. They are looking for somebody.`, `${NUM[r.crew.length]}, this time. The last ones never came home.`]) : pick(['A sail. Them again.', 'Brown sail. Company.', 'They are back, with another chest.']), 3000)); }
     else if (r.fire && r.noticed < 1 && hyp(r.fire.x - me.x, r.fire.z - me.z) < 260 && look(r.fire.x, r.fire.z)) { r.noticed = 2; r.spotted = true; this.once('smoke', 'Smoke by the beach. I did not light that.', 4000) || this.c.toast('Smoke by the beach again.', 2600); }
   }
   /** is the ground, or a rock, between two places */
@@ -263,7 +282,7 @@ export class Pirates {
     if (r.phase !== 'sail' && r.phase !== 'out' && free === 0) { r.emptyT += dt; if (r.emptyT > 150 && dB > 60 || r.emptyT > 420 && dB > 22) this.despawnRaid(true); return; }
     if (r.phase === 'land') { if (r.crew.every(p => !p.hop && !p.onBoat || p.state !== 'alive')) go('march'); }
     else if (r.phase === 'march') { const c = r.lug && r.lug.state === 'alive' && !r.lug.alerted ? r.lug : null; r.lug = c || ashore.find(p => !p.alerted && p.kind === 'brute') || ashore.find(p => !p.alerted) || null; for (const p of ashore) p.lug = p === r.lug; if (r.lug && (hyp(r.lug.pos.x - r.digX, r.lug.pos.z - r.digZ) < 1.7 || r.t > 80)) { for (const p of ashore) p.lug = false; go('bury'); r.dug = 0; } }
-    else if (r.phase === 'bury') { if (ashore.some(p => p.digging)) r.dug += dt; const k = r.dug / 27; if (k > .30) { r.mound ??= this.addTreasure(r.digX, r.digZ, false, false, rnd() * TAU, .02); r.mound.moundM.scale.set(lerp(.6, 1, k), lerp(.05, 1, ss(.3, .95, k)), lerp(.6, 1, k)); } if (k >= 1) { r.mound.sticksM.visible = true; r.mound.moundM.scale.set(1, 1, 1); r.chest.visible = false; for (const p of r.crew) p.digging = false; this.s.dirty = true; const a = r.a + rr(-.5, .5), x = r.digX - sin(a) * 4.6, z = r.digZ + cos(a) * 4.6; if (this.clearSpot(x, z, 1.1)) this.kindle(r, x, z); else this.kindle(r, r.digX + cos(r.a) * 4.4, r.digZ + sin(r.a) * 4.4); go('camp'); } }
+    else if (r.phase === 'bury') { if (ashore.some(p => p.digging)) r.dug += dt; const k = r.dug / 27; if (k > .30) { r.mound ??= this.addTreasure(r.digX, r.digZ, false, false, rnd() * TAU, .02); r.mound.moundM.scale.set(lerp(.6, 1, k), lerp(.05, 1, ss(.3, .95, k)), lerp(.6, 1, k)); } if (k >= 1) { r.mound.sticksM.visible = true; r.mound.moundM.scale.set(1, 1, 1); r.chest.visible = false; for (const p of r.crew) p.digging = false; this.s.dirty = true; let x = r.digX + cos(r.a) * 4.4, z = r.digZ + sin(r.a) * 4.4; for (let i = 0; i < 24; i++) { const a = r.a + PI / 2 + rr(-.5, .5) + (i & 1 ? -1 : 1) * i * .26, X = r.digX + cos(a) * 4.6, Z = r.digZ + sin(a) * 4.6; if (this.clearSpot(X, Z, i < 16 ? 2.4 : 1.2)) { x = X; z = Z; break; } } /* a fire with room to sit round it */ this.kindle(r, x, z); go('camp'); } }
     else if (r.phase === 'camp') { if (r.t > r.stay || r.fought && !alarm && r.t > 14) go('board'); }
     else if (r.phase === 'board') { if (r.fire && r.t > 4) this.putOut(r); if (ashore.length === 0 && !alarm) { go('out'); r.v = 0; } else if (r.t > 75 && !alarm) { for (const p of ashore) if (!p.hop) p.hop = { t: 0, out: 0 }; } }
     if (r.fought && !alarm && /march|bury|land/.test(r.phase) && ashore.length && ashore.length <= r.crew.length / 2) go('board'); // half of them are down: whatever is in the chest is not worth it
@@ -311,7 +330,7 @@ export class Pirates {
   }
   stepDrown(p, dt, S) {
     p.drownT += dt; if ((p.bubT = (p.bubT || 0) - dt) <= 0) { p.bubT = .45; this.c.fx?.splash?.(p.pos.x, S.water, p.pos.z, this._v1.set(0, 1, 0), 1.4, .55); this.c.rings?.add?.(p.pos.x, p.pos.z, .55, .8, 1); this.c.sound?.splash?.(.15); for (let k = 0; k < 3; k++) this.c.fx?.emit(p.pos.x + rr(-.25, .25), S.water + .04, p.pos.z + rr(-.25, .25), rr(-.2, .2), .5 + rnd() * .6, rr(-.2, .2), .03, .55, [.85, .95, 1], .7, .4); }
-    if (p.drownT < 5) return; p.state = 'dead'; p.drownT = 0; p.fallT = 1; this.dropWeapon(p); this.c.fx?.splash?.(p.pos.x, S.water, p.pos.z, this._v1.set(0, 1, 0), 3, .9); this.c.rings?.add?.(p.pos.x, p.pos.z, 1, .9, 1.4); this.c.sound?.splash?.(.32); this.c.toast?.('He went under.', 2600); if (this.s.combat?.locked === p) this.s.combat.unlock();
+    if (p.drownT < 5) return; p.state = 'dead'; p.drownT = 0; p.fallT = 1; this.dropWeapon(p); this.c.fx?.splash?.(p.pos.x, S.water, p.pos.z, this._v1.set(0, 1, 0), 3, .9); this.c.rings?.add?.(p.pos.x, p.pos.z, 1, .9, 1.4); this.c.sound?.splash?.(.32); this.c.toast?.('Gone under.', 2600); if (this.s.combat?.locked === p) this.s.combat.unlock();
   }
 
   // ---- on foot ----
@@ -358,7 +377,7 @@ export class Pirates {
   // ---- fighting ----
   stepCombat(p, r, dt, me, d) {
     const c = this.c, ready = c.playing() && !this.s.rest; if (d > 45 || !ready) { p.calmT += dt; if (p.calmT >= (ready ? 12 : 5)) { p.alerted = false; p.windup = p.aimT = p.calmT = 0; p.sus = .3; return; } } else p.calmT = 0; p.atkCd = max(0, p.atkCd - dt);
-    if (p.flinch > 0) { p.flinch -= dt; p.swingT = 0; return this.halt(p, dt); } if (p.hp < p.maxHp * .30 && p.kind !== 'brute' && !p.brave) { if (rnd() < .5 && r.phase !== 'sail') { p.flee = 1; this.voice(p, .9); this.once('flee', 'That one has had enough. He runs for the boat.', 3000); return; } p.brave = 1; }
+    if (p.flinch > 0) { p.flinch -= dt; p.swingT = 0; return this.halt(p, dt); } if (p.hp < p.maxHp * .30 && p.kind !== 'brute' && !p.brave) { if (rnd() < .5 && r.phase !== 'sail') { p.flee = 1; this.voice(p, .9); this.once('flee', 'That one has had enough. Off to the boat.', 3000); return; } p.brave = 1; }
     const to = atan2(me.x - p.pos.x, me.z - p.pos.z);
     if (p.ranged) return this.shoot(p, r, dt, me, d, to, ready);
     if (p.swingT > 0) { const was = p.swingT; p.swingT = max(0, p.swingT - dt); const e = STRIKE - p.swingT; if (STRIKE - was < .10) this.shove(p, sin(p.yaw) * 2.6 * dt, cos(p.yaw) * 2.6 * dt); if (!p.landed && e >= HIT_AT) { p.landed = true; this.strike(p, me, ready); } if (p.swingT <= 0) { if (p.comboN < 1 && rnd() < (ARCH[p.kind].combo || 0) && d < p.range + .6 && p.flinch <= 0 && !(p.staggerT > 0)) { p.comboN++; p.alt = !p.alt; p.windup = p.windupDur = ARCH[p.kind].wind * .66; } else { p.comboN = 0; p.atkCd = rr(1.6, 2.8) * (p.kind === 'brute' ? 1.25 : 1); p.recover = .35; } } p.speed = p.v = 0; return; }
@@ -417,7 +436,7 @@ export class Pirates {
   loot(p) {
     if (p.looted) return; const s = this.s, c = this.c, got = []; p.looted = true; const w = p.lootWeapon; if (!p.droppedWep && w && !s.items[w]) { s.add(w, 1); got.push(WEAPONS[w]?.name || w); } p.droppedWep = true;
     if (p.mate) { const L = worn(p.mate).filter(([, id]) => LOOKS.has(id) && !s.items[id]), ex = L.filter(([, id]) => EXCLUSIVE.includes(id)); if (L.length && rnd() < (ex.length ? .85 : .6)) { const [slot, id] = pick(ex.length ? ex : L); got.push(this.giveCloth(id)); this.crew.take(p.mate, slot); } }
-    if (p.kind === 'crossbow') { s.add('bolts', 4 + ((rnd() * 4) | 0)); got.push('bolts'); } else if (p.kind === 'archer') { s.add('arrows', 4 + ((rnd() * 3) | 0)); got.push('arrows'); } if (p.kind === 'brute' && !s.taken_?.('hbard_iron') && !(s.items.hbard_iron > 0) && rnd() < .35) { s.add('hbard_iron', 1); got.push('Corsair iron armour'); } if (rnd() < .72) { s.add('bandage', 1); got.push('bandage'); } if (rnd() < .65) { s.add('cloth', 1); got.push('cloth'); } const g = 1 + ((rnd() * 3) | 0); s.add('gold', g); got.push(`${g} gold`);
+    if (p.kind === 'crossbow') { s.add('bolts', 4 + ((rnd() * 4) | 0)); got.push('bolts'); } else if (p.kind === 'archer') { s.add('arrows', 4 + ((rnd() * 3) | 0)); got.push('arrows'); } if (rnd() < .72) { s.add('bandage', 1); got.push('bandage'); } if (rnd() < .65) { s.add('cloth', 1); got.push('cloth'); } const g = 1 + ((rnd() * 3) | 0); s.add('gold', g); got.push(`${g} gold`);
     const m = this.treasures.find(m => !m.dug && !m.seen); if (m && rnd() < .5) { m.seen = true; got.push('a scrap of a map with a cross on it'); } const T = got.join(', '); c.toast(T[0].toUpperCase() + T.slice(1) + '.', 3200); c.sound.rustle?.(); s.save();
   }
   marks(add) { const r = this.raid; if (r && r.spotted) add('boat', r.bx, r.bz, 'Pirate boat', '#ff8a5a', 3); for (const m of this.treasures) if (!m.dug && m.seen) add('x', m.x, m.z, 'Buried treasure', '#ffd27a', 2); }
@@ -425,16 +444,16 @@ export class Pirates {
 
   // ---- kept ----
   data() {
-    const f = x => +x.toFixed(1), r = this.raid, T = this.treasures.filter(m => !(r && r.mound === m && r.phase === 'bury')), D = { nextDay: this.nextDay, lastAngles: this.lastAngles.map(a => +a.toFixed(3)), treasures: T.map(m => ({ x: f(m.x), z: f(m.z), yaw: +(m.yaw || 0).toFixed(2), dug: m.dug ? 1 : 0, seen: m.seen ? 1 : 0 })) }; if (this.due) D.due = +this.due.toFixed(3); D.n = this.raids;
-    if (r && r.phase !== 'out') D.raid = { a: +r.a.toFixed(4), r: f(r.r), l: [f(r.landX), f(r.landZ)], d: [f(r.digX), f(r.digZ)], ph: r.phase, t: f(r.t), s: +r.s.toFixed(3), dug: f(r.dug || 0), ch: r.chestLooted ? 1 : 0, c: [f(r.chest.position.x), f(r.chest.position.z)], m: r.mound ? T.indexOf(r.mound) : -1, fo: r.fought ? 1 : 0, no: r.noticed, crew: r.crew.filter(p => !p.carried && !p.stowedOn && !p.thrown).map(p => ({ k: p.kind, q: p.look, w: p.wep, l: p.lootWeapon, x: f(p.pos.x), z: f(p.pos.z), y: +p.yaw.toFixed(2), hp: Math.round(p.hp), st: p.state, b: p.onBoat ? 1 : 0, lo: p.looted ? 1 : 0, off: p.mate ? p.mate.L.filter(e => e.off).map(e => e.slot) : [], dw: p.droppedWep ? 1 : 0, fl: p.flee ? 1 : 0 })) }; return D;
+    const f = x => +x.toFixed(1), r = this.raid, T = this.treasures.filter(m => !(r && r.mound === m && r.phase === 'bury')), D = { nextDay: this.nextDay, lastAngles: this.lastAngles.map(a => +a.toFixed(3)), treasures: T.map(m => ({ x: f(m.x), z: f(m.z), yaw: +(m.yaw || 0).toFixed(2), dug: m.dug ? 1 : 0, seen: m.seen ? 1 : 0 })) }; if (this.due) D.due = +this.due.toFixed(3); D.n = this.strength; D.mi = this.missed; if (r?.phase === 'out') { [D.n, D.mi] = this.outcome(r); D.nextDay = max(D.nextDay, this.dayNum() + 3); D.due = 0; }
+    if (r && r.phase !== 'out') D.raid = { fi: r.fire ? [f(r.fire.x), f(r.fire.z)] : 0, a: +r.a.toFixed(4), r: f(r.r), l: [f(r.landX), f(r.landZ)], d: [f(r.digX), f(r.digZ)], ph: r.phase, t: f(r.t), s: +r.s.toFixed(3), dug: f(r.dug || 0), ch: r.chestLooted ? 1 : 0, c: [f(r.chest.position.x), f(r.chest.position.z)], m: r.mound ? T.indexOf(r.mound) : -1, fo: r.fought ? 1 : 0, no: r.noticed, crew: r.crew.filter(p => !p.carried && !p.stowedOn && !p.thrown).map(p => ({ k: p.kind, q: p.look, w: p.wep, l: p.lootWeapon, x: f(p.pos.x), z: f(p.pos.z), y: +p.yaw.toFixed(2), hp: Math.round(p.hp), st: p.state, b: p.onBoat ? 1 : 0, lo: p.looted ? 1 : 0, off: p.mate ? p.mate.L.filter(e => e.off).map(e => e.slot) : [], dw: p.droppedWep ? 1 : 0, fl: p.flee ? 1 : 0 })) }; return D;
   }
   load(d) {
-    if (!d || typeof d !== 'object') return; if (Number.isFinite(+d.nextDay)) this.nextDay = max(1, +d.nextDay | 0); this.due = Number.isFinite(+d.due) ? +d.due : 0; this.raids = Number.isFinite(+d.n) ? +d.n : Array.isArray(d.treasures) ? d.treasures.length : 0; if (Array.isArray(d.lastAngles)) this.lastAngles = d.lastAngles.filter(Number.isFinite).slice(-8); for (const m of this.treasures) this.group.remove(m.mesh); this.treasures = []; if (Array.isArray(d.treasures)) for (const q of d.treasures.slice(0, 40)) if (q && Number.isFinite(+q.x) && Number.isFinite(+q.z)) this.addTreasure(+q.x, +q.z, !!q.dug, !!q.seen, Number.isFinite(+q.yaw) ? +q.yaw : 0); this.saved = d.raid && Array.isArray(d.raid.crew) && d.raid.crew.length ? d.raid : null;
+    if (!d || typeof d !== 'object') return; if (Number.isFinite(+d.nextDay)) this.nextDay = max(1, +d.nextDay | 0); this.due = Number.isFinite(+d.due) ? +d.due : 0; this.strength = Number.isFinite(+d.mi) ? clamp(+d.n | 0, 2, 6) : 2; this.missed = clamp(+d.mi | 0, 0, 99); if (Array.isArray(d.lastAngles)) this.lastAngles = d.lastAngles.filter(Number.isFinite).slice(-8); for (const m of this.treasures) this.group.remove(m.mesh); this.treasures = []; if (Array.isArray(d.treasures)) for (const q of d.treasures.slice(0, 40)) if (q && Number.isFinite(+q.x) && Number.isFinite(+q.z)) this.addTreasure(+q.x, +q.z, !!q.dug, !!q.seen, Number.isFinite(+q.yaw) ? +q.yaw : 0); this.saved = d.raid && Array.isArray(d.raid.crew) && d.raid.crew.length ? d.raid : null;
   }
   /** a raid she left in the middle goes on where it was; nobody attacks in the first moment */
   resume() {
     const q = this.saved; this.saved = null; try {
-      const r = this.start({ a: q.a, r: q.r, landX: q.l[0], landZ: q.l[1], digX: q.d[0], digZ: q.d[1] }, q.crew.map(p => p.k), { crew: q.crew }); r.phase = q.ph === 'land' ? 'march' : q.ph; r.s = q.ph === 'sail' ? min(q.s, .6) : 1; r.t = q.t; r.dug = q.dug; r.fought = q.fo; r.noticed = q.no; r.chestLooted = !!q.ch; r.out = 1; r.boatYaw = atan2(-cos(q.a), -sin(q.a)); if (q.m >= 0) r.mound = this.treasures[q.m] || null; r.chest.position.set(q.c[0], height(q.c[0], q.c[1]), q.c[1]); if (q.ch) { r.chest.userData.lid.rotation.x = -1.85; r.chest.userData.goldMound.visible = true; } if (r.phase === 'bury') r.mound = null, r.dug = 0; if (r.phase === 'camp') this.kindle(r, r.digX + cos(r.a) * 4.4, r.digZ + sin(r.a) * 4.4);
+      const r = this.start({ a: q.a, r: q.r, landX: q.l[0], landZ: q.l[1], digX: q.d[0], digZ: q.d[1] }, q.crew.map(p => p.k), { crew: q.crew }); r.phase = q.ph === 'land' ? 'march' : q.ph; r.s = q.ph === 'sail' ? min(q.s, .6) : 1; r.t = q.t; r.dug = q.dug; r.fought = q.fo; r.noticed = q.no; r.chestLooted = !!q.ch; r.out = 1; r.boatYaw = atan2(-cos(q.a), -sin(q.a)); if (q.m >= 0) r.mound = this.treasures[q.m] || null; r.chest.position.set(q.c[0], height(q.c[0], q.c[1]), q.c[1]); if (q.ch) { r.chest.userData.lid.rotation.x = -1.85; r.chest.userData.goldMound.visible = true; } if (r.phase === 'bury') r.mound = null, r.dug = 0; if (r.phase === 'camp') this.kindle(r, q.fi?.[0] ?? r.digX + cos(r.a) * 4.4, q.fi?.[1] ?? r.digZ + sin(r.a) * 4.4);
       r.crew.forEach((p, i) => { const o = q.crew[i]; p.hp = min(p.maxHp, o.hp); p.state = ['ko', 'tied', 'dead'].includes(o.st) ? o.st : 'alive'; p.onBoat = q.ph === 'sail' || !!o.b && q.ph === 'board'; p.looted = !!o.lo; p.droppedWep = !!o.dw; p.flee = o.fl; p.yaw = o.y; if (!p.onBoat) p.pos.set(o.x, height(o.x, o.z), o.z); if (p.state !== 'alive') { p.fallT = 1; p.thud = 1; } if (p.state === 'tied') this.bind(p); p.atkCd = 3; this.place(p); });
     } catch (e) { console.warn('raid', e.message); if (this.raid) this.despawnRaid(true); }
   }

@@ -18,6 +18,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `story_7_8.py` | signal fire, eruption, the ship and the letter, post from home, the last chapter and the morning after it |
 | `old_ending.py` | saves that had reached one of the two old endings go on into the last chapter; round pen and lessons after a reload |
 | `monkey.py SEED MINUTES` | presses random things for that many game minutes and reports errors, falls through the ground, stuck states |
+| `hats.py` | every head piece with every hairstyle, front and side (`HATS`, `HAIRS` pick some) |
 | `perf.py` | draw calls, triangles and script time at nine places |
 | `seen.py [seed] [places]` | (`ISLE=1` on Coral Islet) is anything left out that could be seen: random places drawn normally and with everything; and does the light of the sky follow the clock |
 | `layout.py` | phone screen, upright and sideways: play, diary, bag |

@@ -40,6 +40,7 @@ function makeReticle() {
   return sp;
 }
 
+const whom = p => p?.look?.man === false ? 'her' : 'him';
 export class Combat {
   constructor(s) {
     this.s = s;
@@ -242,7 +243,7 @@ export class Combat {
   /** one thought a fight, until she has had them all. Never while a blade is on its way */
   learn(dt) {
     if ((this.hintT = (this.hintT || 0) + dt) < 5 || this.hintT > 900) return; const s = this.s, W = s.weapons; if (W.atk || this.blocking || this.dodgeMove || s.vitals?.hurtFlash > 0) return;
-    const L = [['fHeavy', 'If I hold the blow back a moment, it lands twice as hard.'], ['fGuard', 'Blade up just before his comes down. That ought to stop him.'], ['fRoll', 'A quick step aside. Or right over the shoulder, if I hold on to it.'], ['fLock', 'One at a time. If I pick one out, I do not lose sight of him.']], n = L.find(q => !s.flags[q[0]]); this.hintT = 1000; if (n) { s.flag(n[0]); this.c.toast?.(n[1], 3600); }
+    const L = [['fHeavy', 'If I hold the blow back a moment, it lands twice as hard.'], ['fGuard', 'Blade up just before the other comes down. That ought to do it.'], ['fRoll', 'A quick step aside. Or right over the shoulder, if I hold on to it.'], ['fLock', 'One at a time. If I pick one out, I do not lose sight of that one.']], n = L.find(q => !s.flags[q[0]]); this.hintT = 1000; if (n) { s.flag(n[0]); this.c.toast?.(n[1], 3600); }
   }
 
   /** is that coming at the side she is guarding? */
@@ -261,7 +262,7 @@ export class Combat {
       c.input?.rumble?.(.7, 130);
       if (s.weapons) s.weapons.hitstop = .06;
       this.hitstop = .06; this.shove = 1; this.guardCounterT = 1.4;
-      if (!s.flags.parry) { s.flag('parry'); c.toast?.('Caught it. Now he is wide open.', 2600); }
+      if (!s.flags.parry) { s.flag('parry'); c.toast?.('Caught it. Wide open, now.', 2600); }
       return 'parry';
     }
     const left = wood ? .12 : W?.guard ?? .4;
@@ -1011,11 +1012,11 @@ export class Combat {
     if (st) {
       const hx = pos.x, hz = pos.z; // before anything that lies at her feet
       if (s.tool === 'lasso') {
-        near(hx, hz, 2.5, 'Bind him from behind', () => this.startTakedown(st, 'bind'));
+        near(hx, hz, 2.5, `Bind ${whom(st)} from behind`, () => this.startTakedown(st, 'bind'));
       } else if (MELEE.has(s.tool)) {
         near(hx, hz, 2.5, 'Strike from behind', () => this.startTakedown(st, 'strike', s.tool));
       } else {
-        near(hx, hz, 2.5, 'Choke him out', () => this.startTakedown(st, 'choke'));
+        near(hx, hz, 2.5, `Choke ${whom(st)} out`, () => this.startTakedown(st, 'choke'));
       }
     }
 
@@ -1027,11 +1028,11 @@ export class Combat {
       const d = hypot(p.pos.x - pos.x, p.pos.z - pos.z);
       if (p.state === 'alive' && p.staggerT > 0 && d <= 2.2) {
         const hx = pos.x, hz = pos.z;
-        near(hx, hz, 2.3, 'Finish him', () => this.startTakedown(p, 'riposte', s.tool));
-        if (hasLasso) near(p.pos.x, p.pos.z, 2.2, 'Tie him up', () => this.startTakedown(p, 'hogtie'), 1);
+        near(hx, hz, 2.3, `Finish ${whom(p)}`, () => this.startTakedown(p, 'riposte', s.tool));
+        if (hasLasso) near(p.pos.x, p.pos.z, 2.2, `Tie ${whom(p)} up`, () => this.startTakedown(p, 'hogtie'), 1);
       } else if (hasLasso && ((p.state === 'alive' && p.lassoed > 0) || p.state === 'ko') && d <= 2.1) {
         const hx = pos.x + (p.pos.x - pos.x) * .18, hz = pos.z + (p.pos.z - pos.z) * .18;
-        near(hx, hz, 2.2, 'Tie him up', () => this.startTakedown(p, 'hogtie'));
+        near(hx, hz, 2.2, `Tie ${whom(p)} up`, () => this.startTakedown(p, 'hogtie'));
       }
       // 3. Pick up dead / KO'd / tied bodies (defer to Loot/Hogtie on main button if applicable)
       if ((p.state === 'dead' || p.state === 'ko' || p.state === 'tied') && d <= 2.0) {

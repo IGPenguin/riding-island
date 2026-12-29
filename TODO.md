@@ -63,15 +63,13 @@
 - [x] **9 Weapon Flavor Variants** — distinct procedural 3D models, icons & stat flavors across existing weapon types (`scimitar`, `kukri`, `rapier`, `trident`, `boardaxe`, `mattock`, `warclub`, `hornbow`, `arbalest`); natural `warclub` & `hornbow` craftable, forged steel variants exclusively from pirate raiders & treasure chests, and `trident` discoverable on Coral Islet (plus fixed Coral Islet terrain winding)
 
 ## Upcoming Roadmap
-- [ ] **More horse tack**: masks (fly mask, painted war mask, flower mask), saddle pads / shabracks (čabraky) in dyeable colours and trims, stirrup kinds (footpegs, hooded, carved wood), all on the horse's Tack page
+- [x] **More horse tack** - masks, shabracks (čabraky), breast pieces and leg guards, as treasure from pirate chests (v0.19.0)
+- [ ] **Stirrup kinds** - footpegs, hooded, carved wood, on the horse's page
 - [ ] **Camp Forge & Blacksmithing** — mine iron ore/scrap from dark volcano boulders or salvage pirate weapons into ingots at a buildable clay/stone Camp Forge + Anvil; unlock true forged weapons, **Whetstones** (temporary blade sharpening +20% damage/glint), **Iron Horseshoes** (faster road speed & stamina saving), and forged steel arrow/bolt tips
 - [ ] **Pirate Captain Raid, Sea Bounties & Merchant Castaway** — every 3rd–4th raid brings a flagged flagship sloop with a named **Pirate Captain** boss (feathered hat, cape, multi-stage parryable duel, rare hoard & Deed), plus a shipwrecked **Merchant Castaway** / pirate bounty trade where gold coins buy exotic dyes, rare tack, treasure maps, and spices
 - [ ] **Outrigger Canoe / Build-a-Raft & Deep-Sea Fishing** — craft a sail-and-paddle outrigger canoe from logs, boards, rope & sailcloth for fast crossings to Coral Islet, deep offshore fishing (swordfish, tuna), and close-up whale watching
 
-## Left from v0.18.0
-- [ ] Climbing a boulder: on some flanks her feet float or sink up to half a metre (`groundAt` in `src/main.js` takes every rock for the same dome)
-- [ ] Puddles show as pale films on distant grassy hills after rain
-- [ ] Volcano bow: only from the tribute, nothing in the world hints at it
+## Left from v0.19.0
 - [ ] A horse that means to leave the stable can wait at its front door for more than a minute (`monkey.py 17 7`, phase `5front`)
 
 ## To check
