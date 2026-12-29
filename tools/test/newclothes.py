@@ -38,21 +38,21 @@ def looks(names,out,size=None):
         for i in range(0,len(rows),16): sheet(f'{out}{i//16}',rows[i:i+16],4,size)
     return f
 def moving(names,out):
-    """running from the side and behind, bow drawn, arms up, sitting by the fire, in the saddle"""
+    """running from the side and behind, bow drawn, both hands up at her hair, sitting on the ground, and in the saddle with her feet in the stirrups"""
     def f(g):
-        setup_(g); rows=[]
-        P=g.evaluate("()=>[R.pos.x,R.pos.z]")
+        setup_(g); rows=[]; T(g,"LU.tack({s:1,b:1,k:0,c:0});")
+        P=g.evaluate("()=>[R.pos.x,R.pos.z]"); Y=2.5
+        def at(b,a,r,dy=0,up=.2,f=38): p=g.evaluate("n=>{const v=bone(n);return [v.x,v.y,v.z,G.mode==='ride'?LU.yaw:R.yaw]}",b); y=p[3]+a; look(g,[p[0],p[1]+dy,p[2]],[p[0]+math.sin(y)*r,p[1]+dy+up,p[2]+math.cos(y)*r],f); return grab(g)
         for a in names:
-            n,o,z=parse(a); wear(g,o,.2); T(g,f"R.pos.set({P[0]},0,{P[1]});R.yaw=.9;S.tool=null"); L=[]
-            stick(g,1,True,.9); go(g,1.13,.9); 
-            for s in (1.2,2.7): rcam(g,[0,1.0,.1],s,3.0,.2,36); L.append(grab(g)); go(g,.14,.9)
-            stick(g,0,False,.9); go(g,.5,.9); T(g,"S.items.bow=1;S.items.arrows=9;S.tool='bow';G.input.lasso=true"); go(g,1.2,.9); rcam(g,[0,1.25,.1],.9,2.3,.2,36); L.append(grab(g)); rcam(g,[0,1.25,.1],2.6,2.3,.2,36); L.append(grab(g)); T(g,"S.items.bow=S.items.arrows=0;S.ward.w.ranged=null;S.tool='hands';G.input.lasso=false"); go(g,.6,.9)
-            T(g,"S.hands.ge={k:'stretch',t:1.4,len:3.4}"); go(g,.15,.9); rcam(g,[0,1.25,.1],.5,2.6,.2,36); L.append(grab(g)); T(g,"S.hands.ge=null")
-            mounted(g,P[0]+3,P[1],.9); 
-            for s in (1.1,2.6): p=g.evaluate("()=>{const v=bone('Hips');return [v.x,v.y,v.z,LU.yaw]}"); y=p[3]+s; look(g,[p[0],p[1]-.05,p[2]],[p[0]+math.sin(y)*2.9,p[1]+.35,p[2]+math.cos(y)*2.9],38); L.append(grab(g))
+            n,o,z=parse(a); wear(g,o,.2); T(g,f"R.pos.set({P[0]},0,{P[1]});R.yaw={Y};S.tool=null"); L=[]
+            stick(g,1,True,Y); go(g,1.13,Y); L.append(at('Hips',1.2,2.9)); go(g,.14,Y); L.append(at('Hips',2.7,2.9)); stick(g,0,False,Y); go(g,.6,Y)
+            T(g,"S.items.bow=1;S.items.arrows=9;S.tool='bow';G.input.lasso=true"); go(g,1.2,Y); L.append(at('Spine2',.9,2.0)); T(g,"S.items.bow=S.items.arrows=0;S.ward.w.ranged=null;S.tool='hands';G.input.lasso=false"); go(g,.8,Y)
+            g.evaluate("([n,c])=>{for(let i=0;i<n;i++){S.hands.ge={k:'hair',t:1.5,len:3.6};G.camSet(c);G.step(1/30)}}",[24,Y]); L.append(at('Spine2',.6,2.0)); T(g,"S.hands.ge=null")
+            g.evaluate("([n,c])=>{for(let i=0;i<n;i++){S.healer.P??=(window.PF={leg:1,D:{},st:0,p:0});S.healer.sit={t:i/30,k:1,e:0,yaw:R.yaw};G.camSet(c);G.step(1/30)}}",[30,Y]); L.append(at('Hips',.8,2.2,.15,.35)); T(g,"S.healer.sit=null;if(window.PF){S.healer.P=null;PF=null}"); go(g,.5,Y)
+            mounted(g,P[0]+3,P[1],Y); L.append(at('Hips',1.1,2.9,-.05,.35)); L.append(at('LeftFoot',1.3,1.0,.12,.12))
             if g.evaluate("()=>G.mode")!='ride': print('NOT RIDING',n)
             T(g,"G.input.tap.mount=1"); go(g,3); L[0]=label(L[0],n); rows+=L
-        for i in range(0,len(rows),28): sheet(f'{out}{i//28}',rows[i:i+28],7,300)
+        for i in range(0,len(rows),42): sheet(f'{out}{i//42}',rows[i:i+42],7,280)
     return f
 HAIR='pony plait plaits loose bun bob pixie strands slick wavy curly buzz undercut'.split()
 SETS=['over=corsaircoat,top=blouse,neck=0,belt=braidsash,feet=pirateboots,head=plume_tricorn,hair=loose','over=corsaircoat,top=shirt,legs=jeans,feet=pirateboots,neck=bandolier','over=corsaircoat,top=0,neck=coralneck,legs=shorts,feet=sandals,belt=coralbelt','over=knightplate,top=surcoat,neck=mailcoif,head=knighthelm,arms=gauntlets,legs=knightgreaves,feet=sabatons,belt=0',

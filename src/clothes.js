@@ -5,7 +5,7 @@ import { Kit, kit, kitMat, wind } from './dress.js';
 import { dyed, tint, soak, soften, force } from './dye.js';
 import { Cape, collar, damp, isCape, SHADES } from './cape.js';
 import { Skirt, HANG, NX } from './skirt.js';
-import { HEADS, BANDS, SHOES, LACED, CUT, rim, hat, falls } from './trim.js';
+import { HEADS, BANDS, SHOES, LACED, CUT, rim, hat, falls, shins } from './trim.js';
 import { wearBare } from './face.js';
 import { rough } from './see.js';
 import { casters } from './warm.js';
@@ -482,7 +482,7 @@ export function dress(R, w, s, col) {
   if (naked) { const u = UNDER[w.under] ? w.under : 'bikini'; add(u, ctx, K => UNDER[u](K, F, R, w)); } for (const [T, id] of [[TOP, w.top], [LEGS, R.tucked ? null : w.legs], [FEET, R.tucked ? null : w.feet], [OVER, w.over], [ARMS, w.arms]]) if (on(T, id)) add(id, T === FEET ? '' : ctx, K => T[id](K, F, R, w), T === TOP && id !== 'dress' && id !== 'overall' ? hidden(w) : null);
   const cape = isCape(w.over) && !R.tucked, up = cape && R.hood && !R.hat?.visible; if (cape) { const d = dyed(col, w.over); add(w.over, up ? '|up' : '|down', K => { collar(K, up, lin(SHADES[w.over])); }); R.cape ??= new Cape(R); R.cape.shade(lin(SHADES[w.over]), d); damp(wind.uDamp); } if (R.cape) { if (!cape) R.cape.on = false; R.cape.mesh.visible = cape; } R.mane.mesh.visible = R.mane.knot.visible = !up; R.mane.shut = w.head === 'knighthelm';
   { const id = R.tucked ? null : w.top === 'dress' ? 'dress' : HANG[w.legs] ? w.legs : HANG[w.over] ? w.over : w.top === 'surcoat' && w.legs ? 'surcoat' : null, A = R.hang ??= {}; if (id) (A[id] ??= new Skirt(R, id, ...rings(R, id))).shade(dyed(col, id)); for (const k in A) A[k].mesh.visible = k === id; R.skirt = A[id] || null; if (!id) wind.uLap.value = wind.uSeat.value = 0; }
-  for (const id of [up ? null : w.head, w.over ? null : w.arms]) if (on(SMALL, id)) add(id, '|' + [blouse, falls(w)], K => { SMALL[id](K, F, R, w); }); if (boots && LACED[w.feet]) add(w.feet, 'laces', K => { LACED[w.feet](K, F, R, w); });
+  for (const id of [up ? null : w.head, w.over ? null : w.arms]) if (on(SMALL, id)) add(id, '|' + [blouse, falls(w)], K => { SMALL[id](K, F, R, w); }); if (boots && LACED[w.feet]) add(w.feet, 'laces' + shins(w), K => { LACED[w.feet](K, F, R, w); });
   // under blouse, breeches and boots there is no skin, except what an open hem might show
   wind.uSnake.value = w.feet === 'snakeboots' ? 1 : w.feet === 'espadrilles' ? 2 : 0; wind.uHem.value = breeches && !high ? .462 : 0; wind.uTop.value.set(...(cut_ || [9, 0, 0])); wind.uTone.value.set(cut_?.[3] || (BOOT[w.feet] || '#fff'));
   if (blouse) hide.push(p => below(p) < .055 && (p.y > (breeches ? .94 : 1.02) && abs(p.x) < .4 || arm(p) > -.02) && !(p.z > .02 && p.y > 1.24 && abs(p.x) < .075) /* what the open collar shows */); if (breeches) hide.push(blouse ? p => abs(p.x) < .24 && p.y > (high ? .40 : .50) && p.y < 1.06 : { f: p => min(.24 - abs(p.x), p.y - (high ? .41 : .51), .974 - p.y), keep: .003 }); if (boots) hide.push(cut_ ? { f: p => rim(cut_, p.z) - p.y, keep: .009 } : p => p.y < .43); if (R.tucked) hide.push(p => p.y < 1.0 && abs(p.x) < .3);
