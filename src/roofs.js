@@ -30,6 +30,7 @@ export function updateRoofs(dt, me, sights, surv, sound) {
       put(H.position.x, H.position.z, H.rotation.y, 2.95, 2.45, H.position.y + 4.04, -.58, 0);
       put(H.position.x, H.position.z, H.rotation.y, 2.95, .85, H.position.y + 2.58, 0, 3.01);
     }
+    const K = surv?.shack?.roof; if (K) put(K.x, K.z, K.yaw, K.hw, K.hl, K.y, 0);
     for (const b of surv?.stable?.L || []) if (b.stage >= 2) put(b.x, b.z, b.yaw, 5.65, 2.93, b.y + 4.05, -.61, .18);
     for (const b of surv?.builds || []) {
       if (b.id === 'tent') put(b.x, b.z, b.yaw, 1.34, 1.60, b.G.position.y + 1.90, 1.42);

@@ -323,6 +323,7 @@ export class SmallGame {
   // ---- per-frame update: feather flutter & passive bird shedding ----
   update(dt) {
     const s = this.s, c = this.c, me = c.me();
+    if (!s.flags.pinkmeat && s.items.bow > 0 && c.mode() === 'walk' && !s.panel && (this.pk = (this.pk || 0) - dt) < 0) { this.pk = 1.5; if (c.wild.flams.some(f => !f.dead && !f.fly && hyp(f.p.x - me.x, f.p.z - me.z) < 32)) { s.flag('pinkmeat'); c.think('Under all that pink there’s a roast. And good feathers for arrows. From here I could hit one.', 4600); } }
     let moved = false;
     for (let i = this.feathers.length - 1; i >= 0; i--) {
       const f = this.feathers[i]; f.t += dt;

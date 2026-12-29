@@ -30,7 +30,7 @@ export class Body {
   /** small print for the tiles on its page */
   state(H, k) { const b = bodyOf(H); return k === 'hoof' ? b.st ? 'something is in there' : b.m > .75 ? 'packed with mud' : b.m > .4 ? 'a bit of mud' : 'clean' : k === 'dry' ? b.d > .45 : abs(b.x) > .12 && !b.sal; }
   /** one line on what would help, while something is the matter */
-  tip(H) { const m = this.mood(H); return m ? /^(leg|belly|toes)$/.test(m[0]) ? this.s.healer.ails.tip(H, m[0]) : this.fill({ huff: 'I pushed too hard. Food, a hand on the neck or a good brushing, right here. Or a walk home on the rope.', hoof: 'Lift the feet and look: Hooves.', salve: 'It heals by itself. With salve it heals by tonight.', hot: 'A walk until the breathing is quiet. Or the bucket, or the sea.', water: 'Any pond will do. Or the bucket.', stiff: 'A slow walk, a brushing, and tomorrow it’s gone.' }[m[0]], H) : ''; }
+  tip(H) { const m = this.mood(H); return m ? /^(leg|belly|toes)$/.test(m[0]) ? this.s.healer.ails.tip(H, m[0]) : this.fill({ huff: 'I pushed too hard. Food, a hand on the neck or a good brushing, right here. Or a walk home on the rope.', hoof: 'Lift the feet and look: Hooves.', salve: 'It heals by itself. With salve, eucalyptus or a bandage it’s gone by tonight.', hot: 'A walk until the breathing is quiet. Or the bucket, or the sea.', water: 'Any pond will do. Or the bucket.', stiff: 'A slow walk, a brushing, and tomorrow it’s gone.' }[m[0]], H) : ''; }
   // ---- what riding does to it ----
   /** how fast it can go like this */
   cap(H, want, dt) {
@@ -99,7 +99,9 @@ export class Body {
   }
   /** a favour that did not come through nature.kind */
   kindly(H, k) { this.s.nature.kind(H, k); }
-  salve(H) { const s = this.s, b = bodyOf(H); s.touchHorse?.(H); if (!(s.items.salve > 0) && s.items.aloe > 0) { s.items.aloe--; s.items.salve = 1; } if (!(s.items.salve > 0)) return this.c.note('Coconut fat and flowers would soothe that: bag, Make, Salve.', 3200); s.items.salve--; b.sal = 1; s.pet(H); s.bond.add(H, 3, 'salve', 100); s.hbook.write(H, 'A scrape on the shoulder. Coconut fat, flowers, and a lot of sighing.'); this.say('It stings, says NAME. Then it doesn’t.', H, 3000); s.dirty = true; }
+  /** what there is for a scrape */
+  balm() { const I = this.s.items; return ['salve', 'aloe', 'euca', 'bandage'].find(k => I[k] > 0) || ''; }
+  salve(H) { const s = this.s, b = bodyOf(H), k = this.balm(); s.touchHorse?.(H); if (!k) return this.c.note('Eucalyptus or aloe would soothe that. Or a bandage, or salve: bag, Make.', 3400); s.items[k]--; b.sal = 1; s.pet(H); s.bond.add(H, 3, 'salve', 100); s.hbook.write(H, 'A scrape on the shoulder. ' + { salve: 'Coconut fat, flowers', aloe: 'Aloe', euca: 'Eucalyptus', bandage: 'A clean bandage' }[k] + ', and a lot of sighing.'); this.say('It stings, says NAME. Then it doesn’t.', H, 3000); s.dirty = true; }
   /** cold water over a hot horse */
   cooled(H) { const b = bodyOf(H), was = b.hot; b.hot = 0; H.heat = min(H.heat || 0, .15); H.sweat = 0; if (was > .5) { this.s.hbook.write(H, 'Came in hot. A bucket of water, a walk, and no harm done.', 1); } this.kindly(H, .5); }
   /** what a night does */

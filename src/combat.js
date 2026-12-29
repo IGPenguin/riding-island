@@ -365,7 +365,7 @@ export class Combat {
     if (s.vitals?.canDodge && !s.vitals.canDodge()) {
       if (this.exhaustT <= 0) {
         this.exhaustT = 14;
-        c.toast?.('No breath left for that.', 1800);
+        c.toast?.('No breath left. One step back first.', 1800);
       }
       c.sound?.breath?.(.18, .28);
       return false;

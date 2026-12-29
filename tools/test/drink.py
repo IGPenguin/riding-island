@@ -3,8 +3,8 @@ import sys,os; sys.path.insert(0,os.path.dirname(__file__))
 import horses; from play import *
 def fn(g):
     ev=g.evaluate; tour(g,.40); ride(g); ev(horses.SET); ev("()=>{S.save=()=>{};document.body.dataset.input='touch';G.input.mode='touch'}"); T=ev("async()=>{const m=await import('/src/island.js?v='+(document.querySelector('script[type=module]').src.split('v=')[1]||''));window.FR=m.fresh;window.OA=m.OASIS;return [m.OASIS.x,m.OASIS.z]}"); 
-    ev("()=>{let r=60,a=1;const x=()=>[OA.x+Math.cos(a)*r,OA.z+Math.sin(a)*r];while(FR(...x())>1.0)r-=.1;const [X,Z]=x();G.rider.pos.set(X,0,Z);G.rider.yaw=Math.atan2(OA.x-X,OA.z-Z);G.camSet(G.rider.yaw-.9);S.food=.5;A.forEach((h,i)=>{if(i>0)h.pos.x+=300;else h.pos.set(X+9,0,Z+9)})}"); sim(g,1)
-    print('offered',ev("()=>S.action()?.label"),'button',ev("()=>document.getElementById('bAct').textContent.trim()")); ev("()=>{G.input.tap.act=1}"); n=[]
+    ev("()=>{let r=60,a=1;const x=()=>[OA.x+Math.cos(a)*r,OA.z+Math.sin(a)*r];while(FR(...x())>1.0)r-=.1;for(;r>8;r-=.1){const [X,Z]=x();G.rider.pos.set(X,0,Z);G.rider.yaw=Math.atan2(OA.x-X,OA.z-Z);S.food=.5;for(const k of ['banana','apple','carrot','coconut','berry'])S.items[k]=0;S.meals.length=0;if(S.drink.spot_())break}const [X,Z]=x();G.camSet(G.rider.yaw-.9);A.forEach((h,i)=>{if(i>0)h.pos.x+=300;else h.pos.set(X+9,0,Z+9)})}"); sim(g,1)
+    print('offered',ev("()=>S.remedy.best()?.k"),'button',ev("()=>document.getElementById('bHeal').textContent.trim()"),'big one',ev("()=>document.getElementById('bAct').textContent.trim()")); ev("()=>{S.busy=0;S.remedy.tap()}"); n=[]
     for i in range(8):
         sim(g,.33,.0275); v=ev("()=>{const p=G.rider.pos,y=G.rider.yaw,r=[Math.cos(y),-Math.sin(y)],f=[Math.sin(y),Math.cos(y)];return [p.x+f[0]*1.1+r[0]*2.0,p.y+1.3,p.z+f[1]*1.1+r[1]*2.0,p.x+f[0]*.3,p.y+.75,p.z+f[1]*.3]}"); close(g,f'd{i}',v[3:],v[:3],40); n.append(f'd{i}')
     print('food',ev("()=>S.food.toFixed(2)")); shot(g,'dx')

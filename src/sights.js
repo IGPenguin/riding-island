@@ -26,6 +26,8 @@ export const SIGHTS = [
   { id: 'light', name: 'The Old Light', note: 'A lighthouse, standing in the surf. The lamp is still up there, and nobody has lit it for a hundred years.' },
   { id: 'boat', name: 'Eva’s Boat', note: 'It has a very good front. Behind that she seems to have lost interest.' },
   { id: 'cave', name: 'Painted Cave', note: 'Dry, and out of the wind. Somebody painted horses in here, long before me.' },
+  { id: 'range', name: 'The Range', note: 'Three straw targets and a rail to lean on. Whoever practised here kept the grass short.' },
+  { id: 'shack', name: 'The Seamstress’s Shack', note: 'Three walls, a table, and washing that has been drying for years. She only went out for a moment.' },
   { id: 'apple', name: 'The Apple Tree', note: 'One apple tree, in the tropics. The grass under it is short, as if somebody were expected.' },
 ];
 /** saddle blankets: name, cloth, stripe */

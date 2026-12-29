@@ -1,6 +1,16 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.20.0', '29 Dec 2026', 'IGPenguin', 'Potions, one heal button, an archery range and a shack', [
+    'A new start: my diary first, then the axe, then the rope, all a few steps apart',
+    'An old archery range behind the beach: the bow, twelve arrows, three targets',
+    'One heal button: a tap for what I need most, hold it for everything. Drinking is there too',
+    'Potions from the pot, and nearly every larger plant is good for something',
+    'Bandages or eucalyptus for a lame horse',
+    'A seamstress’s shack with a needle. Leather wants a tanning rack, fine work a workbench',
+    'Flamingos can be hunted',
+    'Fewer thoughts, and I choose how many on the Me page',
+  ]],
   ['v0.19.5', '29 Dec 2026', 'IGPenguin', 'Finds in one slim strip that stays long enough to read', [
     'Finds and catches come as one slim strip that stays as long as it takes to read. The next one waits its turn, and a tap puts it away',
     'Frames: 40 and 120 on screens that can show them evenly, and 60 now means 60 on fast screens too',

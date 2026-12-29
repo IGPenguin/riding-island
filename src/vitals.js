@@ -342,7 +342,7 @@ export class Vitals {
     s.busy = Math.max(s.busy || 0, .45);
     c.sound.rustle?.();
     c.sound.chime?.(.1);
-    c.toast('All of it still here.', 2600);
+    c.toast('My bag, and nobody has touched it.', 2600);
     s.dirty = true;
     s.save?.();
   }
@@ -375,7 +375,7 @@ export class Vitals {
 
     const sprint = c.mode() === 'walk' && R.speed > 4.6 && !s.agility?.active && !s.combat?.dodgeMove && !s.weapons?.atk && !s.rest;
     if (sprint) {
-      const drain = s.has_('swift') ? .10 : .155;
+      const drain = (s.has_('swift') ? .10 : .155) * (s.potions?.has('po_run') ? .5 : 1);
       this.stam = Math.max(0, this.stam - drain * dt);
       this.regDelay = .5;
       if (this.stam <= .01) this.exhausted = true;
@@ -407,7 +407,7 @@ export class Vitals {
         if (this.hp < .98) {
           if (!this.fireToast) {
             this.fireToast = true;
-            c.toast?.('Warmth from the fire. That helps.', 2800);
+            c.toast?.('Here by the fire, it mends while I sit.', 2800);
           }
           this.emberT -= dt;
           if (this.emberT <= 0) {
@@ -451,7 +451,7 @@ export class Vitals {
           s.dirty = true;
           s.save?.();
           c.sound.rustle?.();
-          c.toast('That will hold.', 2000);
+          c.toast('Tight. The bleeding has stopped.', 2000);
         }
       }
     }
@@ -509,18 +509,6 @@ export class Vitals {
       gStam.style.setProperty('--c', this.exhausted ? '#e06348' : '');
     }
     document.body.classList.toggle('hurt', this.hp < .35 || this.hurtFlash > 0 || (s.sting || 0) > 0);
-
-    const bHeal = $('bHeal');
-    if (bHeal) {
-      const show = c.mode() === 'walk' && !s.rest && !s.open && !s.panel && !this.dying &&
-        (this.stuck.length > 0 || (this.hp < .92 && (s.items.bandage || 0) > 0));
-      bHeal.hidden = !show;
-      if (show) {
-        const sp = bHeal.querySelector('span');
-        const lbl = this.stuck.length > 0 ? 'Pull' : 'Bandage';
-        if (sp && sp.textContent !== lbl) sp.textContent = lbl;
-      }
-    }
   }
 
   /** on the ground after the last blow, and later the way up from it. combat.js calls this in place of her steps */

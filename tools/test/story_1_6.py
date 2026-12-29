@@ -44,6 +44,7 @@ def s(g):
         if not b: break
         go(*b,1.2,.5); E('Chop the crate',1.5,3); sim(g,.6)
         for l in ev("()=>__game.surv.crack.loot.map(l=>[l.x,l.z])"): go(*l,.7,.2); E('Take the',.6)
+    go(*ev('__game.surv.range.bowAt'),.8,.3); E('Take the bow',1.4)
     go(*ev(C+'nestAt'),.9,.2); E('Reach into',1.2)
     g.wait_for_timeout(2500); sim(g,2); ev("()=>{const h=__game.herd.find(h=>h.id==1);h.greet=0;h.trot=0;h.nerve=0;h.speed=0}"); h=ev("(()=>{const h=__game.herd.find(h=>h.id==1);return [h.pos.x,h.pos.z]})()"); go(h[0],h[1],1.6,.5); E('Hold out',2); breakin(1); sim(g,.4); K.press('KeyG'); sim(g,3); ev("()=>{const [x,z]=__game.sights.cave.at(.5,2),r=__game.rider.pos;r.set(x,0,z)}"); sim(g,.6); ev("()=>{const h=__game.horse;h.pos.set(305,0,61);h.graze=1}"); print(' first horse',ev("JSON.stringify(__game.surv.flags)"))
     print(' got',ev("JSON.stringify(__game.surv.items)"),did())

@@ -70,7 +70,8 @@ export const take = (s, k) => {
 };
 let SHAPE = null;
 /** a rope of straw wound into a disc and sewn, three poles behind it, two pegs under it. It looks the way she came from */
-function shape() {
+export function targetShape() {
+  if (SHAPE) return SHAPE;
   const G = [], R = [], P = [], C = [], I = [], S = 30, pitch = .056, turns = SIZE / pitch;
   /** a point of the straw: b how far up on its strand (0 in the groove). The rows run along the strand, or its grooves would be ragged */
   const put = (r, a, z, b, face) => { const x = cos(a) * r, y = sin(a) * r, l = (.58 + .42 * b) * (.80 + .34 * noise(a * r * 34 + 40, r * 18)); P.push(x, y, z); let c = [.80 * l, .62 * l, .33 * l]; if (face) { const w = r + .012 * (noise(x * 14 + 5, y * 14) - .5), worn = .74 + .26 * noise(x * 40, y * 40 + 9), mix = t => { c = c.map((e, i) => e + (t[i] * (.6 + .4 * b) - e) * worn); }; if (w < RINGS[0][0]) mix([.56, .10, .05]); else for (const [e] of RINGS.slice(1, 4)) if (abs(w - e) < .021) mix([.055, .045, .04]); } C.push(...c); };
@@ -94,21 +95,23 @@ export class Archery {
   /** no arrow of the kind she wants */
   none() { return this.s.items.varrows > 0 ? 'Only the ones with venom left. Those I take on purpose.' : 'Out of arrows. I can whittle some from wood.'; }
   /** the point of a target that lies under the ring of the bow */
-  mark() { const s = this.s, cam = s.c.camera; for (const b of s.builds) { if (b.id !== 'target' || abs(b.x - cam.position.x) > 50 || abs(b.z - cam.position.z) > 50) continue; const o = b.boss.worldToLocal(this.p.copy(cam.position)), d = this.q.set(0, 0, -1).applyQuaternion(cam.quaternion).transformDirection(b.inv ??= b.boss.matrixWorld.clone().invert()), t = (-THICK - o.z) / d.z; if (o.z < 0 && t > 0 && hypot(o.x + d.x * t, o.y + d.y * t) < SIZE + .5) return b.boss.localToWorld(o.addScaledVector(d, t)); } return null; }
+  /** her own targets and those of the range */
+  all() { return this.s.builds.filter(b => b.id === 'target').concat(this.s.range?.T || []); }
+  mark() { const s = this.s, cam = s.c.camera; for (const b of this.all()) { if ( abs(b.x - cam.position.x) > 50 || abs(b.z - cam.position.z) > 50) continue; const o = b.boss.worldToLocal(this.p.copy(cam.position)), d = this.q.set(0, 0, -1).applyQuaternion(cam.quaternion).transformDirection(b.inv ??= b.boss.matrixWorld.clone().invert()), t = (-THICK - o.z) / d.z; if (o.z < 0 && t > 0 && hypot(o.x + d.x * t, o.y + d.y * t) < SIZE + .5) return b.boss.localToWorld(o.addScaledVector(d, t)); } return null; }
   /** her hand trembles, less from day to day. At animals she has the help she always had */
   aim(from) { const q = this.mark(); if (!q) return null; const l = q.distanceTo(from) * this.sway * (1 - .8 * this.k) * (1 - 2 * this.s.ward.k('bow')) * (this.s.has_('steady') ? .5 : 1) * (this.s.agility?.aimSteady() ?? 1), a = Math.random() * 2 * PI, r = Math.sqrt(Math.random()) * l, c = this.s.c.camera, e = new V(cos(a) * r, sin(a) * r, 0).applyQuaternion(c.quaternion); return q.clone().add(e); }
   /** one has left the string */
   used() { const s = this.s, p = this.on; s.items[p ? 'varrows' : 'arrows']--; if (p && !s.items.varrows) { this.tip = false; setTimeout(() => s.c.toast('That was the last of the venom.', 2400), 2600); } return p; }
   // ---- the target ----
-  build(b, G, put, K) { const [boss, wood, rope] = SHAPE || shape(); put(wood, K.camp ??= campWood()); put(rope, K.rope ??= ropeMat()); const m = b.boss = put(boss, K.straw, 0, HIGH, 0); m.rotation.x = LEAN; m.userData.aim = b; this.s.c.solids.push({ x: b.x, z: b.z, r: .42 }); }
+  build(b, G, put, K) { const [boss, wood, rope] = targetShape(); put(wood, K.camp ??= campWood()); put(rope, K.rope ??= ropeMat()); const m = b.boss = put(boss, K.straw, 0, HIGH, 0); m.rotation.x = LEAN; m.userData.aim = b; this.s.c.solids.push({ x: b.x, z: b.z, r: .42 }); }
   /** an arrow went into the straw */
   struck(a, m, at) {
-    const s = this.s, c = s.c, q = m.worldToLocal(this.p.copy(at)); a.keep = 1; a.at = m.userData.aim; if (q.z > 0) { a.ring = 0; return; } const r = hypot(q.x, q.y); a.ring = RINGS.find(e => r < e[0])[1]; const me = c.me(), d = hypot(me.x - a.at.x, me.z - a.at.z);
+    const s = this.s, c = s.c, q = m.worldToLocal(this.p.copy(at)); a.keep = 1; a.at = m.userData.aim; if (q.z > 0) { a.ring = 0; return; } const r = hypot(q.x, q.y); a.ring = RINGS.find(e => r < e[0])[1]; if (a.at.range) s.range.hit(a.ring); const me = c.me(), d = hypot(me.x - a.at.x, me.z - a.at.z);
     if (a.ring === 10) c.toast(d < 5 ? 'From here, anybody could.' : ['Dead centre.', 'In the red. I meant that.', 'The middle. Of course.'][Math.random() * 3 | 0], 1700); else if (a.ring === 8 && d > FROM) c.toast('Close.', 1100);
     if (d < FROM) return; const t = s.diary.page.n, was = this.step; if (t !== this.day) { this.day = t; this.n = 0; } const g = min(GAIN * a.ring / 10 * min(1.5, .7 + d / 40) * (1 - this.k), max(0, DAY - this.n)); this.k += g; this.n += g; s.dirty = true; if (this.step > was) setTimeout(() => c.toast(SAYS[this.step], 3000), 2400);
   }
   at(b) { return this.s.arrows.filter(a => a.keep && a.at === b); }
-  actions(near) { const s = this.s; for (const b of s.builds) if (b.id === 'target') { const n = this.at(b).length; if (n) near(b.x, b.z, 2.1, n > 1 ? 'Take the arrows' : 'Take the arrow', () => { s.busy = .7; s.hands.take(b.x, b.G.position.y + HIGH, b.z, () => this.pull(b)); }); } }
+  actions(near) { const s = this.s; for (const b of this.all()) { const n = this.at(b).length; if (n) near(b.x, b.z, 2.1, n > 1 ? 'Take the arrows' : 'Take the arrow', () => { s.busy = .7; s.hands.take(b.x, b.G.position.y + HIGH, b.z, () => this.pull(b)); }); } }
   /** all of them out again, and what they were worth */
   pull(b, quiet) {
     const s = this.s, L = this.at(b), n = L.length; if (!n) return; let sum = 0; for (const a of L) { sum += a.ring || 0; a.keep = 0; s.group.remove(a.m); s.arrows.splice(s.arrows.indexOf(a), 1); } const p = L.filter(a => a.venom).length; if (n > p) s.add('arrows', n - p); if (p) s.add('varrows', p); s.c.sound.rustle(); s.dirty = true; if (quiet || !sum) return;
@@ -117,7 +120,7 @@ export class Archery {
   data() { const r = x => +x.toFixed(3); return { k: r(this.k), d: this.day, n: r(this.n), b: r(this.best), v: this.tip ? 1 : 0, a: this.s.arrows.filter(a => a.keep && a.host).map(a => [r(a.at.x), r(a.at.z), ...a.host.p.toArray().map(r), ...a.host.d.toArray().map(r), a.ring || 0, a.venom ? 1 : 0]) }; }
   load(d) {
     if (!d || typeof d !== 'object') return; const s = this.s, f = (x, e = 0) => Number.isFinite(+x) ? +x : e; this.k = min(1, max(0, f(d.k))); this.day = f(d.d); this.n = f(d.n); this.best = f(d.b); this.tip = !!d.v;
-    for (const q of Array.isArray(d.a) ? d.a.slice(0, 60) : []) { if (!Array.isArray(q) || !q.every(Number.isFinite)) continue; const b = s.builds.find(b => b.id === 'target' && hypot(b.x - q[0], b.z - q[1]) < .1); if (!b) { s.items[q[9] ? 'varrows' : 'arrows'] = (s.items[q[9] ? 'varrows' : 'arrows'] || 0) + 1; continue; }
+    for (const q of Array.isArray(d.a) ? d.a.slice(0, 60) : []) { if (!Array.isArray(q) || !q.every(Number.isFinite)) continue; const b = this.all().find(b => hypot(b.x - q[0], b.z - q[1]) < .1); if (!b) { s.items[q[9] ? 'varrows' : 'arrows'] = (s.items[q[9] ? 'varrows' : 'arrows'] || 0) + 1; continue; }
       const m = new THREE.Mesh(s.arrowGeo(!!q[9]), s.arrowM); m.castShadow = true; s.group.add(m); s.arrows.push({ m, v: v(0, 0, 0), stuck: 160, t: 9, tr: null, len: 0, d: v(0, 0, 1), tt: 9, keep: 1, at: b, ring: q[8], venom: !!q[9], wob: 1, host: { m: b.boss, p: v(q[2], q[3], q[4]), d: v(q[5], q[6], q[7]) } }); }
   }
 }

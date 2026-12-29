@@ -325,7 +325,7 @@ export class Weapons {
       const ok = s.vitals.spend(cost);
       if (ok === false) {
         slow = 1.35; dmgMul *= .75;
-        if (this.warnT <= 0) { this.warnT = 14; c.toast('My arms are lead.', 1800); }
+        if (this.warnT <= 0) { this.warnT = 14; c.toast('My arms are lead. A breath, then again.', 1800); }
       }
     }
 
