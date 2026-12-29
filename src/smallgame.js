@@ -5,25 +5,28 @@ import { height, offshore, waterY, smooth as ss } from './island.js';
 const V = THREE.Vector3, { sin, cos, min, max, abs, atan2, hypot: hyp } = Math, rnd = Math.random, rr = (a, b) => a + rnd() * (b - a);
 const MAX_F = 28;
 
+/** a curved vane on a quill, along +Z. uv: across -1..1, along 0..1; the shader draws the barbs and lets them part */
 function featherGeo() {
-  // Curved quill + vane, flat on the ground along +Z
-  const P = [], C = [], I = [], n = 7;
+  const P = [], U = [], I = [], n = 11;
   for (let i = 0; i <= n; i++) {
-    const t = i / n, z = (t - .42) * .26, y = .012 + sin(t * Math.PI) * .014;
-    const w = t < .18 ? .003 : .032 * sin(Math.pow((t - .14) / .86, .75) * Math.PI);
-    for (const s of [-1, 0, 1]) {
-      P.push(s * w, y + (s ? -.004 * abs(s) : .003), z);
-      const v = s ? .92 + .08 * t : 1.05;
-      C.push(v, v, v);
-    }
-    if (i < n) for (const s of [0, 1]) { const a = i * 3 + s; I.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); }
+    const t = i / n, z = (t - .42) * .24, w = t < .12 ? .0022 : .0022 + .021 * Math.pow(sin(Math.pow((t - .12) / .88, .62) * Math.PI), .72);
+    for (let k = -2; k <= 2; k++) { const u = k / 2; P.push(u * w + .018 * (t - .3) ** 2, .010 + .016 * sin(t * Math.PI) - .006 * u * u * (w / .023), z); U.push(u, t); }
+    if (i < n) for (let k = 0; k < 4; k++) { const a = i * 5 + k; I.push(a, a + 5, a + 1, a + 1, a + 5, a + 6); }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  g.setIndex(I); g.computeVertexNormals();
-  return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
+function featherMat() {
+  const m = new THREE.MeshStandardMaterial({ roughness: .62, side: THREE.DoubleSide }); m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=vec3(uv,fract(instanceMatrix[3].x*3.7+instanceMatrix[3].z*5.1));');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vF;').replace('#include <color_fragment>', `#include <color_fragment>
+      {float a=abs(vF.x),t=vF.y,d=t*46.-a*7.,k=floor(d),r=fract(sin(k*12.9+sign(vF.x)*4.1+vF.z*31.)*4375.5),fine=smoothstep(1.2,.3,fwidth(d));
+      float down=smoothstep(.36,.16,t);if(t>.12&&a>.10&&(r<.10+.55*down&&a>.55-.35*down+.3*r||fract(d)<.34*fine*(.35+down)*a))discard;
+      float barb=.5+.5*cos(d*6.2832);diffuseColor.rgb*=mix(1.,.80+.26*barb,fine)*mix(1.,.72,smoothstep(.72,1.,t)*.8)*(.90+.18*fract(vF.z*7.));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.5+.42,down*.75);
+      diffuseColor.rgb=mix(vec3(.78,.70,.55),diffuseColor.rgb,smoothstep(.05,.13,a+(t<.12?-1.:0.)));}`);
+  }; m.customProgramCacheKey = () => 'feather'; return m;
+}
+/** how long, against a gull's */
+const SIZE = { hen0: .78, hen1: .78, hen2: .78, hen3: .85, gull: .95, sand: .52, egret: .90, flam: .95, vult: 1.35, par0: 1.15, par1: 1.15, par2: 1.0 };
 
 const COLORS = {
   hen0: '#9e4c21', hen1: '#6e6e72', hen2: '#ead6ae', hen3: '#b45820',
@@ -38,8 +41,7 @@ export class SmallGame {
     this.feathers = []; // { x, y, z, vy, vx, vz, yaw, roll, col, s, t, air }
     this.dropT = 3;
     this.o = new THREE.Object3D(); this.col = new THREE.Color(); this.up = new V(0, 1, 0); this.N = new V(); this.Q = new THREE.Quaternion();
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, side: THREE.DoubleSide });
-    this.mesh = new THREE.InstancedMesh(featherGeo(), m, MAX_F);
+    this.mesh = new THREE.InstancedMesh(featherGeo(), featherMat(), MAX_F);
     this.mesh.count = 0; this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true;
     s.group.add(this.mesh);
   }
@@ -53,7 +55,7 @@ export class SmallGame {
         x: x + rr(-.25, .25), y: max(gy + .02, y + rr(0, .25)), z: z + rr(-.25, .25),
         vx: rr(-.45, .45), vy: rr(.25, .75), vz: rr(-.45, .45),
         yaw: rr(0, 6.28), roll: rr(-.3, .3), col: COLORS[colKey] || COLORS.gull,
-        s: rr(.85, 1.25), t: 0, air: 1,
+        s: (SIZE[colKey] || .9) * rr(.85, 1.15), t: 0, air: 1,
       });
     }
     this.dirty = true;
@@ -78,6 +80,11 @@ export class SmallGame {
     M.count = k; M.visible = k > 0;
     if (k) { M.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true; }
     this.dirty = false;
+  }
+  /** an animal of her own, and an axe: the first press only asks. The second, soon after, does it */
+  ask(A, name, run) {
+    const t = this.c.time(); if (this.asked === A && t < this.askT) { this.asked = null; return run(); }
+    this.asked = A; this.askT = t + 7; this.c.sound.tick?.(); this.c.toast(rnd() < .5 ? `${name} looks up. Do I mean it?` : `${name} thinks I brought corn. Do I really want to?`, 3200);
   }
   // ---- list of all live huntable small game ----
   allBirds() {
@@ -133,7 +140,7 @@ export class SmallGame {
     else if (e.k === 'parrot') c.sound.parrot(.8);
     else if (e.k === 'flamingo') c.sound.honk?.(.8);
     const col = this.col.set(COLORS[e.col] || '#eee'), rgb = [col.r, col.g, col.b];
-    for (let i = 0; i < 14; i++) c.fx.emit(o.p.x, o.p.y + .2, o.p.z, rr(-1.4, 1.4), rr(.3, 2.0), rr(-1.4, 1.4), .026, rr(1, 2), rgb, .95, .9, 0);
+    for (let i = 0; i < 10; i++) c.fx.emit(o.p.x, o.p.y + .2, o.p.z, rr(-1.1, 1.1), rr(.2, 1.6), rr(-1.1, 1.1), .013, rr(1, 2), rgb, .95, .9, 0);
     this.shed(o.p.x, o.p.y + .2, o.p.z, e.col, 2);
     // startle nearby flockmates
     for (const q of this.allBirds()) {
@@ -212,7 +219,7 @@ export class SmallGame {
           const i = this.feathers.indexOf(f); if (i >= 0) this.feathers.splice(i, 1);
           s.add('feathers', 1);
           if (!s.items.feather) { s.items.feather = 1; s.ward.news = (s.ward.news || new Set()).add('feather'); }
-          if (!s.flags.groundfe) { s.flag('groundfe'); c.toast('A good feather. Two of these make twice as many arrows.', 3600); }
+          if (!s.flags.groundfe) { s.flag('groundfe'); c.toast('A good feather. Somebody grew that. Two of them, and an arrow flies straight.', 3800); }
           this.dirty = true; c.sound.rustle(); s.save();
         });
       });
@@ -230,7 +237,7 @@ export class SmallGame {
               const m = o.meta || { meat: 1, fe: 2 };
               s.add('meat', m.meat); s.add('feathers', m.fe);
               if (!s.items.feather) { s.items.feather = 1; s.ward.news = (s.ward.news || new Set()).add('feather'); }
-              if (!s.flags.fletched) { s.flag('fletched'); c.toast('Meat, and feathers for better arrows.', 3400); }
+              if (!s.flags.fletched) { s.flag('fletched'); c.toast('Supper, and feathers for my arrows.', 3400); }
               c.sound.rustle(); s.save();
             });
           });
@@ -241,7 +248,7 @@ export class SmallGame {
             const P = c.rider.pos;
             if (!o.dead && hyp(e.p.x - P.x, e.p.z - P.z) < 2.8) {
               const a = c.rider.yaw; this.killBird(e, new V(sin(a) * 5, 1.5, cos(a) * 5));
-            } else c.toast('Missed! It took off.', 1400);
+            } else c.toast('Gone. It was watching me the whole time.', 1400);
           } }, e.p.y + .2);
         });
       }
@@ -257,7 +264,7 @@ export class SmallGame {
             m.looted = true;
             const i = s.mice.L.indexOf(m); if (i >= 0) s.mice.L.splice(i, 1);
             s.add('meat', 1); s.add('fur', 1);
-            if (!s.flags.mousehunt) { s.flag('mousehunt'); c.toast('Small supper, and one less thief in the garden.', 3400); }
+            if (!s.flags.mousehunt) { s.flag('mousehunt'); c.toast('A small supper. The garden will not miss it.', 3400); }
             c.sound.rustle(); s.save();
           });
         });
@@ -267,7 +274,7 @@ export class SmallGame {
             const P = c.rider.pos;
             if (m.st !== 'shot' && m.st !== 'dead' && hyp(m.p.x - P.x, m.p.z - P.z) < 2.4) {
               const a = c.rider.yaw; this.killMouse(m, new V(sin(a) * 4, 1.2, cos(a) * 4));
-            } else c.toast('Missed! Too fast.', 1300);
+            } else c.toast('Too fast for me.', 1300);
           } }, m.p.y + .05);
         });
       }
@@ -277,7 +284,7 @@ export class SmallGame {
       if (z.held || z.p.x > 9000) continue;
       const d = hyp(z.p.x - R.x, z.p.z - R.z);
       if (z.dead && !z.looted && z.dead > .35 && d < 2.0) {
-        near(z.p.x, z.p.z, 1.9, 'Take lizard tail', () => {
+        near(z.p.x, z.p.z, 1.9, 'Take the lizard', () => {
           s.busy = .4;
           s.hands.take(z.p.x, z.p.y + .05, z.p.z, () => {
             if (z.looted) return;
@@ -292,7 +299,7 @@ export class SmallGame {
             const P = c.rider.pos;
             if (!z.dead && hyp(z.p.x - P.x, z.p.z - P.z) < 2.3) {
               const a = c.rider.yaw; this.killLizard(z, new V(sin(a) * 4, 1, cos(a) * 4));
-            } else c.toast('Missed! Gone like a flash.', 1300);
+            } else c.toast('And there goes the lizard, all of it.', 1300);
           } }, z.p.y + .05);
         });
       }
@@ -307,7 +314,7 @@ export class SmallGame {
             if (!k.off && hyp(k.p.x - P.x, k.p.z - P.z) < 2.4) {
               k.off = true; c.fx.sand(k.p.x, height(k.p.x, k.p.z), k.p.z, { x: 0, z: 0 }, 5);
               k.p.x = 9999; s.add('crab'); s.log('crab'); c.sound.thud();
-            } else c.toast('Missed! Sideways is quicker.', 1300);
+            } else c.toast('Sideways is quicker, it turns out.', 1300);
           } }, height(k.p.x, k.p.z) + .05);
         });
       }
