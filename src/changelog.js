@@ -1,6 +1,13 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.19.4', '29 Dec 2026', 'IGPenguin', 'A sunset splash and a loading bar that tells the truth', [
+    'The splash is a real picture of the island at sunset, and the menu opens on the same beach',
+    'The loading bar learns how long each step takes on your device',
+    'The menu sits in the middle, the settings fit on one screen, the credits moved there',
+    'Dark theme by default (whoever chose Light keeps it), and a see-through joystick',
+    'On a computer the corners, prompts and messages grow with the window',
+  ]],
   ['v0.19.3', '29 Dec 2026', 'IGPenguin', 'Bug reports go straight from the game', [
     'The bug button sends a report by itself now: no login, no copying',
   ]],

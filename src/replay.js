@@ -42,7 +42,7 @@ export let visit = null;
 /** for a visitor: settings and measurements can be read, everything written stays in this tab */
 export function borrowed(store) {
   const h = location.hash; if (h.startsWith(KEY)) visit = decode(h.slice(KEY.length)) || { lost: true };
-  if (!visit || visit.lost) return store; const M = new Map([['save', JSON.stringify(islandOf(visit))]]); return { get: (k, d) => M.has(k) ? M.get(k) : ['opts', 'pace', 'bootMs'].includes(k) ? store.get(k, d) : d, set: (k, v) => { M.set(k, String(v)); } };
+  if (!visit || visit.lost) return store; const M = new Map([['save', JSON.stringify(islandOf(visit))]]); return { get: (k, d) => M.has(k) ? M.get(k) : ['opts', 'pace', 'bootMs', 'boot'].includes(k) ? store.get(k, d) : d, set: (k, v) => { M.set(k, String(v)); } };
 }
 const leave = () => { history.replaceState(null, '', location.pathname + location.search); location.reload(); };
 /** once everything is loaded: the title says where one is, and after the start everybody stands where they stood */
