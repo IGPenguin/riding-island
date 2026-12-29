@@ -111,6 +111,10 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `drawing_work.py new` | calls and triangles at seven places |
 | `combat.py [part ...]` | fighting on touch, keys and pad, on foot and mounted, with numbers: when a blow lands, guard, parry, dodge, lock, stun, wounds, falling, buttons on both sizes. Run it in two halves side by side |
 | `arms.py models\|hand\|stow\|ride\|rides\|moves\|acts\|joints [id ...]` | pictures of every weapon and film strips of every blow and guard; `joints` lists arms bent too far (`fight.py` holds the pirates that stand still) |
+| `WHAT="sneak prone slide dive vault rock trunk" agility.py` | sneaking, crawling, the leap over a rail, climbing a rock, walking a trunk, as films from the side |
+| `SIZE=390x664 DARK=1 horsemenu.py` | the horse's Tack page: every slot at both phone sizes, light and dark, measured and used by touch |
+| `WHAT="gallop lie foal wet night" TIER=3 barding_motion.py` | armour, saddlebags and camp pack on a moving horse |
+| `roofs.py`, `raid_dogs.py` | heavy rain under every kind of roof; her own dog and the pirates |
 
 ## How a script works
 
