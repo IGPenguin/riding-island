@@ -60,7 +60,7 @@ def fn(g):
         for i in range(200):
             go(g,.033); w=ev("()=>FOES[0].windup")
             if 0<w<.16: ev("()=>fin('pointerdown','bBlock')"); go(g,.25); done=ev("()=>[FOES[0].staggerT,S.vitals.hp]"); break
-        ok('parried when his blow comes: he staggers',done and done[0]>2 and done[1]==1,done); ev("()=>fin('pointerup','bBlock')"); go(g,.1); l=ev("()=>document.getElementById('bAct').textContent.trim()"); hp=ev("()=>FOES[0].hp"); tap(g,'bAct'); go(g,1.2); r=ev("()=>[FOES[0].hp,FOES[0].state]"); ok('and is open for a riposte',l=='Finish him' and r[0]<hp-60,(l,hp,r))
+        ok('parried when his blow comes: he staggers',done and done[0]>2 and done[1]==1,done); ev("()=>fin('pointerup','bBlock')"); go(g,.2); l=ev("()=>document.getElementById('bAct').textContent.trim()"); hp=ev("()=>FOES[0].hp"); tap(g,'bAct'); go(g,1.2); r=ev("()=>[FOES[0].hp,FOES[0].state]"); ok('and is open for a riposte',l=='Finish him' and r[0]<hp-60,(l,hp,r))
         clear(g); go(g,.5); ok('nothing left over',not any(ev(IDLE)),ev(IDLE))
     if part('dodge'):
         fresh(g,'cutlass',[['cutlass',2.2,0]]); s=ev("()=>S.vitals.stam"); p0=ev("()=>[R.pos.x,R.pos.z]"); tap(g,'bCrouch',.06); go(g,.1); a=ev("()=>[!!S.combat.dodgeMove,S.combat.dodgeMove?.roll,S.combat.iframes>0,S.vitals.stam]"); ok('a tap: aside',a[:3]==[True,False,True] and a[3]<s-.1,a); ev("()=>{S.vitals.hp=1;S.vitals.hurt(.3,FOES[0].pos)}"); ok('  nothing touches her meanwhile',ev("()=>S.vitals.hp")==1); go(g,.6); d=ev("p=>Math.hypot(R.pos.x-p[0],R.pos.z-p[1])",p0); ok('  as far as a leap goes',.8<d<2.4,d)
