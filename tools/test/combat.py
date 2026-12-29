@@ -18,7 +18,7 @@ def fn(g):
     if part('blows'):
         for id in 'stick warclub shovel machete kukri cutlass scimitar longsword rapier excalibur axe boardaxe pickaxe mattock pike trident'.split():
             W=ev("id=>import('./src/weapons.js').then(m=>{const w=m.WEAPONS[id];return [w.reach,w.step,w.hit,w.dur,w.dmg,w.stam]})",id)
-            fresh(g,id,[['brute',W[0]+W[1]-.12,.1]]); ev("()=>{const p=FOES[0];p.armor=1;p.hp=p.maxHp=900;p.ko=-900;p.maxPoise=p.poise=900;p.alerted=true}")
+            fresh(g,id,[['brute',W[0]+W[1]-.12,.1]]); ev("()=>{const p=FOES[0];p.armor=1;p.hp=p.maxHp=900;p.daze=-900;p.maxPoise=p.poise=900;p.alerted=true}")
             s0=ev("()=>S.vitals.stam"); tap(g,'bAct'); go(g,.017,None,1/60); a=ev("()=>S.weapons.atk&&[S.weapons.atk.kind,S.vitals.stam]"); near=9; when=None
             for i in range(90):
                 go(g,.0167,None,1/60); r=ev("""()=>{const p=FOES[0],v=new G.V(),W=S.weapons;let d=9;for(const f of [.4,.6,.8,1]){W.bladePoint(f,v);const y=Math.min(Math.max(v.y,p.pos.y+.3),p.pos.y+1.65);d=Math.min(d,Math.hypot(v.x-p.pos.x,v.y-y,v.z-p.pos.z))}return [d,900-p.hp,W.atk?.t]}""")
@@ -30,7 +30,7 @@ def fn(g):
             ok(f'{id}: hits with the blade there',bool(a) and a[0]=='light' and good,f'lands at {when and round(when[0],2)} (wanted {W[2]}), blade {when and round(when[1],2)} from him, nearest {round(near,2)}, dmg {r[1]}')
             if id in('cutlass','rapier'): go(g,.1); ok('  costs breath',abs(s0-a[1]-W[5])<.02,(s0,a[1])); go(g,5); ok('  which comes back',ev("()=>S.vitals.stam>=S.vitals.maxStam()-.01"))
     if part('feel'):
-        fresh(g,'longsword',[['cutlass',1.7,0]]); ev("()=>{FOES[0].hp=900;FOES[0].ko=-900;FOES[0].poise=FOES[0].maxPoise=900}")
+        fresh(g,'longsword',[['cutlass',1.7,0]]); ev("()=>{FOES[0].hp=900;FOES[0].daze=-900;FOES[0].poise=FOES[0].maxPoise=900}")
         N=ev("()=>S.weapons.n"); tap(g,'bAct'); go(g,.36); tap(g,'bAct'); go(g,.6); tap(g,'bAct'); go(g,1.4); ok('three taps, three blows',ev("()=>S.weapons.n")-N==3,ev("()=>S.weapons.n")-N)
         T(g,"window.KIND=[];const A=S.weapons.attack;S.weapons.attack=function(...a){const r=A.apply(this,a);if(r)KIND.push(this.atk.kind);return r}")
         hold(g,'bAct',.5); go(g,1.5); hold(g,'bAct',1.2); go(g,1.2); ok('held: heavy, and by itself when held too long',ev("()=>KIND")==['heavy','heavy'],ev("()=>KIND"))
@@ -102,15 +102,15 @@ def fn(g):
         mid(); T(g,"S.vitals.stuck.push&&S.vitals.night();S.weapons.drop()"); T(g,"S.combat.startDodge(true)"); go(g,.1); s=ev("()=>{S.save();return localStorage.getItem('riding-island.save')}"); T(g,"const d=JSON.parse(localStorage.getItem('riding-island.save'));S.weapons.load(d.weapons);S.vitals.load(d.vitals);S.combat.load(d.combat)"); go(g,.1); ok('a loaded game: no move left',not any(ev(IDLE)),ev(IDLE)); T(g,"delete S.combat.inCombat")
     if part('far'):
         for id,lo in (('bow',30),('hornbow',30),('lavabow',45),('crossbow',55),('arbalest',80)):
-            fresh(g,id,[['cutlass',11,0]]); T(g,"FOES[0].hp=FOES[0].maxHp=400;FOES[0].ko=-900;G.camSet(R.yaw)"); go(g,.6); T(g,"S.combat.lockTarget(FOES[0])"); go(g,1.2); b=ev("()=>[S.items.arrows,S.items.bolts]"); ev("()=>fin('pointerdown','bAct')"); go(g,1.2); T(g,"S.archery.sway=0"); ev("()=>fin('pointerup','bAct')"); go(g,1.2); r=ev("()=>[400-FOES[0].hp,FOES[0].burnT,S.items.arrows,S.items.bolts]"); ok(id+' hits what she looks at',r[0]>=lo,(r,b))
+            fresh(g,id,[['cutlass',11,0]]); T(g,"FOES[0].hp=FOES[0].maxHp=400;FOES[0].daze=-900;G.camSet(R.yaw)"); go(g,.6); T(g,"S.combat.lockTarget(FOES[0])"); go(g,1.2); b=ev("()=>[S.items.arrows,S.items.bolts]"); ev("()=>fin('pointerdown','bAct')"); go(g,1.2); T(g,"S.archery.sway=0"); ev("()=>fin('pointerup','bAct')"); go(g,1.2); r=ev("()=>[400-FOES[0].hp,FOES[0].burnT,S.items.arrows,S.items.bolts]"); ok(id+' hits what she looks at',r[0]>=lo,(r,b))
             if id=='lavabow': ok('  and burns',r[1]>0)
             if 'b' in id[-1:] or id in('crossbow','arbalest'):
                 t=ev("()=>S.weapons.reloadT"); go(g,3); ok('  loads again',ev("()=>S.weapons.reloadT")==0,t)
-        fresh(g,'bow',[['cutlass',9,0]]); T(g,"S.items.varrows=3;S.archery.tip=true;FOES[0].hp=FOES[0].maxHp=400;FOES[0].ko=-900;G.camSet(R.yaw);S.combat.lockTarget(FOES[0])"); go(g,1.2); ev("()=>fin('pointerdown','bAct')"); go(g,1.2); ev("()=>fin('pointerup','bAct')"); go(g,1); r=ev("()=>[400-FOES[0].hp,FOES[0].poisonT,S.items.varrows]"); ok('venom on an arrow',r[0]>40 and r[1]>0 and r[2]==2,r)
+        fresh(g,'bow',[['cutlass',9,0]]); T(g,"S.items.varrows=3;S.archery.tip=true;FOES[0].hp=FOES[0].maxHp=400;FOES[0].daze=-900;G.camSet(R.yaw);S.combat.lockTarget(FOES[0])"); go(g,1.2); ev("()=>fin('pointerdown','bAct')"); go(g,1.2); ev("()=>fin('pointerup','bAct')"); go(g,1); r=ev("()=>[400-FOES[0].hp,FOES[0].poisonT,S.items.varrows]"); ok('venom on an arrow',r[0]>40 and r[1]>0 and r[2]==2,r)
     if part('ride'):
         HIT={'cutlass':.29,'scimitar':.29,'boardaxe':.43}
         for id,kind in (('cutlass','mounted'),('scimitar','mounted'),('pike','charge'),('boardaxe','mounted')):
-            clear(g); field(g); arm(g,id); go(g,.2); p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1); T(g,"G.input.stick={id:1,x:0,y:0,dx:0,dy:-1};G.input.toggleGallop=true"); go(g,3.2,1); ev("()=>{const k=R.yaw;R.yaw=LU.yaw;const o=R.pos.clone();R.pos.copy(LU.pos);window.O=o}"); foes(g,[['cutlass',7.5,-1.25]]); ev("()=>{FOES[0].hp=FOES[0].maxHp=400;FOES[0].ko=-900}"); v=ev("()=>LU.speed"); hit=0; K=None; reach=9
+            clear(g); field(g); arm(g,id); go(g,.2); p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1); T(g,"G.input.stick={id:1,x:0,y:0,dx:0,dy:-1};G.input.toggleGallop=true"); go(g,3.2,1); ev("()=>{const k=R.yaw;R.yaw=LU.yaw;const o=R.pos.clone();R.pos.copy(LU.pos);window.O=o}"); foes(g,[['cutlass',7.5,-1.25]]); ev("()=>{FOES[0].hp=FOES[0].maxHp=400;FOES[0].daze=-900}"); v=ev("()=>LU.speed"); hit=0; K=None; reach=9
             for i in range(60):
                 go(g,.033,1); d=ev("()=>{const p=FOES[0].pos,H=LU,f=(p.x-H.pos.x)*Math.sin(H.yaw)+(p.z-H.pos.z)*Math.cos(H.yaw);return [f,LU.speed]}")
                 if K is None and d[0]<d[1]*(.33 if kind=='charge' else HIT[id])+(1.9 if kind=='charge' else .7): tap(g,'bAct',.03); K=ev("()=>S.weapons.atk?.kind")
