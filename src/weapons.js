@@ -1244,7 +1244,7 @@ export class Weapons {
     const hasBuckler = (s.items.buckler || 0) > 0;
     const blocking = !!(s.combat?.blocking || s.combat?.blockK > .08);
     const oneHandMelee = this.isMelee(T) && !this.isTwoHand(T) && (s.items[T] || 0) > 0;
-    const bucklerOnArm = !rest && hasBuckler && !s.torchUp && (blocking || (walk && !busy && oneHandMelee && (s.combat?.inCombat?.() || !!atk || this.charging > 0 || s.tool === T)));
+    const bucklerOnArm = !rest && hasBuckler && !s.torchUp && (blocking || (walk && !busy && oneHandMelee && (on || !!atk || this.charging > 0)));
     const bucklerStowed = !rest && hasBuckler && !bucklerOnArm && !light && !hid.buckler;
     const bm = this.bucklerM;
     bm.visible = bucklerOnArm || bucklerStowed;
@@ -1290,7 +1290,7 @@ export class Weapons {
 
   /** on her left hip: the mouth at the belt, the point down and back; in the saddle flatter and further out, or it goes into the horse */
   hip(m, id, ride) {
-    const R = this.c.rider, long = WEAPONS[id].len, wide = R.skirt?.visible || R.skirt?.on ? .20 : 0;
+    const R = this.c.rider, long = WEAPONS[id].len, wide = R.skirt ? .07 : 0;
     const D = ride ? _v3.set(.50, -.40, -.78) : _v3.set(.13 + wide, long > .85 ? -.62 : -.84, long > .85 ? -.78 : -.54); D.normalize();
     const E = _v4.set(0, -1, .2); E.addScaledVector(D, -E.dot(D)).normalize();
     m.quaternion.setFromRotationMatrix(_m0.makeBasis(_v5.crossVectors(D, E), D, E));

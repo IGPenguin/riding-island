@@ -1,8 +1,8 @@
 """Fighting, played for real and measured: every weapon, both kinds of blow, guard and parry, dodge and roll, lock, stun and rope, arrows and bandages, falling and getting up, from the saddle, on touch, keys and pad.
-combat.py [part ...] with parts: blows feel guard dodge lock stun wounds fall carry far ride pad mine beasts brawl hud. Two at a time: combat.py blows feel guard & combat.py dodge lock ..."""
+combat.py [part ...] with parts: blows feel guard dodge lock stun wounds fall carry far ride pad mine beasts brawl hud first. Two at a time: combat.py blows feel guard & combat.py dodge lock ..."""
 import sys,random
 from fight import *
-BAD=[]; PARTS=sys.argv[1:] or 'blows feel guard dodge lock stun wounds fall carry far ride pad mine beasts brawl hud'.split()
+BAD=[]; PARTS=sys.argv[1:] or 'blows feel guard dodge lock stun wounds fall carry far ride pad mine beasts brawl hud first'.split()
 def ok(w,y,m=''): print('ok  ' if y else 'BAD ',w,m); y or BAD.append(w)
 FIN="""()=>{const el=n=>document.getElementById(n),at=n=>{const r=el(n).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]};window.fin=(t,n,id=7)=>{const [x,y]=at(n);el(n).dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',clientX:x,clientY:y}))};window.vis=n=>{const e=el(n);return !!e&&!e.hidden&&getComputedStyle(e).display!='none'}}"""
 IDLE="()=>[!!S.weapons.atk,!!S.combat.dodgeMove,!!S.combat.takedown,S.combat.blocking,S.weapons.chargeT>0,!!S.vitals.healing,!!S.vitals.pulling,!!S.vitals.lying]"
@@ -148,6 +148,9 @@ def fn(g):
             g.set_viewport_size({'width':w,'height':h}); fresh(g,'cutlass',[['cutlass',2.2,.3],['archer',6,-2]]); ev("()=>{Object.assign(S.items,{torch:1,bandage:3,lasso:1,coconut:3,bucket:1});S.vitals.hp=.45;FOES[0].hp=40;G.camSet(R.yaw);S.combat.lockTarget(FOES[0])}"); go(g,1); g.wait_for_timeout(500); r=ev(BOX); ok(n+' in a fight: no button on another',not r[1],r[:2]); ok(n+' guard, dodge and strike lie under the thumb',all(k in r[2] and r[2][k]<215 for k in ('bBlock','bCrouch','bAct')),r[2]); shot(g,f'combat_hud_{n}')
             ev("()=>{S.vitals.invuln=0;S.vitals.hurt(.05,{x:R.pos.x+3,z:R.pos.z},{arrow:1});FOES[0].staggerT=3;FOES[0].pos.x=R.pos.x+Math.sin(R.yaw)*1.4;FOES[0].pos.z=R.pos.z+Math.cos(R.yaw)*1.4}"); go(g,.6); g.wait_for_timeout(500); r=ev(BOX); ok(n+' hurt, and he staggers',not r[1],r[:2]); shot(g,f'combat_hud2_{n}'); clear(g)
             field(g); arm(g,'cutlass'); p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1); foes(g,[['pike',7,-2]]); T(g,"S.combat.lockTarget(FOES[0])"); go(g,1); g.wait_for_timeout(400); r=ev(BOX); ok(n+' on the horse',not r[1],r[:2]); shot(g,f'combat_hud3_{n}'); clear(g); T(g,"G.input.tap.mount=1"); go(g,3)
+    if part('first'):
+        clear(g); field(g); go(g,.5); ev("()=>G.render()"); r=ev("""()=>{const P=()=>G.renderer.info.programs.length,a=P(),W=S.weapons;for(const o of [...Object.values(W.meshes),...Object.values(W.sheaths),W.bucklerM,W.trail.m]){const v=o.visible,p=o.position.clone();o.visible=true;o.position.copy(R.pos).add(new G.V(0,1,0));o.updateMatrixWorld(true);G.render();o.visible=v;o.position.copy(p)}return [a,P(),G.renderer.info.render.calls]}"""); ok('no shader is built when a weapon is drawn for the first time',r[0]==r[1],r)
+        r=ev("async()=>{const m=await import('./src/arms.js?again='+Math.random()),t=performance.now();for(const id of Object.keys(S.weapons.meshes))m.makeWeaponMesh(id);return performance.now()-t}"); ok('all of them are made quickly',r<160,round(r))
     print('problems',BAD)
 def S_(r): return True
 run(fn,390,664,True,None,1)

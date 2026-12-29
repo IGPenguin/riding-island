@@ -226,6 +226,12 @@ export class Combat {
     if (this.carrying && (this.c.mode() !== 'walk' || this.s.rest)) this.dropBody();
   }
 
+  /** one thought a fight, until she has had them all. Never while a blade is on its way */
+  learn(dt) {
+    if ((this.hintT = (this.hintT || 0) + dt) < 5 || this.hintT > 900) return; const s = this.s, W = s.weapons; if (W.atk || this.blocking || this.dodgeMove || s.vitals?.hurtFlash > 0) return;
+    const L = [['fHeavy', 'If I hold the blow back a moment, it lands twice as hard.'], ['fGuard', 'Blade up just before his comes down. That ought to stop him.'], ['fRoll', 'A quick step aside. Or right over the shoulder, if I hold on to it.'], ['fLock', 'One at a time. If I pick one out, I do not lose sight of him.']], n = L.find(q => !s.flags[q[0]]); this.hintT = 1000; if (n) { s.flag(n[0]); this.c.toast?.(n[1], 3600); }
+  }
+
   /** is that coming at the side she is guarding? */
   faces(p) { const R = this.c.rider; return !p || abs(wrap(atan2(p.x - R.pos.x, p.z - R.pos.z) - R.yaw)) < 1.75; }
 
@@ -263,6 +269,7 @@ export class Combat {
     const combat = this.inCombat();
     this.syncButton(combat);
 
+    if (combat && s.weapons?.isMelee?.(s.tool)) this.learn(dt); else this.hintT = 0;
     this.guardCounterT = max(0, this.guardCounterT - dt);
     this.parryT = max(0, this.parryT - dt); this.tiredT = max(0, this.tiredT - dt); this.shove = max(0, (this.shove || 0) - dt * 6);
     if (s.vitals?.lying) { this.dodgeMove = this.takedown = null; this.blocking = false; s.vitals.lie(dt, t, floor); return true; }
