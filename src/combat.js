@@ -226,6 +226,19 @@ export class Combat {
     if (this.carrying && (this.c.mode() !== 'walk' || this.s.rest)) this.dropBody();
   }
 
+  /** eyes on the one she has picked: she goes round him, or backwards. Which way she steps, or null when she runs or minds something else */
+  steer(R, dt, mag, to) {
+    const s = this.s, I = this.c.input, e = this.locked || (this.blocking ? s.weapons?.foe?.(WEAPONS.pike) : null); this.side = null;
+    if (!e || e.state !== 'alive' || s.aiming || s.busy > 0 || this.carrying || this.push || s.agility?.stance === 'prone' || mag > .3 && I.gallop && (s.vitals?.canSprint?.() ?? true) || (R.deep || 0) > .7) return null;
+    const f = atan2(e.pos.x - R.pos.x, e.pos.z - R.pos.z); R.yaw += clamp(wrap(f - R.yaw) * 9, -7, 7) * dt; if (mag <= .08) return R.yaw; const a = wrap(to - R.yaw); this.side = a; return cos(a) > .93 ? R.yaw + a : to;
+  }
+  /** something heavy ran into her: o where it came from. Out of its way in time, and it goes past */
+  rammed(o) {
+    if (this.iframes > 0 || this.c.mode() !== 'walk') return false; const s = this.s, R = this.c.rider, x = R.pos.x - o.x, z = R.pos.z - o.z, l = hypot(x, z) || 1;
+    s.weapons?.drop?.(); this.dodgeMove = this.takedown = null; this.blocking = false; s.vitals.invuln = 0; s.vitals.hurt(.24, o); if (s.vitals.dying) return true;
+    this.push = { x: x / l, z: z / l, v: 6.5 }; R.knock(x, z, .7); s.busy = max(s.busy || 0, .75); this.c.fx?.dust?.(R.pos.x, R.pos.y + .05, R.pos.z, { x: x / l, z: z / l }, 3); return true;
+  }
+
   /** one thought a fight, until she has had them all. Never while a blade is on its way */
   learn(dt) {
     if ((this.hintT = (this.hintT || 0) + dt) < 5 || this.hintT > 900) return; const s = this.s, W = s.weapons; if (W.atk || this.blocking || this.dodgeMove || s.vitals?.hurtFlash > 0) return;
@@ -307,6 +320,7 @@ export class Combat {
     }
     if (blkEl) blkEl.classList.toggle('on', this.blocking);
 
+    if (this.push) { const q = this.push; R.pos.x += q.x * q.v * dt; R.pos.z += q.z * q.v * dt; q.v *= exp(-5.5 * dt); if (q.v < .4 || c.mode() !== 'walk') this.push = null; }
     if (this.takedown) {
       if (modeBlocked || dep > .75) { this.takedown = null; return false; }
       return this.stepTakedown(dt, t, R, floor);
@@ -690,6 +704,7 @@ export class Combat {
   // ---- Body Carry / Drop / Throw / Horse Stow ----
   speedCap() {
     let cap = 99;
+    if (this.side !== null && this.side !== undefined) { const b = -cos(this.side); cap = b > .4 ? 1.75 : b > -.75 ? 1.65 : 4.4; } // round him or back from him at a step, towards him as fast as she likes
     if (this.carrying) cap = min(cap, 2.5);
     if (this.blocking) cap = min(cap, 1.8);
     return cap;
@@ -1029,7 +1044,7 @@ export class Combat {
   }
 
   /** out of whatever move she is in */
-  quit() { this.unlock(); if (this.carrying) this.dropBody(); this.dodgeMove = this.takedown = this._reel = null; this.blocking = this.down = this.fired = false; this.iframes = this.blockT = this.guardCounterT = this.parryT = this.tiredT = this.shove = this.rollAttackT = this.hitstop = this.holdT = 0; this.setRing(0); }
+  quit() { this.unlock(); this.push = this.side = null; if (this.carrying) this.dropBody(); this.dodgeMove = this.takedown = this._reel = null; this.blocking = this.down = this.fired = false; this.iframes = this.blockT = this.guardCounterT = this.parryT = this.tiredT = this.shove = this.rollAttackT = this.hitstop = this.holdT = 0; this.setRing(0); }
 
   clear() {
     this.unlock();

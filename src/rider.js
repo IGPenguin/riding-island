@@ -223,17 +223,18 @@ export class Rider {
         const c = front ? -1 : 1; this.shape[i] = 'loose'; this.swing(i, lerp(lerp(.55, 1.05, mid) - .55 * g, c * lerp(.75, .60, mid) - .10, R), lerp(.75 - .15 * g, 1.15, R), lerp(.20, .30, R) + .38 * mid + .22 * g + fall * .5, lerp(-.05, .20, R)); } return; }
     if (this.sky) { this.sky = 0; if (v > .5) this.phase = this.lead ? .52 : .02; this.st = null; } // she runs on from the foot that came down first
     this.jog = this.go && (this.jog ? v > 1.95 : v > 2.15); if (this.jog) return this.run(dt, v, t, wade);
-    const walkL = .50 + .55 * v, beta = .66 - .045 * v, G = walkL * beta, slow = ss(.14, .9, v), dir = this.dir, cd = Math.cos(dir), sd = Math.sin(dir); this.phase = (this.phase + v / walkL * dt) % 1; const ph = this.phase, w = Math.cos((ph - .03) * 2 * Math.PI) * slow;
+    const dk = Math.min(1, dt * 10), dir = this.dir, cd = this.cdS = lerp(this.cdS ?? 1, Math.cos(dir), dk), sd = this.sdS = lerp(this.sdS ?? 0, Math.sin(dir), dk), /* how much of a side step it is, and of a step back */ sk = sd * sd * ss(.05, .5, Math.abs(sd)), bk = Math.max(0, -cd), walkL = lerp(.50 + .55 * v, .36 + .20 * v, sk) * (1 - .26 * bk * (1 - sk)), beta = .66 - .045 * v, G = walkL * beta, slow = ss(.14, .9, v), po = .5 - .25 * sd * Math.abs(sd), fw_ = Math.max(0, cd) * (1 - sk); this.phase = (this.phase + v / walkL * dt) % 1; const ph = this.phase, w = Math.cos((ph - .03) * 2 * Math.PI) * slow;
     if (!this.go) return this.stand(dt, t, wade, v);
     this.begin('go', 'ground'); this.plant = null; const bob = -Math.cos(4 * Math.PI * (ph - .06)) * (.012 + .007 * v) * slow, lat = Math.cos((ph - beta / 2) * 2 * Math.PI) * -.022 * slow;
-    this.hips.position.set(lat, .969 - slow * .013 + bob - this.dip, 0); this.hips.rotation.set(slow * .02, w * .13 + this.spin * .02, lat * 2.3, 'YXZ'); /* the hip over the lifted foot drops a little */
+    this.hips.position.set(lat, .969 - slow * .013 + bob - this.dip, 0); this.hips.rotation.set(slow * .02, w * .13 * (1 - sk) * (cd < 0 ? -.6 : 1) + this.spin * .02, lat * 2.3 - sd * .05 * slow, 'YXZ'); /* the hip over the lifted foot drops a little */
     this.torso.rotation.set(slow * .025 + Math.sin(t * 1.5) * .010, -w * .22 + this.spin * .03, lat * -2.2); this.head.rotation.set(-slow * .02 + Math.cos(4 * Math.PI * ph) * .012 * slow, w * .09 + this.spin * .05, 0);
     // a foot lands heel first, stays where it is while she passes over it, rolls off the toes and swings through
     const c0 = Math.min(.35, G * .44), hs = .30 * slow, to = lerp(.55, .98, slow), HB = new V(0, -.0997, -.058), BB = new V(0, -.0973, .131), roll = (piv, a) => piv.clone().sub(piv.clone().applyAxisAngle(X, a)); this.down = [0, 0];
-    for (const i of [0, 1]) { const s = i ? 1 : -1, p = (ph + i * .5) % 1; let z, y = .0997, a = 0, toe = 0; const G0 = this.st ??= [{}, {}], sf = G0[i]; const end = roll(BB, to), beg = roll(HB, -hs);
+    for (const i of [0, 1]) { const s = i ? 1 : -1, p = (ph + i * po) % 1; let z, y = .0997, a = 0, toe = 0; const G0 = this.st ??= [{}, {}], sf = G0[i]; const end = roll(BB, to), beg = roll(HB, -hs);
       if (p < beta) { const u = p / beta; this.down[i] = 1; sf.z = sf.on && Math.abs(sf.z - c0 + G * u) < .30 ? sf.z - v * dt : c0 - G * u; sf.on = 1; z = sf.z; /* the boot is where it landed, whatever her speed does meanwhile */ if (u < .2) { a = -hs * (1 - ss(0, .2, u)); const r = roll(HB, a); y += r.y; z += r.z; } else { a = to * ss(.52, 1.04, u) ** 1.25; toe = a; const r = roll(BB, a); y += r.y; z += r.z; } }
       else { if (sf.on !== 0) { sf.on = 0; if (sf.z === undefined) sf.z = c0 - G; } const u = (p - beta) / (1 - beta), a1 = to * ss(.52, 1.04, 1) ** 1.25, E = roll(BB, a1), zA = sf.z + E.z, zB = c0 + beg.z, m = -G / beta * (1 - beta), mA = m * .20, mB = m * .62, u2 = u * u, u3 = u2 * u; z = zA * (2 * u3 - 3 * u2 + 1) + mA * (u3 - 2 * u2 + u) + zB * (3 * u2 - 2 * u3) + mB * (u3 - u2); const l = Math.sin(Math.PI * u ** .8); y += lerp(E.y, beg.y, ss(0, 1, u)) + l * lerp(.0175, .052, slow); a = lerp(a1, -hs, ss(.08, .92, u)); toe = a1 * (1 - ss(0, .3, u)); }
-      a *= Math.max(0, cd); toe *= Math.max(0, cd); const x = s * .080 + z * sd; z = z * cd; this.foot(i, new V(x, y + this.lay(x, z), z - .022), new V(s * .10, .02, 1), a, s * -.02 + dir * .25, toe); }
+      if (fw_ < .999) { /* sideways one boot closes up to the other and neither crosses; backwards the ball of the foot comes down first */ const u = p < beta ? 0 : (p - beta) / (1 - beta), z0 = p < beta ? z : lerp(sf.z, c0, ss(0, 1, u)), dn = bk * .40 * slow * (p < beta ? 1 - ss(0, .24, p / beta) : ss(.45, .95, u)), q = 1 - fw_; y = lerp(y, .0997 + (p < beta ? 0 : Math.sin(Math.PI * u ** .85) * .055 * slow) + dn * .115, q); z = lerp(z, p < beta ? sf.z : z0, q); a = lerp(a, dn, q); toe = lerp(toe, dn * .8, q); }
+      const x = s * lerp(.080, .150, sk) + z * sd; z = z * cd; this.foot(i, new V(x, y + this.lay(x, z), z - .022), new V(s * .10 + sd * .10, .02, 1), a, s * -.02 + sd * .20 + s * .10 * bk, toe); }
     for (const i of [0, 1]) { const l = this.ld[i], c = -Math.cos((ph + i * .5 - .02) * 2 * Math.PI) * slow, A = (.10 + .16 * Math.min(v, 2)) * (1 - .55 * l), fw = Math.max(0, c), dn = Math.max(0, -this.sl), tr = this.tl * (i ? -1 : 1); if (this.sl > .25) this.shape[i] = 'loose'; this.swing(i, c * A + .04, .20 + .22 * fw + .22 * l + wade * .8 + dn * .35, .13 + wade * .5 + dn * .45 + Math.max(0, tr) * 1.1, -wade * .2, 0); } this.weigh(dt, v);
   }
   /** running and sprinting. Legs follow the angles measured on real runners: a foot lands just ahead of her, the knee gives, the hip stretches behind and pushes, the heel folds up and comes through.
@@ -378,7 +379,7 @@ export class Rider {
   reinsAt(o, i) { const s = i ? 1 : -1, f = new V(Math.sin(o.yaw), 0, Math.cos(o.yaw)), l = new V(f.z, 0, -f.x), rq = inv(this.root.quaternion).multiply(rot(Y, o.yaw)); this.hold(i, this.own(o.seat.clone().addScaledVector(l, s * .062).addScaledVector(f, .285).add(new V(0, .200, 0))), rq.clone().multiply(frame(new V(-s * .28, 1, .10), new V(-s * .26, -.30, 1))), 'rein', new V(s * .42, -.85, -.55).applyQuaternion(rq), true); }
   /** thrown from a bucking horse: 3-phase unseated arc -> ground impact sprawl/roll -> push up back to standing */
   thrown(k, o) {
-    const s = o.side; this.root.position.copy(o.at); this.root.rotation.set(0, o.yaw, 0); this.root.updateMatrixWorld(true);
+    const s = o.side; const gone = this.limp ? ss(.50, .92, k) : 0; if (this.limp) { k = Math.min(k, .6999); this.limpS = s; } /* she does not get up from this one */ this.root.position.copy(o.at); this.root.rotation.set(0, o.yaw, 0); this.root.updateMatrixWorld(true);
     const phase = k < .42 ? 1 : k < .70 ? 2 : 3;
     this.begin('thrown' + phase, 'ground'); this.plant = null; this.settle = phase === 1 ? .14 : .20;
     this.frown = phase < 3 ? .9 : .4; this.smile = -.4; this.squint = phase === 2 ? .95 : .4;
@@ -413,6 +414,10 @@ export class Rider {
         this.foot(i, new V(fx, .10 + this.lay(fx, fz), fz), new V(e * .55 + s * .22, .05, .35), 1.15 - (downSide ? .35 : .10), e * .24);
         const hx = e * (downSide ? .26 : .20), hz = downSide ? .42 : .50;
         this.hold(i, new V(hx, .095 + this.lay(hx, hz), hz), palm(i, new V(0, -1, -.1), new V(-e * .18, 0, 1)), 'flat', new V(e * .85, .28, -.40), true);
+      }
+      if (gone) { // nothing holds her up any more: the arms slide out, the cheek goes down on the grass
+        this.hips.position.y -= .035 * gone; this.hips.rotation.x += .34 * gone; this.torso.rotation.set(lerp(this.torso.rotation.x, .02, gone), lerp(this.torso.rotation.y, 0, gone), lerp(this.torso.rotation.z, 0, gone)); this.head.rotation.set(lerp(this.head.rotation.x, -.08, gone), s * .95 * gone, s * .10 * gone); this.frown *= 1 - gone; this.squint = 1;
+        for (const i of [0, 1]) { const e = i ? 1 : -1, up = e === s, hx = lerp(e * .22, e * (up ? .40 : .30), gone), hz = lerp(.46, up ? .66 : .06, gone); this.hold(i, new V(hx, .075 + this.lay(hx, hz), hz), palm(i, new V(0, -1, 0), new V(e * .3, 0, up ? 1 : -.4)), 'relax', new V(e, .05, up ? -.2 : .3), true); }
       }
     } else {
       // Phase 3: push off the grass with hands, step one boot under, rise smoothly to standing
