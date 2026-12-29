@@ -61,7 +61,7 @@ def s(g):
     print(' after the palm',ev("JSON.stringify(__game.surv.items)"))
     ev("()=>{const s=__game.surv;s.items.wood+=3}"); go(498,140,0,0)
     def craft(id):
-        ev("()=>{__game.surv.toggle(true);__game.surv.page('Make')}"); sim(g,.1); ok=ev("""t=>{const b=[...document.querySelectorAll('.rec')].find(e=>e.querySelector('b').textContent.startsWith(t));const q=b?.querySelector('.do');q?.click();return !!q}""",id); ev("()=>{if(__game.surv.open)__game.surv.toggle(false)}"); sim(g,.4); print('  craft',id,ok,T()); return ok
+        ev("()=>{__game.surv.toggle(true);__game.surv.page('Make')}"); sim(g,.1); ok=ev("""t=>{const b=[...document.querySelectorAll('.rec')].find(e=>e.querySelector('b').textContent.startsWith(t));const q=b?.querySelector('.do');q?.click();return !!q}""",id); ev("()=>{const s=__game.surv;if(s.open)s.toggle(false);if(s.plan.on){for(let i=0;i<16&&s.plan.spot().why;i++)__game.rider.yaw+=.4;s.plan.action().run()}}"); sim(g,.4); print('  craft',id,ok,T()); return ok
     for i in range(8): # nothing burns without two stones: the nearest ones (a stick or a crab beside one may come first)
         if (ev("__game.surv.items.stone") or 0)>1: break
         p=ev("()=>{const s=__game.surv,T=s.c.time(),m=s.c.me();return s.toss.pebbles.l.filter(p=>!(p.back>T)).map(p=>[p.x,p.z,Math.hypot(p.x-m.x,p.z-m.z)]).sort((a,b)=>a[2]-b[2])[0]}"); print('  a stone',round(p[2]),'m away'); go(p[0],p[1],.5,.1); ok_=any(w in (lab() or '') for w in ('stone','stick','crab')); E(None if ok_ else 'Pick up the stone',.6)

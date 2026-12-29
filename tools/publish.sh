@@ -1,9 +1,11 @@
 #!/bin/sh
-# Puts the game online: tools/publish.sh "what changed". Checks, stamps the version, commits, pushes and waits until GitHub Pages has it.
+# Puts the game online: tools/publish.sh "what changed". Fetches what the other one did, checks, stamps the version, commits, pushes and waits until GitHub Pages has it.
 cd "$(dirname "$0")/.." || exit 1
 [ -n "$1" ] || { echo 'Usage: tools/publish.sh "what changed"'; exit 1; }
-bad=$(tools/check.sh); [ -z "$bad" ] || { echo "$bad"; echo 'Not published.'; exit 1; }
 [ "$(git branch --show-current)" = main ] || { echo 'Only main goes online.'; exit 1; }
+git pull -q --rebase --autostash origin main || { echo 'Both of us changed the same lines. Settle that first (git status), then again.'; exit 1; }
+[ -z "$(git diff --name-only --diff-filter=U)" ] || { echo 'Both of us changed the same lines. Settle that first (git status), then again.'; exit 1; }
+bad=$(tools/check.sh); [ -z "$bad" ] || { echo "$bad"; echo 'Not published.'; exit 1; }
 python3 tools/stamp.py && git add -A && git commit -qm "$1" && git push -q origin main || exit 1
 command -v gh >/dev/null || { echo 'Pushed. Install gh to see here when it is online.'; exit 0; }
 sha=$(git rev-parse HEAD); i=0

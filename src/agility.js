@@ -28,11 +28,11 @@ export class Agility {
   /** camera vertical offset (negative lowers camera) */
   camDrop() { return this.camY; }
   /** speed cap when sneaking or crawling */
-  speedCap() { return this.stance === 'prone' ? .92 : this.stance === 'crouch' ? 1.55 : 99; }
+  speedCap() { return this.stance === 'prone' || this.c.rider.flat > .3 ? .74 : this.stance === 'crouch' ? 1.55 : 99; }
   /** reset stance and moves (on mount, rest, swim, etc.) */
   clear() {
     this.stance = 'stand'; this.move = null; this.down = false; this.fired = false; this.holdT = 0; this.holdSprint = false;
-    this.setRing(0);
+    this.setRing(0); this.c.rider.flat = 0;
   }
   stopSprint(I) { I.toggleGallop = false; I.gallop = false; this.holdSprint = true; }
   setRing(p) {

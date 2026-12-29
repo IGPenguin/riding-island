@@ -8,7 +8,7 @@ import { LOOKS } from './clothes.js';
 import { BARDING } from './barding.js';
 import { Crew, anybody, worn } from './crew.js';
 import { moveOf } from './crewmove.js';
-import { longboat, oar, chest as makeChest, mound as makeMound, campfire, LONG, FLOOR, THWART } from './sloop.js';
+import { longboat, oar, chest as makeChest, mound as makeMound, pole, campfire, LONG, FLOOR, THWART } from './sloop.js';
 import { ropeMat } from './tack.js';
 import { PUFF } from './fxparts.js';
 import { JEWELS } from './jewels.js';
@@ -145,8 +145,8 @@ export class Pirates {
   // ---- what they bury ----
   addTreasure(x, z, dug = false, seen = false, yaw = rnd() * TAU, grown = 1) {
     const [heap, sticks] = makeMound(), G = new THREE.Group(), y = height(x, z); G.position.set(x, y, z); { const e = .7, nx = height(x - e, z) - height(x + e, z), nz = height(x, z - e) - height(x, z + e); G.quaternion.setFromUnitVectors(this._v1.set(0, 1, 0), this._v2.set(nx, e * 2, nz).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(this._v1.set(0, 1, 0), yaw)); }
-    heap.receiveShadow = sticks.receiveShadow = sticks.castShadow = true; sticks.visible = !dug && grown >= 1; heap.scale.set(1, dug ? .4 : grown, 1); G.add(heap, sticks); const C = makeChest(true); C.position.set(0, -.02, 0); C.visible = dug; G.add(C); this.group.add(G);
-    const m = { x, z, y, yaw, dug: !!dug, seen: !!seen, mesh: G, moundM: heap, sticksM: sticks, chestM: C }; this.treasures.push(m); return m;
+    heap.receiveShadow = sticks.receiveShadow = sticks.castShadow = true; sticks.visible = !dug && grown >= 1; heap.scale.set(1, dug ? .4 : grown, 1); G.add(heap, sticks); const rag = pole(); rag.position.set(.62, 0, -.40); rag.rotation.z = -.05; sticks.add(rag); const C = makeChest(true); C.position.set(0, -.02, 0); C.visible = dug; G.add(C); this.group.add(G);
+    const m = { x, z, y, yaw, dug: !!dug, seen: !!seen, mesh: G, moundM: heap, sticksM: sticks, chestM: C, rag: rag.rag }; this.treasures.push(m); return m;
   }
   unearthTreasure(m) { if (m.dug) return; const s = this.s, c = this.c; m.dug = m.seen = true; m.sticksM.visible = false; m.moundM.scale.y = .4; m.chestM.visible = true; c.fx.burst(m.x, m.y + .45, m.z, 24, true); c.sound.tada?.(true); this.awardTreasureLoot(m.x, m.y, m.z); s.dirty = true; s.save(); }
   awardTreasureLoot(x, y, z) {
@@ -231,7 +231,7 @@ export class Pirates {
   // ---- every frame ----
   update(dt, t) {
     const me = this.c.me(); this.frame++; this.shoutT = max(0, this.shoutT - dt); this.digSndT = max(0, this.digSndT - dt); this.crew.work(this.raid && this.raid.phase !== 'sail' ? 5 : 3); this.watch(dt);
-    for (const m of this.treasures) { const d = hyp(m.x - me.x, m.z - me.z); if (!m.seen && d < 26) { m.seen = true; this.s.dirty = true; if (!m.dug && !this.raid) this.once('mound', 'Two sticks tied across each other. Fresh sand. Somebody buried something.'); } m.mesh.visible = d < 150; }
+    for (const m of this.treasures) { const d = hyp(m.x - me.x, m.z - me.z); if (!m.seen && d < (this.raid ? 26 : 65)) { m.seen = true; this.s.dirty = true; if (!m.dug && !this.raid) { this.once('mound', 'A black rag on a pole, with a skull on it, and nobody near. People mark what they mean to come back for.', 4800); this.s.pointer.at('rag', m.x, m.z, { up: 3.3, r: 5 }); } } m.mesh.visible = d < 210; if (!m.dug && d < 90) { this.flap = (this.flap || 0) + .016; m.rag.rotation.y = -m.yaw + 1.1 + .22 * sin(this.flap * 2.3) + .08 * sin(this.flap * 7.1); m.rag.rotation.x = .10 * sin(this.flap * 5.3); } }
     if (this.drops.length) this.updateDrops(dt, me); for (let i = this.leftBehind.length - 1; i >= 0; i--) { const p = this.leftBehind[i]; if (p.carried || p.thrown || p.stowedOn) { p.root.visible = true; continue; } const d = hyp(p.pos.x - me.x, p.pos.z - me.z); if (d > 160 && p.looted) { this.disposePirate(p); this.leftBehind.splice(i, 1); continue; } this.lying(p, dt, t); p.root.visible = d < 120; this.place(p); if (p.root.visible) this.animatePirate(p, dt, t, d); }
     if (this.shots.length) this.updateShots(dt, me); if (this.raid) this.stepRaid(dt, t, me);
   }

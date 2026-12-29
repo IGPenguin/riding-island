@@ -118,6 +118,6 @@ def main(tag,sizes,names,scale=1):
     w,h=map(int,sizes[0].split('x')); run(go,w=w,h=h,scale=float(os.environ.get('SCALE',scale)))
 TOD=.42; KIND='sun'
 # a panel lies over the first three, and Whistle fades into Mount
-FINE='#bMenu / #bTake','#bEye / #bTake','#bEye / #bBuilt','#bWhistle / #bMount'
+FINE='#bMenu / #bTake','#bWhistle / #bMount'
 if __name__=='__main__':
     tag=sys.argv[1]; sizes=list(SIZES) if sys.argv[2]=='all' else ['393x671','725x331'] if sys.argv[2]=='phone' else sys.argv[2].split(','); names=list(SC) if sys.argv[3]=='all' else MAINLY if sys.argv[3]=='main' else sys.argv[3].split(','); main(tag,sizes,names); done()

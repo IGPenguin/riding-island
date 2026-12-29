@@ -35,7 +35,7 @@ export const NOTES = { ...Object.fromEntries(FINERY.map(f => [f.id, f.say + ' It
 const raided = s => !!(s.done.raided || s.items.gold > 0);
 export const MAKE = [
   { id: 'brush', g: 'Horse', n: 1, need: { coconut: 1, wood: 1 }, once: 1, note: 'Every horse’s favourite tool' }, { id: 'pick', g: 'Horse', n: 1, need: { wood: 1 }, once: 1, note: 'For mud and stones in hooves' }, { id: 'salve', g: 'Horse', n: 2, need: { coconut: 1, flower: 2 }, note: 'Good for scrapes' }, { id: 'rug', name: 'Saddle blanket', g: 'Horse', need: { fur: 4 }, when: s => !s.cloths[0], note: 'Goat fur. Softer for us both' },
-  { id: 'bridle', g: 'Horse', n: 1, need: { hair: 4 }, note: 'Turns and stops better' }, { id: 'mend', name: 'Mend Eva’s saddle', g: 'Horse', need: { oldsaddle: 1, hair: 3, fur: 1 }, when: s => s.items.oldsaddle > 0, note: 'A new girth, and no mice' },
+  { id: 'bridle', g: 'Horse', n: 1, need: { hair: 4 }, when: s => !(s.items.bridle > 0), note: 'Turns and stops better' }, { id: 'mend', name: 'Mend Eva’s saddle', g: 'Horse', need: { oldsaddle: 1, hair: 3, fur: 1 }, when: s => s.items.oldsaddle > 0, note: 'A new girth, and no mice' },
   { id: 'saddle', g: 'Horse', n: 1, need: { wood: 2, hide: 2, hair: 3 }, when: s => s.done.mended, note: 'Leather on a wooden tree' }, { id: 'collar', g: 'Horse', n: 1, need: { hide: 1, hair: 2 }, when: s => s.done.mended, note: 'For pulling trunks, and for jumps' },
   { id: 'saddlebag', g: 'Horse', n: 1, need: { hide: 3, cloth: 2, hair: 2 }, when: s => s.done.mended && raided(s), note: 'A second blade and a bow ride along' },
   { id: 'hbard_leather', g: 'Horse', n: 1, need: { hide: 4, hair: 3, cloth: 2 }, when: s => s.done.mended && raided(s), note: 'Scales, so that blades slip off' },

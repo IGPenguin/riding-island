@@ -53,7 +53,7 @@ def press(g,want=None,w=1.4,n=1):
     return True
 def craft(g,name):
     """opens the bag, taps the recipe"""
-    ok=ev(g,"""t=>{S.toggle(true);S.page('Make');const b=[...document.querySelectorAll('.rec')].find(e=>e.querySelector('b').textContent.startsWith(t));const q=b?.querySelector('.do'),w=b?.querySelector('small')?.textContent;q?.click();if(S.open)S.toggle(false);return [!!q,w]}""",name); wait(g,1); ok[0] or print('   !! cannot make',name,ok[1]); return ok[0]
+    ok=ev(g,"""t=>{S.toggle(true);S.page('Make');const b=[...document.querySelectorAll('.rec')].find(e=>e.querySelector('b').textContent.startsWith(t));const q=b?.querySelector('.do'),w=b?.querySelector('small')?.textContent;q?.click();if(S.open)S.toggle(false);if(S.plan.on){for(let i=0;i<16&&S.plan.spot().why;i++)R.yaw+=.4;S.plan.action().run()}return [!!q,w]}""",name); wait(g,1); ok[0] or print('   !! cannot make',name,ok[1]); return ok[0]
 def see(g,name,ui=True): ev(g,"()=>{G.render()}"); shot(g,name,ui)
 def said(g,frm=0):
     L=ev(g,"n=>LOG.slice(n)",frm)

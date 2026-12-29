@@ -12,14 +12,14 @@ SUITES = {
     'smoke': ('always: the syntax of every module, and the page as a player gets it', ['real_loop']),
     'clothes': ('what she wears: her page, every new piece, capes, the mirror', ['wardrobe', 'newclothes', 'cape', 'mirror', 'TALL=1 mirror']),
     'hair': ('her hair, hats and helmets (hats and newclothes make pictures to look at)', ['hats', 'newclothes hair', 'mirror']),
-    'horse': ('how it moves, what it does by itself, hearts, mane and tail', ['hearts', 'WHAT="speed jump" trust', 'stick_speeds', 'bond', 'horses', 'tails', 'moments', 'rides round', 'N=2 home', 'zebra']),
-    'care': ('tack, its page, hooves, health and illness', ['tack', 'horsemenu', 'WHAT="hooves stone water" horsecare', 'WHAT="salt home" horsecare', 'ails', 'healer', 'remedies', 'salt_place']),
+    'horse': ('how it moves, what it does by itself, hearts, mane and tail', ['hearts', 'saddle_feet', 'WHAT="speed jump" trust', 'stick_speeds', 'bond', 'horses', 'tails', 'moments', 'rides round', 'N=2 home', 'zebra']),
+    'care': ('tack, its page, hooves, health and illness', ['tack', 'horsemenu', 'WHAT="hooves stone water" horsecare', 'clean_hoof', 'WHAT="salt home" horsecare', 'ails', 'healer', 'remedies', 'salt_place']),
     'lessons': ('groundwork, schooling, the working horse', ['WHAT="tent goat" ground', 'WHAT="saddle ridden" ground', 'school', 'WHAT="pull save" haul']),
     'animals': ('dogs, cats, hens and small game', ['knacks', 'coop', 'hens', 'WHAT="kittens save" cats', 'WHAT="feed guard" dogs', 'fence', 'pals', 'small_game', 'flamingo', 'nudge', 'WHAT="learn button save fetch" tricks']),
     'herds': ('oxen, goats and the plains, mice', ['WHAT="tame breed" cattle', 'WHAT="kick mice" cattle', 'WHAT=dog cattle', 'WHAT="map run bull" plains', 'WHAT="pen rope hunt save" plains']),
     'combat': ('weapons, blows, wounds, the bow', ['combat breath blows feel guard', 'combat dodge lock stun wounds fall carry far', 'combat ride pad mine beasts brawl', 'combat hud round saddle bull first', 'target', 'bow', 'start_range range']),
     'raids': ('pirates: how they come, fight, drop, are saved', ['WHAT=sims SEEDS="3 11" pirates', 'WHAT=manners pirates', 'WHAT="rule treasure" pirates', 'WHAT="save blades" pirates', 'raid_dogs', 'combat guard brawl']),
-    'camp': ('building, cooking, garden, stable, wood', ['pack_camp', 'beds', 'wildfood', 'roast', 'stable_day', 'stable_night', 'stable_ride', 'bucket', 'trees', 'timber', 'shake', 'drink', 'cave_fire', 'craft']),
+    'camp': ('building, cooking, garden, stable, wood', ['plan', 'pack_camp', 'beds', 'wildfood', 'roast', 'stable_day', 'stable_night', 'stable_ride', 'bucket', 'trees', 'timber', 'shake', 'drink', 'cave_fire', 'craft']),
     'world': ('ground, plants, weather, light, and what is left out of the picture', ['seen', 'ISLE=1 seen 5 10', 'skies', 'roofs', 'cave_rain', 'trees', 'impact']),
     'islet': ('Coral Islet from end to end', ['WHAT="swim play" islet', 'WHAT="finds rpg" islet', 'WHAT="save old" islet', 'WHAT=solved islet']),
     'places': ('landmarks and finds, the reef, the far shores', ['WHAT="climb light" shores', 'WHAT="boat page" shores', 'reef', 'landmarks', 'painted_wall', 'temple_play', 'hunt', 'WHAT=film courier', 'apple', 'spyglass']),
@@ -30,7 +30,7 @@ SUITES = {
     'perf': ('draw calls and triangles at thirteen places', ['perf']),
 }
 RELEASE = ['RING=1 DOGS=1 STABLE=1 monkey 91 7', 'HORSE=1 monkey 7 5', 'FAMILY=1 monkey 23 5', 'haul', 'home', 'parrot', 'flow', 'curious_horse', 'odds', 'tiny', 'snakes', 'WHAT="send replay" report']
-BY_HAND = '''layout play strips grid fight player joints arms poses horse_poses agility gaits run_angles body mouth hair hoof living family barding barding_motion
+BY_HAND = '''stroke layout play strips grid fight player joints arms poses horse_poses agility gaits run_angles body mouth hair hoof living family barding barding_motion
     horsebook roundpen bond_pace dogbody dogmoves stable_views stable_life tour from_above effects first_days'''.split()
 # the first pattern that fits decides
 src = lambda names: ' '.join(f'src/{n}.js' for n in names.split())
@@ -44,7 +44,7 @@ PATHS = [
     (src('ground school roundpen whip haul hitch leads'), 'lessons'),
     (src('animals goat* ox* plains cattle mice ranch'), 'herds'),
     (src('dog* cat catbody cats hen* coop knack pals smalls smallgame tiny snake birds flocks parrot wildlife tricks nudge'), 'animals'),
-    (src('camp landcamp tent stable* bucket cook roast farm wildfood herbs forage flint timber roots yard sticks drink fishing roofs lights craft shack'), 'camp'),
+    (src('plan'), 'camp ui'), (src('camp landcamp tent stable* bucket cook roast farm wildfood herbs forage flint timber roots yard sticks drink fishing roofs lights craft shack'), 'camp'),
     (src('islet isle*'), 'islet'),
     (src('finds_rpg'), 'places islet'),
     (src('reef* oldlight idasboat courier temple cave puzzles boons hunt spyglass apple sights rockhorse volcano crater remains coffer boxes tide wreckage props odds'), 'places'),

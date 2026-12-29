@@ -1,6 +1,20 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.22.0', '29 Dec 2026', 'IGPenguin', 'I see where a thing will stand before I build it', [
+    'Whatever I build stands in front of me first, pale. It goes and turns with me, and Jump turns it a bit further. Put here builds it, Cancel puts it away',
+    'The tent opens towards me, and nothing grows through a fire, a bed or a tent any more',
+    'Lying down is new: over hands and knees, then flat, and forward on the elbows. Getting up goes the same way back',
+    'Stroking a horse: the bow goes on my back, and on its right side I use my right hand',
+    'In the saddle my boots stand in the stirrups, and the hoof pick scrapes the hoof, not the leg',
+    'Pirates mark what they bury: a tall pole with a black rag and a skull. Once I have seen it, it is on the map',
+    'Somebody is calling: the task says which way and how far, and a mark shows the place. A task I pick about the lame horse stays on the screen',
+    'A horse that only walks: I say why, a sore belly, a hot leg or something in the hoof',
+    'Thoughts come dot by dot and leave the same way. Through my own eyes they rise from the bag, bottom left',
+    'The eye sits above the bag now, and holding it slides up. The bug is smaller and stays with the settings. Neither disappears any more',
+    'The Me page and the horse’s page show my head again when I look through my own eyes. The compass is sharper',
+    'Make no longer offers a bridle while there is one in the bag',
+  ]],
   ['v0.21.4', '29 Dec 2026', 'IGPenguin', 'Running costs no breath, only sprinting and fighting do', [
     'I can run as long as I like. Only a sprint and a fight take my breath, chopping wood doesn’t either',
     'On the Me page the small buttons on top stay where they are, whichever is open. With the phone sideways its page is wider and the title fits',

@@ -2,6 +2,7 @@
 // a second time costs nothing. Packed in one go, a camp remembers how it stood.
 import * as THREE from 'three';
 import { height, offshore, fresh } from './island.js';
+import { unwipe } from './landpack.js';
 import { roll, paint } from './props.js';
 import { cloth } from './matter.js';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
@@ -55,7 +56,7 @@ export class Camp {
     if (hadCamp && !now.camp && now.ranch) c.toast(`All packed.${pot} Until I pitch it again, home is the ranch.`, 4200);
     else c.toast(n > 1 ? first ? 'All packed. It goes up again anywhere: bag, Make.' : `All packed.${pot}` : `Packed the ${this.labelOf(l[0].id)}.${first ? ' It goes in the bag, under Make.' : ''}${more && first ? ' Holding the button would pack everything.' : ''}`, first ? 4800 : 2400);
   }
-  remove(b) { const s = this.s, S = s.c.solids; for (const o of b.solids || []) { const i = S.indexOf(o); if (i >= 0) S.splice(i, 1); } const L = s.c.logs(), j = L.indexOf(b.G); if (j >= 0) L.splice(j, 1); s.builds.splice(s.builds.indexOf(b), 1); s.shrink(b.G, .32); }
+  remove(b) { if (b.bare) unwipe(b.bare); const s = this.s, S = s.c.solids; for (const o of b.solids || []) { const i = S.indexOf(o); if (i >= 0) S.splice(i, 1); } const L = s.c.logs(), j = L.indexOf(b.G); if (j >= 0) L.splice(j, 1); s.builds.splice(s.builds.indexOf(b), 1); s.shrink(b.G, .32); }
   /** can this stand here? the reason if not */
   bad(id, x, z, skip) { const s = this.s; if (offshore(x, z) > -5 || fresh(x, z) < 1.5) return 'Too close to the water'; if (Math.abs(height(x + 1, z) - height(x - 1, z)) + Math.abs(height(x, z + 1) - height(x, z - 1)) > 1.1) return 'The ground is too steep here'; const r = ROOM[id] || .9; if (s.c.solids.some(o => !skip?.has(o) && hyp(o.x - x, o.z - z) < o.r + r)) return 'Something is in the way'; return ''; }
   /** what the Make page offers from the saddle */

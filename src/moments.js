@@ -7,8 +7,8 @@ export class Moments {
   update(dt, t) {
     const s = this.s, c = s.c, me = c.me(), H = c.mode() === 'ride' ? c.horse() : null, v = H?.speed || 0, off = offshore(me.x, me.z), free = H && !c.combo() && !s.rides.run && !s.leads.active.length && v > 8.4; this.rest -= dt; this.rest2 -= dt;
     this.g = free ? this.g + dt : Math.max(0, this.g - dt * 2); this.shore = free && off > -17 && off < 4 ? this.shore + dt : Math.max(0, this.shore - dt * 2);
-    if (this.shore > 5 && this.rest2 < 0 && c.weather.rain < .6) { this.shore = 0; this.rest2 = 150 + Math.random() * 150; const a = Math.atan2(me.z, me.x), vx = Math.sin(H.yaw), vz = Math.cos(H.yaw), dir = Math.sign(-Math.sin(a) * vx + Math.cos(a) * vz) || 1; c.wild.escort(a, dir, 3 + (Math.random() * 2 | 0)); c.sound.gull(); if (!s.flags.escort) { s.flag('escort'); setTimeout(() => c.toast('Look to the sea!', 2600), 1500); } s.log('dolphins'); s.bond.add(H, 3, 'sea', 60); }
-    if (this.g > 7 && this.rest < 0 && !this.on && off < -9 && hyp(me.x, me.z) > 100) this.call(H, me);
+    if (free && this.shore > 5 && this.rest2 < 0 && c.weather.rain < .6) { this.shore = 0; this.rest2 = 150 + Math.random() * 150; const a = Math.atan2(me.z, me.x), vx = Math.sin(H.yaw), vz = Math.cos(H.yaw), dir = Math.sign(-Math.sin(a) * vx + Math.cos(a) * vz) || 1; c.wild.escort(a, dir, 3 + (Math.random() * 2 | 0)); c.sound.gull(); if (!s.flags.escort) { s.flag('escort'); setTimeout(() => c.toast('Look to the sea!', 2600), 1500); } s.log('dolphins'); s.bond.add(H, 3, 'sea', 60); }
+    if (free && this.g > 7 && this.rest < 0 && !this.on && off < -9 && hyp(me.x, me.z) > 100) this.call(H, me);
     if (this.on) this.lead(dt, t, H, me);
   }
   /** who comes: wild ones first, and if they are all hers by now, the ones that are free */

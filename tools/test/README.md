@@ -51,6 +51,7 @@ The installed Chrome is used (`CHROME=/path` picks another). `SOFT=1` or `SOFT=0
 | `horsecare.py`, `ails.py`, `healer.py [wild] [young]` | hooves, thirst, heat, temper; illness; the hurt wild horse |
 | `ground.py`, `school.py`, `haul.py` | groundwork; schooling; the working horse (`WHAT` picks parts) |
 | `cattle.py`, `plains.py`, `dogs.py`, `cats.py`, `knacks.py`, `tricks.py` | oxen and mice; wild herds; dogs; cats; what breeds are good at; tricks (`WHAT`) |
+| `plan.py`, `clean_hoof.py`, `saddle_feet.py` | the pale picture before something is built; the pick on the sole; boots in the stirrups (each with pictures) |
 | `coop.py`, `hens.py [body]`, `fence.py`, `pals.py`, `small_game.py`, `snakes.py`, `tiny.py`, `odds.py` | hens; dogs and fences; the page of an animal; hunting; the smallest ones; odds and ends |
 | `combat.py [part ...]` | every weapon, guard, dodge, stun, wounds, saddle, on touch, keys and pad |
 | `WHAT="look far fight raid sims manners rule treasure save blades cost" pirates.py` | the crews; `sims` plays whole raids (`SEEDS`, `PLANS`) |
@@ -70,6 +71,7 @@ The installed Chrome is used (`CHROME=/path` picks another). `SOFT=1` or `SOFT=0
 
 | Pictures and numbers, to judge by eye | |
 |---|---|
+| `stroke.py` | a horse stroked from both sides, with a bow and without |
 | `strips.py`, `grid.py`, `fight.py`, `player.py`, `joints.py` | helpers: strips of frames, a sheet of pictures, still pirates, somebody who plays, how far a joint may bend |
 | `hats.py`, `poses.py`, `horse_poses.py`, `agility.py`, `gaits.py`, `run_angles.py` | hats on every hairstyle; her arms; sneaking and climbing; every gait; the angles of her legs |
 | `arms.py models\|hand\|stow\|ride\|rides\|moves\|acts\|steps\|joints [id]` | every weapon |

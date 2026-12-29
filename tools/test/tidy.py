@@ -16,5 +16,5 @@ def fn(g):
     look('dark',"S.vitals.hp=1;G.weather.tod=.98;BY(60);go(20)",['bLight'],['bHeal'],8)
     look('riding',"G.weather.tod=.42;BY(1.5);go(4);G.input.tap.mount=1;go(110)",['bMount','bGallop'],['bWhistle','bCrouch','bLight'],7)
     ev("()=>{G.input.tap.mount=1;go(120)}")
-    look('fight',"BY(60);const p=S.pirates;S.combat.inCombat=()=>true;S.tool='axe';document.body.classList.add('fight');go(40);document.body.classList.add('fight')",['bBlock','bCrouch','bAct'],['bWhistle','bPet','bEye','bBug'],7); done()
+    look('fight',"BY(60);const p=S.pirates;S.combat.inCombat=()=>true;S.tool='axe';document.body.classList.add('fight');go(40);document.body.classList.add('fight')",['bBlock','bCrouch','bAct','bEye','bBug'],['bWhistle','bPet'],7); done()
 run(fn,*((725,331) if SIDE else (390,664)))

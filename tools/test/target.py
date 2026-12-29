@@ -14,7 +14,7 @@ def aim_at(g,dx,dy):
     ev("()=>{G.input.lasso=false}"); go(g,1.2)
 def fn(g):
     ev=g.evaluate; begin(g); ev("()=>{S.toggle(true);S.page('Make')}"); go(g,.2); g.wait_for_timeout(200)
-    r=ev("()=>{const b=[...document.querySelectorAll('.rec')].find(e=>/^Straw target/.test(e.querySelector('b').textContent));b?.querySelector('.do')?.click();S.open&&S.toggle(false);window.T_=S.builds.find(b=>b.id==='target');return [!!T_,S.items.grass,S.items.wood]}"); ok('built',r==[True,0,2],r); print('  ',ev(SAY)); go(g,1)
+    r=ev("()=>{const b=[...document.querySelectorAll('.rec')].find(e=>/^Straw target/.test(e.querySelector('b').textContent));b?.querySelector('.do')?.click();S.open&&S.toggle(false);if(S.plan.on){for(let i=0;i<16&&S.plan.spot().why;i++)R.yaw+=.4;S.plan.action().run()}window.T_=S.builds.find(b=>b.id==='target');return [!!T_,S.items.grass,S.items.wood]}"); ok('built',r==[True,0,2],r); print('  ',ev(SAY)); go(g,1)
     p=ev("()=>[T_.x,T_.G.position.y,T_.z,T_.yaw]")
     if 'look' in W:
         I=[]
@@ -37,7 +37,7 @@ def fn(g):
         ev("()=>{back(14)}"); go(g,.6); aim_at(g,.1,.1); a=ev("()=>{const a=S.archery.at(T_).at(-1);S.save();return [...a.m.position.toArray(),a.ring]}"); g.reload(); g.wait_for_function('window.__game&&__game.ready',timeout=90000)
         ev("()=>{const G=window.G=__game,s=window.S=G.surv;document.getElementById('start')?.remove();G.begin();s.rest=null;s.busy=0;window.R=G.rider;window.T_=s.builds.find(b=>b.id==='target')}"); go(g,.5); b=ev("()=>{const a=S.archery.at(T_)[0];return a?[...a.m.position.toArray(),a.ring]:null}"); ok('saved with the arrow in it',b and max(abs(x-y) for x,y in zip(a,b))<.02,(a,b)); ok('and the hand',ev("()=>S.archery.k")>.01)
         ev("()=>{const n=S.items.arrows;window.n0=n;R.pos.set(T_.x-Math.sin(T_.yaw)*1.5,0,T_.z-Math.cos(T_.yaw)*1.5);S.camp.take([T_])}"); go(g,1); ok('packed, arrow back',ev("()=>[S.items.arrows-n0,S.builds.some(b=>b.id==='target'),S.camp.packed.length]")==[1,False,1],ev("()=>[S.items.arrows-n0,S.camp.packed]")); print('  ',ev(SAY))
-        ev("()=>{R.pos.x+=6;S.toggle(true);S.page('Make')}"); go(g,.2); g.wait_for_timeout(200); r=ev("()=>{const b=[...document.querySelectorAll('.rec')].find(e=>/^Straw target/.test(e.querySelector('b').textContent));b?.querySelector('.do')?.click();S.open&&S.toggle(false);return S.builds.filter(b=>b.id==='target').length}"); ok('put up again',r==1,r)
+        ev("()=>{R.pos.x+=6;S.toggle(true);S.page('Make')}"); go(g,.2); g.wait_for_timeout(200); r=ev("()=>{const b=[...document.querySelectorAll('.rec')].find(e=>/^Straw target/.test(e.querySelector('b').textContent));b?.querySelector('.do')?.click();S.open&&S.toggle(false);if(S.plan.on){for(let i=0;i<16&&S.plan.spot().why;i++)R.yaw+=.4;S.plan.action().run()}return S.builds.filter(b=>b.id==='target').length}"); ok('put up again',r==1,r)
     if 'venom' in W:
         ev("()=>{S.flags.venom=0;S.items.venom=0;const k=window.K_=G.surv.c.wild.snakes[0];S.items.axe=1;S.killSnake(k);R.pos.set(k.p.x+.9,0,k.p.z);S.busy=0}"); go(g,1.2); l=ev("()=>S.action()?.label"); ok('the snake',l=='Take the meat and the skin',l); ev("()=>S.action().run()"); go(g,1); ok('venom',ev("()=>S.items.venom")==1); said=[]
         for i in range(16): g.wait_for_timeout(500); go(g,.5); q=ev(SAY); said+=[q] if q and q not in said[-1:] else []

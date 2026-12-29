@@ -16,6 +16,8 @@ export function loft(rings, seg = 20, sub = 4) {
   for (let r = 0; r < rows.length - 1; r++) for (let s = 0; s < seg; s++) { const a = r * seg + s, b = r * seg + (s + 1) % seg; up ? I.push(a, a + seg, b, b, a + seg, b + seg) : I.push(a, b, a + seg, b, b + seg, a + seg); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
+/** the ankle, seen from the tread of the stirrup: inwards, up, along. The ball of the foot rests on it */
+const TREAD = [.044, .110, -.102];
 const TH = .4255, SH = .4004, UA = .27, FA = .25, Q = THREE.Quaternion, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, X = new V(1, 0, 0), Y = new V(0, 1, 0), Z = new V(0, 0, 1), ONE = new Q();
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), rot = (ax, a) => new Q().setFromAxisAngle(ax, a), inv = q => q.clone().invert();
 /** rotation as a vector (axis times angle) and back */
@@ -41,7 +43,7 @@ export class Rider {
     this.bandG = loft([[.003, .0915, .1065], [.006, .0932, .1082], [.030, .0922, .1068], [.033, .0900, .1045]], 36, 2); this.bandM = band; M(this.bandG, band, this.hat);
     // what the body is asked to do this frame. act names the movement: when it changes, the leftover difference eases away instead of popping
     this.cmd = [0, 1].map(() => ({ p: new V(), q: null, pole: new V(0, 0, -1), to: null, roll: 0 })); this.leg = [0, 1].map(() => ({ p: new V(), q: new Q(), pole: new V(0, 0, 1), toe: 0 })); this.shape = ['relax', 'relax']; this.sv = [0, 0]; this.G = [0, 1].map(() => ({ p: new V(), q: new Q() })); this.C = {}; this.act = this.was = ''; this.base = this.base0 = ''; this.world0 = new THREE.Matrix4(); this.settle = .28; this.load = [0, 0]; this.ld = [0, 0]; this.plant = null; this.dip = this.dipV = 0; this.deep = 0; this.aloft = 0; this.dir = 0; this.idle = 0; this.smile = 1; this.belt = G(this.root); this.belt.matrixAutoUpdate = false;
-    this.lk = this.lkV = this.tl = this.sl = this.puff = this.brP = this.hopK = this.sq = this.sqV = this.hatA = this.hatV = 0; this.gz = { t: 1, x: 0, y: 0, a: 0, b: 0 }; this.eyeAt = null; this.frown = 0; this.squint = 0; // weight, slope, breath, the hat's own swing, her eyes
+    this.flat = this.lk = this.lkV = this.tl = this.sl = this.puff = this.brP = this.hopK = this.sq = this.sqV = this.hatA = this.hatV = 0; this.gz = { t: 1, x: 0, y: 0, a: 0, b: 0 }; this.eyeAt = null; this.frown = 0; this.squint = 0; // weight, slope, breath, the hat's own swing, her eyes
     this.want = 0; this.blink = 3; this.clock = 0; this.wind = new V();
   }
   /** put the skinned woman on the rig */
@@ -78,7 +80,7 @@ export class Rider {
   }
 
   /** a new pose for this frame. base: what the root stands on, the ground or a saddle */
-  begin(act, base) { this.act = act; this.base = base; this.cmd.forEach((c, i) => { c.q = c.to = c.on = null; c.roll = 0; c.pole.set(0, 0, -1); }); this.shape[0] = this.shape[1] = 'relax'; }
+  begin(act, base) { this.act = act; this.base = base; this.cmd.forEach((c, i) => { c.q = c.to = c.on = null; c.roll = 0; c.fix = false; c.pole.set(0, 0, -1); }); this.shape[0] = this.shape[1] = 'relax'; }
   /** from torso space to the rider's own space */
   tor(p, o = new V()) { return o.copy(p).applyQuaternion(this.torso.quaternion).add(this.torso.position).applyQuaternion(this.hips.quaternion).add(this.hips.position); }
   get tq() { return this.hips.quaternion.clone().multiply(this.torso.quaternion); }
@@ -106,7 +108,7 @@ export class Rider {
     // the collarbone lifts and comes forward for a long or a high reach
     sh.p.copy(sh.lp).applyQuaternion(par.q).add(par.p); const up = inv(par.q.clone().multiply(inv(par.bq))), root = sh.p.clone().add(a.lp.clone().applyQuaternion(par.q.clone().multiply(sh.lq))), d = P.clone().sub(root).applyQuaternion(up), l = d.length(); d.divideScalar(l || 1); const rise = this.ch('c' + i, new V(.42 * ss(-.1, 1, d.y) * ss(.15, .4, l), .34 * ss(.40, .60, l) * d.z, 0), dt), lift = rot(Z, rise.x * sg).multiply(rot(Y, -rise.y * sg)); sh.q.copy(par.q).multiply(inv(par.bq)).multiply(lift).multiply(par.bq).multiply(sh.lq); a.p.copy(a.lp).applyQuaternion(sh.q).add(sh.p);
     const rest = F => this.basis(F.lo, F.s).multiply(this.off[S + 'ForeArm']).multiply(h.lq), want = G ? G.clone().multiply(inv(rl)) : null; let side = c.pole.clone().normalize(), w = want ? P.clone().sub(pl.clone().applyQuaternion(want)) : P.clone(), F, rel;
-    if (want) { side = this.elbow(i, a.p, w, side, want, rest, dt); for (let k = 0; k < 4; k++) { F = this.two(a.p, w, side, A, B, .005); const R = rest(F); rel = this.wrist(inv(R).multiply(want), H, sg); w = P.clone().sub(pl.clone().applyQuaternion(R.multiply(rel))); } } else { F = this.two(a.p, w, side, A, B, .005); rel = rot(H.tw, c.roll); this.sv[i] = 0; }
+    if (want) { if (!c.fix) side = this.elbow(i, a.p, w, side, want, rest, dt); for (let k = 0; k < 4; k++) { F = this.two(a.p, w, side, A, B, .005); const R = rest(F); rel = this.wrist(inv(R).multiply(want), H, sg); w = P.clone().sub(pl.clone().applyQuaternion(R.multiply(rel))); } } else { F = this.two(a.p, w, side, A, B, .005); rel = rot(H.tw, c.roll); this.sv[i] = 0; }
     w = this.clear(this.ch('a' + i, w, dt)); rel = this.wrist(this.ch('h' + i, rel, dt, 1), H, sg); F = this.two(a.p, w, this.ch('s' + i, F.s, dt).normalize(), A, B, .005); const hq = rest(F).multiply(rel);
     const fq = this.basis(F.lo, F.s).multiply(this.off[S + 'ForeArm']), tw = this.twist(inv(fq.clone().multiply(h.lq)).multiply(hq), H.tw); a.q.copy(this.basis(F.up, F.s)).multiply(this.off[S + 'Arm']); e.p.copy(F.el); e.q.copy(rot(F.lo, tw * .5)).multiply(fq); h.p.copy(F.end); h.q.copy(hq); const g = this.G[i]; g.p.copy(pl).applyQuaternion(hq).add(h.p); g.q.copy(hq).multiply(rl);
   }
@@ -208,7 +210,7 @@ export class Rider {
     this.stirrups(stir, undefined, bk, rr); this.give = (k * .040 + gal * .065) * Math.cos((ph - .70) * w) + HK * .14 + rr * .14; this.reins(steer, lean + gal * .22 + rr * .38, ease);
   }
   /** boots in the stirrups, heels a little down; gripping forward with deep heels during a buck or rear */
-  stirrups(stir, only, buck = 0, rear = 0) { for (const i of [0, 1]) { if (only !== undefined && only !== i) continue; const s = i ? 1 : -1, p = stir ? this.own(stir[i]).add(new V(-s * .020, .045, -.115)) : new V(s * (.315 - buck * .028 - rear * .018), -.565 + buck * .040 + rear * .025, .035 + buck * .085 + rear * .045); stir ? this.foot(i, p, new V(s * (.55 - buck * .08), .25, 1), -.10 - buck * .16, s * .20) : this.foot(i, p, new V(s * (.45 - buck * .10), .10 + buck * .10, 1), .42 - buck * .54 - rear * .24, s * .16); } /* bareback the legs hang long and close, toes down; during a buck heels drive down and knees grip */ }
+  stirrups(stir, only, buck = 0, rear = 0) { for (const i of [0, 1]) { if (only !== undefined && only !== i) continue; const s = i ? 1 : -1, p = stir ? this.own(stir[i]).add(new V(-s * TREAD[0], TREAD[1], TREAD[2])) : new V(s * (.315 - buck * .028 - rear * .018), -.565 + buck * .040 + rear * .025, .035 + buck * .085 + rear * .045); stir ? this.foot(i, p, new V(s * (.55 - buck * .08), .25, 1), -.10 - buck * .16, s * .20) : this.foot(i, p, new V(s * (.45 - buck * .10), .10 + buck * .10, 1), .42 - buck * .54 - rear * .24, s * .16); } /* bareback the legs hang long and close, toes down; during a buck heels drive down and knees grip */ }
   /** a rein in each hand, side by side over the withers with bent elbows; ease 1: at a halt or while the horse eats, hands down by the saddle and long reins */
   reins(steer = 0, lean = 0, ease = 0, only) { for (const i of [0, 1]) { if (only !== undefined && only !== i) continue; const s = i ? 1 : -1; this.hold(i, new V(s * .062 + steer * .04, lerp(.245, .200, ease) + lean * .055, lerp(.335, .285, ease) + lean * .15 + (ease < .5 ? this.give || 0 : 0) - (steer * s < 0 ? 0 : Math.abs(steer) * .035)), frame(new V(-s * .28, 1, .10), new V(-s * .26, -.18 - ease * .12, 1)), 'rein', new V(s * .42, -.85, -.55), true); } }
   /** walking, running, standing, wading, swimming and jumping; root at ground level. v along dir, an angle from where she faces */
@@ -287,31 +289,27 @@ export class Rider {
   }
   /** bend the knees and lean over, boots where they are */
   crouch(drop, lean = 0, back = 0) { this.hips.position.y -= drop; this.hips.position.z -= back; this.hips.rotation.x += lean; }
-  /** flat on the belly: resting on forearms when still, athletic contralateral army-crawl when moving */
-  pronePose(dt, v, t) {
-    const mv = ss(.04, .28, v);
-    if (mv > .01) this.crawlP = ((this.crawlP || 0) + Math.max(.65, v * 1.35) * dt) % 1;
-    const ph = (this.crawlP || 0) * 6.2832;
-    const slope = clamp((this.lay(0, .55) - this.lay(0, -.55)) / 1.1, -.65, .65);
-    this.begin(mv > .1 ? 'crawl' : 'prone', 'ground'); this.plant = null; this.settle = .16;
-    const gy = this.lay(0, 0) * .40, rock = Math.sin(ph) * mv, surge = Math.cos(ph * 2) * mv;
-    this.hips.position.set(rock * .048, .138 + gy + Math.abs(rock) * .020, -.05 + surge * .030);
-    this.hips.rotation.set(1.48 - slope * .95, -rock * .20, rock * .15);
-    this.torso.rotation.set(-.18 + Math.sin(t * 1.4) * .014 + surge * .040, rock * .28, -rock * .12);
-    this.head.rotation.set(-.86 + slope * .35, (this.turnTo || 0) * .5 - rock * .12 + Math.sin(t * .38) * .12 * (1 - mv), 0);
+  /** flat on the belly: down over hands and knees, elbows planted, and forward by one elbow and the opposite knee. on: she wants to stay down */
+  pronePose(dt, v, t, on = true) {
+    const k = this.flat = clamp(this.flat + (on ? dt / .62 : -dt / .46), 0, 1), kd = ss(0, .55, k), kf = ss(.42, 1, k), mix = (a, b, c) => lerp(lerp(a, b, kd), c, kf);
+    const LEG = .76, mv = this.crawlK = lerp(this.crawlK || 0, ss(.05, .30, v) * kf, Math.min(1, dt * 7)); this.crawlP = ((this.crawlP || 0) + v / LEG * dt) % 1; const ph = this.crawlP, tau = 6.2832;
+    const slope = clamp((this.lay(0, .55) - this.lay(0, -.55)) / 1.1, -.65, .65), sway = Math.sin(ph * tau) * mv, rise = Math.cos(ph * 2 * tau) * mv, br = Math.sin(t * 1.4) * (1 - mv);
+    this.begin('prone', 'ground'); this.plant = null; this.st = null;
+    this.hips.position.set(sway * .022, mix(.60, .44, .104 + Math.abs(sway) * .012) + this.lay(0, -.1) * .6, mix(-.16, -.24, -.10 + rise * .012));
+    this.hips.quaternion.copy(rot(Y, -sway * .10)).multiply(rot(X, mix(.62, 1.22, 1.53) - slope * .95 * kf)).multiply(rot(Y, sway * .17));
+    this.torso.rotation.set(mix(.42, .06, -.30 + br * .012 + rise * .015), sway * -.13, sway * .16);
+    this.head.rotation.set(mix(-.55, -.75, -.84 + slope * .3), (this.turnTo || 0) * .5 + Math.sin(t * .38) * .16 * (1 - mv) * kf - sway * .05, sway * -.06); this.root.updateMatrixWorld(true);
+    // half the time a limb stays where it is and she passes over it, the other half it comes forward
+    const reach = p => p < .5 ? 1 - p * 4 : -Math.cos((p - .5) * tau), up = p => p < .5 ? 0 : Math.sin((p - .5) * tau);
     for (const i of [0, 1]) {
-      const s = i ? 1 : -1;
-      // contralateral frog-knee drive: knee flares wide out along the turf, boot digs in to push forward
-      const lu = ((this.crawlP || 0) + (i ? 0 : .5)) % 1;
-      const drive = ss(0, .40, lu) * (1 - ss(.44, .88, lu)) * mv;
-      const fx = s * (.13 + drive * .30), fz = -.84 + drive * .46;
-      this.foot(i, new V(fx, .078 + this.lay(fx, fz) + drive * .024, fz), new V(s * (.75 + drive * 1.35), .16 + drive * .26, .28 + drive * .65), 1.24 - drive * .52, s * (.24 + drive * .44));
-      // contralateral arm: reach forward low over the grass, plant palm firmly on the ground and pull past the shoulder
-      const au = ((this.crawlP || 0) + (i ? .5 : 0)) % 1;
-      const rK = au < .42 ? ss(0, .42, au) : 1 - ss(.42, 1, au);
-      const lift = au < .42 ? Math.sin((au / .42) * Math.PI) * mv : 0;
-      const hx = s * lerp(.19, lerp(.28, .15, rK), mv), hz = lerp(.44, lerp(.28, .66, rK), mv);
-      this.hold(i, new V(hx, .068 + this.lay(hx, hz) + lift * .045, hz), palm(i, new V(-s * .08 * mv, -1, -.10), new V(-s * .20, 0, 1)), 'flat', new V(s * 1.15, -.04 + lift * .14, .10), true);
+      const s = i ? 1 : -1, pa = (ph + i * .5) % 1, pl = (ph + (1 - i) * .5) % 1, S = i ? 'Left' : 'Right', c = this.cmd[i];
+      const z = lerp(-.90, -.69 + reach(pl) * .19, mv), kn = ss(-.86, -.50, z), x = s * mix(.10, .13, .125 + kn * .26), Z = mix(-.12, -.66, z), rest = lerp(2.12, 2.05, mv), o = new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V(0, 1, 0).multiplyScalar(s), new V(0, 0, 1), new V(s, 0, 0)));
+      this.foot(i, new V(x, mix(.0997, .135, lerp(.108, .072, kn) + up(pl) * mv * .012) + this.lay(x, Z), Z), new V(s * mix(.25, .2, 1), mix(.1, -.35, -.12 + kn * .22), mix(1, 1, .12 + kn * .5)), 0, 0, mix(0, .75, .12));
+      this.leg[i].q.copy(rot(X, mix(.25, 1.15, rest))).slerp(o, kf * kn * .80);
+      const a = this.own(this.J[S + 'Arm'].b.getWorldPosition(new V())), ez = clamp(lerp(.06, reach(pa) * .165, mv), -.20, .20), ey = .052 + this.lay(a.x, a.z + ez) + up(pa) * mv * .035, dy = clamp(a.y - ey, .05, .262), dz = Math.sign(ez) * Math.min(Math.abs(ez), Math.sqrt(Math.max(0, UA * UA - dy * dy)) * .96), dx = Math.sqrt(Math.max(.0009, UA * UA - dy * dy - dz * dz));
+      const E = new V(a.x + s * dx, a.y - dy, a.z + dz), W = E.clone().add(new V(-s * .36, 0, .93).setLength(FA)); W.y = .048 + this.lay(W.x, W.z) + up(pa) * mv * .045;
+      const hand = new V(s * .20, .06 + this.lay(s * .20, .42), .42), w = hand.lerp(W, kf), pole = new V(s * .7, .1, -.7).lerp(E.sub(a.lerp(W, .5)).normalize(), kf);
+      this.hold(i, w.add(new V(-s * .02, -.018, .075)), palm(i, new V(0, -1, 0), new V(-s * lerp(.05, .36, kf), 0, 1)), 'flat', pole, true); c.fix = kf > .5;
     }
   }
   /** sprint-to-crouch momentum slide: one leg extended forward, other tucked, body leaned back */
@@ -337,7 +335,7 @@ export class Rider {
   }
   /** sprint-to-prone leap (dolphin dive) and chest/forearm landing skid */
   divePose(airU, landU, slope) {
-    this.begin(landU > 0 ? 'diveLand' : 'dive', 'ground'); this.plant = null; this.settle = .15;
+    this.flat = 1; this.begin(landU > 0 ? 'diveLand' : 'dive', 'ground'); this.plant = null; this.settle = .15;
     if (landU <= 0) {
       const k = ss(0, .55, airU);
       this.hips.position.set(0, lerp(.72, .30, airU), .04);
@@ -365,7 +363,7 @@ export class Rider {
   /** up onto a horse or down from it. k 0..1; o: side, seat (world), yaw, base (ground under the horse), at (where she stands), stir, thrown */
   vault(k, up, o) {
     const s = o.side, f = new V(Math.sin(o.yaw), 0, Math.cos(o.yaw)), l = new V(f.z, 0, -f.x), sy = o.seat.y - o.base.y, W = (x, y, z) => o.base.clone().addScaledVector(l, x).addScaledVector(f, z).add(new V(0, y, 0)), O = this.root, near = s > 0 ? 1 : 0, far = 1 - near, face = up ? 1 - ss(.42, .84, k) : ss(.55, .95, k) * 0; O.position.copy(o.at); O.rotation.set(0, o.yaw - s * 1.15 * face, 0); O.updateMatrixWorld(true); this.begin(up ? 'up' : 'down', 'ground'); this.plant = null;
-    const g = o.at.y - o.base.y, ax = o.at.clone().sub(o.base).dot(l), az = o.at.clone().sub(o.base).dot(f), st = [0, 1].map(i => { const e = i ? 1 : -1, q = o.stir ? o.stir[i].clone().addScaledVector(l, -e * .02).add(new V(0, .045, 0)).addScaledVector(f, -.115) : W(e * .335, sy - .49, .05); return [q.clone().sub(o.base).dot(l), q.y - o.base.y, q.clone().sub(o.base).dot(f)]; }), key = (t, a) => W(...keys(t, a)), yq = rot(Y, o.yaw);
+    const g = o.at.y - o.base.y, ax = o.at.clone().sub(o.base).dot(l), az = o.at.clone().sub(o.base).dot(f), st = [0, 1].map(i => { const e = i ? 1 : -1, q = o.stir ? o.stir[i].clone().addScaledVector(l, -e * TREAD[0]).add(new V(0, TREAD[1], 0)).addScaledVector(f, TREAD[2]) : W(e * .335, sy - .49, .05); return [q.clone().sub(o.base).dot(l), q.y - o.base.y, q.clone().sub(o.base).dot(f)]; }), key = (t, a) => W(...keys(t, a)), yq = rot(Y, o.yaw);
     const hip = up ? key(k, [[0, ax, g + .96, az], [.15, ax - s * .02, g + .80, az], [.46, s * .40, sy - .16, .03], [.68, s * .13, sy + .26, .02], [.90, 0, sy + .10, -.02], [1, 0, sy + .10, -.02]]) : key(k, [[0, 0, sy + .10, -.02], [.24, s * .10, sy + .24, .03], [.44, s * .38, sy - .04, .03], [.68, ax - s * .04, g + .98, az], [.78, ax, g + .84, az], [1, ax, g + .96, az]]);
     this.hips.position.copy(this.own(hip)); const [hx, hz, tx] = keys(k, up ? [[0, .05, 0, .10], [.15, .30, .06, .22], [.46, .34, .34, .18], [.68, .42, .26, .12], [.90, .08, .02, .02], [1, .02, 0, 0]] : [[0, .02, 0, 0], [.24, .40, .20, .14], [.44, .26, .22, .12], [.68, .05, .04, .05], [.78, .30, 0, .12], [1, 0, 0, .01]]); this.hips.rotation.set(hx, 0, s * hz); this.torso.rotation.set(tx, 0, s * hz * -.3); this.head.rotation.set(-hx * .4 - (up ? .10 * face : 0), 0, 0);
     const bend = w => new V().copy(w).applyQuaternion(yq).applyQuaternion(inv(O.quaternion)), toe = up ? s * -1.15 * face : 0, L = (i, p, pole, pitch, yaw, tb) => this.foot(i, this.own(p), bend(pole), pitch, yaw, tb), gy = g + .0997, e = near ? 1 : -1;

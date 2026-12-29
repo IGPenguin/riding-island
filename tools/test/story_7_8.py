@@ -4,10 +4,10 @@ def s(g):
     ev=g.evaluate; tour(g,.42); ride(g); K=g.keyboard; T=lambda: ev("()=>document.getElementById('think').textContent+' / '+document.getElementById('toast').textContent"); goal=lambda: ev("document.getElementById('goal').innerText.replace(/\\n/g,' | ')")
     ev("""()=>{const G=__game,s=G.surv,D=s.diary;D.ch=6;D.page.ch=6;D.page.n=9;Object.assign(s.items,{lasso:1,axe:1,wood:10,torch:1,cloth:1});s.done.got_cloth=1;for(const h of G.herd)if(h!==LU&&h.tame)h.tame=false;s.dirty=true}""")
     sim(g,1); print('ch6 goal:',goal()); top=ev("__game.surv.story.top"); print('top',top)
-    print('build elsewhere:',end=' '); ev("()=>{const s=__game.surv;s.craft({id:'pyre',need:{wood:8},build:1})}"); sim(g,.2); print(T())
+    print('build elsewhere:',end=' '); ev("()=>{const s=__game.surv;s.craft({id:'pyre',need:{wood:8},build:1});if(s.plan.on)s.plan.action().run()}"); sim(g,.2); print(T())
     put(g,top['x']+6,top['z'],-1.57,False); ev("()=>__game.camSet(-1.57)"); sim(g,.4)
     for i in range(14):
-        ev("()=>{const s=__game.surv;s.craft({id:'pyre',need:{wood:8},build:1})}"); 
+        ev("()=>{const s=__game.surv;s.craft({id:'pyre',need:{wood:8},build:1});if(s.plan.on)s.plan.action().run()}"); 
         if ev("!!__game.surv.story.pyre"): break
         ev("i=>{const r=__game.rider;r.yaw+=.9;r.pos.x+=(i%2?2:-2)}",i); sim(g,.1)
     print('pyre',ev("!!__game.surv.story.pyre"),T()); sim(g,1); shot(g,'g0')
