@@ -106,6 +106,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `frames.py` | the setting Frames 60 / 30 in the real loop, and what became of "Cool" |
 | `webapp.py` | started from the home screen of an iPhone, upright and sideways: the picture fills the screen, the lowest buttons are whole |
 | `tricks.py` | how fast tricks are learned, the stroke button, saves, fetch, and films of every trick of horse, dog and cat (`WHAT="learn button save fetch horse dog cat"`, `ONLY=sit`, `NEAR=.7`, `UP=1`) |
+| `WHAT="text page keys send replay" report.py` | reports: the words and the Google script (`report_text.mjs`, node only), the button and its page (`SIZE=725x331`), keyboard and gamepad, a stand-in server that is slow, broken or offline, and a moment opened again from its link without touching the save |
 | `RING=1 DOGS=1 STABLE=1 monkey.py 91 7` | random play with everything built |
 | `drawing_work.py new` | calls and triangles at seven places |
 
