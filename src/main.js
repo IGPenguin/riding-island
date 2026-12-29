@@ -278,7 +278,7 @@ function actButton(tap, dt) { // tap to act; with bow/crossbow hold to aim; with
   const down = input.pull; if (surv.fish.on) { surv.fish.press(tap, down, dt); spent = true; later = null; input.pull = false; return; } held = down ? held + dt : 0;
   // chopping goes on for as long as the button is held, and a tap during a blow is never lost
   if (surv.how === 'axe' && surv.target && surv.swing > 0 && (tap || held > .3)) surv.again = true; if (surv.again && !(surv.busy > 0)) { surv.again = false; const A = doing(); if (A && !(surv.swing > .2) && BLOW.test(A.label)) { surv.swing = 0; surv.action()?.run(); spent = true; input.pull = false; return; } }
-  const A0 = doing(), meleeChg = mode === 'walk' && !combo && !surv.aiming && !(surv.busy > 0) && !A0 && !verb && !spent && surv.weapons?.isMelee?.(surv.tool) && (surv.tool !== 'shovel' && surv.tool !== 'stick' || foeClose());
+  const arm = (down || surv.weapons?.chargeT > 0 || surv.weapons?._chargeHeld) && mode === 'walk' && !combo && !surv.aiming && !(surv.busy > 0) && !verb && !spent && surv.weapons?.isMelee?.(surv.tool) && (surv.tool !== 'shovel' && surv.tool !== 'stick' || foeClose()), A0 = tap || arm ? doing() : null, meleeChg = arm && !A0; /* looking for something to do costs a millisecond: only when asked */
   if (meleeChg || (surv.weapons?.chargeT > 0)) {
     if (surv.weapons.stepCharge(dt, down, meleeChg)) { spent = true; input.pull = false; return; }
     if (meleeChg && down) return;
