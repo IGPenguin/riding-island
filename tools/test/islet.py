@@ -1,7 +1,7 @@
 """Coral Islet from end to end: across the strait on foot and on horseback, the riddle played like a stranger, every find, a reload, and saves from before it grew.
-WHAT="swim play finds rpg save old map look night" islet.py   Pictures: islet_*.jpg. Ends with `problems []`"""
+WHAT="swim play finds rpg save old solved map look night" islet.py   Pictures: islet_*.jpg. Ends with `problems []`"""
 from play import *
-WHAT=os.environ.get('WHAT','swim play finds rpg save old map look night').split(); bad=[]
+WHAT=os.environ.get('WHAT','swim play finds rpg save old solved map look night').split(); bad=[]
 OUT_=OUT
 def ok(c,t):
     print(('ok   ' if c else 'BAD  ')+t)
@@ -45,6 +45,12 @@ def old(g):
     ev=g.evaluate; begin(g); ev("()=>{go(-40,6);S.save()}"); keys=ev("()=>Object.keys(localStorage)"); k=[q for q in keys if q.endswith('save')][0]; ev("()=>{S.save=()=>{}}"); ev(OLD.replace('riding-island.save',k)); g.reload(); g.wait_for_function('window.__game&&__game.ready',timeout=60000); ev(READY); ev("()=>{S.cast.begin=()=>{};G.begin()}"); sim(g,1)
     r=ev("()=>{const p=G.rider.pos,i=S.islet,f=(x,z)=>[+I.isletOffshore(x,z).toFixed(1),+I.fresh(x,z).toFixed(1)];return {me:[...f(p.x,p.z),+(p.y-I.height(p.x,p.z)).toFixed(2)],builds:S.builds.map(b=>[b.id,...f(b.x,b.z),+(b.y??0).toFixed(1)]),bowls:i.bowls,chest:i.chestOpen,trident:i.gotTrident,horse:G.herd.map(h=>f(h.pos.x,h.pos.z)[0]).sort((a,b)=>a-b)[0]}}"); print(r)
     ok(r['me'][0]<-5 and abs(r['me'][2])<.4,'she stands on dry land'); ok(len(r['builds'])==2 and all(b[1]<-5 for b in r['builds']),'so does her camp'); ok(r['horse']<-5,'and her horse'); ok(r['bowls']==[1,1,0] and r['chest'] and r['trident'],'what was found stays found')
+def solved(g):
+    """the little islet's puzzle was done, the chest open, and she stood at its shrine"""
+    ev=g.evaluate; begin(g); ev("()=>{go(-40,6);S.save()}"); k=[q for q in ev("()=>Object.keys(localStorage)") if q.endswith('save')][0]; ev("()=>{S.save=()=>{}}")
+    ev("k=>{const s=JSON.parse(localStorage.getItem(k));s.w=7;s.me=[380.7,-408];s.islet={b:[1,1,1],s:1,c:1,t:1};s.seen.islet=1;s.horses[0].x=384;s.horses[0].z=-404;localStorage.setItem(k,JSON.stringify(s))}",k); g.reload(); g.wait_for_function('window.__game&&__game.ready',timeout=60000); ev(READY); ev("()=>{S.cast.begin=()=>{};G.begin()}"); sim(g,1)
+    r=ev("()=>{const p=G.rider.pos,i=S.islet;return {off:I.isletOffshore(p.x,p.z),up:p.y-I.height(p.x,p.z),s:i.solved,b:i.bowls,fire:i.fire.visible,c:i.chestOpen,t:i.gotTrident,prop:i.tridentProp.visible,brush:S.items.glowbrush}}"); print(r)
+    ok(r['off']<-5 and abs(r['up'])<.4,'she stands on dry land, not under it'); ok(r['s'] and r['b']==[1,1,1] and r['fire'] and r['c'] and r['t'] and not r['prop'] and r['brush']==1,'the puzzle stays solved, the chest open, one brush')
 def map_(g):
     ev=g.evaluate; begin(g); ev("()=>{go(-40,6)}"); sim(g,.5); ev("()=>{S.openPanel?.('map')||S.show?.('map')}"); m=ev("""async()=>{const M=await import('./src/map.js'),cv=document.createElement('canvas');cv.style.cssText='position:fixed;left:0;top:0;width:844px;height:500px;z-index:99999;background:#fcf6e7';cv.id='mm';document.body.append(cv);const p=G.rider.pos;M.drawMap(cv,{seen:S.seen,eye:S.eye,me:p,yaw:1,treasures:[...S.rpgFinds.mapMarks(),...S.islet.mapMarks()],mood:0});return 1}"""); g.screenshot(path=f'{OUT}/islet_map.jpg',type='jpeg',quality=88)
 def look(g,tag='',tod=.42):
@@ -62,7 +68,7 @@ def rpg(g):
 def night(g): look(g,'night_',.93)
 def main(g):
     for w in WHAT:
-        if w!=WHAT[0]: g.evaluate("()=>localStorage.clear()"); g.reload(); g.wait_for_function('window.__game&&__game.ready',timeout=60000)
+        if w!=WHAT[0]: g.evaluate("()=>{const s=window.__game.surv;s.save=()=>{};localStorage.clear()}"); g.reload(); g.wait_for_function('window.__game&&__game.ready',timeout=60000)
         print('---',w); {'map':map_}.get(w,globals().get(w))(g)
     print('problems',bad)
 run(main,844,500,False)

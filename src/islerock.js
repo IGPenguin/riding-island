@@ -81,4 +81,3 @@ export function headland(pics, solids) {
   return { near: n, far: f };
 }
 /** 0..1: how much stone is overhead */
-export const underRock = (x, z) => { const [u, v] = [(x - ISLET.x) * ISLET.c + (z - ISLET.z) * ISLET.s, (z - ISLET.z) * ISLET.c - (x - ISLET.x) * ISLET.s]; if (u < U0 || v < V0 || u > 36 || v > 132) return 0; for (let y = 2; y < 9; y += .5) if (near(u, y, v) < 0) return 1; return 0; };

@@ -44,7 +44,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `spyglass.py`, `parrot.py`, `flow.py` | finding and raising the glass, far views, map and diary; the macaw's visits, its seat in every gait, scouting; wild logs, surf, turns, the sliding stop |
 | `auto_ride.py` | R, and what she does while waiting |
 | `tour.py`, `places.py` | the island in all weathers |
-| `WHAT="swim play finds rpg save old map look night" islet.py` | Coral Islet: the strait on foot and on horseback, the shrine played like a stranger, every find there and the three great ones on the big island, a reload, a save from the little islet, the map, pictures by day and night. Ends with `problems []` |
+| `WHAT="swim play finds rpg save old solved map look night" islet.py` | Coral Islet: the strait on foot and on horseback, the shrine played like a stranger, every find there and the three great ones on the big island, a reload, a save from the little islet, the map, pictures by day and night. Ends with `problems []` |
 | `finds.py`, `hat.py` | everything the sea left, near and far, with distances |
 | `from_above.py`, `wide_tour.py` | the island from the air; eighteen places on foot |
 | `curious_horse.py`, `stick_speeds.py`, `storm.py`, `cards.py` | running at a wild horse and waiting for it to come back; how fast each stick position is; a storm coming up; every kind of card at the size of a phone |

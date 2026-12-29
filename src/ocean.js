@@ -121,6 +121,7 @@ export function makeOcean(normals) {
         // tiny sun glitter, and on a clear night the road of the moon
         float gl=pow(max(dot(reflect(-V,normalize(N+vec3(rp.z,0.,rp.x)*.8)),uSun),0.),mix(420.,150.,uNight))*smoothstep(mix(300.,900.,uNight),20.,D);col+=uSunC*gl*mix(3.,1.9,uNight)*(1.-.95*smoothstep(.25,.75,uCloud));
         vec3 foam=mix(uHor*.5,vec3(1.)*(uSunC*.35+.62)*min(uAmb,1.),.75)*(1.+.28*uSea)*lit*(.70+.36*smoothstep(.35,.95,lace));
+        foam+=vec3(.040,.052,.086)*(1.-min(uAmb,1.)); // by moonlight still paler than wet sand
         col=mix(col,foam,fo);
         // plankton: what the water does to it, it answers with light
         if(uPlank>.01){float gw=max(front*(.35+.65*lace),max(edge*.45,trail*trail*.22))*(.15+.85*fo)+.8*smoothstep(.80,.97,t2.g*t1.r)*max(front,smoothstep(14.,2.,vS)*.30);col+=vec3(.006,.170,.210)*gw*uPlank*smoothstep(150.,20.,D);}
