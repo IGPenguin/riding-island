@@ -1,4 +1,5 @@
 // What the weather does to somebody who lives in it: a gale that wants her hat, showers with the sun in them, days when nothing moves, and storms that mean it.
+import { LOOSE } from './wardrobe.js';
 import { height, offshore, fresh } from './island.js';
 import { wind } from './world.js';
 const { sin, cos, min, max, hypot, atan2 } = Math, R = Math.random, rr = (a, b) => a + R() * (b - a);
@@ -18,7 +19,7 @@ export class Skies {
     if ((this.wait -= dt) < 0 && !c.combo() && !s.rides.run && !inn && s.diary.ch > 0) { this.wait = 6; for (const K in SAY) if (this.k(K) > .72 && this.last[K] !== day) { this.last[K] = day; if (s.flags['sky_' + K] && R() < .55) break; const L = SAY[K], i = this.n[K] = ((this.n[K] ?? -1) + 1) % L.length; if (!s.flags['sky_' + K]) s.flag('sky_' + K); c.toast(L[i], 3800); this.wait = 45; break; } }
     // horses with the wind under their tails, and horses that would rather not
     if ((this.due -= dt) < 0) { this.due = rr(9, 22); const g = w.gale > .6, h = w.calm > .6; if (g || h) { const L = c.herd().filter(H => !H.ridden && !H.act && !H.task && hypot(H.pos.x - me.x, H.pos.z - me.z) < 35), H = L[R() * L.length | 0]; if (H) { H.motion.do(g ? R() < .5 ? 'shake' : 'nod' : 'no'); if (g && R() < .5) c.sound.snort(); } } }
-    if (w.gale > .75 && !this.hat && this.lost !== day && !inn && (this.risk = (this.risk ?? rr(25, 70)) - dt * (1 - s.ward.k('wind')) * (c.mode() === 'ride' && c.horse().speed > 7 ? 2.5 : 1)) < 0) { this.risk = rr(60, 140); this.off(); }
+    if (w.gale > .75 && !this.hat && this.lost !== day && !inn && (this.risk = (this.risk ?? rr(25, 70)) - dt * (1 - (LOOSE[s.ward.w.head] || 0)) * (c.mode() === 'ride' && c.horse().speed > 7 ? 2.5 : 1)) < 0) { this.risk = rr(60, 140); this.off(); }
   }
   // ---- the hat ----
   off() {

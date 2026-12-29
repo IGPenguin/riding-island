@@ -74,7 +74,7 @@ export class Fishing {
   }
   got() {
     const s = this.s, c = s.c, q = this.cur; if (q.find) { this.finds[q.find.id] = 1; if (q.find.id === 'plum') s.cloths[6] = 1; c.sound.tada(true); s.card(findSvg(q.find), q.find.name, q.find.note, 'Treasure!', 7000); s.log('find', q.find.name.toLowerCase()); c.fx.burst(c.rider.pos.x, c.rider.pos.y + 1.3, c.rider.pos.z, 26, true); s.dirty = true; s.save(); return; }
-    const f = q.fish, L = this.log[f.id] ??= { n: 0, cm: 0 }, fresh_ = !L.n, best = q.cm > L.cm; L.n++; L.cm = Math.max(L.cm, q.cm); const n = q.cm > 95 ? 3 : q.cm > 50 ? 2 : 1; s.add('fish', n); s.log('fish'); s.flag('fished'); c.sound.tada(false); s.card(fishSvg(f), f.name, `${q.cm} cm${best && !fresh_ ? ', your biggest yet' : ''}. ${n > 1 ? `Enough for ${n} meals.` : 'A tidy supper.'}`, fresh_ ? 'New fish!' : '', 3600); s.dirty = true;
+    const f = q.fish, L = this.log[f.id] ??= { n: 0, cm: 0 }, fresh_ = !L.n, best = q.cm > L.cm; L.n++; L.cm = Math.max(L.cm, q.cm); const n = (q.cm > 95 ? 3 : q.cm > 50 ? 2 : 1) + (Math.random() < 1.5 * s.ward.k('luck') ? 1 : 0); s.add('fish', n); s.log('fish'); s.flag('fished'); c.sound.tada(false); s.card(fishSvg(f), f.name, `${q.cm} cm${best && !fresh_ ? ', your biggest yet' : ''}. ${n > 1 ? `Enough for ${n} meals.` : 'A tidy supper.'}`, fresh_ ? 'New fish!' : '', 3600); s.dirty = true;
   }
   /** her hands on the rod: right above the reel, left on the crank or on the butt */
   pose(R, torch) {

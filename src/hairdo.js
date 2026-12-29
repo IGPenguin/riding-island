@@ -9,7 +9,7 @@ const tieAt = (y, z, h, n) => { const q = onScalp(v(0, y, z).sub(MID), h); retur
 export const HIGH = tieAt(1.660, -.160, .0125, v(0, .20, -1)), LOW = tieAt(1.588, -.160, .0110, v(0, -.28, -1));
 const down = (a, b, L) => { const A = v(...a), d = v(...b).sub(A).normalize(); return Array.from({ length: KN }, (_, i) => A.clone().addScaledVector(d, i * L)); }, flip = P => P.map(q => v(-q.x, q.y, q.z));
 /** a braid is heavy: tied at the nape, and down from there */
-const NAPE = [LOW.p.toArray(), LOW.p.clone().add(v(0, -.037, -.014)).toArray()];
+const NAPE = [LOW.p.toArray(), LOW.p.clone().add(v(0, -.031, -.025)).toArray()];
 const BEHIND = [HIGH.p.clone().addScaledVector(HIGH.n, -.003).toArray(), HIGH.p.clone().add(v(0, -.017, -.030)).toArray()];
 /** seg: metres between two weights. lee: how much of the wind reaches it behind her head. flap: how much the air behind her shakes it. drag: how much the air holds, rub: how soon a swing dies, stiff: how far it stands off the tie, wide: how thick it is where it lies on her.
  * rest: where the strings lie at rest (middle, right, left, and two outer ones), run: which of them move */

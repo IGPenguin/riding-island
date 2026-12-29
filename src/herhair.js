@@ -44,7 +44,7 @@ class Swing {
 }
 
 /** what lies round her head and presses the hair down */
-const BAND = new Set(['bandana', 'headband', 'headsash', 'crown', 'thorncrown', 'goldtiara', 'rubycirclet', 'royalcrown', 'seacrown']);
+const BAND = new Set(['bandana', 'skullbandana', 'headband', 'headsash', 'crown', 'thorncrown', 'goldtiara', 'rubycirclet', 'royalcrown', 'seacrown']);
 
 export class HerHair {
   constructor(R) {
@@ -93,7 +93,7 @@ export class HerHair {
     this.hat = hats; const Qv = R.wornS?.hands?.quiver; this.quiver = Qv?.visible ? Qv : null; if (this.quiver) { this.Q.copy(Qv.matrixWorld).invert().multiply(M.makeTranslation(a.x, a.y, a.z)); }
     { const f = R.speed > .3 ? cos((R.phase || 0) * 2 * PI) * min(1, R.speed * .45) : sin(this.sw.n * 6.9) * (.7 + .3 * sin(this.sw.n * .8)) * min(1, own * .28); this.step = f * (S.home ? 2.2 : 4.2) * (1 - .6 * wet); } /* her hips swing, and the tail with them */ this.rest = 1 - (S.head ? .45 : .8) * min(1, v_ * .11); this.loosen = min(1, v_ * .10); if (S.sheet && !S.curtain) this.fall(dt, own, R.torso.rotation.x + R.hips.rotation.x); if (!this.mesh.visible) { sw.on = false; return; } sw.update(dt, S, this); sw.write(U, this, dt);
     U.uHd.value.setFromMatrix4(M.makeRotationFromQuaternion(q)); U.uCh.value.setFromMatrix4(M.makeRotationFromQuaternion(S.head ? q : sq)); this.toss(dt, v_); U.uShape.value.x = S.seg * 8; U.uShape.value.w += (min(1, v_ * .09) * (1 - .8 * wet) - U.uShape.value.w) * min(1, dt * 3); U.uHair.value.set(1, wet, R.clock % 628.3, min(.8, v_ * .10) * (1 - .5 * wet));
-    const K = this.knot, G = U.uG.value; let n = 0; if (/^(long)?(pony|plait|bun|strands)$/.test(this.k) && !up) for (let i = 0; i < 3; i++) { const Z = S.low ? LOW : HIGH; this.head(a.copy(Z.p).addScaledVector(Z.n, .004 + i * .0055), obj.position).add(sw.at).applyMatrix4(this.I); obj.quaternion.copy(q).multiply(t.setFromUnitVectors(Zz, Z.n)); obj.scale.setScalar(i === 1 ? 1.06 : .99); obj.updateMatrix(); K.setMatrixAt(n++, obj.matrix); }
+    const K = this.knot, G = U.uG.value; let n = 0; if (/^(long)?(pony|plait|bun|strands)$/.test(this.k) && !up) for (let i = 0; i < 3; i++) { const Z = S.low ? LOW : HIGH, hang = S.run.includes(0) ? .30 + i * .28 : 0; /* the tie lies round the strand and turns with it */ a.copy(Z.n).applyQuaternion(q); if (hang) a.lerp(b.subVectors(G[1], G[0]).normalize(), hang).normalize(); if (!i) this.head(b.copy(Z.p), obj.position).add(sw.at).applyMatrix4(this.I).addScaledVector(a, hang ? .0025 : .004); else obj.position.addScaledVector(a, .0052); obj.quaternion.setFromUnitVectors(Zz, a); obj.scale.setScalar(i === 1 ? 1.06 : .99); obj.updateMatrix(); K.setMatrixAt(n++, obj.matrix); }
     for (const T of this.ties) { const i = Math.floor(T.at), b0 = T.g * KN; obj.position.lerpVectors(G[b0 + i], G[b0 + i + 1], T.at - i); a.subVectors(G[b0 + i + 1], G[b0 + i]).normalize(); obj.quaternion.setFromUnitVectors(Zz, a); obj.scale.set(T.r / .0135, T.r / .0135, 1.5); obj.updateMatrix(); K.setMatrixAt(n++, obj.matrix); } K.count = n; K.instanceMatrix.needsUpdate = true;
   }
 }

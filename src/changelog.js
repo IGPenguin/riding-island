@@ -1,6 +1,17 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.19.1', '29 Dec 2026', 'IGPenguin', 'Everything she wears means something now', [
+    'Clothes were all weighed anew: three attributes at most, no two alike, shared evenly between combat, survival, horses and charisma',
+    'New attributes: blows, stealth, charm, presence, luck, the breath of her horse and how high it jumps',
+    'The evening dress has a V in front and an open back, and comes in red and black too',
+    'Satin heels fit her feet, without the ankle strap, and come in red, black and emerald to go with the dresses. New: heeled boots, a tied crop top and an archer’s cap',
+    'Fishnet tights belong to the black silk set, so they go under skirts, dresses and shorts',
+    'Pirates wear bandanas and neckerchiefs with skulls. All headbands sit lower on the forehead',
+    'Plaits and pony tails grow out of their tie, not beside it',
+    'Her blouse lost the hard creases under the arms, and its rolled sleeves lie on them',
+    'The royal crown is open, with eight tall points. Emblems on the shabracks keep clear of the braid',
+  ]],
   ['v0.19.0', '29 Dec 2026', 'IGPenguin', 'Real treasure in the chests, long hair, and pirates who miss their friends', [
     'Every pirate chest now holds two real treasures: one for her and one for a horse. They are never crafted and no pirate wears them',
     'Hers: crowns, a tiara, a circlet, hoops, a ruby necklace, a medallion, bangles, rings, two belts, an evening dress, satin heels and more. Fifteen in all',

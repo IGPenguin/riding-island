@@ -1,7 +1,7 @@
 // What the newer clothes are made of, drawn dot by dot like the stuffs in dress.js: mail, hammered iron, quilted cloth, worn hide, bone, bamboo, braided grass,
 // and cloth with a pattern. Patterns never come from colours on the triangles, those are far too large. Needs BUMP and KINDS before it.
 /** the fourth number of a colour. A tenth or more behind the point changes a detail, see the shader */
-export const MAIL = 16, PLATE = 17, QUILT = 18, STUDDED = 19, HIDE = 20, HERALD = 21, WOVEN = 22, BONE = 23, JUTE = 24, GLASS = 25, GEM = 25.5, GLOSS = 26, SATIN = 26.5, TIGHTS = 26.8, SWIM = 27, BAMBOO = 28, PLUME = 29, BRAID = 13.35;
+export const MAIL = 16, PLATE = 17, QUILT = 18, STUDDED = 19, HIDE = 20, HERALD = 21, WOVEN = 22, BONE = 23, JUTE = 24, GLASS = 25, GEM = 25.5, GLOSS = 26, SATIN = 26.5, TIGHTS = 26.8, SKULLS = 26.2, SWIM = 27, BAMBOO = 28, PLUME = 29, BRAID = 13.35;
 export const STUFFS = `
 float kMe=0.;
 float h21(vec2 p){return fract(sin(dot(p,vec2(41.3,17.7)))*4375.5);}
@@ -57,7 +57,13 @@ void more(float k,vec3 p,vec3 n,float hem,inout vec3 c,out float h,out float ro)
     if(f>.3){ /* a cut stone: every facet throws the light another way */ float z=abs(sin(dot(n,vec3(7.3,11.1,5.7))+dot(normalize(p-vec3(0.,1.2,0.)),n)*3.)),y=abs(sin(dot(n,vec3(13.,4.,9.))*1.7));c*=.38+1.5*z*z*z+.55*y;c+=vec3(.9)*pow(z*y,9.)*.55;kMe=.25;ro=.07;}else{
     c*=.80+.30*a.g+.25*l.r;c=mix(c,c*1.5+.10,smoothstep(.55,.9,a.r)*.4);h=(b.r-.5)*.0003;ro=.20+.16*b.g;}
   }else if(k<27.){ /* smooth and hard: coral, pearl, glazed clay */
-    if(f>.7){ /* close-knit tights: matt rhombs on a finer ground */ vec2 t=vec2(atan(p.x-sign(p.x)*.10,p.z+.03)*.062,p.y),g=vec2(t.x+t.y*.55,t.x-t.y*.55)/.0155;vec2 r=abs(fract(g)-.5);float d=min(r.x,r.y),w=thin((fwidth(g.x)+fwidth(g.y))*.8),kn=sin(p.y*2600.)*thin(fwidth(p.y)*2600.);c*=mix(1.,1.+1.5*smoothstep(.10,.04,d),w)*(.95+.05*kn);h=smoothstep(.12,.03,d)*.0006*w;ro=.72;}
+    if(f>.7){ /* a net of thin thread, 31 rhombs round the leg. It bends round the ankle with her foot; far away it is only a shade */ const vec2 O_=vec2(.060,.130);vec2 e_=vec2(O_.x-p.z,O_.y-p.y);float s_,r_,b_;
+      if(p.y>O_.y){s_=p.y-O_.y;r_=e_.x;b_=0.;}else if(e_.x<0.){s_=-.176+e_.x;r_=e_.y;b_=1.;}else{float q_=atan(e_.y,e_.x);s_=-q_*.112;r_=length(e_);b_=q_/1.5708;}
+      float l_=clamp((.86-p.y)/.73,0.,1.),zc=mix(O_.x+.028+.036*l_,.103,b_),xc=mix(.090+.027*l_,.147,b_);vec2 t=vec2(atan(abs(p.x)-xc,zc-r_)*.058219,s_),g=vec2(t.x+t.y*.62,t.x-t.y*.62)/.0118;vec2 r=.5-abs(fract(g)-.5);float d=min(r.x,r.y),w=thin(length(fwidth(p))*160.),kn=smoothstep(.17,.09,max(r.x,r.y));h=smoothstep(.09,.02,d)*.0007*w;ro=.75;
+      if(hem>.008||p.y<.5){if(w>.35){if(d>.075+.05*kn)discard;}else if(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>.32)discard;}}
+    else if(f>.1&&f<.3){ /* black cotton, printed with skulls: in rows, every second one shifted, small bones between */ float hd=step(1.52,p.y);vec2 t=vec2(atan(p.x,p.z+mix(.055,.075,hd))*mix(.075,.094,hd),p.y-mix(1.400,1.655,hd)),g=t/vec2(.040,.034);float rr=floor(g.y+.5);vec2 q_=vec2(fract(g.x+.5*mod(rr,2.)+.5)-.5,g.y-rr)*vec2(.040,.034)/.0118;q_.y=-q_.y;
+      float w=thin((fwidth(g.x)+fwidth(g.y))*1.5),ax_=abs(q_.x),cr=length(q_*vec2(1.,1.08)+vec2(0.,.22))-.62,jw=max(ax_-.36,abs(q_.y-.42)-.24),ey=length((vec2(ax_,q_.y)-vec2(.26,-.10))*vec2(1.,1.1))-.17,ns=max(ax_-.08,abs(q_.y-.18)-.09),th=q_.y>.40?abs(fract(q_.x*6.)-.5)-.40:-1.;float sk_=min(cr,jw);bool on_=sk_<0.&&ey>0.&&ns>0.&&th<0.;vec2 z_=vec2(fract(g.x+.5*mod(rr,2.))-.5,g.y-rr)*vec2(.040,.034)/.0118;float bn=min(abs(z_.x*.55-z_.y*.83),abs(z_.x*.55+z_.y*.83));if(bn<.085&&length(z_)<.62)on_=true;
+      float wv=.90+.10*sin(p.x*1500.)*sin(p.y*1500.)*thin(fwidth(p.y)*1500.);c*=(.85+.5*a.g)*wv;c=mix(c,vec3(.72,.68,.60)*(.80+.3*b.r)*wv,on_?w:(1.-w)*.22);h=(a.r-.5)*.0008;ro=.92;if(hem<.0045&&hem>=0.)c*=.7;}
     else if(f>.3){ /* satin: long soft lights that follow the folds */ float s_=cn(vec3(p.x*9.,p.y*2.2,p.z*9.)).r,s2=cn(vec3(p.x*26.,p.y*6.,p.z*26.)).g;c*=.62+.80*s_*s_+.25*s2;c+=c*.8*smoothstep(.58,.85,s_);h=(s_-.5)*.0030+(s2-.5)*.0010;ro=.36+.12*a.g;if(hem<.0060&&hem>=0.)c*=.72;}else{
     c*=.86+.22*a.g;c=mix(c,c*.62,smoothstep(.62,.9,b.r)*.5);h=(b.g-.5)*.0004;ro=.30+.15*a.r;}
   }else if(k<28.){ /* swimming things: jersey in two colours. .1 stripes, .2 a coral reef, .3 blossoms, .4 dark sleeves and sides, .0 plain */

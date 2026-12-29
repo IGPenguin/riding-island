@@ -20,7 +20,7 @@ export class Agility {
   get active() { return !!this.move; }
   get low() { return this.stance !== 'stand' || this.move?.k === 'slide' || this.move?.k === 'dive'; }
   /** detection multiplier for animals (lower = harder to spook/notice) */
-  stealth() { return this.stealthK; }
+  stealth() { return this.stealthK * (1 - 1.4 * (this.s?.ward?.k('sneak') || 0)); }
   /** footstep noise multiplier */
   noise() { return this.stance === 'prone' ? .12 : this.stance === 'crouch' ? .42 : 1; }
   /** bow sway multiplier (lower = steadier) */
