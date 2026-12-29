@@ -1,4 +1,4 @@
-"""Pictures of every weapon: models (close up, three sides), hand (carried, from three sides), stow (hip and back, cape and skirt, in the saddle), moves (a strip of each blow). acts (guard, dodge, roll, hurt, fall, bandage ...). arms.py models|hand|stow|ride|rides|moves|acts|joints [id ...]"""
+"""Pictures of every weapon: models (close up, three sides), hand (carried, from three sides), stow (hip and back, cape and skirt, in the saddle), moves (a strip of each blow). acts (guard, dodge, roll, hurt, fall, bandage ...). arms.py models|hand|stow|ride|rides|moves|acts|steps|joints [id ...]"""
 import sys
 from fight import *
 ALL=['cutlass','scimitar','machete','kukri','longsword','rapier','excalibur','pike','trident','boardaxe','pickaxe','mattock','warclub','crossbow','arbalest','hornbow','lavabow','buckler']
@@ -54,6 +54,19 @@ def fn(g):
             for i in range(8): go(g,d/8*1.1,1,d/8/3*1.1); cam(g,True,-1.35,3.9,1.5,.2,40); a.append(label(grab(g),f'{id} {k} {i}')); cam(g,True,-.35,3.9,1.5,.5,40); b.append(grab(g))
             I+=a+b; go(g,1.2,1)
         for i in range(0,len(I),48): sheet(f'arms_rides{i//48}',I[i:i+48],8,200)
+    if what=='steps': # round him, back from him; thrown dead from the saddle; run over by a bull
+        I=[]; arm(g,'cutlass'); T(g,"G.input.mode='touch'")
+        for n,x,y in (('left',-1,0),('right',1,0),('back',0,1),('back left',-.7,.7),('left to right',-1,0)):
+            clear(g); field(g); foes(g,[['cutlass',3.2,0]]); T(g,"S.vitals.stam=1;S.combat.lockTarget(FOES[0]);G.input.stick={id:1,x:0,y:0,dx:%f,dy:%f}"%(x,y)); go(g,1.0); a=[]; b=[]
+            for i in range(12):
+                if n=='left to right' and i==2: T(g,"G.input.stick.dx=1")
+                go(g,.05,None,.025); rcam(g,[0,.80,0],0,2.9,.1,40); a.append(label(grab(g),n+f' {i}')); rcam(g,[0,.80,0],-1.57,2.9,.1,40); b.append(grab(g))
+            I+=a+b
+        T(g,"G.input.stick=null"); sheet('arms_steps0',I,12,150); I=[]; clear(g); field(g); go(g,.5); p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1); T(g,"S.wake0=[R.pos.x,R.pos.z+4];S.camp.home=()=>null;S.vitals.hp=.05;S.vitals.invuln=0;S.vitals.hurt(.9,{x:R.pos.x+3,z:R.pos.z})")
+        for i in range(24): go(g,.13); rcam(g,[0,.6,0],-1.1,4.2,.5,40); I.append(label(grab(g),f'thrown {i}'))
+        go(g,3); T(g,"document.getElementById('fade').classList.remove('on')"); clear(g); field(g); arm(g,'cutlass'); go(g,1); T(g,"S.combat.rammed({x:R.pos.x+Math.sin(R.yaw),z:R.pos.z+Math.cos(R.yaw)})")
+        for i in range(12): go(g,.08); rcam(g,[0,.8,0],-1.2,3.6,.3,40); I.append(label(grab(g),f'rammed {i}'))
+        sheet('arms_steps1',I,12,150)
     if what=='joints': # does any of it bend her arms further than an arm goes?
         import joints; joints.install(g); T(g,"S.combat.inCombat=()=>true;document.body.classList.remove('photo')")
         for id in [i for i in ids if i not in('buckler',)]:
