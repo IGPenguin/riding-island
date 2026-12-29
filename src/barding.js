@@ -14,10 +14,13 @@ export const BARDING = {
 let SHELL = null;
 /** which part a spot of the coat may belong to: 0 face, 1 chest, 2 croup. The shader cuts the exact edge */
 const part = (x, y, z) => { if (z > .95 && y > 1.55) { const a = z - 1.08, b = y - 2.12, t = a * .62 - b * .78; return t > -.12 && t < .56 ? 0 : -1; } if (z > .20 && y > .92 && y < 1.84 && z < 1.05) return 1; return z < -.22 && y > .98 ? 2 : -1; };
+/** 3: the strap along the ribs that ties chest and croup together, over a blanket and under the saddle */
+const rib = (x, y, z) => z > -.30 && z < .27 && abs(x) > .1 && abs(y - 1.376 + (z - .22) * .075) < .055;
 function shell(G) {
   if (SHELL) return SHELL; const P = G.attributes.position, N = G.attributes.normal, A = G.attributes.skinIndex, W = G.attributes.skinWeight, ix = G.index.array, get = ['getX', 'getY', 'getZ', 'getW'], map = new Map(), pos = [], nor = [], bp = [], si = [], sw = [], idx = [];
-  const vid = (i, k) => { const key = i * 4 + k; let v = map.get(key); if (v === undefined) { map.set(key, v = pos.length / 3); const o = [.0085, .017, .018][k], x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = [N.getX(i), N.getY(i), N.getZ(i)]; pos.push(x + n[0] * o, y + n[1] * o, z + n[2] * o); nor.push(...n); bp.push(x, y, z, k); for (const g of get) { si.push(A[g](i)); sw.push(W[g](i)); } } return v; };
+  const vid = (i, k) => { const key = i * 4 + k; let v = map.get(key); if (v === undefined) { map.set(key, v = pos.length / 3); const o = [.0085, .017, .018, .026][k], x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = [N.getX(i), N.getY(i), N.getZ(i)]; pos.push(x + n[0] * o, y + n[1] * o, z + n[2] * o); nor.push(...n); bp.push(x, y, z, k); for (const g of get) { si.push(A[g](i)); sw.push(W[g](i)); } } return v; };
   for (let t = 0; t < ix.length; t += 3) { const k = [0, 1, 2].map(q => part(P.getX(ix[t + q]), P.getY(ix[t + q]), P.getZ(ix[t + q]))), m = max(...k); if (min(...k) < 0 || k.some(q => q !== m)) continue; idx.push(vid(ix[t], m), vid(ix[t + 1], m), vid(ix[t + 2], m)); }
+  for (let t = 0; t < ix.length; t += 3) if ([0, 1, 2].every(q => rib(P.getX(ix[t + q]), P.getY(ix[t + q]), P.getZ(ix[t + q])))) idx.push(vid(ix[t], 3), vid(ix[t + 1], 3), vid(ix[t + 2], 3));
   const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', F(pos, 3)); g.setAttribute('normal', F(nor, 3)); g.setAttribute('bp', F(bp, 4)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', F(sw, 4)); g.setIndex(idx); return SHELL = g;
 }
 const DRAW = `
@@ -32,7 +35,8 @@ const PAINT = `float hH=0.;{vec3 b=vB.xyz,c=vec3(.1);float k=vB.w,ax=abs(b.x),sd
   if(k<.5){vec2 r=vec2(b.z-1.08,b.y-2.12);float t=r.x*.62-r.y*.78,v=r.x*.78+r.y*.62,w=.088-.026*smoothstep(.10,.18,t)+.020*smoothstep(.25,.33,t)-.024*smoothstep(.36,.50,t);
     sd=max(max(ax-w,.062+ax*.32-t),t-.498+ax*ax*14.);sd=max(sd,-v-.035);q=vec2(b.x,t);float c1=t-.050+v*.30,c2=t-.405+v*.10;strap=min(max(abs(c1),b.y-2.150),abs(c2))-.0085;bk=min(length(vec2(c1,v+.075)),length(vec2(c2,v+.055)));}
   else if(k<1.5){float top=1.455-(b.z-.30)*.26,low=1.055+max(0.,.60-b.z)*.36;sd=max(max(b.y-top,low-b.y),.335-b.z);float c1=b.z-.385+(b.y-1.44)*.20,c2=b.y-1.34-(.34-b.z)*.30,c3=b.y-1.175-(.34-b.z)*.18;strap=min(max(abs(c1),1.40-b.y),max(min(abs(c2),abs(c3)),b.z-.37))-.0145;bk=min(length(vec2(c1,b.y-1.525)),min(length(vec2(c2,b.z-.300)),length(vec2(c3,b.z-.300))));q=vec2(sign(b.x)*(ax*1.05+max(0.,.86-b.z)),1.46-b.y);}
-  else{float dn=1.60-b.y+ax*.22,low=.36+.035*cos(b.z*22.);sd=max(dn-low,b.z+.365);float c1=ax-.095,c2=dn-.255-(b.z+.36)*.45;strap=max(min(abs(c1),abs(c2)),-.38-b.z)-.0135;bk=min(length(vec2(c1,b.z+.335)),length(vec2(c2,b.z+.320)));sd=max(sd,-min(length(vec3(ax,b.y-1.500,b.z+.945))-.092,max(max(ax-.080,b.y-1.500),b.z+.80))); /* an arch for the tail, open below */q=vec2(b.z,dn);}
+  else if(k>2.5){float c1=b.y-1.376+(b.z-.22)*.075;strap=abs(c1)-.0135;bk=length(vec2(c1,b.z+.12));}
+  else{float dn=1.60-b.y+ax*.22,low=.36+.035*cos(b.z*22.);sd=max(dn-low,b.z+.365);float c1=ax-.095,c2=dn-.255;strap=max(min(abs(c1),abs(c2)),-.38-b.z)-.0135;bk=min(length(vec2(c1,b.z+.335)),length(vec2(c2,b.z+.320)));sd=max(sd,-min(length(vec3(ax,b.y-1.500,b.z+.945))-.092,max(max(ax-.080,b.y-1.500),b.z+.80))); /* an arch for the tail, open below */q=vec2(b.z,dn);}
   if(min(sd,strap)>0.)discard;vec4 n=cn(b*30.),n2=cn(b*95.),n3=cn(b*8.);float e=-sd,rim=k<.5?.0085:.0165;
   if(uTier<1.5){ /* boiled hide: laced scales, a rolled edge with studs */
     vec4 s=rows(q,k<.5?vec2(.030,.034):vec2(.046,.050),.75);float w=thin(fwidth(q.y)*90.);c=vec3(.128,.056,.025)*(.62+.55*s.z+.35*n.r);c*=mix(.9,.42+.75*s.y,w);c=mix(c,c*vec3(1.9,1.7,1.5)+.012,smoothstep(.0075,.002,s.w)*w*.55*n2.r*1.6);c*=1.-.62*smoothstep(.0022,.0,s.w)*w;
@@ -56,5 +60,5 @@ export function barding(src, geo, uWet, uBelly = { value: 0 }) {
     lamp(s); Object.assign(s.uniforms, { uTier, uWet, uBelly, uFur: { value: furNoise() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bp;varying vec4 vB;' + BELLY).replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;transformed=belly(transformed);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + DRAW).replace('#include <color_fragment>', PAINT).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(ro,ro*.7,uWet.w);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);');
-  }; m.customProgramCacheKey = () => 'barding3'; const q = new THREE.SkinnedMesh(shell(geo), m); q.bind(src.skeleton, src.bindMatrix); q.receiveShadow = true; q.visible = false; q.tier = uTier; return q;
+  }; m.customProgramCacheKey = () => 'barding4'; const q = new THREE.SkinnedMesh(shell(geo), m); q.bind(src.skeleton, src.bindMatrix); q.receiveShadow = true; q.visible = false; q.tier = uTier; return q;
 }

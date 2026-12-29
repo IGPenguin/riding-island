@@ -7,11 +7,11 @@ def fn(g):
       window.go=(x,z,yaw)=>{H.pos.set(x,0,z);H.yaw=yaw;H.speed=0;H.act=null;H.bo&&Object.assign(H.bo,{d:0,m:0,st:0});H.fed=1;H.wind=1;H.sour=0;G.camSet?.(yaw)};window.stick=(k,gal)=>{const I=G.input;I.mode='touch';I.toggleGallop=!!gal;I.stick=k?{id:1,x:0,y:0,dx:0,dy:-k}:null}}""")
     print(ev("()=>S.c.mode()"))
     W=os.environ.get('WHAT','speed jump film')
-    for b in (0,10,34,80,150) if 'speed' in W else ():
+    for b in (0,10,34,68,110,150) if 'speed' in W else ():
         print('bond',b,ev("""b=>{const G=__game;H.bond=b;H.sc={};S.trust.no=null;go(-60,250,1.5708);let m=0,w='';for(let i=0;i<330;i++){H.bond=b;G.camSet(H.yaw);stick(1,1);G.step(1/30);m=Math.max(m,H.speed)}return [ 'fastest '+m.toFixed(1),'now '+H.speed.toFixed(1),S.trust.word(H),S.trust.row(H)[2]]}""",b))
     n=ev("()=>{S.place('jump',H.pos.x+40,H.pos.z,1.5708,1);window.J=S.builds.at(-1);G.step(1/30);return [J.x,J.z,J.yaw]}"); print('a jump at',n)
     T=[]; first=None
-    for b,sk,ang in ((0,0,0),(10,0,0),(10,.3,0),(10,.3,.75),(34,0,0),(80,0,0)) if 'jump' in W else ():
+    for b,sk,ang in ((0,0,0),(10,0,0),(10,.3,0),(10,.3,.75),(34,0,0),(68,0,0),(110,0,0)) if 'jump' in W else ():
         r=ev('''([b,sk,ang])=>{let ok=0,no=0,through=0,A=[];S.flags.refused=1;for(let k=0;k<14;k++){H.bond=b;H.sc={jump:sk};S.trust.no=null;S.trust.said=0;const a=J.yaw+ang,sx=Math.sin(a),sz=Math.cos(a);go(J.x-sx*15,J.z-sz*15,a);H.air=false;let j=0,n=0;for(let i=0;i<170;i++){const d=(J.x-H.pos.x)*sx+(J.z-H.pos.z)*sz;stick(d>-6?1:0,1);G.camSet(a);if(d<3.4&&d>1&&!j&&!n){G.input.tap.jump=1}G.step(1/30);if(H.air)j=1;if(S.trust.no)n=1;if(n&&d<-.6&&!H.air&&!j)through=1;if(d<-4||n&&i>150)break}ok+=j&&!n;no+=n}return [ok,no,through]}''',[b,sk,ang]); print(f'bond {b:3} practice {sk} angle {ang}: jumped {r[0]}, refused {r[1]} of 14', 'WENT THROUGH' if r[2] else '')
     ev("()=>{H.bond=0;H.sc={};S.trust.no=null;delete S.flags.refused;const a=J.yaw;go(J.x-Math.sin(a)*13,J.z-Math.cos(a)*13,a)}"); L=[]
     for i in range(130):
