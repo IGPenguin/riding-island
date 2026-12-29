@@ -9,7 +9,7 @@ NEW=dict(head='hidehelm knighthelm eyepatch earring plume_tricorn',neck='gorget 
 SLOT={i:k for k,v in NEW.items() for i in v.split()}
 def bare_for(i): return dict(legs=None,feet=None,top=None,belt=None) if SLOT.get(i)=='under' else {}
 # where to look (up from the ground), from how far
-AT=dict(head=(1.62,1.05,.62),neck=(1.40,1.35,.85),top=(1.20,1.9,1.0),over=(1.15,2.1,1.1),arms=None,belt=(.98,1.25,.75),legs=(.55,1.9,1.0),feet=(.20,1.25,.75),under=(1.12,2.1,1.1),all=(1.0,3.3,1.6))
+AT=dict(head=(1.62,1.05,.62),neck=(1.40,1.35,.85),top=(1.20,1.9,1.0),over=(1.15,2.1,1.1),arms=None,belt=(.98,1.25,.75),legs=(.55,1.9,1.0),feet=(.20,1.25,.75),under=(1.12,2.1,1.1),all=(1.0,3.3,1.6),hip=(.84,.75,.55))
 def setup_(g,tod=.42):
     setup(g,tod); T(g,"S.ward.all=true;S.save=()=>{};S.think&&(S.think.say=()=>{});S.done.got_hat=1;window.Q=null;for(let i=0;i<360;i++){const a=i/57.3,r=G.land.shoreR(a)-13,x=Math.cos(a)*r,z=Math.sin(a)*r,h=G.land.height;let s=0;for(let k=-4;k<=4;k++)s=Math.max(s,Math.abs(h(x-Math.sin(a)*k,z+Math.cos(a)*k)-h(x,z)));if((!Q||s<Q[0])&&!G.surv.c.solids.some(o=>Math.hypot(o.x-x,o.z-z)<9))Q=[s,x,z]}R.pos.set(Q[1],0,Q[2]);LU.pos.set(Q[1]+40,0,Q[2]);R.yaw=.9;G.camSet(.9);S.ward.w.weapon=S.ward.w.ranged=null;window.bone=n=>R.flesh.skeleton.bones[R.N.indexOf(R.J[n])].getWorldPosition(new G.V())"); go(g,.6)
 def wear(g,o,settle=.5):
@@ -32,7 +32,7 @@ def views(g,name,zone):
     L[0]=label(L[0],name); return L
 def looks(names,out,size=None):
     def f(g):
-        setup_(g); rows=[]
+        setup_(g,float(os.environ.get('TOD','.42'))); rows=[]
         for a in names:
             n,o,z=parse(a); wear(g,o); rows+=views(g,n,z)
         for i in range(0,len(rows),16): sheet(f'{out}{i//16}',rows[i:i+16],4,size)
