@@ -52,6 +52,11 @@ const I = {
   pendant: P('M5 5c1 7 4 10 7 10s6-3 7-10M12 15l-2.800 3.200L12 21.500l2.800-3.300z'),
   choker: P('M5 9.500c4 2.500 10 2.500 14 0v3.500c-4 2.500-10 2.500-14 0zM8 11.200l2 1.800 2-1.800 2 1.800 2-1.800'),
   shawl: P('M4 8c5 3 11 3 16 0l2 9c-6 3-14 3-20 0zM7 11v7M12 12v7M17 11v7'),
+  eyepatch: P('M3 8.500 21 15.500M8 8.500c3-1.500 6 0 6.500 3.200.4 2.800-1.800 5-4.500 4.500-2.600-.5-3.600-3-3-5.200z'),
+  earring: '<circle cx="12" cy="13.500" r="6.500"/>' + P('M12 7V4M10 4h4'),
+  plume_tricorn: P('M3 16c4 2 14 2 18 0l-2-5-7-3-7 3zM14 9c1-4 4-6 7-5-2 2-3.500 4-5 6.500'),
+  bandolier: P('M4 4l16 16M7 3l14 14M9 9.500l2.500-2.500 2.500 2.500-2.500 2.500zM14 14.500l2.500-2.500 2.500 2.500-2.500 2.500z'),
+  sailorshirt: P('M8 3 3 6l1 5 3-1v11h10V10l3 1 1-5-5-3c-1 2.200-7 2.200-8 0zM7 11h10M7 14.500h10M7 18h10'),
 };
 /** what helps or hinders. Always: more is better for her */
 const DOES = { def: 'Defense', foot: 'On foot', jump: 'Jumping', swim: 'In water', air: 'Breath', rope: 'Rope', seat: 'Saddle', shy: 'Shy horses', food: 'Hunger', sting: 'Bites, thorns', wind: 'In wind', bow: 'Bow', farm: 'Harvest' };
@@ -143,11 +148,17 @@ export const WEAR = {
   coralcuffs: ['arms', 'Coral cuffs', 'armband', '#e26a58', 'Twin reef-shell bands round the wrist.', { swim: .05, air: .04 }, { clam: 2, bugloss: 1, hair: 1 }],
   wovenbands: ['arms', 'Woven wrist wraps', 'armband', '#d99e42', 'Three braided coloured cords that never come untied.', { shy: .05, rope: .04 }, { cloth: 1, daisy: 2 }],
   archerguard: ['arms', 'Hunter’s armguard', 'gloves', '#6a4427', 'Fur-edged leather sleeve. The bowstring glides right past.', { def: .05, bow: .18, wind: .04, swim: -.03 }, { hide: 2, fur: 1, hair: 1 }],
+  // ---- 5 exclusive pirate loot drops (from defeated/hogtied raiders & pirate hoards) ----
+  eyepatch: ['head', 'Corsair eyepatch', 'eyepatch', '#2a1d15', 'Looted from a raider. One eye stays ready for the dark.', { def: .02, rope: .05, bow: .06 }],
+  earring: ['head', 'Gold sea-hoop', 'earring', '#e5b942', 'Heavy pirate gold. Catches every bit of sun.', { swim: .05, seat: .05, shy: .03 }],
+  plume_tricorn: ['head', 'Plumed tricorn', 'plume_tricorn', '#231e21', 'Black felt, gold trim, and a crimson plume. The crew salutes.', { def: .04, seat: .07, rope: .06, wind: -.12 }],
+  bandolier: ['neck', 'Buccaneer bandolier', 'bandolier', '#4c2c18', 'Cross-chest leather strap with brass buckles and powder pouches.', { def: .05, bow: .08, rope: .06 }],
+  sailorshirt: ['top', 'Striped sea-shirt', 'sailorshirt', '#28456c', 'Salt-washed navy and cream stripes. Smells faintly of tar.', { swim: .06, foot: .04, wind: .04 }],
 };
 /** what every castaway starts with, and what costs nothing */
 const START = { under: 'bikini', top: 'blouse', over: null, legs: 'breeches', feet: 'boots', head: 'hat', neck: 'scarf', arms: null, belt: 'belt', hair: 'pony' }, FREE = new Set(['bikini', 'blouse', 'breeches', 'boots', 'scarf', 'belt', 'pony', 'plait', 'plaits', 'loose', 'bun', 'bob', 'pixie', 'strands', 'slick', 'wavy', 'curly', 'buzz', 'undercut']);
 /** hats that sit on her head as the straw hat does, one piece for top and legs, and what comes off for a swim */
-const HATS = new Set(['hat', 'sunhat', 'palmhat', 'tricorn', 'cowhat', 'furcap', 'woolcap', 'fishhat', 'nuthelmet', 'hidehelm', 'knighthelm']), WHOLE = new Set(['overall', 'dress']), WET = ['head', 'neck', 'top', 'arms', 'over', 'belt', 'legs', 'feet'];
+const HATS = new Set(['hat', 'sunhat', 'palmhat', 'tricorn', 'plume_tricorn', 'cowhat', 'furcap', 'woolcap', 'fishhat', 'nuthelmet', 'hidehelm', 'knighthelm']), WHOLE = new Set(['overall', 'dress']), WET = ['head', 'neck', 'top', 'arms', 'over', 'belt', 'legs', 'feet'];
 /** water she may stand in without heavy boots and cloth: how much lighter it is */
 const BARE = { top: .02, legs: .04, feet: .04 };
 /** chests that others left: near which place, what lies in them, what she says */

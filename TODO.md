@@ -62,5 +62,11 @@
 ## Weapon Flavor Variants (Shipped in v0.16.0)
 - [x] **9 Weapon Flavor Variants** — distinct procedural 3D models, icons & stat flavors across existing weapon types (`scimitar`, `kukri`, `rapier`, `trident`, `boardaxe`, `mattock`, `warclub`, `hornbow`, `arbalest`); natural `warclub` & `hornbow` craftable, forged steel variants exclusively from pirate raiders & treasure chests, and `trident` discoverable on Coral Islet (plus fixed Coral Islet terrain winding)
 
+## Upcoming Roadmap
+- [ ] **More horse tack**: masks (fly mask, painted war mask, flower mask), saddle pads / shabracks (čabraky) in dyeable colours and trims, stirrup kinds (footpegs, hooded, carved wood), all on the horse's Tack page
+- [ ] **Camp Forge & Blacksmithing** — mine iron ore/scrap from dark volcano boulders or salvage pirate weapons into ingots at a buildable clay/stone Camp Forge + Anvil; unlock true forged weapons, **Whetstones** (temporary blade sharpening +20% damage/glint), **Iron Horseshoes** (faster road speed & stamina saving), and forged steel arrow/bolt tips
+- [ ] **Pirate Captain Raid, Sea Bounties & Merchant Castaway** — every 3rd–4th raid brings a flagged flagship sloop with a named **Pirate Captain** boss (feathered hat, cape, multi-stage parryable duel, rare hoard & Deed), plus a shipwrecked **Merchant Castaway** / pirate bounty trade where gold coins buy exotic dyes, rare tack, treasure maps, and spices
+- [ ] **Outrigger Canoe / Build-a-Raft & Deep-Sea Fishing** — craft a sail-and-paddle outrigger canoe from logs, boards, rope & sailcloth for fast crossings to Coral Islet, deep offshore fishing (swordfish, tuna), and close-up whale watching
+
 ## To check
 - Speed on the iPhone 14 with the new hair and clothes: needs a screenshot of Cog, Speed

@@ -97,3 +97,47 @@ export function saddle() {
   const hang = [-1, 1].map(s => { const p = new THREE.Group(), k = new THREE.Mesh(stirrup(), mat), f = new THREE.Group(); k.castShadow = k.receiveShadow = true; p.position.set(s * .268, 1.548, .095); p.rotation.z = s * .165; k.scale.x = s; f.position.set(s * .004, -.500, 0); p.add(k, f); G.add(p); p.foot = f; return p; }); return { group: G, hang, stirrups: hang.map(p => p.foot) };
 }
 let SEAT_MAT = null;
+
+const BRASS = [.58, .44, .16, 2];
+let BAG_GEO = null;
+/** twin stitched leather saddlebags with brass buckles draped cleanly behind the cantle (between saddle & camp pack) */
+export function saddleBags() {
+  if (!BAG_GEO) {
+    const S = new Sheets();
+    // Leather bridge strap across the back behind the cantle (z = -.315 .. -.385)
+    S.add(16, 4, (u, v) => {
+      const a = (u * 2 - 1) * 1.15, z = -.305 - v * .085, r = .195 + .045 * abs(sin(a));
+      return [sin(a) * r, 1.668 - (1 - cos(a)) * .165, z];
+    }, sh(DARK, 1.05));
+    // Left & right sculpted saddle pouches with rounded flaps & brass buckles
+    for (const side of [-1, 1]) {
+      const cx = side * .258, cy = 1.475, cz = -.342, tilt = side * .19;
+      const rot = (x, y, z) => [cx + x * cos(tilt) - y * sin(tilt), cy + x * sin(tilt) + y * cos(tilt), cz + z];
+      // Rounded rectangular pouch body
+      S.add(18, 12, (u, v) => {
+        const g = u * PI * 2, e = (v - .5) * 2;
+        const c = cos(g), sn = sin(g), k = (abs(c) ** 4 + abs(sn) ** 4) ** -.25;
+        const rx = .052 * (1 - .18 * e * e), rz = .112 * (1 + .08 * max(0, -e)), ry = .125;
+        const px = c * k * rx * Math.sqrt(max(.04, 1 - e * e * .75));
+        const pz = sn * k * rz * Math.sqrt(max(.04, 1 - e * e * .55));
+        return rot(px, e * ry, pz);
+      }, (u, v) => sh(v > .55 ? WORN : LEA, .88 + .22 * v));
+      // Overlapping top flap on the outer face
+      S.add(10, 6, (u, v) => {
+        const z = (u * 2 - 1) * .108, y = .115 - v * .135;
+        const out = side * (.056 + .009 * sin(v * PI) - .010 * (u * 2 - 1) ** 2);
+        return rot(out, y, z);
+      }, (u, v) => v > .84 ? sh(DARK, 1.2) : sh(WORN, 1.05 - .15 * v));
+      // Vertical cinch strap + gleaming brass buckle on the outer face
+      S.add(2, 6, (u, v) => rot(side * .066, .095 - v * .185, (u - .5) * .022), sh(DARK, 1.1));
+      S.add(8, 2, (u, v) => {
+        const a = u * PI * 2, r = .015 * (1 - v * .55);
+        return rot(side * (.070 + .004 * sin(v * PI)), -.042 + cos(a) * r, sin(a) * r);
+      }, BRASS, true);
+    }
+    BAG_GEO = S.geo();
+  }
+  const m = new THREE.Mesh(BAG_GEO, SEAT_MAT ??= kitMat());
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}

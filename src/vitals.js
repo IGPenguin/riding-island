@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { height } from './island.js';
+import { BARDING } from './barding.js';
 import { WEAR } from './wardrobe.js';
 import { cloth } from './matter.js';
 
@@ -181,7 +182,8 @@ export class Vitals {
     if (this.dying || this.invuln > 0 || s.combat?.iframes > 0 || s.rest) return;
     if (dmg > 2) dmg /= 100;
     if (!opt.raw) {
-      const def = clamp(s.ward?.k?.('def') || 0, 0, .55);
+      const bardDef = c.mode?.() === 'ride' ? (BARDING[c.horse?.()?.tk?.ar]?.def || 0) : 0;
+      const def = clamp((s.ward?.k?.('def') || 0) + bardDef, 0, .68);
       dmg *= (1 - def);
     }
     this.hp = Math.max(0, this.hp - dmg);

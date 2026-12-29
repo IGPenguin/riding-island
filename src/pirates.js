@@ -7,6 +7,9 @@ import { height, offshore, shoreR, waterY, fresh } from './island.js';
 import { oldWood, cloth } from './matter.js';
 import { loft } from './rider.js';
 import { makeWeaponMesh, WEAPONS, isBow, isCrossbow } from './weapons.js';
+import { WEAR } from './wardrobe.js';
+import { LOOKS } from './clothes.js';
+import { BARDING } from './barding.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, C3 = THREE.Color;
 const { sin, cos, abs, min, max, hypot: hyp, atan2, PI } = Math, TAU = PI * 2;
@@ -16,6 +19,8 @@ const wrap = a => atan2(sin(a), cos(a));
 const turn = (a, b, k) => a + wrap(b - a) * min(1, k);
 
 const PIRATE_LOOT_WEAPONS = ['cutlass', 'scimitar', 'machete', 'kukri', 'rapier', 'pike', 'boardaxe', 'pickaxe', 'mattock', 'crossbow', 'arbalest'];
+const PIRATE_EXCLUSIVES = ['eyepatch', 'earring', 'plume_tricorn', 'bandolier', 'sailorshirt'];
+const PIRATE_CLOTHES_POOL = [...PIRATE_EXCLUSIVES, 'tricorn', 'corsaircoat', 'pirateboots', 'headsash', 'sash', 'bandana', 'neckbandanablack', 'neckbandanared', 'braidsash', 'silverbelt', 'leathervest', 'ridingcoat'];
 const VARIANT_ROLL = {
   cutlass: ['scimitar', 'rapier'],
   machete: ['kukri'],
@@ -1005,6 +1010,7 @@ export class Pirates {
       return p;
     });
 
+    this.s.done.raided = 1;
     this.raid = {
       a: spot.a, landX: spot.landX, landZ: spot.landZ,
       digX: spot.digX, digZ: spot.digZ,
@@ -1099,6 +1105,14 @@ export class Pirates {
       s.add(w, 1);
       gotNames.push(WEAPONS?.[w]?.name || w);
     }
+    // Chance to find Corsair Iron Barding (not craftable from stones — pirate hoard / bosun loot only!)
+    if (!s.taken_?.('hbard_iron') && !(s.items.hbard_iron > 0) && rnd() < .45) {
+      s.add('hbard_iron', 1);
+      gotNames.push('Corsair iron barding');
+    }
+    // 50% chance for a pirate garment or accessory in buried hoards
+    const clothDrop = this.rollPirateCloth(.50);
+    if (clothDrop) gotNames.push(clothDrop);
     const goldN = 3 + ((rnd() * 5) | 0) + (giveCount === 0 ? 3 : 0);
     s.add('bolts', 8);
     s.add('bandage', 2);
@@ -1107,6 +1121,21 @@ export class Pirates {
     c.fx.burst(x, y + .5, z, 18, true);
     const head = gotNames.length ? `${gotNames.join(' and ')}, plus ` : '';
     c.toast(`Pirate hoard: ${head}${goldN} gold, bolts, bandages and cloth.`, 4200);
+  }
+
+  /** random chance to drop an unowned pirate clothing item or accessory (prioritizing exclusive pirate drops) */
+  rollPirateCloth(chance = .42) {
+    if (rnd() > chance) return null;
+    const s = this.s;
+    const excl = PIRATE_EXCLUSIVES.filter(id => LOOKS.has(id) && !s.items[id]);
+    const pool = excl.length && rnd() < .72 ? excl : PIRATE_CLOTHES_POOL.filter(id => LOOKS.has(id) && !s.items[id]);
+    if (!pool.length) return null;
+    const id = pool[(rnd() * pool.length) | 0];
+    s.items[id] = 1;
+    (s.ward.news ??= new Set()).add(id);
+    s.ward?.tell?.();
+    s.dirty = true;
+    return WEAR[id]?.[1] || id;
   }
 
   // ---- query & combat API ----
@@ -1446,7 +1475,17 @@ export class Pirates {
         const u = d2 > 1e-6 ? clamp(((me.x - ox) * dx + (me.y + .95 - oy) * dy + (me.z - oz) * dz) / d2, 0, 1) : 1;
         const px = ox + dx * u - me.x, py = oy + dy * u - (me.y + .95), pz = oz + dz * u - me.z;
         if (hyp(px, pz) < .52 && abs(py) < .82) {
-          this.s.vitals?.hurt?.(sh.dmg / 100, sh.from, { arrow: !sh.bolt, bolt: sh.bolt });
+          const riding = this.c.mode?.() === 'ride', H = riding ? this.c.horse?.() : null;
+          const bard = H?.tk?.ar ? BARDING[H.tk.ar] : null;
+          if (bard && rnd() < bard.deflect) {
+            // Horse barding deflects the arrow/bolt cleanly with sparks & a crisp clang!
+            this.c.sound.burst?.(2400, .07, .26, 'bandpass', 2.4, 1200);
+            this.c.sound.tone?.(1420, 920, .08, .09, 'triangle');
+            for (let k = 0; k < 8; k++) this.c.fx?.emit(sh.pos.x, sh.pos.y, sh.pos.z, rr(-2.2, 2.2), rr(.6, 2.0), rr(-2.2, 2.2), .013, .38, H.tk.ar === 2 ? [.5, 2.2, 1.9] : [3.8, 2.9, 1.2], 1, 6);
+            this.c.jolt?.(.10);
+          } else {
+            this.s.vitals?.hurt?.(sh.dmg / 100, sh.from, { arrow: !sh.bolt, bolt: sh.bolt });
+          }
           this.group.remove(sh.m); this.shots.splice(i, 1);
           continue;
         }
@@ -2215,6 +2254,14 @@ export class Pirates {
           }
           if (p.kind === 'crossbow') { s.add('bolts', 4 + ((rnd() * 4) | 0)); got.push('bolts'); }
           else if (p.kind === 'archer') { s.add('arrows', 4 + ((rnd() * 3) | 0)); got.push('arrows'); }
+          // Armored Bosun has a 35% chance to drop Corsair Iron Barding if not yet owned
+          if (p.kind === 'brute' && !s.taken_?.('hbard_iron') && !(s.items.hbard_iron > 0) && rnd() < .35) {
+            s.add('hbard_iron', 1);
+            got.push('Corsair iron barding');
+          }
+          // Random chance drop: pirate clothing or accessory!
+          const clothDrop = this.rollPirateCloth(.42);
+          if (clothDrop) got.push(clothDrop);
           if (rnd() < .72) { s.add('bandage', 1); got.push('bandage'); }
           if (rnd() < .65) { s.add('cloth', 1); got.push('cloth'); }
           const g = 1 + ((rnd() * 3) | 0);

@@ -4,7 +4,8 @@ import { clone as cloneSkinned } from '../lib/utils/SkeletonUtils.js';
 import { smooth as ss } from './island.js';
 import { horseCoat } from './genes.js';
 import { CLOTHS } from './sights.js';
-import { skins, saddle, ropeMat, BELLY } from './tack.js';
+import { skins, saddle, saddleBags, ropeMat, BELLY } from './tack.js';
+import { barding } from './barding.js';
 import { rough, lists } from './see.js';
 import { Motion } from './gait.js';
 import { bareHooves, hornShader } from './hoof.js';
@@ -32,7 +33,7 @@ export const face = (v, f = 0) => { if (v.z > 1.18) { const e = Math.max(0, (v.z
 const foal = (x, y, z, f, o) => { const Y = y + f * (.17 * Math.min(y, .95) + .05 * ss(1.40, 1.05, y) * ss(.80, .98, y)), Z = z - f * .10 * Math.min(.55, Math.max(-.62, z)), e = z > 1.18 ? Math.max(0, (z - 1.141) * .62 - (y - 2.048) * .78 - .22) * (.17 + .07 * f) : 0; return o.set(x * (1 - f * .15 * ss(.70, 1, y) * ss(1.25, .95, z)), Y + e * .78, Z - e * .62); };
 const INDEX = new Map(); // one list of triangles for all horses
 export class Horse {
-  constructor(gltf, lod, { id = 0, g, sex = 'f', age = 3, name = '', tame = false, dam = 0, sire = 0, tk = null, cl = 0 } = {}) {
+  constructor(gltf, lod, { id = 0, g, sex = 'f', age = 3, name = '', tame = false, dam = 0, sire = 0, tk = null, cl = 0, bw = null } = {}) {
     Object.assign(this, { id, g, sex, age, dam, sire, fed: .8, wait: 0, turf: true, pen: 0 }); const tacked = tame && age >= 3;
     this.uC = { body: { value: new THREE.Color() }, pts: { value: new THREE.Color() }, k: { value: new THREE.Vector4() }, seed: { value: id * 7.31 % 50 }, lid: { value: new THREE.Color() } }; this.uFlex = { value: new THREE.Vector4() }; this.uC.sheen = { value: new THREE.Color() }; this.uC.zeb = { value: 0 }; this.uWet = { value: new THREE.Vector4(0, 0, 0, 0) }; this.uHot = { value: new THREE.Vector3() }; /* sweat, and how hard the blood pumps */ this.uClean = { value: spotless() }; /* where the brush has been */ this.sweat = 0; // how wet, up to where, how dusty, rain
     this.wetY = 0; this.dirt = .3; this.uMnK = { value: 1 }; /* how much of the neck lies under the mane */
@@ -57,7 +58,8 @@ export class Horse {
     this.bind = this.sk.bones.map(b => b.getWorldPosition(new V())); this.spineInv = new THREE.Matrix4(); this.headInv = new THREE.Matrix4(); this.neckInv = new THREE.Matrix4();
     this.lods = [this.coat, this.hair].map((m, i) => { const as = I => { const g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(INDEX.get(I) || INDEX.set(I, new THREE.BufferAttribute(I, 1)).get(I)); return g; }; return [m, m.geometry, as(lod[i]), lod[i + 2] ? as(lod[i + 2]) : m.geometry, as(lod[i + 4])]; });
     { const ball = this.ball = new THREE.Sphere(this.root.position, 3.1); this.root.traverse(m => { if (m.isMesh) { m.userData.ball = ball; m.frustumCulled = true; } }); } /* one question for all its parts: is this horse in the picture, or in the box of the shadows */
-    this.motion = new Motion(this.bone, gltf); this.grow(age); if (tacked) this.tack(Array.isArray(tk) ? { c: tk[0], b: tk[1], s: tk[2], k: tk[3] } : { c: cl, b: 1, s: 1, k: 1 }); /* horses from before the tack had to be earned keep what they wore */
+    this.bagWep = Array.isArray(bw) ? { weapon: bw[0] || null, ranged: bw[1] || null } : { weapon: null, ranged: null };
+    this.motion = new Motion(this.bone, gltf); this.grow(age); if (tacked) this.tack(Array.isArray(tk) ? { c: tk[0], b: tk[1], s: tk[2], k: tk[3], ar: tk[4] || 0, sb: tk[5] || 0 } : { c: cl, b: 1, s: 1, k: 1, ar: 0, sb: 0 }); /* horses from before the tack had to be earned keep what they wore */
   }
   /** foals are smaller, longer in the leg and rounder in the head; greys are born dark and turn white */
   grow(age) {
@@ -156,8 +158,15 @@ export class Horse {
   setCloth(i) { if (i < 0) return this.tk && this.tack({ c: -1 }); this.cloth = i; if (this.tk && this.tk.c !== i) return this.tack({ c: i }); const c = CLOTHS[i] || CLOTHS[0]; this.uCa.value.set(c[1]); this.uCb.value.set(c[2]); }
   /** blanket, skirts, straps and bridle move with her skin; the saddle sits on her back and its stirrups swing */
   tack(T) {
-    this.tame = true; const K = this.tk = { c: -1, b: 0, s: 0, k: 0, ...this.tk, ...T }; this.gear(); this.uTk.value.set(K.c >= 0 ? 1 : 0, K.s ? 1 : 0, K.b ? 2 : 1, K.k ? 1 : 0); if (K.c >= 0) this.setCloth(K.c);
+    this.tame = true; const K = this.tk = { c: -1, b: 0, s: 0, k: 0, ar: 0, sb: 0, ...this.tk, ...T }; this.gear(); this.uTk.value.set(K.c >= 0 ? 1 : 0, K.s ? 1 : 0, K.b ? 2 : 1, K.k ? 1 : 0); if (K.c >= 0) this.setCloth(K.c);
     this.saddle = K.s ? this.saddleG : null; this.hang = K.s ? this.hangG : null; this.stirrups = K.s ? this.stirG : null; this.saddleG.visible = !!K.s; this.bits.visible = !!K.b; this.knot.visible = !K.b; this.reins.material = K.b ? this.leather : this.hemp; this.reinR = K.b ? [.0035, .0085] : [.0088, .0088];
+    if (this.saddleBagG) this.saddleBagG.visible = !!(K.s && K.sb);
+    this.setBarding(K.ar || 0);
+  }
+  setBarding(tier) {
+    if (!tier && !this.bard) return;
+    if (!this.bard) { this.coat.parent.add(this.bard = barding(this.coat, this.lods[0][1], this.uWet, this.uBelly)); this.bard.userData.ball = this.ball; this.bard.frustumCulled = true; }
+    this.bard.visible = !!tier; if (tier) this.bard.tier.value = tier;
   }
   /** built once, shown as she earns it: all she has at first is her lasso, tied into a halter */
   gear() {
@@ -166,6 +175,7 @@ export class Horse {
     this.backG = new THREE.Group(); this.backG.matrixAutoUpdate = false; this.model.add(this.backG);
     this.bits = new THREE.Group(); this.bits.matrixAutoUpdate = false; for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.031, .0042, 7, 20), new THREE.MeshStandardMaterial({ color: '#d6d8da', metalness: .9, roughness: .22 })); face(r.position.set(s * .103, 1.592, 1.424)); r.rotation.y = Math.PI / 2 - s * .22; this.bits.add(r); } this.model.add(this.bits);
     const S = saddle(); this.saddleG = S.group; this.hangG = S.hang; this.stirG = S.stirrups; this.backG.add(this.saddleG);
+    this.saddleBagG = saddleBags(); this.saddleBagG.visible = false; this.backG.add(this.saddleBagG);
     { const n = 3 * (REIN + 1) * (ROUND + 1), G = this.reinGeo = new THREE.BufferGeometry(); for (const [k, c] of [['position', 3], ['normal', 3], ['uv', 2]]) G.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * c), c).setUsage(THREE.DynamicDrawUsage)); } const I = [];
     for (let r = 0; r < 3; r++) for (let k = 0; k < REIN; k++) for (let c = 0; c < ROUND; c++) { const W = ROUND + 1, a = (r * (REIN + 1) + k) * W + c, b = a + 1; I.push(a, a + W, b, b, a + W, b + W); }
     this.reinGeo.setIndex(I); this.reins = new THREE.Mesh(this.reinGeo, this.leather); this.reins.userData.ball = this.ball; this.reins.castShadow = this.reins.receiveShadow = true;

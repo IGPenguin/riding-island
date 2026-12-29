@@ -18,6 +18,19 @@ const SWAY = .009, GAIN = .022, DAY = .16, FROM = 8, STEPS = [.12, .35, .65], HA
 const SAYS = ['', 'My arm has stopped arguing.', 'I see it, and it is already there.', 'I hardly think about it any more.'], N = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 /** what she can take in hand: nothing at all comes first, then utility tools + only the equipped weapon & ranged weapon from Me */
 const WEAP_SET = new Set([...MELEE_EQ, ...RANGED_EQ]);
+/** find the horse whose saddlebags are within reach right now (riding it, or standing within 4.5m) */
+export const bagHorse = s => {
+  const c = s.c;
+  if (c.mode?.() === 'ride') { const H = c.horse?.(); return H?.tk?.s && H?.tk?.sb ? H : null; }
+  const me = c.me?.(); if (!me) return null;
+  let best = null, bd = 4.6;
+  for (const H of c.herd?.() || []) {
+    if (!H.tame || !(H.tk?.s && H.tk?.sb)) continue;
+    const d = hypot(H.pos.x - me.x, H.pos.z - me.z);
+    if (d < bd) { bd = d; best = H; }
+  }
+  return best;
+};
 export const carried = s => {
   s.ward?.syncWeapons?.();
   const eqW = s.ward?.equipped?.('weapon'), eqR = s.ward?.equipped?.('ranged');
@@ -33,12 +46,25 @@ export const carried = s => {
     o.splice(pos, 0, eqR);
     if ((eqR === 'bow' || eqR === 'hornbow') && s.items.varrows > 0) o.splice(pos + 1, 0, 'varrows');
   }
+  // Surface horse saddlebag backup weapons directly on the quick belt when mounted or beside the horse!
+  const bH = bagHorse(s);
+  if (bH) {
+    s.horseMenu?.autoFillBag?.(bH);
+    const bw = bH.bagWep?.weapon, br = bH.bagWep?.ranged;
+    if (bw && bw !== eqW && (s.items[bw] || 0) > 0 && !o.includes(bw)) o.push(bw);
+    if (br && br !== eqR && (s.items[br] || 0) > 0 && !o.includes(br)) o.push(br);
+  }
   return o.length ? ['hands', ...o] : o;
 };
 export const held = s => (s.tool === 'bow' || s.tool === 'hornbow') && s.archery.on ? 'varrows' : s.tool;
 export const take = (s, k) => {
   if (k === 'bow' || k === 'hornbow' || k === 'varrows') s.archery.tip = k === 'varrows';
   const id = k === 'varrows' ? (s.ward?.equipped?.('ranged') === 'hornbow' && s.items.hornbow > 0 ? 'hornbow' : (s.items.bow > 0 ? 'bow' : 'hornbow')) : k;
+  const bH = bagHorse(s);
+  if (bH && EQUIP_INFO[id]) {
+    const slot = EQUIP_INFO[id][0];
+    if (bH.bagWep?.[slot] === id && s.horseMenu?.swapLoadout?.(bH, slot)) return;
+  }
   if (EQUIP_INFO[id]) s.ward?.equip?.(id);
   s.tool = id; s.dirty = true;
 };

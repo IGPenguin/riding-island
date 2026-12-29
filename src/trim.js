@@ -74,6 +74,18 @@ export const falls = w => /^(loose|bob|slick|wavy|curly)$/.test(w.hair) ? 1 : 0;
 const RING = line(39, 30, 4); // where a wreath sits
 export const HEADS = {
   bandana: kept('bandana', (K, F, R, w) => { const el = line(50, 27, -19), c = [...lin('#9c2f27'), CLOTH]; band(K, R, el, a => mix(16, 6, ss(20, 165, abs((a + 180) % 360 - 180))), .0050, c, .0011); if (falls(w)) return; const p = spot(R, 180, el(180), .011); knot(K, p, out(180, -8), c, .011, [[.35, .085, .030, .014], [-.30, .070, .028, .010]], onHead(K)); }, falls),
+  /** over her left eye; the cord runs up over the other brow and low behind that ear */
+  eyepatch: kept('eyepatch', (K, F, R) => {
+    const wt = onHead(K), dark = [...lin('#1c120c'), LEATHER], el = a => 12 - 14 * sin((a + 9) * RAD), n = 56, L = loop(R, el, n, .0030); tube(K, Array.from({ length: n + 1 }, (_, i) => { const q = L[i % n]; return C.clone().addScaledVector(q.d, q.r); }), .0019, dark, wt, 6);
+    const A = 16.5, E = 4.8, o = spot(R, A, E), f = frame(out(A * .55, 0)), edge = g => { const c = cos(g), s_ = sin(g); return [c * .0215, s_ * (s_ > 0 ? .0165 : .0195) * (1 - .10 * c)]; }, lay = (x, y, z) => { const d = o.clone().addScaledVector(f.x, x).addScaledVector(f.y, y).sub(C).normalize(); return C.clone().addScaledVector(d, reach(skull(R), C, d) + z); };
+    K.sheet(24, 6, (u, t) => { const [x, y] = edge(u * 2 * PI), k = 1 - t, r = lay(x, y, .0016); return lay(x * k, y * k, 0).lerp(o.clone().addScaledVector(f.x, x * k).addScaledVector(f.y, y * k).addScaledVector(f.z, .0075), ss(0, .35, t)).lerp(r, t === 0 ? 1 : 0).toArray(); }, (u, t) => t < .1 ? [...lin('#0d0806'), LEATHER] : dark, wt, true);
+  }),
+  /** two gold rings, one in each ear */
+  earring: kept('earring', (K, F, R) => {
+    const wt = onHead(K), gold = [...lin('#e0ae35'), 2]; const T = tris(R, ['head'], p => p.y > 1.565 && p.y < 1.66 && abs(p.x) > .068 && p.z > -.12), low = { [-1]: null, 1: null };
+    for (let i = 0; i < T.length; i += 3) { const s = sign(T[i]); if (abs(T[i]) > .0715 && (!low[s] || T[i + 1] < low[s].y)) low[s] = v(T[i], T[i + 1], T[i + 2]); }
+    for (const s of [-1, 1]) { const p = low[s]; if (!p) continue; const n = 24, r = .0120; tube(K, Array.from({ length: n + 1 }, (_, i) => { const g = i / n * 2 * PI; return p.clone().add(v(s * (.0005 + .0022 * (1 - cos(g))), .003 - r + cos(g) * r, sin(g) * r)); }), t => .0011 + .0009 * sin(t * PI), gold, wt, 7); }
+  }),
   /** a wide cloth round her head, knotted over one ear, with two long ends */
   headsash: kept('headsash', (K, F, R) => { const el = line(44, 27, -19), c = [...lin('#a5432f'), CLOTH], wt = onHead(K); band(K, R, el, a => mix(12, 8, ss(20, 165, abs((a + 180) % 360 - 180))), .0058, c, .0015); const p = spot(R, 126, el(126), .012); knot(K, p, out(126, -6), c, .0125, [[.20, .205, .034, .016], [-.16, .165, .030, .012]], wt); }),
   headband: kept('headband', (K, F, R, w) => { const el = line(27, 23, -16), c = [...lin('#6d4426'), LEATHER], wt = onHead(K); band(K, R, el, () => 4.6, .0042, c); const n = 40, L = loop(R, el, n, .0066), pts = k => Array.from({ length: n + 1 }, (_, i) => { const q = L[i % n], e = out(q.a, el(q.a) + k * 2.1 * sin(q.a * RAD * 20)); return C.clone().addScaledVector(e, q.r); }); tube(K, pts(1), .0010, [...lin('#c9a56b'), LEATHER], wt, 3); tube(K, pts(-1), .0010, [...lin('#c9a56b'), LEATHER], wt, 3); if (falls(w)) return; const p = spot(R, 158, el(158), .008); knot(K, p, out(158, -4), c, .006, [[.22, .105, .007, .008], [-.12, .085, .007, .006]], wt); }, falls),
@@ -293,6 +305,19 @@ const MAKE = {
       const brim = (a, q, o) => { const c = corner(a), far = mix(.040, .130, c), high = mix(.082, .046, c), r = q * far + o * (1 - c * .6), y = mix(q ** 1.5, q ** 2.1, c) * high + (c > .5 ? 0 : -.004 * sin(PI * q)) - o * c * .8; return [cos(a) * (.0905 + r), y, sin(a) * (.1055 + r)]; }, ROW = [[0, 0], [.2, 0], [.45, 0], [.75, 0], [1, 0], [1, .004], [.75, .0045], [.45, .0045], [.2, .004], [0, .002]]; round(K, 72, 9, (a, t) => { const [q, o] = ROW[Math.round(t * 9)]; return brim(a, q, o); }, dark, wt);
       for (const o of [-.0012, .0052]) round(K, 72, 2, (a, t) => brim(a, .905 + t * .05, o), gold, wt); { const E = Array.from({ length: 73 }, (_, i) => v(...brim(i / 72 * 2 * PI, 1.0, .002))); tube(K, E, .0030, gold, wt, 5); }
       const p = v(...brim(.10, .62, .0068)), f = frame(v(.92, .25, .28)); round(K, 14, 3, (a, t) => { const r = .017 * (1 - t); return p.clone().addScaledVector(f.x, cos(a) * r).addScaledVector(f.y, sin(a) * r).addScaledVector(f.z, .0015 + .004 * sin(t * PI)).toArray(); }, [...lin('#7d2a22'), CLOTH], wt); round(K, 8, 2, (a, t) => p.clone().addScaledVector(f.x, cos(a) * .0055 * (1 - t)).addScaledVector(f.y, sin(a) * .0055 * (1 - t)).addScaledVector(f.z, .005 + .003 * t).toArray(), [...lin('#c9a24a'), 2], wt); });
+  },
+  /** dark buccaneer tricorn topped with a sweeping crimson ostrich plume */
+  plume_tricorn() {
+    return felt((K, wt) => { const dark = [...lin('#1d191b'), CLOTH], gold = [...lin('#d4a840'), 2], corner = a => ((1 + cos(3 * (a - PI / 2))) / 2) ** 1.35;
+      const crown = [[.0900, .1050, -.002], [.0905, .1050, .030], [.0870, .1010, .062], [.0720, .0840, .085], [.0450, .0530, .096], [.001, .001, .099]]; round(K, 40, 5, (a, t) => { const [x, z, y] = crown[Math.round(t * 5)]; return [cos(a) * x, y, sin(a) * z]; }, dark, wt);
+      const brim = (a, q, o) => { const c = corner(a), far = mix(.042, .134, c), high = mix(.084, .046, c), r = q * far + o * (1 - c * .6), y = mix(q ** 1.5, q ** 2.1, c) * high + (c > .5 ? 0 : -.004 * sin(PI * q)) - o * c * .8; return [cos(a) * (.0905 + r), y, sin(a) * (.1055 + r)]; }, ROW = [[0, 0], [.2, 0], [.45, 0], [.75, 0], [1, 0], [1, .004], [.75, .0045], [.45, .0045], [.2, .004], [0, .002]]; round(K, 72, 9, (a, t) => { const [q, o] = ROW[Math.round(t * 9)]; return brim(a, q, o); }, dark, wt);
+      for (const o of [-.0012, .0052]) round(K, 72, 2, (a, t) => brim(a, .905 + t * .05, o), gold, wt); { const E = Array.from({ length: 73 }, (_, i) => v(...brim(i / 72 * 2 * PI, 1.0, .002))); tube(K, E, .0032, gold, wt, 5); }
+      const curve = new THREE.CatmullRomCurve3([v(.092, .040, .042), v(.122, .118, .020), v(.118, .172, -.045), v(.078, .176, -.120), v(.030, .140, -.180), v(.004, .098, -.205)]), N = 34, crim = [lin('#6a0f16'), lin('#b3262b'), lin('#d9564c')];
+      tube(K, curve.getPoints(20), t => mix(.0022, .0007, t), [...lin('#e9dcc0'), PLAIN], wt, 4);
+      for (let i = 0; i < N; i++) for (const s of [-1, 1]) for (const lay of [0, 1]) { /* single barbs, longest in the middle, each falling over by its own weight */ const t = mix(.10, .985, (i + lay * .5) / N), p = curve.getPoint(t), tg = curve.getTangent(t), side = v().crossVectors(v(0, 1, 0), tg).normalize().multiplyScalar(s), up = v().crossVectors(tg, side).multiplyScalar(s).normalize(), L = (.052 * sin(PI * (.10 + .86 * t)) ** .7 + .006) * (1 + .16 * sin(i * 5.3 + s + lay * 2)), w = .0062, k = .82 + .3 * abs(sin(i * 2.3 + lay));
+        K.sheet(1, 5, (u, q) => p.clone().addScaledVector(side, L * q * (1 - .22 * q)).addScaledVector(tg, L * (.42 * q + .30 * q * q) + (u - .5) * w * (1 - q ** 3)).addScaledVector(up, .010 * sin(q * PI) * (1 - lay * .6)).add(v(0, -L * .62 * q * q - lay * .003, 0)).toArray(), (u, q) => [0, 1, 2].map(c => mix(crim[0][c], q > .6 ? crim[2][c] : crim[1][c], .25 + .75 * q) * k).concat(PLAIN), wt); }
+      const clasp = v(.095, .046, .038), f = frame(v(.9, .2, .3)); round(K, 10, 2, (a, t) => clasp.clone().addScaledVector(f.x, cos(a) * .011 * (1 - t)).addScaledVector(f.y, sin(a) * .011 * (1 - t)).addScaledVector(f.z, .004 * sin(t * PI)).toArray(), gold, wt);
+    });
   },
 };
 /** which hat hangs on R.hat. Whether it is on her head at all is decided in wardrobe.js */

@@ -6,6 +6,7 @@ import { height } from './island.js';
 import { wipe } from './landpack.js';
 import { dropShade } from './shade.js';
 import { oldWood } from './matter.js';
+import { BARDING } from './barding.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, M4 = THREE.Matrix4, EU = THREE.Euler;
 const { clamp, lerp } = THREE.MathUtils, { sin, cos, atan2, hypot, abs, exp, min, max, PI } = Math;
@@ -986,12 +987,13 @@ export class Weapons {
       c.sound?.tone?.(1560, 2240, .12, .09, 'triangle');
       this.emitTipGlint([4.0, 3.4, 1.5], 12);
     } else if (kind === 'mounted') {
-      const hSpd = c.horse?.()?.speed || 0;
-      const spdMul = 1 + min(.55, hSpd * .05);
-      dmgMul = spdMul; poiseMul = 1.35 * spdMul; reachAdd = .75; knockMul = 1.25;
+      const H = c.horse?.(), hSpd = H?.speed || 0, bMul = BARDING[H?.tk?.ar]?.charge || 1;
+      const spdMul = (1 + min(.55, hSpd * .05)) * bMul;
+      dmgMul = spdMul; poiseMul = 1.35 * spdMul; reachAdd = .75; knockMul = 1.25 * bMul;
       dur = max(.44, W.dur * .92); hitSec = dur * .45;
     } else if (kind === 'charge') {
-      dmgMul = 1.6; poiseMul = 2.2; stunMul = 1.5; reachAdd = .85; knockMul = 1.7;
+      const bMul = BARDING[c.horse?.()?.tk?.ar]?.charge || 1;
+      dmgMul = 1.6 * bMul; poiseMul = 2.2 * bMul; stunMul = 1.5 * bMul; reachAdd = .85; knockMul = 1.7 * bMul;
       dur = .64; hitSec = .26; hitstop = .045;
     }
 
