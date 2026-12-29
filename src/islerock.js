@@ -48,7 +48,7 @@ function skin(step, rays) {
 }
 /** pale limestone, in beds that run on from the crag: stains, moss on what looks up, green and barnacles where the tide reaches, water light on the roof of the arch */
 export function limestone(pics, ao = true) {
-  const m = new THREE.MeshStandardMaterial({ roughness: .95 }); m.onBeforeCompile = s => {
+  const m = new THREE.MeshStandardMaterial({ roughness: .95, envMapIntensity: .65 }); m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uMat: { value: pics.tiles }, uNo: { value: noiseTex() }, uWet: sky.uWet, uTime: sky.uTime, uSunC: sky.uSunC, uSea: sky.uSea });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${ao ? 'attribute float ao;' : ''}varying float vAo;varying vec3 vR,vRn;`).replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\nmat4 mm=modelMatrix*instanceMatrix;\n#else\nmat4 mm=modelMatrix;\n#endif\nvR=(mm*vec4(position,1.)).xyz;vRn=normalize(mat3(mm)*normal);vAo=${ao ? 'ao' : '1.'};`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR,vRn;varying float vAo;uniform sampler2D uNo;uniform sampler2DArray uMat;uniform float uWet,uTime;uniform vec3 uSunC;vec3 rN;float wetR;

@@ -11,7 +11,7 @@ export class Seen {
   data() { return btoa(String.fromCharCode(...this.b)); }
 }
 /** where the island begins and ends, so the whole sheet is used */
-const SPAN = (() => { let l = 1e9, r = -1e9, t = 1e9, b = -1e9; for (let i = 0; i < 360; i++) { const a = i / 360 * 6.2832, q = shoreR(a), x = Math.cos(a) * q, z = Math.sin(a) * q; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, z); b = Math.max(b, z); } l = Math.min(l, ISLET.x - 56); r = Math.max(r, ISLET.x + 56); t = Math.min(t, ISLET.z - 56); b = Math.max(b, ISLET.z + 56); return { l, r, t, b }; })();
+const SPAN = (() => { let l = 1e9, r = -1e9, t = 1e9, b = -1e9; for (let i = 0; i < 360; i++) { const a = i / 360 * 6.2832, q = shoreR(a), x = Math.cos(a) * q, z = Math.sin(a) * q; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, z); b = Math.max(b, z); } for (let i = 0; i < 72; i++) { const a = i / 72 * 6.2832, q = isletShoreR(a) + 14; l = Math.min(l, ISLET.x + Math.cos(a) * q); r = Math.max(r, ISLET.x + Math.cos(a) * q); t = Math.min(t, ISLET.z + Math.sin(a) * q); b = Math.max(b, ISLET.z + Math.sin(a) * q); } return { l, r, t, b }; })();
 /** what stands where; `at` is filled in with the spot on paper. fresh: things she has not drawn yet, grow: how far the pencil is (0..1) */
 export function drawMap(cv, { seen, eye, me, yaw, camp, ranch, horse, wreck, death, treasures = [], mood = 0, sights = [], faint = [], marks = [], hand, way, sel, fresh = [], grow = 1, name }) {
   const W = cv.clientWidth, H = cv.clientHeight, k = Math.min(devicePixelRatio || 1, 2.5); if (!W || !H) return []; if (cv.width !== Math.round(W * k)) cv.width = Math.round(W * k); if (cv.height !== Math.round(H * k)) cv.height = Math.round(H * k);

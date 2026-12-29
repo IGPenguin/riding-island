@@ -35,7 +35,7 @@ const put = (o, x, z) => { [o.x, o.z] = wide(x, z).map(Math.round); return o; };
 export const TEMPLE = put({ y: 5.2, r0: 16, r1: 38 }, 389 * Math.cos(3.05), 389 * Math.sin(3.05));
 /** Coral Islet: a second island across a strait off the northeast shore. Its own directions: u away from the big island, v to the right as one looks at it from there */
 export const ISLET = (() => {
-  const a = -.80, r = 655, c = Math.cos(a), s = Math.sin(a), at = (u, v) => [u * c - v * s, u * s + v * c], [px, pz] = at(-16, -6), [sx, sz] = at(3, 26);
+  const a = -.80, r = 640, c = Math.cos(a), s = Math.sin(a), at = (u, v) => [u * c - v * s, u * s + v * c], [px, pz] = at(-16, -6), [sx, sz] = at(3, 26);
   return { a, r, c, s, x: Math.round(c * r), z: Math.round(s * r), rad: 97, pool: { dx: px, dz: pz, r: 8, y: POND_Y, k: .43, turn: .8 }, crag: { dx: sx, dz: sz, y: 6.4 } };
 })();
 /** where a spot of the islet (u, v) is on the island's own map, and back */
