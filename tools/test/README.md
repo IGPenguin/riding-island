@@ -101,6 +101,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `pad.py` | the buttons on the right: none on another, Stroke in the menu of tricks, looking round meanwhile, sprint that stays on, the slider (`TALL=1` upright) |
 | `lure.py` | the small button for what is put down, arrows that stay in what they hit, hunger and lessons, tricks from the saddle, tools out of sight, the marks |
 | `mirror.py` | her page with real fingers: scrolling, turning, pinching, her small movements, how strong a dye is, the diamond in the settings (`TALL=1` upright) |
+| `newclothes.py` | the clothes since v0.10: `look`, `move`, `sets`, `hair`, `dyes`, `page` make pictures, no word measures what each costs to build |
 | `wardrobe.py` | her own page: slots, on and off, the bathing tile, chests, effects, an old save, both ways up |
 | `frames.py` | the setting Frames 60 / 30 in the real loop, and what became of "Cool" |
 | `webapp.py` | started from the home screen of an iPhone, upright and sideways: the picture fills the screen, the lowest buttons are whole |

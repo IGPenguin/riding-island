@@ -9,7 +9,7 @@ NEW=dict(head='hidehelm knighthelm eyepatch earring plume_tricorn',neck='gorget 
 SLOT={i:k for k,v in NEW.items() for i in v.split()}
 def bare_for(i): return dict(legs=None,feet=None,top=None,belt=None) if SLOT.get(i)=='under' else {}
 # where to look (up from the ground), from how far
-AT=dict(head=(1.62,1.05,.62),neck=(1.40,1.35,.85),top=(1.20,1.9,1.0),over=(1.15,2.1,1.1),arms=None,belt=(.98,1.25,.75),legs=(.55,1.9,1.0),feet=(.20,1.25,.75),under=(1.12,2.1,1.1),all=(1.0,3.3,1.6),hip=(.84,.75,.55))
+AT=dict(head=(1.62,1.05,.62),neck=(1.40,1.35,.85),top=(1.20,1.9,1.0),over=(1.15,2.1,1.1),arms=None,belt=(.98,1.25,.75),legs=(.55,1.9,1.0),feet=(.20,1.25,.75),under=(1.12,2.1,1.1),all=(1.0,3.3,1.6),hip=(.84,.75,.55),throat=(1.44,.62,.42))
 def setup_(g,tod=.42):
     setup(g,tod); T(g,"S.ward.all=true;S.save=()=>{};S.think&&(S.think.say=()=>{});S.done.got_hat=1;window.Q=null;for(let i=0;i<360;i++){const a=i/57.3,r=G.land.shoreR(a)-13,x=Math.cos(a)*r,z=Math.sin(a)*r,h=G.land.height;let s=0;for(let k=-4;k<=4;k++)s=Math.max(s,Math.abs(h(x-Math.sin(a)*k,z+Math.cos(a)*k)-h(x,z)));if((!Q||s<Q[0])&&!G.surv.c.solids.some(o=>Math.hypot(o.x-x,o.z-z)<9))Q=[s,x,z]}R.pos.set(Q[1],0,Q[2]);LU.pos.set(Q[1]+40,0,Q[2]);R.yaw=.9;G.camSet(.9);S.ward.w.weapon=S.ward.w.ranged=null;window.bone=n=>R.flesh.skeleton.bones[R.N.indexOf(R.J[n])].getWorldPosition(new G.V())"); go(g,.6)
 def wear(g,o,settle=.5):
@@ -59,10 +59,11 @@ SETS=['over=corsaircoat,top=blouse,neck=0,belt=braidsash,feet=pirateboots,head=p
  'over=knightplate,top=blouse,neck=mailcoif,arms=gauntlets,belt=warbelt,feet=sabatons','over=bamboovest,top=shirt,arms=boneguards,head=hidehelm,neck=gorget,legs=hidegreaves,feet=ironboots,belt=warbelt','over=cape,top=brigandine,neck=gorget,legs=hidegreaves,feet=ironboots,belt=warbelt','over=bamboovest,top=0,legs=skirt,feet=sandals,belt=palmbelt,neck=seaglass',
  'top=sailorshirt,legs=linentrousers,feet=espadrilles,belt=braidsash,neck=linenchoker','top=surcoat,neck=mailcoif,legs=skirt,belt=silverbelt,feet=furboots','top=brigandine,legs=kilt,feet=furboots,belt=pouchbelt,arms=archerguard','under=rashguard,top=0,legs=shorts,feet=sandals,belt=coralbelt,arms=coralcuffs']
 def cost(g):
-    setup_(g); L=g.evaluate("""async([N,B])=>{const o={};const c=await import('./src/clothes.js');for(const [k,v] of Object.entries(N))for(const id of v.split(' ')){Object.assign(S.ward.w,B);S.ward.show();const t0=performance.now();Object.assign(S.ward.w,{[k]:id});S.ward.show();const t1=performance.now();G.render();const n=G.renderer?.info.render.calls??0;o[id]=[Math.round(t1-t0),n,R.kit.geometry.attributes.position.count,Math.round(performance.now()-t1)]}return o}""",[NEW,BARE])
-    bad=[]
-    for k,v in L.items(): print(f'{k:14s} build {v[0]:4d} ms  calls {v[1]:4d}  kit points {v[2]:6d}  first picture {v[3]} ms'); v[0]>400 and bad.append(k)
-    m=[i for i in SLOT if i not in L]; print('problems',bad+m)
+    """milliseconds to build each piece on a processor slowed down six times (about a phone), and what the card gets: meshes on her, points in the one kit mesh"""
+    setup_(g); slow=float(os.environ.get('SLOW','6')); g.context.new_cdp_session(g).send('Emulation.setCPUThrottlingRate',{'rate':slow})
+    L=g.evaluate("""([N,B])=>{const n=()=>{let k=0;R.root.traverseVisible(o=>{if((o.isMesh||o.isInstancedMesh)&&o.geometry.index?.count!==0)k++});return k},o={};const put=x=>{Object.assign(S.ward.w,B,x);S.ward.show()};put({over:'denimjacket'});put({over:'ridingcoat'});o['(riding coat)']=[0,n(),R.kit.geometry.attributes.position.count,0];put({});for(const [k,v] of Object.entries(N))for(const id of v.split(' ')){put({});const t0=performance.now();put(k==='under'?{under:id,top:null,legs:null,feet:null,belt:null}:{[k]:id});const t1=performance.now();o[id]=[Math.round(t1-t0),n(),R.kit.geometry.attributes.position.count];put({});const t2=performance.now();put({[k]:id});o[id].push(Math.round(performance.now()-t2))}return o}""",[NEW,BARE]); bad=[]
+    for k,v in L.items(): print(f'{k:14s} first {v[0]:4d} ms  again {v[3]:3d} ms  meshes {v[1]:3d}  kit points {v[2]:6d}'); v[0]>400 and bad.append(k)
+    print('problems',bad+[i for i in SLOT if i not in L])
 def page(g):
     """the page about her in the knight's things and the pirate's, every tile, and three dyes"""
     setup_(g); T(g,"S.done.raided=1;G.input.set('touch')"); I=[]
