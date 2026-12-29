@@ -87,7 +87,7 @@ export class Hunt {
         this.searchT = (this.searchT || 0) + dt;
         if (!this.hinted && this.searchT > 16) {
           this.hinted = 1;
-          c.think(s.items.shovel ? 'Wait—the earth has settled right over there.' : 'Right around here… I need Eva’s spade from the old garden.', 4800);
+          c.think(s.items.shovel ? 'Wait. The earth has settled, right over there.' : 'Somewhere here. And me without a spade. There was one in that old garden.', 4800);
           s.pointer.at('hunt', h.x, h.z, { up: .36, r: 2.2, T: 120 });
         }
       }
