@@ -42,7 +42,7 @@ export class SmallGame {
     this.dropT = 3;
     this.o = new THREE.Object3D(); this.col = new THREE.Color(); this.up = new V(0, 1, 0); this.N = new V(); this.Q = new THREE.Quaternion();
     this.mesh = new THREE.InstancedMesh(featherGeo(), featherMat(), MAX_F);
-    this.mesh.count = 0; this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true;
+    this.mesh.setColorAt(0, this.col); this.mesh.count = 0; this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true;
     s.group.add(this.mesh);
   }
   // ---- dropped feathers ----
