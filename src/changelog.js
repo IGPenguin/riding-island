@@ -1,6 +1,14 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.18.0', '29 Dec 2026', 'IGPenguin', 'Pirates of flesh and blood, a real Coral Islet, clothes and weapons made anew', [
+    'Pirates are people now, women and men, each with a face, a job and clothes of their own. What they wear is what they leave. They row ashore, dig, quarrel by the fire, and do not all come at once',
+    'Coral Islet is more than twice as wide: a spring under palms, a crag, a sea arch, a lagoon, a wreck, giant tortoises, and the shrine with its bell in old marble',
+    'Every new garment is made anew: real plates, chain mail, bamboo, coats with one clean line of gold. Pirate coins become earrings, a belt or a necklace. Glowing cloth glows in its threads',
+    'Seventeen weapons with new shapes and sheaths. Blows come from the hips, a raised guard works only in front, and she steps round the one she watches',
+    'A real leap over a fence, quieter sneaking, rain you can see, nights you can ride in, goats and oxen on the rope again, and a name for every dish',
+    'Mended: a pirate could be hit only once, arrows went through them, and a blow held too long stopped all others',
+  ]],
   ['v0.17.1', '29 Dec 2026', 'IGPenguin', 'A beetle under the eye: report what is wrong, and the moment goes along', [
     'The beetle button (key O) keeps the moment before anything changes: place, horse, weather, what is near, the last events',
     'Every report carries a link that opens the same moment, without touching anybody’s own island',
