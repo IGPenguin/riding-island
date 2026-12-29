@@ -26,10 +26,13 @@ const width = j => mix(CAPE.top, CAPE.hem, (j / (NY - 1)) ** .42) / (NX - 1);
 
 // ---- the parts that do not fly ----
 const skin = (K, high) => { const h = K.bone('Head'), n = K.bone('Neck'), s = K.bone('Spine2'); return p => { const a = high ? ss(1.47, 1.56, p[1]) : 0, b = (1 - a) * (high ? .5 : .25); return [[h, a], [n, b], [s, 1 - a - b]]; }; };
+/** a hood that is off: a fat roll behind her neck, thin in front */
+export function cowl(K, c, dark, wt = skin(K, false), N = 34) {
+  K.sheet(N, 12, (u, t) => { const p = neck(u), a = t * 2 * PI, b = (.5 + .5 * cos((u - .5) * 2 * 2.52)) ** 1.6, out = v(p.x, 0, p.z + .068).normalize(), w = mix(.013, .040, b), h = mix(.017, .058, b), fold = 1 + .10 * sin(u * 47) * b + .06 * sin(u * 29 + 2); p.addScaledVector(out, w * .55 + cos(a) * w * fold); p.y += mix(.006, -.022, b) + sin(a) * h * fold * (sin(a) > 0 ? .62 : 1); return p.toArray(); }, (u, t) => t > .22 && t < .55 ? dark : c, wt);
+}
 export function collar(K, up, col) {
   const c = [...col, WOOL], dark = [...col.map(q => q * .5), WOOL], wt = skin(K, false), N = 34;
-  if (!up) { // the hood lies on her back: a fat roll behind, thin in front
-    K.sheet(N, 12, (u, t) => { const p = neck(u), a = t * 2 * PI, b = (.5 + .5 * cos((u - .5) * 2 * 2.52)) ** 1.6, out = v(p.x, 0, p.z + .068).normalize(), w = mix(.013, .040, b), h = mix(.017, .058, b), fold = 1 + .10 * sin(u * 47) * b + .06 * sin(u * 29 + 2); p.addScaledVector(out, w * .55 + cos(a) * w * fold); p.y += mix(.006, -.022, b) + sin(a) * h * fold * (sin(a) > 0 ? .62 : 1); return p.toArray(); }, (u, t) => t > .22 && t < .55 ? dark : c, wt);
+  if (!up) { cowl(K, c, dark); // the hood lies on her back
     K.sheet(16, 8, (u, t) => { const x = (u - .5) * 2, q = 1 - x * x; return [x * .092 * (1 - .35 * t), 1.452 - .165 * t * (.35 + .65 * q) + .006 * sin(u * 17), -.150 - .072 * sin(PI * min(1, t * .86 + .10)) * (.45 + .55 * q) + .010 * abs(x) * (1 - t)]; }, (u, t) => { const k = .84 + .22 * abs(sin(u * 9 + t * 5)); return [col[0] * k, col[1] * k, col[2] * k, WOOL]; }, wt); // the point of it hangs down
   } else { // over her head: a fitted cowl that closes behind and wraps snug around cheeks/jaw to meet in a clean V right under her chin
     const wh = skin(K, true), arch = (t, th) => { const back = ss(.42, 1, t), q = sqrt(max(0, 1 - back * back)), W = mix(.095, .105, ss(0, .45, t)) * q, top = mix(.152, .145, t) * mix(1, q, .85), z = mix(.052, -.224, t ** .92), a = th * PI, y0 = 1.596 - .010 * back, c_ = cos(a), low = c_ < 0, chin = ss(.60, 1, abs(th)), vtip = ss(.78, 1, abs(th)); return [sin(a) * W * (low ? mix(1.06, .88, chin) : 1), y0 + (low ? c_ * mix(.164, .156, t) * mix(1, q, .30) - .016 * vtip * (1 - t) : c_ * top) - .016 * t, z - (low ? .032 * c_ * c_ * (1 - .46 * chin) * (1 - t) : 0) - .008 * chin * (1 - t) - .008 * (1 - t) * (1 - abs(th)) ** 2]; };
