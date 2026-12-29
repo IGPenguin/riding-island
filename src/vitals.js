@@ -261,7 +261,7 @@ export class Vitals {
     if (s.panel) s.closePanel?.();
     if (s.fish?.on) s.fish.stop?.();
     if (s.leads?.active?.length) s.leads.freeAll?.();
-    if (c.mode() === 'ride') c.throwOff?.();
+    const seat = c.mode() === 'ride'; if (seat) { c.rider.limp = true; c.throwOff?.(); }
 
     const tool = s.tool, items = {};
     if (this.deathBag?.items) {
@@ -291,7 +291,7 @@ export class Vitals {
     s.dirty = true;
     s.weapons?.drop?.(); s.combat?.quit?.();
     this.dying = { t: 0, dur: 3.1, hadBag: !!this.deathBag };
-    this.lying = { t: 0, up: 0, side: Math.random() < .5 ? -1 : 1 };
+    this.lying = { t: 0, up: 0, seat, side: Math.random() < .5 ? -1 : 1 };
   }
 
   respawn() {
@@ -527,7 +527,8 @@ export class Vitals {
   lie(dt, t, floor) {
     const L = this.lying, R = this.c.rider; L.t += dt; R.speed = 0; R.vy = 0; R.pos.y = Math.max(R.ground ? R.ground(R.pos.x, R.pos.z) : height(R.pos.x, R.pos.z), floor ?? -9);
     R.root.position.copy(R.pos); R.root.rotation.set(0, R.yaw, 0);
-    if (!L.up) { R.fall(clamp(L.t / 1.35, 0, 1), L.side); if (L.t > .55 && !L.thud) { L.thud = 1; this.c.sound.thud?.(); this.c.fx?.dust?.(R.pos.x, R.pos.y + .06, R.pos.z, { x: 0, z: 0 }, 1); } return; }
+    if (!L.up && L.seat) { R.thrown(1, { side: L.side = R.limpS || 1, at: (this._at ??= new V()).copy(R.pos), yaw: R.yaw, seat: (this._seat ??= new V()).copy(R.pos).setY(R.pos.y + 1) }); return; } // she lies as the horse threw her
+    R.limp = false; if (!L.up) { R.fall(clamp(L.t / 1.35, 0, 1), L.side); if (L.t > .55 && !L.thud) { L.thud = 1; this.c.sound.thud?.(); this.c.fx?.dust?.(R.pos.x, R.pos.y + .06, R.pos.z, { x: 0, z: 0 }, 1); } return; }
     R.asleep = 0; const k = clamp((L.t - .35) / 1.5, 0, 1); (this._at ??= new V()).copy(R.pos); (this._seat ??= new V()).copy(R.pos).setY(R.pos.y + 1);
     R.thrown(.70 + .30 * k, { side: L.side, at: this._at, yaw: R.yaw, seat: this._seat }); if (k >= 1) this.lying = null; void t;
   }
@@ -615,7 +616,7 @@ export class Vitals {
   }
 
   load(d) {
-    this.lying = this.dying = this.healing = this.pulling = null; this.clearStuck(); if (this.c.rider) this.c.rider.asleep = 0;
+    this.lying = this.dying = this.healing = this.pulling = null; this.clearStuck(); if (this.c.rider) { this.c.rider.asleep = 0; this.c.rider.limp = false; }
     this.removeSatchel();
     this.deathBag = null;
     if (!d || typeof d !== 'object') return;
