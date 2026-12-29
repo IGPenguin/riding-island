@@ -29,11 +29,11 @@ TRAILS[8] = [[405, 168], [386, 173], [364, 175], [345, 172], [329, 168]]; // fro
 /** switchbacks up the sunny side of the volcano, between two gullies: direction, metres from the middle */
 TRAILS.push([[.62, 194], [.95, 168], [.25, 138], [1.15, 112], [.30, 88], [1.25, 66], [.30, 46], [1.60, 33.5], [.26, 24.5], [.70, 15.8]].map(([a, r]) => [Math.cos(a) * r, Math.sin(a) * r]));
 /** on the islet: from the landing beach to the spring, on to the lagoon, across to the windy side, and up to the shrine and the top */
-TRAILS.push([[-88, 8], [-70, 10], [-52, 4], [-36, 6], [-24, 11], [-9, 9]].map(q => onIslet(...q)), [[-30, -2], [-28, -20], [-18, -34], [-8, -50]].map(q => onIslet(...q)), [[-9, 9], [8, 4], [24, -4], [46, -2], [70, 2]].map(q => onIslet(...q)), ISLE_WAY.map(q => onIslet(q[0], q[1])));
+export const ISLE_TRAILS = [[[-88, 8], [-70, 10], [-52, 4], [-36, 6], [-24, 11], [-9, 9]].map(q => onIslet(...q)), [[-30, -2], [-28, -20], [-18, -34], [-8, -50]].map(q => onIslet(...q)), [[-9, 9], [8, 4], [24, -4], [46, -2], [70, 2]].map(q => onIslet(...q)), ISLE_WAY.map(q => onIslet(q[0], q[1]))];
 const discs = []; let data = null;
 function trails() {
   c.globalCompositeOperation = 'screen'; c.lineCap = c.lineJoin = 'round';
-  for (const T of TRAILS) { const L = new THREE.CatmullRomCurve3(T.map(q => new THREE.Vector3(q[0], 0, q[1]))), n = Math.ceil(L.getLength() / 2.5); for (const [w, a] of [[5.2, .20], [3.4, .34], [2.0, .55]]) { c.strokeStyle = `rgba(0,255,0,${a})`; c.lineWidth = w * K; c.beginPath(); for (let i = 0; i <= n; i++) { const q = L.getPointAt(i / n), x = q.x + (noise(q.x * .09, q.z * .09) - .5) * 7, z = q.z + (noise(q.x * .09 + 40, q.z * .09) - .5) * 7; c.lineTo(px(x), pz(z)); } c.stroke(); } }
+  for (const T of [...TRAILS, ...ISLE_TRAILS]) { const wob = ISLE_TRAILS.includes(T) ? 1.4 : 7, L = new THREE.CatmullRomCurve3(T.map(q => new THREE.Vector3(q[0], 0, q[1]))), n = Math.ceil(L.getLength() / 2.5); for (const [w, a] of [[5.2, .20], [3.4, .34], [2.0, .55]]) { c.strokeStyle = `rgba(0,255,0,${a})`; c.lineWidth = w * K; c.beginPath(); for (let i = 0; i <= n; i++) { const q = L.getPointAt(i / n), x = q.x + (noise(q.x * .09, q.z * .09) - .5) * wob, z = q.z + (noise(q.x * .09 + 40, q.z * .09) - .5) * wob; c.lineTo(px(x), pz(z)); } c.stroke(); } }
 }
 function disc(d) { const g = c.createRadialGradient(px(d.x), pz(d.z), 0, px(d.x), pz(d.z), d.r * K); g.addColorStop(0, `rgba(255,0,0,${d.k})`); g.addColorStop(.55, `rgba(255,0,0,${d.k * .72})`); g.addColorStop(1, 'rgba(255,0,0,0)'); c.fillStyle = g; const q = d.r * K; c.fillRect(px(d.x) - q, pz(d.z) - q, q * 2, q * 2); }
 c.fillStyle = '#000'; c.fillRect(0, 0, N, N); trails(); data = c.getImageData(0, 0, N, N).data;

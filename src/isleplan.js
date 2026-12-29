@@ -4,7 +4,7 @@ import { pathAt } from './shade.js';
 import { dice } from './rock.js';
 const { hypot, sin, cos, sqrt, max, min, PI, atan2, abs } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /** where nothing may grow: u, v, radius. The shrine and its steps, the trident, the hermit's place, the rock at the headland */
-export const KEEP = [[3, 26, 8.6], [-3, 15, 2.6], [-25, 1, 2.6], [-20, -52, 6.5], [16, 104, 19], [10, 57, 3.2], [-12, -56, 2.5]];
+export const KEEP = [[3, 26, 5.4], [-3, 15, 2.2], [-27, 4, 2.2], [-22, -50, 5], [16, 104, 19], [10, 57, 2.6], [58, -22, 5.5]];
 const taken = [], of = (x, z, r = 0) => taken.some(t => (t[0] - x) ** 2 + (t[1] - z) ** 2 < (t[2] + r) ** 2);
 const slope = (x, z) => hypot(height(x + 1, z) - height(x - 1, z), height(x, z + 1) - height(x, z - 1)) / 2;
 /** n spots with r metres to themselves (big: from everything else too), where like(place) says how much a plant would like it */
@@ -17,17 +17,18 @@ function sow(seed, n, r, like, { big = 0, wet = 1.6, path = .12, tries = 40 } = 
 const beach = p => ss(8, 12, p.inl) * ss(27, 20, p.inl) * (p.y < 3 ? 1 : 0), hook = p => ss(24, 12, hypot(p.u + 46, p.v + 62)), lee = p => ss(70, 30, p.u);
 const memo = {}, once = (k, f) => memo[k] ??= f();
 /** palms: x, z, size, which kind, how it leans. By the beach they reach for the water */
-export const islePalms = () => once('palms', () => [...sow(311, 34, 4.2, p => beach(p) * lee(p) * (p.v < 60 ? .8 : .35), { big: 1.2 }).map(p => ({ ...p, k: [0, 1, 5, 5, 0, 4][p.d * 6 | 0], sea: 1 })), ...sow(312, 40, 3.3, p => p.sl < .55 ? p.jungle * .9 : 0, { big: 1.1 }).map(p => ({ ...p, k: [1, 3, 3, 6, 4, 0, 4][p.d * 7 | 0] })), ...sow(313, 15, 3.6, p => hook(p) * (p.inl > 13 ? 1 : 0), { big: 1.1 }).map(p => ({ ...p, k: [0, 1, 2, 5][p.d * 4 | 0], sea: p.e < .6 ? 1 : 0 })), ...sow(314, 7, 7, p => p.crag > .1 && p.sl < .8 && p.y > 5 ? .5 : 0, { big: 1.1 }).map(p => ({ ...p, k: [4, 0, 4][p.d * 3 | 0], sea: 1 }))].map(p => ({ ...p, s: (p.k === 3 ? .8 : .85) + p.g * .38, ry: p.sea ? atan2(-(p.z - ISLET.z), p.x - ISLET.x) + (p.e - .5) * 1.5 : p.ry })));
+export const islePalms = () => once('palms', () => (isle('tree'), [...sow(311, 34, 4.2, p => beach(p) * lee(p) * (p.v < 60 ? .8 : .35), { big: 1.2 }).map(p => ({ ...p, k: [0, 1, 5, 5, 0, 4][p.d * 6 | 0], sea: 1 })), ...sow(312, 92, 2.5, p => p.sl < .75 ? p.jungle : 0, { big: 1.0, tries: 90 }).map(p => ({ ...p, k: [1, 3, 3, 6, 4, 0, 4][p.d * 7 | 0] })), ...sow(313, 15, 3.6, p => hook(p) * (p.inl > 13 ? 1 : 0), { big: 1.1 }).map(p => ({ ...p, k: [0, 1, 2, 5][p.d * 4 | 0], sea: p.e < .6 ? 1 : 0 })), ...sow(314, 7, 7, p => p.crag > .1 && p.sl < .8 && p.y > 5 ? .5 : 0, { big: 1.1 }).map(p => ({ ...p, k: [4, 0, 4][p.d * 3 | 0], sea: 1 }))].map(p => ({ ...p, s: (p.k === 3 ? .8 : .85) + p.g * .38, ry: p.sea ? atan2(-(p.z - ISLET.z), p.x - ISLET.x) + (p.e - .5) * 1.5 : p.ry }))));
 const T = (seed, n, r, like, o, s0, s1, more = () => ({})) => () => sow(seed, n, r, like, o).map(p => ({ x: p.x, z: p.z, ry: p.ry, s: s0 + (s1 - s0) * p.d, i: 9, ...more(p) }));
 const PLAN = {
-  banana: T(321, 26, 1.6, p => p.sl < .6 ? p.jungle * .8 : 0, { big: .8 }, .45, 1.02),
-  fern: T(322, 330, .9, p => p.sl < 1.3 ? max(p.jungle, p.crag * .30, hook(p) * .4) * ss(12, 20, p.inl) : 0, { path: .2 }, .75, 1.75, () => ({ dy: -.05 })),
+  tree: T(320, 9, 6.5, p => p.sl < .5 && p.jungle > .35 && p.jungle < .98 ? 1 : 0, { big: 2.6, wet: 4, path: .05 }, .85, 1.25, p => ({ sy: .92 + .2 * p.e, dy: -.05, c: [.14 + .07 * p.g, .1 + .25 * p.e] })),
+  banana: T(321, 40, 1.6, p => p.sl < .6 ? p.jungle * .8 : 0, { big: .8 }, .45, 1.02),
+  fern: T(322, 460, .8, p => p.sl < 1.3 ? max(p.jungle, p.crag * .30, hook(p) * .4) * ss(12, 20, p.inl) : 0, { path: .2 }, .75, 1.75, () => ({ dy: -.05 })),
   tuft: T(323, 420, .8, p => p.sl < 1 ? ss(14, 26, p.inl) * (.5 + .5 * p.heath) * (1 - p.jungle * .6) * ss(.38, .55, fbm(p.x * .06 + 3, p.z * .06)) : 0, {}, .6, 1.45, () => ({ dy: -.04 })),
   dune: T(324, 260, 1.0, p => ss(7.5, 12, p.inl) * ss(34, 22, p.inl) * ss(.40, .55, noise(p.x * .07, p.z * .07)) * (.35 + .65 * ss(10, 60, p.u)), {}, .7, 1.35, () => ({ dy: -.05 })),
   flower: T(325, 260, .55, p => p.sl < .7 ? max(p.heath, .25) * ss(16, 24, p.inl) * ss(.50, .60, fbm(p.x * .08 + 40, p.z * .08)) : 0, {}, .65, 1.1, p => ({ c: ['#ff5d73', '#ffd7e2', '#fff3d0', '#ffb03a', '#b58cf0'][(noise(p.x * .06 + 9, p.z * .06) * 1.25 + p.e * .25) * 4.9 % 5 | 0] })),
   drift: T(326, 300, 1.0, p => p.sl < .7 ? p.heath * ss(16, 24, p.inl) * ss(.45, .58, fbm(p.x * .06 + 11, p.z * .06)) : 0, {}, .9, 1.6, p => ({ c: ['#fff6dc', '#b892f2', '#ffe1ea', '#ff8fbd'][noise(p.x * .04 + 9, p.z * .04) * 3.9 | 0] })),
-  bush: T(331, 46, 2.2, p => p.sl < .7 ? max(p.jungle * .6, hook(p) * .7, p.heath * .25) * ss(13, 20, p.inl) : 0, { big: .8 }, .75, 1.45, p => ({ k: p.e * 4 | 0 })),
-  leaf: T(332, 120, 1.2, p => p.sl < .8 ? p.jungle : 0, { path: .2 }, .6, 1.25, p => ({ k: p.e * 2 | 0 })),
+  bush: T(331, 64, 1.9, p => p.sl < .7 ? max(p.jungle * .6, hook(p) * .7, p.heath * .25) * ss(13, 20, p.inl) : 0, { big: .8 }, .75, 1.45, p => ({ k: p.e * 4 | 0 })),
+  leaf: T(332, 190, 1.0, p => p.sl < .8 ? p.jungle : 0, { path: .2 }, .6, 1.25, p => ({ k: p.e * 2 | 0 })),
   divi: T(333, 11, 7, p => p.sl < .5 && p.u > 34 && p.inl > 11 && p.inl < 50 ? .8 : 0, { big: 1.4 }, .75, 1.2),
   scrub: T(334, 120, 1.4, p => p.sl < 1.1 ? max(ss(24, 60, p.u) * .5, p.crag * .5) * ss(11, 17, p.inl) : 0, {}, .6, 1.5, p => ({ dy: -.06, c: [.09 + .08 * p.e, .12 + .22 * p.g] })),
   bugloss: T(335, 11, 3, p => p.crag > .08 && p.y > 4 && p.sl < 1 ? .8 : 0, { wet: 6 }, .62, 1.05, () => ({ dy: -.05 })),

@@ -126,7 +126,7 @@ const isleBed = (io, p) => { const l = gauss(wrap(p + 1.52), .62), d = Math.max(
 export const ISLE_WAY = [[-9, 9, 2.9], [-3, 15.5, 4.7], [1, 20, 6.4], [-10, 32, 7.0], [-20, 43, 8.0], [-22, 56, 9.2], [-15, 67, 11.0], [-3, 69, 13.4], [7, 63, 15.8], [10, 57, 16.6]];
 const SHELF = 2.7, lump = (u, v, U, V, a, b, w) => 1.02 - Math.hypot((u - U) / a, (v - V) / b) + w;
 /** the crag, 0..1: a peak over the shrine, a shoulder on the side of the strait, and a spur that runs out to the headland */
-const crags = (u, v) => { const w = (fbm(u * .055 + 31, v * .055 + 7) - .5) * .46 + (noise(u * .17 + 5, v * .17) - .5) * .12; return [lump(u, v, 11, 55, 25, v > 55 ? 22 : 25, w), lump(u, v, -17, 60, 22, 22, w), lump(u, v, 17, 80, 14, 17, w * .7)]; };
+const crags = (u, v) => { const w = (fbm(u * .055 + 31, v * .055 + 7) - .5) * .46 + (noise(u * .17 + 5, v * .17) - .5) * .12; return [lump(u, v, 11, 55, 25, v > 55 ? 22 : 25, w), lump(u, v, -17, 60, 22, 22, w), lump(u, v, 17, 77, 14, 14.5, w * .7)]; };
 export const isleCrag = (u, v) => u < -46 || u > 44 || v < 22 || v > 104 ? 0 : Math.max(0, ...crags(u, v));
 export function isleLand(x, z, io = isletOffshore(x, z)) {
   const [u, v] = isletUV(x, z), inl = -io, n1 = fbm(x * .05 + 13, z * .05 + 7); let h = inl < 24 ? .056 * inl : 1.344 + .026 * Math.min(inl - 24, 60);
@@ -138,11 +138,12 @@ export function isleLand(x, z, io = isletOffshore(x, z)) {
   { const q = oval(u, v, 3, 26, 1, 1); if (q < 15) h += (ISLET.crag.y - h) * ss(14.5, 8.8, q); } // the terrace of the shrine
   { const W = ISLE_WAY; let b = 99, y = 0; for (let i = 1; i < W.length; i++) { const [a, c_, y0] = W[i - 1], [d, e, y1] = W[i], X = d - a, Z = e - c_, k = Math.min(1, Math.max(0, ((u - a) * X + (v - c_) * Z) / (X * X + Z * Z))), l = Math.hypot(u - a - X * k, v - c_ - Z * k); if (l < b) { b = l; y = y0 + (y1 - y0) * k; } } if (b < 6) h += (y - h) * ss(5.6, 1.5, b); }
   { const q = oval(u, v, 10, 57, 1, 1); if (q < 8) h += (16.6 - h) * ss(8, 3.5, q); } // a flat place on top to look out from
+  if (v > 86 && u < 26 && u > -9) { const q = Math.min(oval(u, v, 15, 99.5, 5.9, 5.0), Math.max(Math.abs(v - 101.2 - .16 * (u - 6) + .5 * Math.sin(u * .5)) / 2.0, (u - 15) / 3, (-4 - u) / 4 + 1)); h += (.42 + .34 * ss(4, 14, u) - h) * ss(1.35, .95, q) * ss(-9, -3, u); } // the floor of the grotto and the way in
   const d = bankOf(SPRING, x, z); if (d < 13) { const w = ss(1.5, 13, d); h = h * w + (POND_Y + .1 + Math.max(0, d) * .07) * (1 - w); if (d < 1.5) h = Math.min(h, POND_Y + .19 - ss(1.5, -7, d) * 1.45); }
   return h;
 }
 /** what grows and lies on a spot of it: jungle in the hollow, meadow on the heath, rock on the crag, the way the ground's shader counts them (jungle, meadow, high, marsh) */
-export function isleKind(x, z) { const [u, v] = isletUV(x, z), w = (noise(x * .07 + 4, z * .07) - .5) * .5, j = ss(1.15, .55, oval(u, v, -20, 2, 34, 30) + w), hi = ss(.03, .22, isleCrag(u, v)); return [Math.max(j, .75 * ss(1.1, .6, oval(u, v, -46, -60, 24, 22) + w)) * (1 - hi * .6), ss(1.2, .6, oval(u, v, 52, -8, 40, 46) + w) * (1 - j), hi, 0]; }
+export function isleKind(x, z) { const [u, v] = isletUV(x, z), w = (noise(x * .07 + 4, z * .07) - .5) * .5, j = ss(1.15, .60, oval(u, v, -20, 1, 40, 33) + w), hi = ss(.03, .22, isleCrag(u, v)); return [Math.max(j, .75 * ss(1.1, .6, oval(u, v, -46, -60, 24, 22) + w)) * (1 - hi * .6), ss(1.2, .6, oval(u, v, 52, -8, 40, 46) + w) * (1 - j), hi, 0]; }
 function isletHeight(x, z, s, sea) {
   if (!isleNear(x, z)) return sea; const dx = x - ISLET.x, dz = z - ISLET.z, r = Math.hypot(dx, dz), a = Math.atan2(dz, dx), R = isletShoreR(a), io = r - R; if (io > 72) return sea;
   if (meshI && r < R - 2.01) return onMesh(meshI, r, R, a); if (io < 0) return isleLand(x, z, io);

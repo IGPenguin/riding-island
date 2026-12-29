@@ -1,420 +1,209 @@
-// Coral Islet: a small swimmable second island off the northeast coast with a fresh spring pool,
-// abundant glowcaps/lilies/bugloss, a Hermit's Sea Chest, and the Tidebell Shrine (which awards the Luminous brush).
+// Coral Islet: a second island across a strait off the northeast shore. A crag of pale limestone, a spring in a green hollow, a lagoon behind a reef, a windy side
+// where the sea leaves things, and the Tidebell Shrine, put up by the same people as the temple. What grows there is in isleplan.js, the ground in island.js.
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
-import { twoIslands, ISLET, isletOffshore, height, noise, smooth as ss, sky } from './island.js';
-import { addLOD, frondTexture, palmGeometry } from './world.js';
-import { fieldstone, oldWood } from './matter.js';
-import { bellPiece } from './reef.js';
+import { twoIslands, ISLET, ISLE_WAY, onIslet, isletUV, isletOffshore, offshore, height, noise, smooth as ss, sky, SPRING, waterY } from './island.js';
+import { addLOD, near as eachStep } from './world.js';
+import { addShade, floor } from './shade.js';
+import { bake } from './bake.js';
+import { oldWood, cloth } from './matter.js';
+import { marble, bronze, shade, worn, put, block, shaft, capital, drum } from './temple.js';
+import { creeper } from './overgrown.js';
+import { headland, GROTTO } from './islerock.js';
+import { boulder, dice, stoneMat } from './rock.js';
+import { timber, driftLog, branch, driftwood } from './landwood.js';
+import { spar, tornSail, hullPiece } from './wreckage.js';
+import { SHROOM } from './flora.js';
+import { coffer, hoard, rust, plank } from './coffer.js';
+import { inIsleSurf } from './ocean.js';
+import { IsleBeasts } from './islebeasts.js';
 import { LOOKS } from './clothes.js';
 import { WEAR } from './wardrobe.js';
 import { makeWeaponMesh } from './weapons.js';
-const { sin, cos, max, hypot, PI } = Math;
+const { sin, cos, max, min, hypot, PI, atan2, sqrt } = Math, V = THREE.Vector3, v = (x, y, z) => new V(x, y, z), R_ = Math.random;
 
 const ISLET_CLOTHES = ['coralbelt', 'seaglass', 'reefsarong'];
 const SHRINE_CARD = '<svg viewBox="0 0 24 24" width="54" style="fill:none;stroke:#1e8d84;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><path d="M4 20l6-6M10 14c1.5-2.5 4-5 8-8 1.2 1.2-1.5 5.5-5 7.5zM16 4l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM5 8l.5 1.2 1.2.5-1.2.5L5 11.4l-.5-1.2L3.3 9.7l1.2-.5z"/></svg>';
+const ISLE_CARD = '<svg viewBox="0 0 24 24" width="54" style="fill:none;stroke:#1e8d84;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"><path d="M2 18c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0M4 14.500c1-2.500 3-3 5-3l1.500-4 3-1.500 2 1 1.500 4c1.500.5 2.500 1.500 3 3.500M6 11.500V6M6 6C4 4.500 3 5 2.500 6M6 6c1.500-2 3-1.500 3.500-.500M6 6C6 4 5 3 4 3"/></svg>';
+const one = l => mergeGeometries(l.map(g => { g = g.index ? g.toNonIndexed() : g; for (const k in g.attributes) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return g; }));
+/** a paving stone cut to a ring: from r0 to r1, from angle a0 to a1 */
+const wedge = (r0, r1, a0, a1, h, seed) => { const g = new THREE.BoxGeometry(1, h, 1, 3, 2, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const r = r0 + .012 + (p.getX(i) + .5) * (r1 - r0 - .024), a = a0 + .012 / r + (p.getZ(i) + .5) * (a1 - a0 - .024 / r); p.setXYZ(i, cos(a) * r + seed, p.getY(i), sin(a) * r); } worn(g, .024); g.translate(-seed, 0, 0); return shade(g, (x, y) => .80 + .20 * ss(-h / 2, h / 2, y)).toNonIndexed(); };
+const turned = (pts, n = 28) => shade(worn(new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(...q)), n), .012, 4), (x, y) => .8 + .2 * ss(pts[0][1], pts.at(-1)[1], y)).toNonIndexed();
+/** light that comes out of things: a soft round glow that always looks at her */
+const halo = (r, col, k = 1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: k }, r: { value: r }, c: { value: new THREE.Color(col) }, uNight: sky.uNight, uTime: sky.uTime }, vertexShader: 'uniform float r;varying vec2 q;void main(){q=position.xy;vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);m.xy+=q*r;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec2 q;uniform float k,uNight,uTime;uniform vec3 c;void main(){float d=length(q),a=exp(-d*d*4.5)*smoothstep(1.,.55,d);gl_FragColor=vec4(c*a*k*(.16+.84*uNight)*(.92+.08*sin(uTime*2.3)),0.);\n#include <colorspace_fragment>\n}' })); m.renderOrder = 6; m.userData.asIs = 1; return m; };
+/** the same light lying on the ground round it */
+const pool = (r, col) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 36).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { k: { value: 1 }, c: { value: new THREE.Color(col) }, R: { value: r }, uNight: sky.uNight }, vertexShader: 'varying vec2 q;uniform float R;void main(){q=position.xz/R;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 q;uniform float k,uNight;uniform vec3 c;void main(){float d=length(q),a=pow(max(0.,1.-d),2.2);gl_FragColor=vec4(c*a*k*uNight*.5,0.);\n#include <colorspace_fragment>\n}' })); m.renderOrder = 6; m.userData.asIs = 1; return m; };
+/** sea fire: it burns the colour of the water, without heat */
+const seaFire = (w, h, seed) => { const g = new THREE.PlaneGeometry(w, h, 1, 6).translate(0, h / 2, 0), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending, uniforms: { uTime: sky.uTime, uAirN: sky.uAirN, uNight: sky.uNight, k: { value: 1 }, sd: { value: seed } }, vertexShader: 'varying vec2 v;uniform float k;void main(){v=uv;vec4 m=modelMatrix*vec4(0.,position.y*k,0.,1.);vec3 r=normalize(cross(vec3(0.,1.,0.),cameraPosition-m.xyz));m.xyz+=r*position.x*(.4+.6*k);gl_Position=projectionMatrix*viewMatrix*m;}', fragmentShader: 'varying vec2 v;uniform float uTime,sd,uNight,k;uniform sampler2D uAirN;void main(){float y=v.y,x=v.x-.5,n=texture2D(uAirN,vec2(v.x*.11+sd,y*.12-uTime*.09)).b,n2=texture2D(uAirN,vec2(v.x*.19-sd,y*.21-uTime*.16)).a;x+=(n-.5)*(.12+.55*y);float w=.34*pow(max(0.,1.-y),.7)*smoothstep(-.08,.22,y),q=1.-abs(x)/max(w,.001)+(n2-.5)*(.7+2.2*y)-y*.2,a=smoothstep(0.,.35,q)*smoothstep(1.,.75,y);vec3 c=mix(vec3(.01,.26,.34),vec3(.10,.95,.80),smoothstep(.1,.7,q));c=mix(c,vec3(.75,1.5,1.25),smoothstep(.6,1.25,q)*(1.-y));gl_FragColor=vec4(c*a*mix(.55,1.05,uNight)*step(.02,k),0.);\n#include <colorspace_fragment>\n}' }), o = new THREE.Mesh(g, m); o.renderOrder = 6; o.userData.asIs = 1; return o; };
+/** a bell as tall as her arm: shoulder, waist, a lip that flares; waves and a row of small fish run round it */
+function tideBell() {
+  const G = new THREE.Group(), M = bronze(); M.side = THREE.DoubleSide; const pts = [[.03, .62], [.11, .615], [.165, .59], [.19, .55], [.198, .50], [.205, .485], [.200, .47], [.207, .455], [.212, .38], [.222, .28], [.236, .20], [.248, .185], [.243, .165], [.256, .15], [.280, .085], [.322, .02], [.335, 0], [.318, -.004], [.262, .09], [.225, .20], [.195, .42], [.17, .54], [.02, .585]], g = new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(...q)), 48), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = hypot(x, z), a = atan2(z, x); if (r < .2 || (i % pts.length) > 16) continue; let e = 0; if (y > .24 && y < .40) e = .006 * max(0, sin(a * 7 + y * 26)) * ss(.24, .28, y) * ss(.40, .36, y); if (y > .06 && y < .16) e = .004 * sin(a * 16); p.setX(i, x * (1 + e / r)); p.setZ(i, z * (1 + e / r)); } g.computeVertexNormals(); g.translate(0, -.62, 0);
+  const crown = [-1, 1].map(s => new THREE.TorusGeometry(.055, .017, 8, 16, PI).rotateY(s > 0 ? 0 : PI / 2).translate(0, -.006, 0)), clean = g => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); return g; }, b = new THREE.Mesh(mergeGeometries([g, ...crown].map(clean)), M); b.castShadow = true;
+  const clap = G.clap = new THREE.Group(), rod = new THREE.Mesh(mergeGeometries([new THREE.CylinderGeometry(.010, .012, .50, 7).translate(0, -.30, 0), new THREE.SphereGeometry(.042, 12, 9).scale(1, 1.2, 1).translate(0, -.565, 0)].map(clean)), M), rope = new THREE.Mesh(new THREE.CylinderGeometry(.008, .010, .62, 5).translate(0, -.90, 0), new THREE.MeshStandardMaterial({ color: '#b09a72', roughness: 1 })), sail = new THREE.Mesh(plank(.30, .13, .018, dice(77)).rotateZ(PI / 2).translate(0, -1.34, 0), oldWood('#a08d74', .92, true)); clap.position.y = -.04; clap.add(rod, rope, sail); rod.castShadow = rope.castShadow = sail.castShadow = true; G.add(b, clap); return G; }
+/** what is cut into the stone by the steps: three moons over three bowls, a glowing cap in each, the bell, and what comes when it rings */
+function carving() {
+  const W = 512, H = 768, c = document.createElement('canvas'), b = document.createElement('canvas'); c.width = b.width = W; c.height = b.height = H; const q = dice(909);
+  const draw = (x, bump) => { x.fillStyle = bump ? '#a0a0a0' : '#c9bda1'; x.fillRect(0, 0, W, H); for (let i = 0; i < 900; i++) { const v = q(), r = q.r(2, 26); x.fillStyle = bump ? `rgba(${v < .5 ? 60 : 220},${v < .5 ? 60 : 220},${v < .5 ? 60 : 220},.05)` : v < .45 ? `rgba(96,84,58,${q.r(.03, .12)})` : v < .75 ? `rgba(236,228,206,${q.r(.03, .13)})` : `rgba(98,112,58,${q.r(.03, .15)})`; x.beginPath(); x.ellipse(q() * W, q() * H, r, r * q.r(.4, 1), q() * 3, 0, 7); x.fill(); }
+    const cut = (f, w = 8) => { x.lineCap = x.lineJoin = 'round'; for (const [dx, dy, col, k] of bump ? [[0, 0, '#141414', 1.25], [0, 0, '#000', .7]] : [[2, 2.5, 'rgba(248,240,220,.75)', 1], [0, 0, 'rgba(66,54,36,.92)', 1]]) { x.save(); x.translate(dx, dy); x.strokeStyle = x.fillStyle = col; x.lineWidth = w * k; f(x); x.restore(); } }, P = d => new Path2D(d);
+    cut(x => x.strokeRect(26, 26, W - 52, H - 52), 5); cut(x => x.strokeRect(40, 40, W - 80, H - 80), 2.5);
+    [118, 256, 394].forEach((X, i) => { cut(x => { x.beginPath(); x.arc(X, 122, 36, 0, 7); x.stroke(); }, 6); cut(x => { x.beginPath(); if (i === 0) { x.arc(X, 122, 32, -PI / 2, PI / 2); x.bezierCurveTo(X + 20, 140, X + 20, 104, X, 90); } else if (i === 1) { x.arc(X, 122, 32, -PI / 2, PI / 2); x.closePath(); } else x.arc(X, 122, 32, 0, 7); x.fill(); }, 1);
+      cut(x => { x.save(); x.translate(X, 292); x.stroke(P('M-46 0C-42 44-20 54 0 54S42 44 46 0M-56 0H56M-14 54-20 84M14 54 20 84M-30 84H30')); x.stroke(P('M0-4V-34M-34-36C-32-72 32-72 34-36-12-30 12-30-34-36M-18-6C-20-14-18-18-20-22M18-6C20-14 18-18 20-22')); x.restore(); }, 6.500); cut(x => { x.save(); x.translate(X, 292); x.stroke(P('M0-84V-98M-34-74-44-86M34-74 44-86')); x.restore(); }, 4); });
+    cut(x => { x.save(); x.translate(256, 480); x.scale(1.15, 1.15); x.stroke(P('M-10-66A10 10 0 0 1 10-66M-22-54C-34-20-34 14-54 38H54C34 14 34-20 22-54ZM-46 22H46M0 38V58')); x.beginPath(); x.arc(0, 60, 8, 0, 7); x.fill(); x.restore(); }, 7); for (const s of [-1, 1]) cut(x => { for (const r of [92, 122, 152]) { x.beginPath(); x.arc(256, 484, r, s > 0 ? -.55 : PI - .55, s > 0 ? .55 : PI + .55); x.stroke(); } }, 4.500);
+    cut(x => { for (const y of [622, 700]) { x.beginPath(); for (let i = 0; i <= 80; i++) x.lineTo(62 + i / 80 * 388, y + 9 * sin(i * .55 + y)); x.stroke(); } }, 5.500); for (const [X, s] of [[164, 1], [342, -1]]) cut(x => { x.save(); x.translate(X, 660); x.scale(s * 1.35, 1.35); x.stroke(P('M-46 12C-34-14 2-26 34-6L48-4 34 4C10-4-14 0-30 14L-34 26-44 12-58 12ZM-2-16-8-30 12-17')); x.restore(); }, 4.500); };
+  draw(c.getContext('2d'), false); draw(b.getContext('2d'), true); const T = k => { const t = new THREE.CanvasTexture(k); t.anisotropy = 4; return t; }, m = T(c), n = T(b); m.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: m, bumpMap: n, bumpScale: 5, roughness: .92 });
+}
 
 export class Islet {
   constructor(s) {
-    this.s = s; this.c = s.c;
-    this.G = new THREE.Group();
-    this.bowls = [0, 0, 0];
-    this.solved = false;
-    this.chestOpen = false;
-    this.gotTrident = false;
-    this.bellT = 0;
-    this.shrine = { x: ISLET.x + ISLET.crag.dx, z: ISLET.z + ISLET.crag.dz };
-    this.pool = { x: ISLET.x + ISLET.pool.dx, z: ISLET.z + ISLET.pool.dz, r: ISLET.pool.r, y: ISLET.pool.y };
-    this.chest = { x: ISLET.x + 15.5, z: ISLET.z + 16.5 };
-    this.tridentAt = { x: this.pool.x - 8.6, z: this.pool.z + 6.8 };
-    this.buildShrine();
-    this.buildChest();
-    this.buildTridentRelic();
-    this.buildFlora();
-    s.group.add(this.G);
+    this.s = s; this.c = s.c; this.G = new THREE.Group(); this.bowls = [0, 0, 0]; this.solved = false; this.chestOpen = false; this.gotTrident = false; this.got = {}; this.bellT = 0; this.glow = 0;
+    const at = (u, w) => { const [x, z] = onIslet(u, w); return { x, z }; }; this.shrine = at(3, 26); this.chest = at(-19.2, -51.4); this.tridentAt = at(-27, 4); this.look = at(10, 57); this.den = at(GROTTO.u + 2.2, GROTTO.v - 1.9); this.wreckAt = at(58, -22); this.poolAt = SPRING;
+    this.buildRock(); this.buildShrine(); this.buildTrident(); this.buildCamp(); this.buildWreck(); this.buildReef(); this.buildTop();
+    this.beasts = new IsleBeasts(this, [[14.5, 125], [16, 127.4], [13, 123.5], [17.2, 128.6]].map(([u, w], i) => { const [x, z] = onIslet(u, w); return new V(x, this.topOf(x, z, 12.6 - i * .2), z); }));
+    this.sync(); s.group.add(this.G); eachStep.push((x, z) => { const d = hypot(x - ISLET.x, z - ISLET.z); this.G.visible = d < 720; });
   }
-  buildTerrain() {
-    const A = 72, R = 30, MAXR = 64;
-    const pos = [], col = [], idx = [];
-    const cSand = new THREE.Color('#dfc896'), cWet = new THREE.Color('#ab9266'), cGrass = new THREE.Color('#5a8640'), cMoss = new THREE.Color('#3f6b36'), cRock = new THREE.Color('#b7ae9c'), cPool = new THREE.Color('#6fb5a8'), tmp = new THREE.Color();
-    for (let j = 0; j <= R; j++) {
-      const fr = j / R, rad = fr * fr * MAXR;
-      for (let i = 0; i <= A; i++) {
-        const a = i / A * PI * 2, x = ISLET.x + cos(a) * rad, z = ISLET.z + sin(a) * rad;
-        const y = height(x, z), io = isletOffshore(x, z);
-        pos.push(x, y, z);
-        const pd = hypot(x - this.pool.x, z - this.pool.z);
-        const n = noise(x * .14 + 4, z * .14 + 9) * .16 - .08;
-        if (pd < this.pool.r + 1.5 && y < this.pool.y + .22) tmp.copy(cPool).lerp(cSand, ss(this.pool.r - 1.5, this.pool.r + 1.5, pd));
-        else if (y < .45 || io > -2) tmp.copy(cWet).lerp(cSand, ss(-.4, .55, y));
-        else {
-          tmp.copy(cSand).lerp(cGrass, ss(1.05, 2.15, y) * ss(-3, -12, io));
-          tmp.lerp(cMoss, ss(2.4, 4.2, y) * .35);
-          tmp.lerp(cRock, ss(4.0, 7.2, y));
-        }
-        tmp.offsetHSL(0, 0, n * .35);
-        col.push(tmp.r, tmp.g, tmp.b);
-      }
-    }
-    const stride = A + 1;
-    for (let j = 0; j < R; j++) for (let i = 0; i < A; i++) {
-      const a = j * stride + i, b = a + 1, c = a + stride, d = c + 1;
-      idx.push(a, b, c, b, d, c);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    geo.setIndex(idx); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .94 }));
-    m.receiveShadow = true; m.castShadow = true;
-    this.G.add(m);
+  add(g, m, to = this.G, cast = true) { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; to.add(o); return o; }
+  topOf(x, z, y) { const r = this.ray ??= new THREE.Raycaster(); r.set(v(x, y + 6, z), v(0, -1, 0)); const h = r.intersectObject(this.rock.near, false)[0]; return h ? h.point.y : y - 3; }
+  // ---- the headland
+  buildRock() {
+    const r = this.rock = headland(bake(), this.c.solids); this.G.add(r.near, r.far); r.far.visible = false; const [x, z] = onIslet(15, 108); addLOD({ x, z, r: 24, near: [r.near], far: [r.far], d: 70 });
+    for (const [u, w, k] of [[10, 118, 2.2], [20, 118, 2.0], [14.5, 131, 3.2], [11, 125, 2.4], [20, 126, 2.4], [27, 116, 1.9], [6, 118, 1.6]]) inIsleSurf(...onIslet(u, w), k);
+    addShade(...onIslet(GROTTO.u, GROTTO.v), 7, .95); addShade(...onIslet(6, 101), 3.5, .7);
+    // in the grotto: a pool that shines by itself, and days counted on the wall
+    const D = this.denG = new THREE.Group(); D.position.set(this.den.x, height(this.den.x, this.den.z), this.den.z); this.G.add(D); this.denGlow = halo(1.5, '#3be6cf', .55); this.denGlow.position.y = .35; D.add(this.denGlow); const q = dice(515), L = []; for (let i = 0; i < 13; i++) { const a = q() * 6.28, r = .5 + q() * 2.0; L.push(SHROOM.g.clone().scale(1.3, 1.1, 1.3).rotateY(a).scale(q.r(.7, 1.3), q.r(.7, 1.2), q.r(.7, 1.3)).translate(cos(a) * r, height(this.den.x + cos(a) * r, this.den.z + sin(a) * r) - D.position.y - .02, sin(a) * r)); } const m = this.add(mergeGeometries(L), SHROOM.m, D); m.castShadow = false;
+    // the big shell between them
+    const shell = (up) => { const g = new THREE.SphereGeometry(.34, 34, 12, 0, PI * 2, 0, PI * .5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = atan2(x, z + .34), r = hypot(x, z) / .34; const rib = 1 + .13 * r * cos(a * 13) * ss(.1, 1, r); p.setXYZ(i, x * 1.25 * rib, y * (.62 + .10 * r * cos(a * 13)), z * rib); } g.computeVertexNormals(); if (!up) g.scale(1, -1, 1); return g; }; const sm = new THREE.MeshStandardMaterial({ color: '#cfc3ac', roughness: .7, side: THREE.DoubleSide }), lo = this.add(shell(false), sm, D), hi = this.denLid = new THREE.Group(); lo.position.y = .20; if (lo.geometry.index) lo.geometry.index.array.reverse(); hi.position.set(0, .215, -.33); const h = this.add(shell(true), sm, hi); h.position.z = .33; hi.rotation.x = -.16; D.add(hi); D.rotation.y = 1.1;
+    this.denPearls = this.add(mergeGeometries([[0, 0], [.08, .05], [-.07, .06], [.02, -.09]].map(([x, z], i) => new THREE.SphereGeometry(.036 - i * .003, 12, 9).translate(x, .13, z))), new THREE.MeshPhysicalMaterial({ color: '#f3ece2', roughness: .2, clearcoat: 1, iridescence: .6 }), D); addLOD({ x: this.den.x, z: this.den.z, r: 0, near: [D], d: 42 });
   }
-  buildPool() {
-    const g = new THREE.CircleGeometry(this.pool.r + .5, 36).rotateX(-PI / 2);
-    const mat = new THREE.MeshStandardMaterial({ color: '#2ea8a0', roughness: .14, metalness: .18, transparent: true, opacity: .78 });
-    const m = new THREE.Mesh(g, mat);
-    m.position.set(this.pool.x, this.pool.y, this.pool.z);
-    m.receiveShadow = true;
-    this.G.add(m);
-  }
-  buildPalmsAndRocks() {
-    const s = this.s, c = this.c, rocks = [];
-    const palmSpots = [
-      [18, 8], [24, -4], [19, -20], [3, -25], [-16, -21],
-      [-26, -5], [-21, 21], [-3, 27], [9, 24], [25, 13],
-    ].map(([dx, dz]) => [ISLET.x + dx, ISLET.z + dz, height(ISLET.x + dx, ISLET.z + dz)]).filter(q => q[2] > .4);
-    if (palmSpots.length) {
-      const pg = palmGeometry(7.2, 1.8, 20, 7, .70, { dead: 2, fall: 1.75, nut: 1 });
-      const tm = oldWood('#8a735a'), fm = new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: .38, side: THREE.DoubleSide, roughness: .55, vertexColors: true });
-      const tIM = new THREE.InstancedMesh(pg.trunk, tm, palmSpots.length);
-      const fIM = new THREE.InstancedMesh(pg.fronds, fm, palmSpots.length);
-      tIM.castShadow = tIM.receiveShadow = fIM.castShadow = fIM.receiveShadow = true;
-      const O = new THREE.Object3D();
-      palmSpots.forEach(([x, z, y], k) => {
-        const a = Math.atan2(-(z - ISLET.z), x - ISLET.x) + (k % 2 ? .45 : -.35);
-        const sc = .85 + (k % 4) * .11;
-        O.position.set(x, y - .12, z); O.rotation.set(0, a, 0); O.scale.set(sc, sc * (.92 + (k % 3) * .08), sc); O.updateMatrix();
-        tIM.setMatrixAt(k, O.matrix); fIM.setMatrixAt(k, O.matrix);
-        c.solids.push({ x, z, r: .38 });
-      });
-      tIM.instanceMatrix.needsUpdate = fIM.instanceMatrix.needsUpdate = true;
-      this.G.add(tIM, fIM);
-    }
-    const rockSpots = [
-      [-28, 12, 2.2], [-24, 24, 1.7], [-32, -11, 2.1], [-18, -28, 1.8],
-      [2, -33, 1.6], [28, -19, 1.9], [31, 4, 1.5], [22, 24, 1.7],
-      [-4, 16, 1.2], [-18, 3, 1.3], [6, 12, 1.0], [17, -4, 1.1],
-    ];
-    for (let i = 0; i < rockSpots.length; i++) {
-      const [dx, dz, rad] = rockSpots[i], x = ISLET.x + dx, z = ISLET.z + dz, y = height(x, z);
-      const g = new THREE.IcosahedronGeometry(rad, 1), p = g.attributes.position;
-      for (let j = 0; j < p.count; j++) {
-        const px = p.getX(j), py = p.getY(j), pz = p.getZ(j);
-        const w = .78 + .38 * noise(px * 1.4 + i * 5, pz * 1.4 + py);
-        p.setXYZ(j, px * w, py * w * .68, pz * w);
-      }
-      g.translate(x, y + rad * .24, z); g.computeVertexNormals();
-      rocks.push(g);
-      c.solids.push({ x, z, r: rad * .76, rock: 1, top: y + rad * .75 });
-    }
-    if (rocks.length) s.mesh(mergeGeometries(rocks), fieldstone(), this.G);
-  }
+  // ---- the shrine
   buildShrine() {
-    const s = this.s, c = this.c, sx = this.shrine.x, sz = this.shrine.z, sy = height(sx, sz);
-    const G = this.shrineG = new THREE.Group(); G.position.set(sx, sy, sz);
-    const stone = fieldstone();
-    const parts = [
-      new THREE.CylinderGeometry(3.5, 3.85, .36, 20).translate(0, .14, 0),
-      new THREE.CylinderGeometry(2.65, 2.9, .24, 18).translate(0, .40, 0),
-      new THREE.CylinderGeometry(.38, .48, 1.05, 10).translate(0, .92, 0),
-      new THREE.CylinderGeometry(.52, .42, .16, 10).translate(0, 1.48, 0),
-    ];
-    // 3 weathered coral-stone pillars + curved ring arch overhead
-    for (let i = 0; i < 3; i++) {
-      const a = i * PI * 2 / 3 + .35, px = cos(a) * 2.55, pz = sin(a) * 2.55;
-      parts.push(new THREE.CylinderGeometry(.24, .30, 3.35, 9).translate(px, 2.0, pz));
-      parts.push(new THREE.BoxGeometry(.64, .22, .64).rotateY(-a).translate(px, 3.72, pz));
-      c.solids.push({ x: sx + px, z: sz + pz, r: .34 });
-    }
-    parts.push(new THREE.TorusGeometry(2.55, .20, 8, 28).rotateX(PI / 2).translate(0, 3.88, 0));
-    // crossbeam for the hanging bronze tide-bell
-    parts.push(new THREE.CylinderGeometry(.11, .11, 5.1, 8).rotateZ(PI / 2).translate(0, 3.88, 0));
-    s.mesh(mergeGeometries(parts), stone, G);
-    c.solids.push({ x: sx, z: sz, r: .54 });
-
-    // hanging tide-bell
-    this.bell = bellPiece();
-    this.bell.position.set(0, 3.75, 0);
-    this.bell.scale.setScalar(1.35);
-    G.add(this.bell);
-
-    // floating luminous brush prop above central pedestal (before player claims it)
-    const brushG = this.brushProp = new THREE.Group();
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(.024, .016, .42, 7).rotateZ(-.55), oldWood('#4b3a2c'));
-    const tuft = new THREE.Mesh(new THREE.ConeGeometry(.065, .16, 8).rotateZ(-.55).translate(.16, .20, 0), new THREE.MeshStandardMaterial({ color: '#78ffe8', emissive: '#22c8b4', emissiveIntensity: 1.4, roughness: .4 }));
-    brushG.add(handle, tuft); brushG.position.set(0, 1.88, 0);
-    G.add(brushG);
-
-    // sea-fire beacon orb (blooms once all 3 tide-bowls are filled)
-    this.beacon = new THREE.Mesh(new THREE.IcosahedronGeometry(.34, 2), new THREE.MeshStandardMaterial({ color: '#a8fff2', emissive: '#2eead0', emissiveIntensity: 2.2, roughness: .25, transparent: true, opacity: .92 }));
-    this.beacon.position.set(0, 2.35, 0);
-    this.beacon.visible = false;
-    G.add(this.beacon);
-
-    // 3 stone tide-bowls around the dais
-    this.bowlSpots = [];
-    this.bowlGlows = [];
-    const capMat = new THREE.MeshStandardMaterial({ color: '#86ffea', emissive: '#1cc8b4', emissiveIntensity: 1.65, roughness: .38 });
-    const stemMat = new THREE.MeshStandardMaterial({ color: '#d2f5ee', emissive: '#168074', emissiveIntensity: .6, roughness: .6 });
-    for (let i = 0; i < 3; i++) {
-      const a = i * PI * 2 / 3 + .35 + PI / 3, bx = cos(a) * 2.25, bz = sin(a) * 2.25;
-      const bGeo = mergeGeometries([
-        new THREE.CylinderGeometry(.40, .28, .48, 12).translate(0, .62, 0),
-        new THREE.TorusGeometry(.36, .06, 6, 14).rotateX(PI / 2).translate(0, .86, 0),
-      ]);
-      const bm = s.mesh(bGeo, stone, G); bm.position.set(bx, 0, bz);
-      const gl = new THREE.Group(); gl.position.set(bx, .88, bz);
-      for (let m = 0; m < 4; m++) {
-        const ma = m * PI / 2 + .4, mr = m ? .13 : 0, mh = m ? .11 : .16, cr = m ? .08 : .12;
-        const st = new THREE.Mesh(new THREE.CylinderGeometry(cr * .25, cr * .32, mh, 6), stemMat); st.position.set(cos(ma) * mr, mh * .5, sin(ma) * mr);
-        const cp = new THREE.Mesh(new THREE.SphereGeometry(cr, 8, 6, 0, PI * 2, 0, PI * .58), capMat); cp.position.set(cos(ma) * mr, mh, sin(ma) * mr);
-        gl.add(st, cp);
-      }
-      gl.visible = false; G.add(gl);
-      this.bowlGlows.push(gl);
-      this.bowlSpots.push({ i, x: sx + bx, z: sz + bz, y: sy + .9 });
-      c.solids.push({ x: sx + bx, z: sz + bz, r: .42 });
-    }
-    this.G.add(G);
-    addLOD({ x: sx, z: sz, r: 0, near: [G], d: 210 });
+    const c = this.c, { x: X, z: Z } = this.shrine, Y = this.sy = height(X, Z), [px, pz] = onIslet(-9, 9), A = atan2(pz - Z, px - X), ca = cos(A), sa = sin(A), G = this.shrineG = new THREE.Group(), M = marble(Y, 1), near = [], far = [], N = g => near.push(g), B = g => { near.push(g); far.push(g); }, W = (x, z) => [X + x * ca - z * sa, Z + x * sa + z * ca], solid = (x, z, r, h = 9) => { const [a, b] = W(x, z); c.solids.push({ x: a, z: b, r, h }); }, q = dice(616);
+    G.position.set(X, Y, Z); G.rotation.y = -A; this.G.add(G); this.W = W; addShade(X, Z, 5.4, .35); floor(X, Z, 3.5);
+    // the floor: rings of worn slabs, a few gone, grass in their place
+    N(shade(worn(new THREE.CylinderGeometry(.98, 1.02, .24, 26, 1), .02), () => 1).toNonIndexed().translate(0, .0, 0)); [[1.02, 2.2, 9], [2.24, 3.5, 15]].forEach(([r0, r1, n], k) => { for (let i = 0; i < n; i++) { const e = noise(i * 1.7 + k * 9, 4 + k); if (e < .26) continue; N(wedge(r0, r1, i / n * 6.2832, (i + 1) / n * 6.2832, .26, i + k * 20).translate(0, -.02 + (e - .5) * .07, 0)); } }); for (let i = 0; i < 20; i++) { const e = noise(i * 1.3 + 40, 9); if (e < .3) continue; B(wedge(3.56, 4.12, i / 20 * 6.2832, (i + 1) / 20 * 6.2832, .30, i + 60).translate(0, -.16 + (e - .5) * .1, 0)); }
+    // eight columns once; two still carry the stone the bell hangs from
+    const K = .60, RC = 3.02, gate = .44, cols = [[gate, 1], [-gate, 1], [1.33, .42], [-1.30, .74], [2.10, .16], [-2.12, .28], [2.80, .60], [-2.86, .97]]; this.colsAt = []; cols.forEach(([a, f], i) => { const x = cos(a) * RC, z = sin(a) * RC, ry = q() * 6, t = i > 1 ? q.r(-.03, .03) : 0, C = (g, y) => put(g, x, y, z, t, ry, t); N(C(shaft(f, true, i + 21).scale(K, K, K), .08)); far.push(C(shaft(f, false, i + 21).scale(K, K, K), .08)); if (f === 1) { const y = .08 + 5.3 * K - .01; N(put(capital(true).scale(K, K, K), x, y, z, 0, .0, 0)); far.push(put(capital(false).scale(K, K, K), x, y, z)); } solid(x, z, .30, 3.2); this.colsAt.push([x, z, f]); });
+    const top = .08 + 5.3 * K + .30, gx = cos(gate) * RC, gz = sin(gate) * RC; B(put(block(.52, .40, gz * 2 + .74, .05, 5), gx, top + .20, 0)); N(put(block(.66, .11, gz * 2 + .92, .03, 5), gx, top + .455, 0)); for (const z of [-.95, -.32, .32, .95]) N(put(block(.05, .26, .16, .01, 1), gx + .27, top + .20, z)); B(put(block(.50, .36, 1.15, .06, 3), cos(.78) * 3.05 + .1, top - 3.36, sin(.78) * 3.15 + .5, .18, .9, .22)); solid(cos(.78) * 3.05 + .1, sin(.78) * 3.15 + .5, .42, .5);
+    // what came down lies where it fell
+    const lie = (x, z, a, n) => { for (let k = 0; k < n; k++) { const L = 5.3 / 5 * K, d = k * (L + q.r(.05, .28)), x1 = x + cos(a) * d, z1 = z + sin(a) * d, [wx, wz] = W(x1, z1); N(put(drum(k).scale(K, K, K), x1, height(wx, wz) - Y + .47 * K * .8, z1, 0, -a + q.r(-.14, .14), q.r(-.06, .06))); solid(x1, z1, .32, .5); } }; lie(-1.7, 3.9, 1.9, 4); lie(-3.9, -2.4, -2.5, 3); { const [wx, wz] = W(.9, 5.6); N(put(capital(true).scale(K, K, K), .9, height(wx, wz) - Y + .22, 5.6, 2.0, .7, .3)); }
+    // the altar with the shell on it, and the three bowls, each under its moon
+    B(turned([[0, .10], [.50, .10], [.52, .18], [.43, .24], [.36, .34], [.335, .60], [.35, .80], [.44, .90], [.60, .95], [.62, 1.02], [.58, 1.06], [0, 1.06]])); solid(0, 0, .52, 1.1); const moon = i => { const S = new THREE.Shape(); if (i === 2) S.absarc(0, 0, .115, 0, PI * 2); else { S.absarc(0, 0, .115, -PI / 2, PI / 2); i === 0 ? S.quadraticCurveTo(.115, 0, 0, -.115) : S.lineTo(0, -.115); } const g = new THREE.ExtrudeGeometry(S, { depth: .03, bevelEnabled: true, bevelSize: .008, bevelThickness: .008, bevelSegments: 2, curveSegments: 20 }); return shade(g, () => 1.18); };
+    this.bowlSpots = [2.35, PI, -2.35].map((a, i) => { const x = cos(a) * 1.72, z = sin(a) * 1.72, g = [turned([[0, .10], [.27, .10], [.28, .17], [.215, .22], [.19, .50], [.215, .62], [.33, .72], [.385, .84], [.40, .93], [.37, .945], [.33, .90], [.22, .81], [0, .785]], 26), new THREE.CircleGeometry(.001, 3)][0]; B(g.translate(x, 0, z)); N(put(moon(i), x * .83, .42, z * .83, 0, atan2(-x, -z), 0)); solid(x, z, .36, .95); const [wx, wz] = W(x, z); return { i, x: wx, z: wz, y: Y + .92, lx: x, lz: z }; });
+    const O = one(near), L = one(far); this.stone = this.add(O, M, G); const f = this.add(L, M, G, false); f.visible = false; addLOD({ x: X, z: Z, r: 4, near: [this.stone], far: [f], d: 74 });
+    // the stone by the steps
+    { const x = 4.55, z = 2.05, [wx, wz] = W(x, z), y = height(wx, wz) - Y, T = this.stele = new THREE.Group(), g = worn(new THREE.BoxGeometry(1.02, 1.72, .26, 6, 9, 2), .05), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > .5) p.setY(i, p.getY(i) + .16 * (1 - (p.getX(i) / .51) ** 2) - .10 * noise(p.getX(i) * 3 + 5, 2)); g.computeVertexNormals(); this.add(shade(g, (a, b) => .84 + .16 * ss(-.8, .6, b)).toNonIndexed(), M, T); const pic = new THREE.PlaneGeometry(.86, 1.29); const face = this.add(pic, carving(), T, false); face.position.set(0, .03, .142); T.position.set(x, y + .70, z); T.rotation.set(-.07, PI / 2 - .30, .035, 'YXZ'); G.add(T); solid(x, z, .42, 1.6); this.steleAt = { x: wx, z: wz }; }
+    // the bell, in the gate
+    this.bell = tideBell(); this.bell.position.set(gx, top - .01, 0); G.add(this.bell); { const [x, z] = W(gx, 0); this.bellAt = { x, z }; } this.bellHook = this.add(new THREE.TorusGeometry(.05, .016, 8, 18), rust(), G); this.bellHook.position.set(gx, top + .005, 0); this.bellHook.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(this.bellHook.geometry.attributes.position.count * 3).fill(1), 3));
+    // a scallop of stone that keeps the brush, sea fire once it has opened
+    const scallop = up => { const g = new THREE.SphereGeometry(.30, 40, 12, 0, PI * 2, 0, PI * .5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = atan2(x, z + .33), r = hypot(x, z) / .30, k = cos(a * 11) * ss(.15, .9, r); p.setXYZ(i, x * (1.15 + .05 * k), y * .55 + (up ? 1 : -1) * .012 * k, z * (1 + .05 * k)); } if (!up) { g.scale(1, -.6, 1); g.index.array.reverse(); } g.computeVertexNormals(); return shade(g, () => 1.05); };
+    const lo = this.add(scallop(false), M, G); lo.position.set(0, 1.165, 0); lo.rotation.y = PI / 2; const hinge = this.lid = new THREE.Group(); hinge.position.set(-.29, 1.17, 0); hinge.rotation.y = PI / 2; const hi = this.add(scallop(true), M, hinge); hi.position.z = .29; G.add(hinge);
+    const br = this.brushProp = new THREE.Group(), handle = new THREE.Mesh(new THREE.CylinderGeometry(.012, .008, .26, 8).rotateZ(PI / 2 - .1), oldWood('#4b3a2c')), ferrule = new THREE.Mesh(new THREE.CylinderGeometry(.014, .012, .035, 10).rotateZ(PI / 2 - .1).translate(.145, .014, 0), bronze()), tuft = new THREE.Mesh(new THREE.SphereGeometry(.02, 10, 8).scale(2.4, 1, 1).translate(.20, .018, 0), new THREE.MeshStandardMaterial({ color: '#9ffbe8', emissive: '#20c9b2', emissiveIntensity: 1.3, roughness: .5 })); br.add(handle, ferrule, tuft); br.position.set(-.05, 1.20, 0); br.rotation.y = .5; G.add(br);
+    this.fire = seaFire(.62, .95, .3); this.fire.position.set(0, 1.12, 0); this.fireHalo = halo(2.6, '#37e2cc', .9); this.fireHalo.position.set(0, 1.45, 0); this.firePool = pool(5.2, '#38d8c6'); this.firePool.position.y = .16; G.add(this.fire, this.fireHalo, this.firePool);
+    this.bowlGlows = this.bowlSpots.map(b => { const g = new THREE.Group(), m = this.add(SHROOM.g, SHROOM.m, g, false), h = halo(.62, '#4df0d8', .55); m.scale.setScalar(.62); h.position.y = .12; g.position.set(b.lx, .80, b.lz); g.add(m, h); G.add(g); return g; });
+    // ivy has the back of it
+    const ivy = creeper([[0, 2.6, 1.1], [1, 1.5, .8], [3, 2.2, 1.6], [6, 1.8, 1.5], [7, 2.9, 1.9]].map(([i, h, k]) => { const [x, z] = this.colsAt[i]; return { at: [x, .06, z], r: .30, taper: .2, w: 1.0, h, k: k * 1.4 }; }).concat([{ at: [gx - .27, top + .02, -.75], n: [-1, 0], w: .9, h: .5, k: 1.2 }]), 11); G.add(ivy); this.steps(M);
+    addLOD({ x: X, z: Z, r: 0, near: [this.shrineG], d: 420 }); addLOD({ x: X, z: Z, r: 0, near: [this.stele, ivy, lo, hinge, this.bellHook], d: 85 });
   }
-  buildChest() {
-    const s = this.s, c = this.c, cx = this.chest.x, cz = this.chest.z, cy = height(cx, cz);
-    const G = this.chestG = new THREE.Group(); G.position.set(cx, cy - .04, cz); G.rotation.y = -.7;
-    const wood = oldWood('#6b5846'), brass = new THREE.MeshStandardMaterial({ color: '#c9a24b', metalness: .65, roughness: .4 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(.84, .44, .50).translate(0, .22, 0), wood);
-    body.castShadow = body.receiveShadow = true; G.add(body);
-    this.chestLid = new THREE.Group(); this.chestLid.position.set(0, .44, -.24);
-    const lid = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, .86, 10, 1, false, 0, PI).rotateZ(PI / 2).translate(0, 0, .24), wood);
-    const clasp = new THREE.Mesh(new THREE.BoxGeometry(.10, .12, .05).translate(0, -.04, .49), brass);
-    lid.castShadow = true; this.chestLid.add(lid, clasp); G.add(this.chestLid);
-    this.G.add(G);
-    c.solids.push({ x: cx, z: cz, r: .52 });
-    addLOD({ x: cx, z: cz, r: 0, near: [G], d: 120 });
+  /** worn steps up from the spring */
+  steps(M) { const L = [], q = dice(818); let k = 0; for (let i = 1; i < 3; i++) { const [a, b] = ISLE_WAY[i - 1], [d, e] = ISLE_WAY[i], l = hypot(d - a, e - b), n = Math.round(l / .62); for (let j = 0; j < n; j++, k++) { const t = (j + .5) / n, [x, z] = onIslet(a + (d - a) * t, b + (e - b) * t), [x2, z2] = onIslet(d, e), [x1, z1] = onIslet(a, b), y = height(x, z); if (q() < .10 || k < 2) continue; L.push(put(block(.60, .22, 1.75 + q.r(-.2, .2), .05, 3), x, y - .045 + q.r(-.02, .015), z, q.r(-.03, .03), -atan2(z2 - z1, x2 - x1) + q.r(-.08, .08), q.r(-.03, .03))); } } const m = this.add(one(L), M); const [x, z] = onIslet(-3, 15); addLOD({ x, z, r: 5, near: [m], d: 95 }); }
+  buildTrident() {
+    const c = this.c, { x, z } = this.tridentAt, y = height(x, z), G = this.tridentG = new THREE.Group(), M = marble(y, 1); G.position.set(x, y, z); this.G.add(G); this.add(one([block(1.35, .34, 1.35, .07, 4).translate(0, .06, 0), put(block(.98, .62, .98, .06, 4), 0, .50, 0, 0, .07, 0), put(block(1.12, .14, 1.12, .04, 4), 0, .87, 0, 0, .07, 0), put(block(.7, .3, .5, .08, 2), 1.0, .06, .5, .1, .6, .2), put(block(.5, .26, .4, .08, 2), -.8, .02, .9, .2, 1.6, -.1)]), M, G); G.add(creeper([{ at: [-.02, .05, .52], n: [0, 1], w: .8, h: .85, k: 1.3 }, { at: [-.52, .05, 0], n: [-1, 0], w: .8, h: .7, k: 1 }], 23));
+    const t = this.tridentProp = makeWeaponMesh('trident'); t.position.set(0, 1.72, 0); t.rotation.set(.05, .65, -.05); G.add(t); this.tridentHalo = halo(.8, '#69e8d4', .35); this.tridentHalo.position.y = 2.6; G.add(this.tridentHalo); c.solids.push({ x, z, r: .66, h: 1 }); addShade(x, z, 1.6, .5); floor(x, z, .9); addLOD({ x, z, r: 0, near: [G], d: 110 });
   }
-  buildTridentRelic() {
-    const s = this.s, c = this.c, tx = this.tridentAt.x, tz = this.tridentAt.z, ty = height(tx, tz);
-    const G = this.tridentG = new THREE.Group(); G.position.set(tx, ty, tz);
-    const plinth = mergeGeometries([
-      new THREE.CylinderGeometry(.68, .82, .38, 10).translate(0, .16, 0),
-      new THREE.CylinderGeometry(.42, .56, .28, 9).translate(0, .44, 0),
-    ]);
-    s.mesh(plinth, fieldstone(), G);
-    this.tridentProp = makeWeaponMesh('trident');
-    this.tridentProp.position.set(0, .92, 0);
-    this.tridentProp.rotation.set(.10, .65, -.06);
-    G.add(this.tridentProp);
-    this.G.add(G);
-    c.solids.push({ x: tx, z: tz, r: .58 });
-    addLOD({ x: tx, z: tz, r: 0, near: [G], d: 130 });
+  /** where the hermit lived: a lean-to that has given up, a ring of stones, a chest */
+  buildCamp() {
+    const c = this.c, G = this.campG = new THREE.Group(), [x, z] = onIslet(-22, -50), y = height(x, z), q = dice(44), W = driftwood(), L = [], g = (u, w) => { const [a, b] = [x + u, z + w]; return height(a, b) - y; }, pole = (a, b, r, s) => L.push(timber([a, a.clone().lerp(b, .5).add(v(q.r(-.06, .06), q.r(-.02, .08), q.r(-.06, .06))), b], t => r * (1 - .3 * t), { seg: 7, rings: 7, seed: s, rough: .15 })); G.position.set(x, y, z); this.G.add(G);
+    const F = [[-1.6, .4], [1.5, .1]]; for (const [i, [a, b]] of F.entries()) { pole(v(a, g(a, b) - .3, b), v(a + .1, 2.0 - i * .35, b - .05), .06, i + 2); } pole(v(-1.95, 2.02, .36), v(1.95, 1.58, .02), .055, 7); for (let i = 0; i < 7; i++) { const u = -1.6 + i * .52; if (i === 4) continue; pole(v(u, 1.98 - i * .06, .25 - i * .03), v(u + q.r(-.2, .2), g(u, -2.1) + .02, -2.0 + q.r(-.2, .2)), .034, i + 11); } pole(v(.6, g(.6, -1) + .06, -1.6), v(2.4, g(2.4, .2) + .05, -.4), .036, 31);
+    this.add(mergeGeometries(L), W, G); const sail = this.add(tornSail(3.3, 3.5, 12), cloth('#d8ccb2'), G); sail.position.set(-.35, 1.96, .22); sail.rotation.set(-2.52 + PI, 0, -.10); sail.rotation.x = .78; // the cloth lies back over the poles
+    const ring = []; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28, r = .52 + q.r(-.04, .05), s = q.r(.11, .17), X = 1.5 + cos(a) * r, Z = 2.1 + sin(a) * r; ring.push(boulder(i + 60, { detail: 2 }).scale(s, s, s).rotateY(i).translate(X, g(X, Z) + s * .35, Z)); } this.add(mergeGeometries(ring), stoneMat(bake(), 'any', { color: '#b4a995' }), G); const ash = this.add(new THREE.CircleGeometry(.5, 20).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: '#2d2925', roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }), G, false); ash.position.set(1.5, g(1.5, 2.1) + .025, 2.1); ash.rotation.set(0, 0, 0); const log = this.add(driftLog(1), W, G); log.scale.setScalar(.55); log.position.set(2.9, g(2.9, 2.6) + .06, 2.7); log.rotation.y = 1.2; for (const [a, b, r] of [[1.42, 2.05, .3], [1.6, 2.2, 1.9]]) { const o = this.add(branch(r > 1 ? 3 : 2), W, G); o.scale.set(.5, .8, .5); o.position.set(a, g(a, b) + .04, b); o.rotation.y = r; }
+    const C = this.box = coffer({ W: .96, H: .42, D: .56, color: '#6f6250', seed: 21 }), { x: X, z: Z } = this.chest; C.G.position.set(X, height(X, Z) - .03, Z); C.G.rotation.y = 2.5; C.G.rotation.z = .03; this.G.add(C.G); this.loot = hoard(.17, 30, 8); this.loot.position.y = .10; C.G.add(this.loot); const cl = this.lootCloth = this.add(new THREE.SphereGeometry(.2, 18, 8, 0, 6.3, 0, 1.5).scale(1.2, .42, .8), cloth('#c5604f'), C.G); cl.position.set(-.16, .13, 0); this.chestLid = C.lid;
+    c.solids.push({ x: X, z: Z, r: .50, h: .6 }, { x: x + 1.5, z: z + 2.1, r: .5, h: .3 }, ...F.map(([a, b]) => ({ x: x + a, z: z + b, r: .12 }))); addShade(x, z - .8, 2.4, .6); floor(x + .4, z + .6, 3.0); addLOD({ x, z, r: 0, near: [G, C.G], d: 110 });
   }
-  buildFlora() {
-    const s = this.s;
-    // Pickable glowcap mushrooms, water lilies, and red bugloss on Coral Islet (wired directly into s.forage.spots!)
-    const mushPts = [
-      [-16, 14], [-6, 16], [-18, 5], [-9, 1],
-      [-2, 13], [4, 2], [16, -2], [-12, -10],
-    ];
-    const capM = new THREE.MeshStandardMaterial({ color: '#78ffe8', emissive: '#1ea898', emissiveIntensity: 1.05, roughness: .45 });
-    const mushParts = [];
-    for (let k = 0; k < 6; k++) {
-      const a = k / 6 * PI * 2, r = k ? .12 + (k % 2) * .06 : 0, h = k ? .10 + (k % 3) * .04 : .18, cr = k ? .065 + (k % 2) * .025 : .10;
-      mushParts.push(new THREE.CylinderGeometry(cr * .25, cr * .32, h, 5).translate(cos(a) * r, h * .5, sin(a) * r));
-      mushParts.push(new THREE.SphereGeometry(cr, 7, 5, 0, PI * 2, 0, PI * .58).translate(cos(a) * r, h, sin(a) * r));
-    }
-    const mushGeo = mergeGeometries(mushParts);
-    const mIM = new THREE.InstancedMesh(mushGeo, capM, mushPts.length);
-    mIM.castShadow = true;
-    const O = new THREE.Object3D();
-    mushPts.forEach(([dx, dz], i) => {
-      const x = ISLET.x + dx, z = ISLET.z + dz, y = height(x, z);
-      O.position.set(x, y, z); O.rotation.set(0, i * 1.3, 0); O.scale.setScalar(.95 + (i % 3) * .18); O.updateMatrix();
-      mIM.setMatrixAt(i, O.matrix);
-      s.forage.spots.push({ id: 'mushroom', label: 'Pick glowing mushrooms', n: 2, x, z, m: mIM, i, matrix: O.matrix.clone(), back: 0 });
-    });
-    mIM.instanceMatrix.needsUpdate = true; this.G.add(mIM);
+  /** the windy side: half a boat, ribs and planks, a spar with a rag of sail on it */
+  buildWreck() {
+    const c = this.c, { x, z } = this.wreckAt, y = height(x, z), G = new THREE.Group(), W = driftwood(), w = oldWood('#7d6c58', .92, true), q = dice(72), L = [], gy = (a, b) => height(x + a, z + b) - y; G.position.set(x, y, z); this.G.add(G);
+    L.push(timber([v(-3.4, gy(-3.4, 0) + .05, 0), v(-1, gy(-1, 0) - .05, .05), v(1.5, gy(1.5, 0) - .04, 0), v(3.3, gy(3.3, .1) + .35, .1), v(4.1, 1.5, .12)], () => .10, { seg: 7, rings: 14, seed: 5 })); for (let i = 0; i < 9; i++) { const u = -2.9 + i * .72, k = 1 - .16 * Math.abs(i - 4) / 4; for (const s of [-1, 1]) { if (s > 0 && (i === 2 || i === 6) || s < 0 && i === 5) continue; const h = k * q.r(.75, 1.25) * (s > 0 ? .8 : 1.15), wd = 1.12 * k; L.push(timber([v(u, gy(u, 0) - .06, 0), v(u + .02, gy(u, 0) + .10, s * wd * .62), v(u + q.r(-.05, .05), .45 * h + gy(u, s), s * wd), v(u + q.r(-.08, .08), h, s * wd * 1.06)], t => .055 * (1.1 - .35 * t), { seg: 6, rings: 8, seed: i * 2 + s + 30, torn: .12 })); } }
+    this.add(mergeGeometries(L), W, G); const P = []; for (let i = 0; i < 8; i++) { const u = q.r(-2.6, 1.2), k = i % 5; P.push(plank(q.r(1.4, 2.8), .17, .03, q).rotateX(-1.18 + .30 * k * .2).translate(u, .14 + k * .16, -(.72 + k * .085))); } for (let i = 0; i < 6; i++) { const a = q.r(-4, 4), b = q.r(1.6, 3.4); P.push(plank(q.r(.8, 1.9), .16, .03, q).rotateX(PI / 2 + q.r(-.1, .1)).rotateY(q() * 6).translate(a, gy(a, b) + .03, b)); } this.add(mergeGeometries(P), w, G);
+    const h = this.add(hullPiece(9, 0), w, G); h.position.set(3.9, gy(3.9, 2.8) + .05, 2.8); h.rotation.set(-1.25, .7, .1); const m = this.add(spar(4.6, .085, .055, 4), W, G); m.position.set(-3.4, gy(-3.4, 2.5) - .35, 2.4); m.rotation.set(.30, .4, .42); const sail = this.sail = this.add(tornSail(1.7, 1.5, 9), cloth('#cfc4ac'), G); sail.position.set(-4.45, 2.7, 2.95); sail.rotation.set(.1, .5, .42); for (const [a, b, r, k, s] of [[6.2, -3, .5, 0, 1], [-6, -4.5, 2.2, 1, .9], [9.5, 3.5, 1.1, 1, 1.15]]) { const o = this.add(driftLog(k), W, G); o.scale.setScalar(s); o.position.set(a, gy(a, b) - .02, b); o.rotation.y = r; }
+    for (let i = -2; i < 3; i++) c.solids.push({ x: x + i * 1.3, z, r: .85, h: 1.1 }); addShade(x, z, 3.2, .45); addLOD({ x, z, r: 0, near: [G], d: 170 });
+  }
+  /** the flat off the lagoon: coral heads that come close under the surface, and shells that shut when she steps near */
+  buildReef() {
+    const q = dice(6021), L = [], a0 = ISLET.a - 1.52, C = (c, k) => new THREE.Color(c).multiplyScalar(k), tint = (g, f) => { const p = g.attributes.position, A = new Float32Array(p.count * 3), n = g.attributes.normal; for (let i = 0; i < p.count; i++) f(p.getX(i), p.getY(i), p.getZ(i), n ? n.getY(i) : 1).toArray(A, i * 3); g.setAttribute('color', new THREE.BufferAttribute(A, 3)); for (const k in g.attributes) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return g.index ? g.toNonIndexed() : g; }, HUE = ['#c98f6a', '#b9a35c', '#a8697a', '#8d9a5e', '#d0a98c', '#7f6f9a']; const spots = [];
+    for (let i = 0; i < 900 && spots.length < 120; i++) { const a = a0 + q.r(-.62, .62), io = q.r(9, 36), [x, z] = [ISLET.x + cos(a) * (this.shoreAt(a) + io), ISLET.z + sin(a) * (this.shoreAt(a) + io)], y = height(x, z), s = q.r(.35, 1.0) * (1 + .7 * ss(16, 28, io)); if (noise(x * .13, z * .13) < .40 || spots.some(p => hypot(p[0] - x, p[1] - z) < (p[2] + s) * .8)) continue; spots.push([x, z, s]); const col = HUE[q() * 6 | 0], top = min(-.12, y + s * 1.05), h = max(.25, top - y), kind = q();
+      if (kind < .42) { const g = boulder(200 + i, { detail: 3, n: 14, flat: .9, rough: .10 }).scale(s, h, s).translate(x, y + h * .12, z); L.push(tint(g, (X, Y, Z, n) => { const m = .5 + .5 * sin(noise(X * 5, Z * 5 + Y * 4) * 34); return C(col, (.45 + .55 * m) * (.55 + .45 * max(0, n))); })); }
+      else if (kind < .72) { for (let k = 0; k < 3; k++) { const r = s * q.r(.5, 1) * (1 - k * .18), g = new THREE.CylinderGeometry(r, r * .22, .16, 22, 2), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const X = p.getX(j), Z = p.getZ(j), e = 1 + .16 * sin(atan2(Z, X) * 5 + k) + .07 * sin(atan2(Z, X) * 13); p.setX(j, X * e); p.setZ(j, Z * e); } g.computeVertexNormals(); L.push(tint(g.translate(x + q.r(-.3, .3) * s, y + h * (.45 + k * .25), z + q.r(-.3, .3) * s), (X, Y, Z, n) => C(col, .55 + .5 * max(0, n) * (.7 + .5 * noise(X * 22, Z * 22))))); } }
+      else for (let k = 0; k < 15; k++) { const a = k * 2.4, r = s * .55 * sqrt(k / 15), l = h * q.r(.6, 1), t = .30 + .4 * r / s, g = new THREE.CylinderGeometry(.018, .05, l, 6, 3).translate(0, l / 2, 0).rotateZ(-t).rotateY(-a).translate(x + cos(a) * r, y, z + sin(a) * r); L.push(tint(g, (X, Y) => C(col, .5 + .8 * ss(y, y + h, Y)))); } }
+    const m = this.reef = this.add(mergeGeometries(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), this.G, false); const [x, z] = onIslet(0, -84); addLOD({ x, z, r: 22, near: [m], d: 62 });
+    this.clams = [[-.30, 13], [.12, 17], [.38, 12]].map(([da, io], i) => { const a = a0 + da, x = ISLET.x + cos(a) * (this.shoreAt(a) + io), z = ISLET.z + sin(a) * (this.shoreAt(a) + io); return { i, x, z }; });
+  }
+  shoreAt(a) { let r = 40; while (isletOffshore(ISLET.x + cos(a) * r, ISLET.z + sin(a) * r) < 0) r += .5; return r; }
+  /** on top: a cairn somebody built to sit against, and a bottle in it */
+  buildTop() { const c = this.c, q = dice(1212), L = []; const [x, z] = onIslet(12.6, 59.2), y = height(x, z); for (let i = 0; i < 26; i++) { const lay = floor_(i / 7), r = .62 - lay * .14, a = i * 2.4, s = .26 - lay * .035; L.push(boulder(i + 300, { detail: 2, flat: .55 }).scale(s * q.r(.9, 1.3), s, s).rotateY(a).translate(x + cos(a) * r * q.r(.3, 1), y + .06 + lay * .19, z + sin(a) * r * q.r(.3, 1))); } const m = this.add(mergeGeometries(L), stoneMat(bake(), 'any', { color: '#cfc6b0' })); const b = this.bottle = this.add(new THREE.LatheGeometry([[0, 0], [.036, .002], [.040, .012], [.040, .13], [.034, .16], [.014, .19], [.013, .235], [.017, .237], [.017, .25], [.0, .25]].map(k => new THREE.Vector2(...k)), 18), new THREE.MeshPhysicalMaterial({ color: '#7fae92', roughness: .12, transparent: true, opacity: .72, clearcoat: 1 })); b.position.set(x - .5, y + .13, z - .42); b.rotation.set(1.2, .6, .3); this.cairn = { x, z }; c.solids.push({ x, z, r: .72, h: .8 }); addLOD({ x, z, r: 0, near: [m, b], d: 130 }); }
 
-    // Floating water lilies in the tidal spring pool
-    const lilyPts = [[-3.2, -1.8], [2.8, -2.5], [3.6, 2.2], [-2.1, 3.0], [.4, -.4]];
-    const padG = new THREE.CircleGeometry(.34, 12, .25, PI * 1.85).rotateX(-PI / 2);
-    const petG = []; for (let p = 0; p < 7; p++) { const a = p / 7 * PI * 2; petG.push(new THREE.ConeGeometry(.065, .17, 4).rotateZ(.9).rotateY(a).translate(cos(a) * .07, .06, sin(a) * .07)); }
-    const lPadIM = new THREE.InstancedMesh(padG, new THREE.MeshStandardMaterial({ color: '#3b7b38', roughness: .65, side: THREE.DoubleSide }), lilyPts.length);
-    const lFlwIM = new THREE.InstancedMesh(mergeGeometries(petG), new THREE.MeshStandardMaterial({ color: '#f7c5d2', roughness: .5 }), lilyPts.length);
-    lilyPts.forEach(([dx, dz], i) => {
-      const x = this.pool.x + dx, z = this.pool.z + dz, y = this.pool.y + .025;
-      O.position.set(x, y, z); O.rotation.set(0, i * 1.7, 0); O.scale.setScalar(1); O.updateMatrix();
-      lPadIM.setMatrixAt(i, O.matrix); lFlwIM.setMatrixAt(i, O.matrix);
-      s.forage.spots.push({ id: 'lily', label: 'Pick water lily', n: 1, x, z, m: lFlwIM, i, matrix: O.matrix.clone(), back: 0 });
-    });
-    lPadIM.instanceMatrix.needsUpdate = true; lFlwIM.instanceMatrix.needsUpdate = true;
-    this.G.add(lPadIM, lFlwIM);
-
-    // Crimson red bugloss spikes on the crag slopes
-    const bugPts = [[-20, 11], [-14, 19], [-5, 19], [-21, -2], [-2, -2]];
-    const bGeo = mergeGeometries([
-      new THREE.CylinderGeometry(.03, .06, .95, 6).translate(0, .48, 0),
-      new THREE.ConeGeometry(.14, .75, 7).translate(0, .78, 0),
-    ]);
-    const bIM = new THREE.InstancedMesh(bGeo, new THREE.MeshStandardMaterial({ color: '#c82a38', roughness: .72 }), bugPts.length);
-    bIM.castShadow = true;
-    bugPts.forEach(([dx, dz], i) => {
-      const x = ISLET.x + dx, z = ISLET.z + dz, y = height(x, z);
-      O.position.set(x, y, z); O.rotation.set(0, i * 1.1, 0); O.scale.setScalar(.9 + (i % 3) * .18); O.updateMatrix();
-      bIM.setMatrixAt(i, O.matrix);
-      s.forage.spots.push({ id: 'bugloss', label: 'Pick red bugloss', n: 2, x, z, m: bIM, i, matrix: O.matrix.clone(), back: 0 });
-    });
-    bIM.instanceMatrix.needsUpdate = true; this.G.add(bIM);
-  }
   sync() {
-    for (let i = 0; i < 3; i++) this.bowlGlows[i].visible = !!this.bowls[i];
-    this.beacon.visible = this.solved;
-    this.brushProp.visible = !this.solved;
-    this.chestLid.rotation.x = this.chestOpen ? -1.45 : 0;
-    if (this.tridentProp) this.tridentProp.visible = !this.gotTrident;
+    for (let i = 0; i < 3; i++) this.bowlGlows[i].visible = !!this.bowls[i]; const on = this.solved; this.fire.visible = this.fireHalo.visible = this.firePool.visible = on; this.brushProp.visible = !on; if (!this.opening) this.lid.rotation.x = on ? -1.25 : 0;
+    this.chestLid.rotation.x = this.chestOpen ? -1.75 : 0; this.loot.visible = this.lootCloth.visible = !this.chestOpen; this.tridentProp.visible = this.tridentHalo.visible = !this.gotTrident; this.denPearls.visible = !this.got.den; this.denLid.rotation.x = this.got.den ? -1.0 : -.16; this.bottle.visible = !this.got.top;
   }
+  // ---- the bell and the bowls
+  /** bronze, low, with its own beat: two tones that do not quite agree */
+  toll(k = 1) { const c = this.c.sound; for (const [f, a, d, w] of [[131, .16, 5.2, 0], [132.1, .13, 5.0, 0], [262, .10, 3.6, 0], [313, .085, 3.0, .005], [394, .05, 2.0, 0], [527, .045, 1.5, 0], [790, .022, .8, 0]]) c.tone?.(f, f * .998, d, a * k, 'sine', w); c.burst?.(1900, .05, .10 * k, 'bandpass', 1.2, 900); }
   fillBowl(i) {
-    const s = this.s, c = this.c;
-    if (this.bowls[i]) return;
-    if (!(s.items.mushroom > 0)) return c.toast('Each tide-bowl wants a glowing mushroom. Plenty grow round the crag.', 3400);
-    s.items.mushroom--;
-    this.bowls[i] = 1;
-    this.sync();
-    c.sound.chime(.22);
-    const b = this.bowlSpots[i];
-    for (let k = 0; k < 14; k++) c.fx.emit(b.x + (Math.random() - .5) * .35, b.y + .1, b.z + (Math.random() - .5) * .35, (Math.random() - .5) * .8, .8 + Math.random() * 1.1, (Math.random() - .5) * .8, .045, 1.5, [.4, 2.4, 2.1], 1, -.2);
-    const n = this.bowls.filter(Boolean).length;
-    if (n < 3) {
-      c.toast(`Sea-fire catches in the stone (${n} of 3 bowls lit).`, 2800);
-    } else {
-      this.awaken();
-    }
-    s.dirty = true; s.save();
+    const s = this.s, c = this.c; if (this.bowls[i]) return; if (!(s.items.mushroom > 0)) return c.toast(s.flags.isleread ? 'A cap that glows goes in here. There were some in the shade by the spring.' : 'Dry as a bone. The stone is stained green, as if something used to glow in it.', 3800);
+    s.items.mushroom--; this.bowls[i] = 1; s.busy = .5; this.sync(); c.sound.chime(.10 + i * .12); const b = this.bowlSpots[i]; for (let k = 0; k < 14; k++) c.fx.emit(b.x + (R_() - .5) * .35, b.y + .1, b.z + (R_() - .5) * .35, (R_() - .5) * .8, .8 + R_() * 1.1, (R_() - .5) * .8, .03, 1.5, [.4, 2.4, 2.1], 1, -.2);
+    const n = this.bowls.filter(Boolean).length; c.toast(['', 'It catches at once. The stone round it hums a little.', 'Two. The hum is lower now. It comes from the bell.', 'All three. The bell is trembling, and nobody has touched it.'][n], 3400); s.dirty = true; s.save();
   }
+  ringBell() {
+    const s = this.s, c = this.c, full = this.bowls.every(Boolean); s.busy = .6; s.hands?.take?.(this.bellAt.x, this.sy + 1.65, this.bellAt.z, () => { }, 'open'); this.bellT = 1; this.swing = 1; c.input.rumble(.35, 220);
+    if (!full) { this.toll(.45); if (!this.dull || c.time() > this.dull) { this.dull = c.time() + 25; c.toast('A small sound for such a big bell. As if it were holding its breath.', 3200); } return; }
+    this.toll(1); this.answer(); if (!this.solved) this.awaken(); else if (!this.told || c.time() > this.told) { this.told = c.time() + 90; c.toast(['The whole strait rings back.', 'They come every time. So do I.', 'Clear bronze over salt water.'][R_() * 3 | 0], 2600); }
+  }
+  /** what rises when it rings: light runs out over the water, and dolphins come through the strait to look */
+  answer() { this.wave = 0; const P = this.c.wild?.pod; if (P && P.k < 0) { const dir = R_() < .5 ? 1 : -1; Object.assign(P, { k: 0, t: 0, v: 7, dir, a: ISLET.a - dir * .13, o: 40, n: 4, sp: [0, 1, 2, 3].map(i => [i * .5 + R_() * .3, (R_() - .5) * 8]) }); } }
   awaken() {
-    const s = this.s, c = this.c;
-    this.solved = true;
-    this.bellT = 1.4;
-    this.sync();
-    c.sound.tada(true);
-    c.sound.chime(.35);
-    c.input.rumble(.55, 320);
-    for (let k = 0; k < 36; k++) {
-      const a = Math.random() * PI * 2, r = Math.random() * 2.4;
-      c.fx.emit(this.shrine.x + cos(a) * r, this.shrineG.position.y + 1.2 + Math.random() * 1.8, this.shrine.z + sin(a) * r, cos(a) * .7, 1.0 + Math.random() * 1.6, sin(a) * .7, .055, 2.4, [.35, 2.6, 2.2], 1, -.25);
-    }
-    if (!(s.items.glowbrush > 0)) s.add('glowbrush', 1);
-    s.flag('islet_shrine');
-    s.deeds.hit('islet_shrine');
-    s.card(SHRINE_CARD, 'Luminous brush', 'The tide-bell rang across the strait. Glowing dye is now unlocked for clothes, hair, and horse manes.', 'Tidebell Shrine', 7200);
-    s.dirty = true; s.save();
+    const s = this.s, c = this.c; this.solved = true; this.opening = 1.6; this.sync(); this.brushProp.visible = true; c.input.rumble(.55, 420); if (!(s.items.glowbrush > 0)) s.add('glowbrush', 1); s.flag('islet_shrine'); s.deeds.hit('islet_shrine');
+    setTimeout(() => { c.sound.tada(true); s.card(SHRINE_CARD, 'Luminous brush', 'The shell opened when the sea answered. Glowing dye, for cloth, hair and manes.', 'Tidebell Shrine', 7200); }, 1500); s.dirty = true; s.save();
   }
+  read() { const s = this.s; s.busy = .5; if (!s.flags.isleread) s.flag('isleread'); this.c.toast('Three moons over three bowls, and in each a cap that shines. Then the bell. Then whatever that is, jumping.', 5200); }
   openChest() {
-    const s = this.s, c = this.c;
-    if (this.chestOpen) return;
-    this.chestOpen = true;
-    this.sync();
-    s.busy = .8;
-    c.sound.creak?.(); c.sound.tada(false);
-    s.add('gold', 12); s.add('clam', 4);
-    const got = [];
-    for (const id of ISLET_CLOTHES) if (LOOKS.has(id) && !s.items[id]) { s.items[id] = 1; (s.ward.news ??= new Set()).add(id); got.push(WEAR[id]?.[1] || id); }
-    c.toast(got.length ? `A hermit’s sea chest! Found ${got.join(', ')} and twelve gold coins.` : 'A hermit’s sea chest! Twelve gold coins and reef shells.', 4400);
-    if (got.length) s.ward.tell();
-    s.dirty = true; s.save();
+    const s = this.s, c = this.c; if (this.chestOpen) return; this.chestOpen = true; this.lidT = 0; s.busy = .9; c.sound.creak?.(); s.hands?.take?.(this.chest.x, height(this.chest.x, this.chest.z) + .5, this.chest.z, () => { }, 'open'); s.add('gold', 12); s.add('clam', 4); const got = []; for (const id of ISLET_CLOTHES) if (LOOKS.has(id) && !s.items[id]) { s.items[id] = 1; (s.ward.news ??= new Set()).add(id); got.push(WEAR[id]?.[1] || id); }
+    setTimeout(() => { c.sound.tada(false); this.loot.visible = this.lootCloth.visible = false; }, 700); const L = got.map(q => q.toLowerCase()); c.toast(L.length ? `Whoever lived here folded everything neatly. ${L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L.at(-1) : L[0]}, and twelve gold coins.`.replace(/\. (.)/, (_, k) => '. ' + k.toUpperCase()) : 'Twelve gold coins and some clams. Whoever lived here had no use for them either.', 4800); if (got.length) s.ward.tell(); s.dirty = true; s.save();
   }
   takeTrident() {
-    const s = this.s, c = this.c;
-    if (this.gotTrident) return;
-    this.gotTrident = true;
-    this.sync();
-    s.busy = .7;
-    s.add('trident', 1);
-    if (s.ward && !s.ward.equipped?.('weapon')) s.ward.equip('trident');
-    c.sound.chime(.28);
-    c.sound.tada(false);
-    const tx = this.tridentAt.x, tz = this.tridentAt.z, ty = height(tx, tz) + 1.1;
-    for (let k = 0; k < 18; k++) c.fx.emit(tx + (Math.random() - .5) * .5, ty + Math.random() * .8, tz + (Math.random() - .5) * .5, (Math.random() - .5) * 1.1, .8 + Math.random() * 1.2, (Math.random() - .5) * 1.1, .042, 1.4, [.38, 2.3, 1.9], 1, -.2);
-    c.toast('A sea-king’s bronze trident! Wide thrust, heavy knockback, and ready to charge from horseback.', 4400);
-    s.dirty = true; s.save();
+    const s = this.s, c = this.c; if (this.gotTrident) return; this.gotTrident = true; s.busy = .7; s.hands?.take?.(this.tridentAt.x, this.tridentG.position.y + 1.5, this.tridentAt.z, () => { }, 'open'); this.sync(); s.add('trident', 1); if (s.ward && !s.ward.equipped?.('weapon')) s.ward.equip('trident'); c.sound.chime(.28); c.sound.tada(false); const { x, z } = this.tridentAt, y = this.tridentG.position.y + 1.4; for (let k = 0; k < 14; k++) c.fx.emit(x + (R_() - .5) * .4, y + R_() * .8, z + (R_() - .5) * .4, (R_() - .5) * 1.1, .8 + R_() * 1.2, (R_() - .5) * 1.1, .03, 1.4, [.38, 2.3, 1.9], 1, -.2);
+    c.toast('It comes out of the stone as if it had been waiting for somebody to ask. Bronze, and longer than I am.', 4400); s.dirty = true; s.save();
   }
-  actions(near, R) {
-    if (hypot(R.x - ISLET.x, R.z - ISLET.z) > 65) return;
-    if (!this.solved) {
-      near(this.shrine.x, this.shrine.z, 2.2, 'Read the shrine stone', () => {
-        this.c.toast('Three tide-bowls wait for caps that remember the moon. Fill all three with glowcaps.', 4200);
-      });
-      for (const b of this.bowlSpots) {
-        if (!this.bowls[b.i]) near(b.x, b.z, 1.9, 'Place glowcap in bowl', () => this.fillBowl(b.i));
-      }
-    } else {
-      near(this.shrine.x, this.shrine.z, 2.4, 'Ring the tide-bell', () => {
-        this.bellT = 1.1; this.c.sound.chime(.30);
-        for (let k = 0; k < 16; k++) this.c.fx.emit(this.shrine.x + (Math.random() - .5) * 1.4, this.shrineG.position.y + 2.2, this.shrine.z + (Math.random() - .5) * 1.4, (Math.random() - .5) * .9, .9 + Math.random(), (Math.random() - .5) * .9, .045, 1.8, [.35, 2.4, 2.1], 1, -.2);
-        this.c.toast('Clear bronze over salt water.', 2200);
-      });
-    }
-    if (!this.chestOpen) {
-      near(this.chest.x, this.chest.z, 2.1, 'Open the sea chest', () => this.openChest());
-    }
-    if (!this.gotTrident) {
-      near(this.tridentAt.x, this.tridentAt.z, 2.2, 'Pull the sea-trident', () => this.takeTrident());
-    }
+  openDen() { const s = this.s, c = this.c; if (this.got.den) return; this.got.den = 1; s.busy = .8; c.sound.creak?.(); s.hands?.take?.(this.den.x, this.denG.position.y + .3, this.den.z, () => { }, 'open'); s.add('gold', 8); s.add('clam', 2); s.add('mushroom', 3); if (s.items.coralneck !== undefined || WEAR.coralneck) s.ward?.got?.('coralneck', true); c.sound.chime(.3); this.sync(); c.toast('In the shell a red coral necklace, and some gold. On the wall over it, days in rows of five. I stop counting at nine hundred.', 5600); s.flag('isleden'); s.dirty = true; s.save(); }
+  openTop() { const s = this.s, c = this.c; if (this.got.top) return; this.got.top = 1; s.busy = .7; s.hands?.take?.(this.cairn.x, height(this.cairn.x, this.cairn.z) + .3, this.cairn.z, () => { }, 'open'); this.sync(); c.sound.rustle?.(); s.eye.look(ISLET.x, ISLET.z, 330); s.diary.news = true; c.toast('A drawing of this coast, rolled up in a bottle. The hand is shaky, the coast is right. I copy it onto my map.', 5000); s.flag('isletop'); s.dirty = true; s.save(); }
+  openClam(q) { const s = this.s, c = this.c; q.back = c.time() + 420; s.busy = .6; s.hands?.take?.(q.x, height(q.x, q.z) + .2, q.z, () => { }, 'open'); c.sound.rustle?.(); const lucky = !s.flags.islepearl; s.add('clam', 2); if (lucky) { s.flag('islepearl'); s.add('gold', 3); c.toast('Two clams, and wedged under them three coins. The sea has pockets.', 3400); } }
+  salvage() { const s = this.s, c = this.c; this.wreckDay = s.diary.page.n; s.busy = .9; c.sound.creak?.(); s.add('boards', 2); s.add('wood', 1); if (!this.got.wreck) { this.got.wreck = 1; s.add('cloth', 1); s.add('bandage', 1); c.toast('Two good boards, and a dry corner of the sail. The rest is for the wind.', 3600); } else c.toast('The last storm loosened two more boards.', 2600); s.dirty = true; s.save(); }
+  actions(near, P) {
+    if (isletOffshore(P.x, P.z) > 40) return; const s = this.s; this.beasts.actions(near, P);
+    if (hypot(P.x - this.shrine.x, P.z - this.shrine.z) < 9) { for (const b of this.bowlSpots) if (!this.bowls[b.i]) near(b.x, b.z, 1.35, s.items.mushroom > 0 ? 'Put a glowing cap in' : 'Look into the bowl', () => this.fillBowl(b.i)); near(this.bellAt.x, this.bellAt.z, 1.7, 'Ring the bell', () => this.ringBell()); near(this.steleAt.x, this.steleAt.z, 1.7, 'Look at the carving', () => this.read()); }
+    if (!this.chestOpen) near(this.chest.x, this.chest.z, 1.9, 'Open the chest', () => this.openChest()); if (!this.gotTrident) near(this.tridentAt.x, this.tridentAt.z, 2.0, 'Pull out the trident', () => this.takeTrident()); if (!this.got.den) near(this.den.x, this.den.z, 1.8, 'Open the shell', () => this.openDen()); if (!this.got.top) near(this.cairn.x, this.cairn.z, 1.8, 'Take the bottle', () => this.openTop()); if (this.wreckDay !== s.diary.page.n) near(this.wreckAt.x, this.wreckAt.z, 2.6, 'Pull boards loose', () => this.salvage()); for (const q of this.clams) if (!(q.back > this.c.time())) near(q.x, q.z, 1.8, 'Feel under the coral', () => this.openClam(q));
   }
-  marks(add) {
-    if (this.s.seen.islet) add('shrine', this.shrine.x, this.shrine.z, 'Tidebell Shrine', this.solved ? '#66f0df' : '#ffd27a', 1);
-  }
-  mapMarks() {
-    return this.s.seen.islet ? [{ x: this.shrine.x, z: this.shrine.z, k: 'shrine', name: 'Tidebell Shrine', col: this.solved ? '#1e8d84' : '#c68d2e' }] : [];
-  }
+  marks(add) { if (this.s.seen.islet) add('shrine', this.shrine.x, this.shrine.z, 'Tidebell Shrine', this.solved ? '#66f0df' : '#ffd27a', 1); }
+  mapMarks() { return this.s.seen.islet ? [{ x: this.shrine.x, z: this.shrine.z, k: 'shrine', name: this.s.seen.isleshrine || this.solved ? 'Tidebell Shrine' : 'Coral Islet', col: this.solved ? '#1e8d84' : '#c68d2e' }] : []; }
   update(dt, t) {
-    if (!this.open) { this.open = true; twoIslands(); }
-    const s = this.s, me = this.c.me();
-    const d = hypot(me.x - ISLET.x, me.z - ISLET.z);
-    if (!s.seen.islet && isletOffshore(me.x, me.z) < 0) {
-      s.seen.islet = 1; s.eye.look(ISLET.x, ISLET.z, 68);
-      s.deeds.hit('islet'); s.log('place', 'Coral Islet'); s.diary.news = true;
-      this.c.sound.chime(.16);
-      s.card(SHRINE_CARD, 'Coral Islet', 'A small limestone islet across the turquoise strait. A stone shrine crowns the western crag.', 'Discovered', 5600);
-      s.dirty = true; s.save();
-    }
-    if (this.brushProp.visible) {
-      this.brushProp.position.y = 1.88 + sin(t * 2.1) * .08;
-      this.brushProp.rotation.y = t * .9;
-    }
-    if (this.beacon.visible) {
-      this.beacon.position.y = 2.35 + sin(t * 1.8) * .09;
-      this.beacon.rotation.y = t * .6;
-      if (d < 150) s.lights.add(this.shrine.x, this.shrineG.position.y + 2.4, this.shrine.z, .85 + .55 * sky.uNight.value);
-      if (d < 45 && Math.random() < dt * 2.5) this.c.fx.emit(this.shrine.x + (Math.random() - .5) * 1.5, this.shrineG.position.y + 2.0, this.shrine.z + (Math.random() - .5) * 1.5, (Math.random() - .5) * .3, .5 + Math.random() * .5, (Math.random() - .5) * .3, .035, 1.5, [.3, 2.3, 2.0], .85, -.15);
-    }
-    if (this.tridentProp?.visible && d < 32 && Math.random() < dt * 1.8) {
-      const tx = this.tridentAt.x, tz = this.tridentAt.z, ty = this.tridentG.position.y + 2.1;
-      this.c.fx.emit(tx + (Math.random() - .5) * .35, ty, tz + (Math.random() - .5) * .35, 0, .28, 0, .032, 1.1, [.45, 2.3, 1.9], .85, -.1);
-    }
-    if (this.bellT > 0) {
-      this.bellT = max(0, this.bellT - dt * .35);
-      const a = this.bellT * this.bellT;
-      this.bell.rotation.z = sin(t * 6.0) * .38 * a;
-      if (this.bell.clap) this.bell.clap.rotation.z = sin(t * 6.0 - 1.0) * .28 * a;
-    }
+    if (!this.open) { this.open = true; twoIslands(); } const s = this.s, c = this.c, me = c.me(), io = isletOffshore(me.x, me.z), P = c.walker(), ride = c.ridden(), speed = ride ? ride.speed : P.speed;
+    // from the other shore, once, on a clear day
+    if (io > 30 && !s.seen.islet && !s.flags.islesaw && io < 175 && offshore(me.x, me.z) > -34 && sky.uNight.value < .4 && c.weather.rain < .3 && (this.sawT = (this.sawT || 0) + dt) > 4) { s.flag('islesaw'); c.toast('Another island. Close enough to count the palms. Close enough to swim, even for a horse.', 4600); }
+    if (!s.seen.islet && io < 0) { s.seen.islet = 1; s.eye.look(ISLET.x, ISLET.z, 125); s.deeds.hit('islet'); s.log('place', 'Coral Islet'); s.diary.news = true; c.sound.chime(.16); s.card(ISLE_CARD, 'Coral Islet', 'Another shore, all my own. Something bronze hangs up by the crag, and it moves in the wind.', 'Discovered', 5600); s.dirty = true; s.save(); }
+    if (io > 60) { if (this.wave !== undefined) this.wave = undefined; if (hypot(me.x - ISLET.x, me.z - ISLET.z) > 420) return; }
+    this.beasts.update(dt, t, me, speed); const ds = hypot(me.x - this.shrine.x, me.z - this.shrine.z); if (ds < 9) s.seen.isleshrine = 1;
+    // the wind moves it, a hand moves it more
+    const wind = .035 * sin(t * 1.1) * (1 + sin(t * .37)) * (1 + 2 * c.weather.rain); this.bellT = max(0, this.bellT - dt * .16); const a = this.bellT ** 1.6, full = !this.solved && this.bowls.every(Boolean); this.bell.rotation.x = wind + sin(t * 3.7) * .42 * a + (full ? sin(t * 41) * .006 : 0); this.bell.clap.rotation.x = -wind * 1.5 + sin(t * 3.7 - .9) * .34 * a; if (a > .12 && ds < 90) { const k = floor_((t * 3.7) / PI); if (k !== this.beat) { this.beat = k; if (this.bellT < .93) this.toll(.55 * a * max(0, 1 - ds / 90)); } }
+    if (this.opening > 0) { this.opening -= dt; const k = ss(1.6, .35, this.opening); this.lid.rotation.x = -1.25 * k; this.fire.visible = this.fireHalo.visible = this.firePool.visible = true; this.glow = k; if (this.opening <= 0) { this.opening = 0; this.sync(); } } else this.glow = 1; this.fire.material.uniforms.k.value = this.fireHalo.material.uniforms.k.value = this.glow; this.firePool.material.uniforms.k.value = this.glow;
+    if (this.solved && ds < 40 && R_() < dt * 2) c.fx.emit(this.shrine.x + (R_() - .5) * .3, this.sy + 1.4, this.shrine.z + (R_() - .5) * .3, (R_() - .5) * .2, .5 + R_() * .4, (R_() - .5) * .2, .02, 1.6, [.3, 2.3, 2.0], .85, -.15);
+    // rings of light run out from the shore, and small fish jump where they pass
+    if (this.wave !== undefined) { const w0 = this.wave; this.wave += dt * 9; sky.uPlank.value = max(sky.uPlank.value, .9 * ss(0, 4, w0) * ss(95, 60, w0)); for (let i = 0; i < 7; i++) { const b = R_() * 6.283, r = this.shoreAt_(b) + w0 * .75, x = ISLET.x + cos(b) * r, z = ISLET.z + sin(b) * r; if (hypot(x - me.x, z - me.z) > 150) continue; const y = waterY(x, z, t); c.fx.emit(x, y + .08, z, 0, .12, 0, .06, 1.5, [.25, 1.7, 1.5], .8, 0); if (i < 2) c.life?.rings?.add?.(x, z, .9, 1.4, 1.3); if (i === 0 && R_() < .4) for (let k = 0; k < 6; k++) c.fx.emit(x, y, z, (R_() - .5) * 1.2, 1.6 + R_() * 1.4, (R_() - .5) * 1.2, .035, .7, [.85, .95, 1], .8, 6); } if (this.wave > 100) this.wave = undefined; }
+    if (this.chestOpen && this.lidT !== undefined && this.lidT < 1) { this.lidT = min(1, this.lidT + dt * 1.7); this.chestLid.rotation.x = -1.75 * ss(0, 1, this.lidT); }
+    if (!this.gotTrident && hypot(me.x - this.tridentAt.x, me.z - this.tridentAt.z) < 26 && R_() < dt * 1.2) c.fx.emit(this.tridentAt.x + (R_() - .5) * .3, this.tridentG.position.y + 2.7, this.tridentAt.z + (R_() - .5) * .3, 0, .2, 0, .02, 1.1, [.45, 2.3, 1.9], .85, -.1);
+    if (!s.flags.isleden && !s.flags.islehum && hypot(me.x - this.den.x, me.z - this.den.z) < 16 && hypot(me.x - this.den.x, me.z - this.den.z) > 5) { s.flag('islehum'); c.toast('There is a gap in the rock, on the side of the strait. Something green shines in it.', 3800); }
+    const [u, w] = this.uv(me); if (!s.flags.isleview && hypot(u - 10, w - 57) < 3.4) { s.flag('isleview'); c.toast('From up here the big island looks like a painting of itself.', 3600); }
   }
-  data() { return { b: this.bowls, s: this.solved ? 1 : 0, c: this.chestOpen ? 1 : 0, t: this.gotTrident ? 1 : 0 }; }
-  load(d) {
-    if (!d) return;
-    if (Array.isArray(d.b) && d.b.length === 3) this.bowls = d.b.map(q => q ? 1 : 0);
-    this.solved = !!d.s;
-    this.chestOpen = !!d.c;
-    this.gotTrident = !!d.t;
-    this.sync();
-  }
+  uv(p) { return isletUV(p.x, p.z); }
+  shoreAt_(a) { const L = this.sh ??= Array.from({ length: 48 }, (_, i) => this.shoreAt(i / 48 * 6.2832)); return L[floor_(a / 6.2832 * 48) % 48]; }
+  data() { return { b: this.bowls, s: this.solved ? 1 : 0, c: this.chestOpen ? 1 : 0, t: this.gotTrident ? 1 : 0, g: this.got, w: this.wreckDay }; }
+  load(d) { if (!d) return; if (Array.isArray(d.b) && d.b.length === 3) this.bowls = d.b.map(q => q ? 1 : 0); this.solved = !!d.s; this.chestOpen = !!d.c; this.gotTrident = !!d.t; this.got = d.g && typeof d.g === 'object' ? { ...d.g } : {}; this.wreckDay = d.w; if (this.solved && !(this.s.items.glowbrush > 0)) this.s.items.glowbrush = 1; this.sync(); }
 }
+const floor_ = Math.floor;
