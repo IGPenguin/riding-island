@@ -47,9 +47,10 @@ def fn(g):
     # animals
     print('horse barred',ev("()=>{const H=S.c.herd().find(h=>h.root.visible)||S.c.herd()[0];stand(H.pos.x,H.pos.z,7);G.input.lasso=true;return H.name||'wild'}")); sim(g,.9); ev("()=>{const H=S.c.herd().slice().sort((a,b)=>a.pos.distanceTo(G.rider.pos)-b.pos.distanceTo(G.rider.pos))[0];window.HH=H}")
     for _ in range(30): ev("()=>{const c=G.camera,d=HH.pos.clone();d.y+=1.2;d.sub(c.position).normalize();const f=c.getWorldDirection(new V());G.input.lx-=(Math.atan2(d.x,d.z)-Math.atan2(f.x,f.z))*.3;G.input.ly-=(Math.asin(d.y)-Math.asin(f.y))*.3}"); sim(g,1/30)
-    n=ev("()=>S.items.arrows"); print('  ring',ev("()=>document.getElementById('aim').className")); shot(g,'horse'); ev("()=>{G.input.lasso=false}"); sim(g,.3); print('  arrows kept',ev("()=>S.items.arrows")==n,ev("()=>document.getElementById('think').textContent"))
+    n=ev("()=>S.items.arrows"); print('  ring',ev("()=>document.getElementById('aim').className")); shot(g,'horse'); ev("()=>{G.input.lasso=false}"); sim(g,.3); print('  arrows kept',ok('no arrow at a horse',ev("()=>S.items.arrows")==n),ev("()=>document.getElementById('think').textContent"))
     ev("()=>{const A=S.c.animals().goats.find(q=>!q.friend&&!q.kid);window.GO=A;stand(A.pos.x,A.pos.z,24);window.D0=[A.pos.x,A.pos.z]}"); sim(g,.5); ev("()=>{const p=GO.pos.clone();p.x+=2;S.imp.stir(p,1)}"); sim(g,1.5); print('goat ran',ev("()=>+Math.hypot(GO.pos.x-D0[0],GO.pos.z-D0[1]).toFixed(1)"))
     # a nut on the head, one kicked along
     ev("()=>{const w=Q;G.rider.pos.set(w[0]+1,G.land.height(w[0]+1,w[1]+9),w[1]+9);G.rider.speed=0;S.toss.drop('coconut',new V(G.rider.pos.x+.05,G.rider.pos.y+4,G.rider.pos.z),new V())}"); sim(g,.75); print('head',ev("()=>document.getElementById('think').textContent")); shot(g,'ow'); sim(g,3)
     ev("()=>{const R=G.rider;S.toss.drop('coconut',new V(R.pos.x+Math.sin(R.yaw)*2.5,R.pos.y+.3,R.pos.z+Math.cos(R.yaw)*2.5),new V())}"); sim(g,2.5); n=ev("()=>[S.nuts.length,S.nuts.at(-1).x,S.nuts.at(-1).z]"); ev("()=>{G.camSet(G.rider.yaw);G.input.stick={id:1,x:0,y:0,dx:0,dy:-1}}"); sim(g,1.4); ev("()=>{G.input.stick={id:null,x:0,y:0,dx:0,dy:0}}"); sim(g,2.5); m=ev("()=>[S.nuts.length,S.nuts.at(-1).x,S.nuts.at(-1).z]"); print('kicked',round(math.hypot(m[1]-n[1],m[2]-n[2]),2),'m, still',m[0],'of',n[0])
+    done()
 if __name__=='__main__': run(fn,844,390,True,None,1.3)

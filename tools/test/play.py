@@ -1,4 +1,4 @@
-import sys,time,json,os,fcntl,base64,tempfile
+import sys,time,json,os,re,fcntl,base64,tempfile
 from playwright.sync_api import sync_playwright
 HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.environ.get('OUT',HERE+'/out'); os.makedirs(OUT,exist_ok=True)
 URL=f"http://localhost:{os.environ.get('PORT','8124')}/index.html?test"
@@ -8,9 +8,12 @@ def turn():
     while True:
         for i in range(1,1+int(os.environ.get('BROWSERS',2))):
             f=open(os.path.join(tempfile.gettempdir(),f'island-browser-{i}.lock'),'w')
-            try: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB); w=time.time()-t; w>3 and print('waited',round(w),'s for a free browser'); return f
+            try: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB); w=time.time()-t; w>3 and print('waited',round(w),'s for a free browser'); os.environ.get('RUNNER') and print('slot',flush=True); return f
             except OSError: f.close()
         time.sleep(.5)
+BAD=[]
+def ok(what,yes,more=''): print('ok  ' if yes else 'BAD ',what,more); yes or BAD.append(what)
+def done(): print('problems',BAD); sys.exit(len(BAD)>0)
 def sim(g,s,dt=1/30):
     g.evaluate("([n,dt])=>{for(let i=0;i<n;i++)__game.step(dt)}",[max(1,int(s/dt)),dt])
 def shot(g,name,ui=True):
@@ -25,12 +28,16 @@ def launch(p):
     """the Chrome of this machine (CHROME=/path/to/it picks another), or else the one that came with Playwright"""
     exe=os.environ.get('CHROME') or next((c for c in CHROMES if os.path.exists(c)),None)
     return p.chromium.launch(executable_path=exe,args=['--ignore-gpu-blocklist']+(['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'] if SOFT else ['--use-angle=metal'] if sys.platform=='darwin' else []))
-def run(fn,w=844,h=390,touch=True,url=None,scale=1,storage=None):
+def indoors(c):
+    """a test never reaches anybody outside: no report may land among the real ones"""
+    c.route(re.compile(r'https?://(?!localhost|127\.0\.0\.1)'),lambda r: r.abort())
+def run(fn,w=844,h=390,touch=True,url=None,scale=1,storage=None,expect=None):
+    """expect: errors that belong to the test"""
     url=url or URL; held=turn()
     with sync_playwright() as p:
         b=launch(p)
         c=b.new_context(viewport={'width':w,'height':h},has_touch=touch,is_mobile=touch,device_scale_factor=scale)
-        g=c.new_page(); errs=[]
+        indoors(c); g=c.new_page(); errs=[]
         g.on('console',lambda m: errs.append(m.text[:600]) if m.type in('error','warning') and 'GPU stall' not in m.text and 'swiftshader' not in m.text.lower() else None); g.on('pageerror',lambda e: errs.append('PAGEERR '+str(e)[:900]))
         t=time.time(); g.goto(url)
         if storage: g.evaluate("s=>{for(const k in s)localStorage.setItem(k,s[k])}",storage); g.reload()
@@ -42,10 +49,10 @@ def run(fn,w=844,h=390,touch=True,url=None,scale=1,storage=None):
                     if 'Timeout' not in str(x): raise
             else: raise Exception('timeout')
         except Exception as e: print('NOT READY',errs[:6]); raise
-        print('load',round(time.time()-t,1))
+        print('load',round(time.time()-t,1),flush=True)
         try: fn(g)
         finally:
-            for e in dict.fromkeys(errs): print('ERR',e)
+            for e in dict.fromkeys(errs): expect and re.search(expect,e) or print('ERR',e)
         b.close()
 def tour(g,tod=.42,kind='sun',old=True):
     g.evaluate("([tod,kind,old])=>{const G=__game;if(old)G.surv.cast.old();G.surv.cast.begin=()=>{};for(const h of G.herd)h.greet=0;G.surv.cast.look();G.surv.intro=()=>{};G.surv.rest=null;G.surv.busy=0;G.rider.hat.visible=true;G.weather.auto=false;G.weather.set(kind);{const W=G.weather;W.base=W.cloud=kind==='rain'?1:kind==='fog'?.35:kind==='grey'?.62:.09;W.fall=kind==='rain'?1:0;W.rain=W.fall*.9;W.fog=kind==='fog'?1:0;W.wet=W.fall}G.weather.tod=tod;G.weather.bake();G.begin()}",[tod,kind,old]); g.wait_for_timeout(150)

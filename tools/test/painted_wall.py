@@ -15,6 +15,7 @@ def fn(g):
     for i in range(12): sim(g,.15); time.sleep(.16)
     shot(g,'hw5'); 
     for i in range(10): sim(g,.2); time.sleep(.2)
-    time.sleep(.7); sim(g,.2); shot(g,'hw6'); print(ev("()=>S.boons.has('cave')"))
+    time.sleep(.7); sim(g,.2); shot(g,'hw6'); ok('the drawing, the stones, the treasure under the hand',ev("()=>!!S.done.pz_wall&&S.boons.has('cave')"))
     time.sleep(1); ev("()=>{S.done.got_journal=true;S.toggleDiary();document.getElementById('dtMap')?.click()}"); time.sleep(1.6); shot(g,'hw7')
+    done()
 run(fn)

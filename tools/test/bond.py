@@ -10,6 +10,6 @@ def s(g):
         card=ev("()=>document.getElementById('card').innerText.replace(/\\s+/g,' ')"); ok.append(name in card.lower()); print(k,LV(g),card[:150])
         if k in(1,5): shot(g,f'bond{k}')
         T(g,"S.hush()"); g.wait_for_timeout(500)
-    print('diary',ev("()=>LU.di")); T(g,"LU.pen=0;R.pos.set(LU.pos.x+16,0,LU.pos.z)"); go(g,6); print('comes along by itself: distance',ev("()=>+LU.pos.distanceTo(R.pos).toFixed(1)")); print('all five cards shown' if all(ok) else 'PROBLEM: a card is missing',ok)
+    print('diary',ev("()=>LU.di")); T(g,"LU.pen=0;R.pos.set(LU.pos.x+16,0,LU.pos.z)"); go(g,6); print('comes along by itself: distance',ev("()=>+LU.pos.distanceTo(R.pos).toFixed(1)")); print('problems',[] if all(ok) else ['a card is missing',ok])
 def LV(g): return g.evaluate("async()=>(await import('/src/bond.js')).level(LU)")
 if __name__=='__main__': run(s,725,331,True)

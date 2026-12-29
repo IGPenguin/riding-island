@@ -11,7 +11,7 @@ export class Timber {
   aim(o, d, H) {
     const s = this.s, bad = [], a0 = atan2(d.x, d.z), add = (x, z, r, w) => { if (hyp(x - o.x, z - o.z) < H + r) bad.push({ x, z, r, w }); }; for (const b of s.builds) add(b.x, b.z, b.id === 'fire' ? .7 : 1.5, 5); for (const p of s.farm.P) add(p.x, p.z, .5, 1.2); for (const b of s.stable.L) for (const x of [-4, 0, 4]) { const p = s.stable.at(b, x, 0); add(p.x, p.z, 2.6, 5); }
     for (const q of s.c.solids) if (q !== o && !q.tree && q.r > .5 && !s.cast.boxes.some(b => b.solid === q) && !q.fell?.cut) add(q.x, q.z, min(1.6, q.r), 2.5); if (!bad.length) return d;
-    let b = 0, m = 1e9; for (let k = 0; k < 13; k++) { const v = (k % 2 ? 1 : -1) * ((k + 1) >> 1) * .15, e = new V(sin(a0 + v), 0, cos(a0 + v)); let c = abs(v) * .8; for (const q of bad) { const [h, l] = this.at(o, e, q); if (h > -.2 && h < H + q.r && abs(l) < q.r + (h > H * .75 ? 1.1 : .28)) c += q.w; } if (c < m - 1e-6) { m = c; b = v; } } return b ? new V(sin(a0 + b), 0, cos(a0 + b)) : d;
+    let b = 0, m = 1e9; for (let k = 0; k < 25; k++) { const v = (k % 2 ? 1 : -1) * ((k + 1) >> 1) * .15, e = new V(sin(a0 + v), 0, cos(a0 + v)); let c = abs(v) * .8 + (abs(v) > .95 ? .5 : 0); for (const q of bad) { const [h, l] = this.at(o, e, q); if (h > -.2 && h < H + q.r && abs(l) < q.r + (h > H * .75 ? 1.1 : .28)) c += q.w; } if (c < m - 1e-6) { m = c; b = v; } } return b ? new V(sin(a0 + b), 0, cos(a0 + b)) : d;
   }
   /** the first creak: everybody who stands under it gets out of there, and it is noted what cannot */
   start(f, run) {

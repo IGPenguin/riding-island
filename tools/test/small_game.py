@@ -12,7 +12,7 @@ def fn(g):
         n=0
         for i in range(8):
             ev("c=>{Object.assign(K,{dead:0,looted:false,run:0,hold:-99,coil:c,want:c,lift:0,t:99,v:0,hit:9});K.p.set(HX+3,G.land.height(HX+3,HZ),HZ+1);const a=Math.random()*6.28,r=8;G.rider.pos.set(HX+3+Math.cos(a)*r,0,HZ+1+Math.sin(a)*r);G.rider.yaw=Math.atan2(-Math.cos(a),-Math.sin(a));G.camSet(G.rider.yaw);N.L.forEach(b=>{b.p.x=HX+60})}",coil); r=shoot("[K.p.x,G.land.height(K.p.x,K.p.z)+.05,K.p.z]"); n+=1 if ev("()=>!!K.dead") else 0
-        print(name,n,'of 8',r)
+        ok(f'{name}: most arrows find it',n>5,(n,r))
     sim(g,.6); ev("()=>{G.rider.pos.set(K.p.x-.9,0,K.p.z);G.rider.yaw=Math.PI/2}"); sim(g,.2); print('button',ev("()=>S.action()?.label")); ev("()=>{K.p.x+=2000}")
     # hens
     n=0; m=0

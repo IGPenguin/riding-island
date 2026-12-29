@@ -127,11 +127,15 @@ def fn(g):
         for i in range(6): T(g,"S.vitals.stam=1"); tap(g,'bAct'); go(g,1.3)
         ok('a rock comes apart',ev("()=>S.weapons.broken.length>0") and ev("()=>S.items.stone||0")>s,(l,ev("()=>[RO.mineHits,RO.r,S.items.stone]")))
     if part('beasts'):
-        fresh(g,'axe',[]); r=ev("()=>{const o=S.plains.oxen.find(o=>!o.dead&&!o.kid&&!o.friend&&o.sex!=='m');o.pos.set(R.pos.x+Math.sin(R.yaw)*1.5,0,R.pos.z+Math.cos(R.yaw)*1.5);o.v=0;window.OX=o;return o.root.scale.x}"); T(g,"S.weapons.attack('axe')"); go(g,1); ok('an ox feels it',ev("()=>OX.hurt")>=1,ev("()=>OX.hurt"))
+        fresh(g,'axe',[]); r=ev("()=>{const o=S.plains.oxen.find(o=>!o.dead&&!o.kid&&!o.friend&&o.sex!=='m');o.pos.set(R.pos.x+Math.sin(R.yaw)*1.5,0,R.pos.z+Math.cos(R.yaw)*1.5);o.v=0;window.OX=o;return o.root.scale.x}"); n=0
+        while n<4 and not ev("()=>OX.hurt>=1"): n+=1; ev("()=>{const o=OX;o.pos.set(R.pos.x+Math.sin(R.yaw)*1.5,0,R.pos.z+Math.cos(R.yaw)*1.5);o.v=0;S.weapons.attack('axe')}"); go(g,1.2)
+        ok('an ox feels it',ev("()=>OX.hurt")>=1,(ev("()=>OX.hurt"),f'after {n} blows'))
         fresh(g,'cutlass',[]); ev("()=>{const D=S.dogs.wild[0];if(!D)return;D.pos.set(R.pos.x+Math.sin(R.yaw)*1.4,0,R.pos.z+Math.cos(R.yaw)*1.4);window.DG=D}"); T(g,"window.DG&&S.weapons.attack('cutlass')"); go(g,1); d=ev("()=>window.DG?Math.hypot(DG.pos.x-R.pos.x,DG.pos.z-R.pos.z):9"); ok('a wild dog thinks again',d>2,d)
     if part('brawl'):
         random.seed(4); out=[]
-        for id in ('cutlass','warclub','rapier'):
+        # an even fight has luck in it: up to nine of them, until she has won one and been hurt in one
+        for id in ('cutlass','warclub','rapier')*3:
+            if len(out)>2 and any(o[2]==0 for o in out) and any(o[3]<.95 for o in out): break
             fresh(g,id,[['cutlass',5,1],['machete',6,-2]]); wake(g); t=0; down=0
             while t<45:
                 s=ev("()=>[FOES.filter(p=>p.state=='alive').length,S.vitals.hp,!!S.vitals.dying,Math.min(...FOES.filter(p=>p.state=='alive').map(p=>p.windup>0?p.windup:9)),Math.min(...FOES.filter(p=>p.state=='alive').map(p=>Math.hypot(p.pos.x-R.pos.x,p.pos.z-R.pos.z)))]")

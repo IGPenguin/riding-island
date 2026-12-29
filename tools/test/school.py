@@ -16,7 +16,7 @@ def legs(g):
     for name,x,y in [('back',0,-1),('left',-1,0),('right',1,0),('high',0,1)]:
         a=g.evaluate(INFO); T(g,"G.input.tap.jump=1"); g.evaluate(LEGS,[x,y,True]); I=[]; go(g,1.6)
         for k in range(8): go(g,.14); cam(g,True,math.pi/2 if name in('back','high') else 0,5.2,1.0,.2,40); I.append(grab(g))
-        b=g.evaluate(INFO); g.evaluate(LEGS,[0,0,False]); g.evaluate(LEGS,[0,0,None]); go(g,1.2); print(name,'moved',round(math.hypot(b[0]-a[0],b[1]-a[1]),2),'turned',round(b[2]-a[2],2),'reared',b[6]>=0,b); sheet('legs_'+name,I,4,480)
+        b=g.evaluate(INFO); g.evaluate(LEGS,[0,0,False]); g.evaluate(LEGS,[0,0,None]); go(g,1.2); ok(name+': a few steps, still facing the same way',math.hypot(b[0]-a[0],b[1]-a[1])>.4 and abs(b[2]-a[2])<.2 and b[6]<0,b); print(name,'moved',round(math.hypot(b[0]-a[0],b[1]-a[1]),2),'turned',round(b[2]-a[2],2),'reared',b[6]>=0,b); sheet('legs_'+name,I,4,480)
 def poles(g):
     ready(g); T(g,"window.PB=S.place('poles',P0[0],P0[1]+9,0,0)"); go(g,.3); I=[]
     look(g,g.evaluate("()=>[PB.x,PB.G.position.y,PB.z]"),g.evaluate("()=>[PB.x+4.5,PB.G.position.y+2.6,PB.z-4.6]"),45); I.append(grab(g))
@@ -37,13 +37,13 @@ def barrel(g):
         if not r: break
         go(g,.1)
         if k in(30,45,60,75): cam(g,True,2.6,8,1.2,2.2,48); I.append(grab(g))
-    print('rounds over at',k*.1,g.evaluate("()=>[S.flags.barrel,!!S.deeds.got.clover,LU.sc,BB.map(b=>b.rock||0)]")); sheet('barrel',I,3,560)
+    ok('once round the barrels',g.evaluate("()=>!!S.flags.barrel")); print('rounds over at',k*.1,g.evaluate("()=>[S.flags.barrel,!!S.deeds.got.clover,LU.sc,BB.map(b=>b.rock||0)]")); sheet('barrel',I,3,560)
 def learn(g):
-    ready(g); T(g,"for(let d=1;d<9;d++){S.diary.page.n=d;for(let i=0;i<4000;i++){S.school.learn(LU,'wind',.002)}window.DD=[...(window.DD||[]),+LU.sc.wind.toFixed(2)]}"); print('breath after each day',g.evaluate("()=>DD")); print('what she says',g.evaluate("()=>S.school.q.map(q=>[q.k,q.n])"))
+    ready(g); T(g,"for(let d=1;d<9;d++){S.diary.page.n=d;for(let i=0;i<4000;i++){S.school.learn(LU,'wind',.002)}window.DD=[...(window.DD||[]),+LU.sc.wind.toFixed(2)]}"); ok('it learns, a little every day',g.evaluate("()=>DD[0]<.5&&DD[1]>DD[0]&&DD.at(-1)>=.9"),g.evaluate("()=>DD")); print('breath after each day',g.evaluate("()=>DD")); print('what she says',g.evaluate("()=>S.school.q.map(q=>[q.k,q.n])"))
     for k in range(6): go(g,1); 
     print(g.evaluate("()=>document.getElementById('think').firstElementChild.textContent")); T(g,"for(const k of['jump','bend','water','nerve','feet'])LU.sc[k]=.75"); print(g.evaluate("()=>S.hbook.rows(LU).map(r=>[r[0],r[1],r[2]])"))
 def save(g):
-    ready(g); T(g,"LU.sc={wind:.4123456,jump:.2}"); print('saved',g.evaluate("()=>JSON.stringify(S.c.stable().find(h=>h.id===1).sc)"))
+    ready(g); T(g,"LU.sc={wind:.4123456,jump:.2}"); ok('and it is kept',g.evaluate("()=>{const q=S.c.stable().find(h=>h.id===1).sc;return q.wind===.412&&q.jump===.2}"))
 def fn(g):
     for w in W: print('---',w); {'legs':legs,'poles':poles,'barrel':barrel,'learn':learn,'save':save}[w](g)
-if __name__=='__main__': run(fn,640,400,False)
+if __name__=='__main__': run(fn,640,400,False); done()

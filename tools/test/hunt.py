@@ -9,5 +9,6 @@ def fn(g):
     ev("()=>{const h=H.H;G.rider.pos.set(h.x+.9,0,h.z+.3);G.rider.yaw=Math.atan2(h.x-G.rider.pos.x,h.z-G.rider.pos.z);G.camSet(G.rider.yaw+2.3)}"); sim(g,.8); print('act',a())
     for i in range(3):
         ev("()=>S.action()?.run()"); sim(g,1.9); print(i,ev("()=>H.hits"),a()); shot(g,f'hu5{i}')
-    ev("()=>S.action()?.run()"); sim(g,.9); shot(g,'hu6'); g.wait_for_timeout(900); sim(g,1.2); shot(g,'hu7'); print(ev("()=>[JSON.stringify(H.data()),S.items.pic,document.getElementById('card').innerText]"))
+    ok('three strokes and the box is there',a()=='Open the box',a()); ev("()=>S.action()?.run()"); sim(g,.9); shot(g,'hu6'); g.wait_for_timeout(900); sim(g,1.2); shot(g,'hu7'); print(ev("()=>[JSON.stringify(H.data()),S.items.pic,document.getElementById('card').innerText]"))
+    ok('it is opened and hers',ev("()=>H.data().g.length===1&&!S.items.pic"),ev("()=>H.data()")); done()
 if __name__=='__main__': run(fn)

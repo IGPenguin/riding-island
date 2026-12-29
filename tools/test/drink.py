@@ -7,7 +7,7 @@ def fn(g):
     print('offered',ev("()=>S.remedy.best()?.k"),'button',ev("()=>document.getElementById('bHeal').textContent.trim()"),'big one',ev("()=>document.getElementById('bAct').textContent.trim()")); ev("()=>{S.busy=0;S.remedy.tap()}"); n=[]
     for i in range(8):
         sim(g,.33,.0275); v=ev("()=>{const p=G.rider.pos,y=G.rider.yaw,r=[Math.cos(y),-Math.sin(y)],f=[Math.sin(y),Math.cos(y)];return [p.x+f[0]*1.1+r[0]*2.0,p.y+1.3,p.z+f[1]*1.1+r[1]*2.0,p.x+f[0]*.3,p.y+.75,p.z+f[1]*.3]}"); close(g,f'd{i}',v[3:],v[:3],40); n.append(f'd{i}')
-    print('food',ev("()=>S.food.toFixed(2)")); shot(g,'dx')
+    ok('she drinks',ev("()=>S.food")>.5,ev("()=>S.food")); shot(g,'dx')
     ev("()=>{const p=G.rider.pos;LU.fed=.3;LU.pos.set(p.x,0,p.z);LU.yaw=G.rider.yaw;S.nature.end(LU);G.rider.pos.x+=.8}"); sim(g,.6); ev("()=>{G.input.tap.mount=1}"); sim(g,3.4); ev("()=>{const a=1;let r=60;const x=()=>[OA.x+Math.cos(a)*r,OA.z+Math.sin(a)*r];while(FR(...x())>1.0)r-=.1;const [X,Z]=x();LU.pos.set(X,0,Z);LU.yaw=Math.atan2(OA.x-X,OA.z-Z);LU.fed=.3}"); sim(g,.4); print(ev("()=>[G.mode,document.getElementById('bAct').textContent.trim(),LU.fed.toFixed(2)]")); shot(g,'d8'); ev("()=>{G.input.tap.act=1}"); sim(g,3); shot(g,'d9'); sim(g,7); print('horse fed',ev("()=>LU.fed.toFixed(2)"),'graze',ev("()=>LU.graze.toFixed(2)"))
 def lying(g):
     ev=g.evaluate

@@ -11,7 +11,8 @@ def fn(g):
     n=ev("()=>F.P.length"); act=lambda t=1.9: (ev("()=>{G.input.tap.act=1}"),sim(g,t)); act(); print(lab()); act(); print('beds',ev("()=>F.P.length")-n,ev("()=>F.P.at(-1).h"),lab())
     for k in range(4): # along the row
         ev("k=>{const a=F.P.at(-1);G.rider.pos.x+=Math.sin(G.rider.yaw+1.57)*1.3;G.rider.pos.z+=Math.cos(G.rider.yaw+1.57)*1.3;}",k); sim(g,.4); act(); act(); print(lab())
-    print('row',ev("()=>F.P.slice(-5).map((p,i,l)=>i?+Math.hypot(p.x-l[i-1].x,p.z-l[i-1].z).toFixed(2):0)")); ev("()=>{G.rider.pos.x-=Math.sin(G.rider.yaw)*1.6;G.rider.pos.z-=Math.cos(G.rider.yaw)*1.6}"); sim(g,.4); shot(g,'d2')
-    print('sand at',find('sand')); sim(g,.5); print(lab()); shot(g,'d3'); print('no at',find('no')); sim(g,.5); print(lab()); shot(g,'d4'); act(.5); print(lab())
+    ok('beds in a row, one step apart',ev("()=>F.P.slice(-4).every((p,i,l)=>!i||Math.abs(Math.hypot(p.x-l[i-1].x,p.z-l[i-1].z)-1.4)<.1)")); print('row',ev("()=>F.P.slice(-5).map((p,i,l)=>i?+Math.hypot(p.x-l[i-1].x,p.z-l[i-1].z).toFixed(2):0)")); ev("()=>{G.rider.pos.x-=Math.sin(G.rider.yaw)*1.6;G.rider.pos.z-=Math.cos(G.rider.yaw)*1.6}"); sim(g,.4); shot(g,'d2')
+    print('sand at',find('sand')); sim(g,.5); print(lab()); shot(g,'d3'); print('no at',find('no')); sim(g,.5); ok('not on a slope',lab()[2]=='no',lab()); shot(g,'d4'); act(.5); print(lab())
     ev("()=>{S.tool='axe'}"); sim(g,.3); print('axe:',lab(),ev("()=>F.gh.visible"))
+    done()
 run(fn,SIZE[0],SIZE[1],True)

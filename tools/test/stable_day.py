@@ -15,7 +15,7 @@ def fn(g):
         l=press(); go(g,1.2); print(n,l,ev("()=>[B.stage,B.hits,B.pop&&B.pop.n,S.items.wood,S.items.boards,S.items.fronds,document.getElementById('think').firstElementChild.textContent]"))
         if n in(0,1,3): I.append(grab(g))
         if n==5: T(g,"S.items.wood=20")
-    T(g,"ME(5,8,Math.PI-.3)"); go(g,.3); I.append(grab(g)); sheet('axe',I,3)
+    ok('built, with a roof, stalls and doors',ev("()=>B.stage")==4); T(g,"ME(5,8,Math.PI-.3)"); go(g,.3); I.append(grab(g)); sheet('axe',I,3)
     # what the button says, from each place in front of the doors
     T(g,"S.items.grass=6;S.items.shovel=1;S.items.wood=0;B.st.forEach(q=>{q.h=0;q.hay=q.water=0});A.forEach((h,i)=>{if(i<4)HOR(h,-6+3*i,9,2)});A[3].wild=0")
     def at(x,z): T(g,f"ME({x},{z});S.busy=0;S.swing=0"); go(g,.1); return ev("()=>S.action()?.label")
@@ -32,4 +32,5 @@ def fn(g):
     at(.1,2.4); print(press()); I=[]
     for k in range(8): go(g,1.2); I.append(grab(g))
     print(ev("()=>B.st.map((q,i)=>{const H=A.find(h=>h.id===q.h);return H?LOC(H):0})")); sheet('out',I,4,480)
+    ok('two of them out in the morning, the stalls remember',ev("()=>B.st.filter(q=>q.h).length")>1); done()
 if __name__=='__main__': run(fn,900,520,False,None,1)

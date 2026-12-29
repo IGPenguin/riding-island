@@ -27,11 +27,12 @@ def fn(g):
         ev("t=>{S.torchOn=!!t;const k=G.wild.snakes[0];window.K=k;Object.assign(k,{dead:0,run:0,hold:0,nerve:3.5,coil:1,want:1,t:99,hit:0,h:null,eye:0});G.rider.pos.set(k.p.x-3.4,0,k.p.z);G.rider.yaw=Math.PI/2}",torch); T=0
         while T<9 and not ev("()=>K.run>0"): sim(g,.25); T+=.25
         r[torch]=T
-    print('7 snake gives way after',r[0],'s, with a torch',r[1],'s')
+    ok('a snake gives way to a torch sooner',r[1]<r[0],r); print('7 snake gives way after',r[0],'s, with a torch',r[1],'s')
     # clams
     ev("()=>{S.torchOn=false;S.items.torch=0;S.items.clam=0;S.tool='shovel';const a=2.1,r=__game.land.shoreR(a)-3.5;window.LA=a;window.LR=r}"); 
     for i in range(6): ev("i=>{const a=LA+i*.006,r=LR;G.rider.pos.set(Math.cos(a)*r,0,Math.sin(a)*r);G.rider.yaw=Math.atan2(-Math.sin(a),Math.cos(a));S.busy=0;S.farm.dig()}",i); sim(g,.7); (cam('o7',2.4,1.4,.9,44,.4) if i==0 else None); sim(g,1.2)
-    print('6 clams from six holes:',ev("()=>S.items.clam"))
+    ok('clams in the sand',ev("()=>S.items.clam")>1); print('6 clams from six holes:',ev("()=>S.items.clam"))
     # hen in her arms
     ev("()=>{const N=S.hens,h=N.L[0].home;const b=N.make(1,h.x+2,h.z,{tame:1,name:'Dotty'});S.items.axe=0;S.tool=null;G.rider.pos.set(h.x+1.2,0,h.z);G.rider.yaw=Math.PI/2;N.lift(b)}"); sim(g,1.2); ev("()=>{G.camSet(G.rider.yaw)}"); sim(g,3.4); print('8 hen: fond',ev("()=>S.hens.fond.toFixed(2)"),ev("()=>!!S.flags.hencuddle")); cam('o8',1.7,1.6,.25,34,1.25); sim(g,.75); cam('o9',1.7,1.6,.25,34,1.25)
+    done()
 if __name__=='__main__': run(fn,900,640,True,None,1.4)

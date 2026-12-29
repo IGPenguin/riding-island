@@ -18,7 +18,7 @@ def fn(g):
         r=ev("()=>{const b=[...document.querySelectorAll('#care .wr button')].find(b=>b.textContent==='Put on');b?.click();return !!b}"); sim(g,.2)
         if not r: break
     ev("()=>{[...document.querySelectorAll('#care .cl button')].at(-1).click()}"); sim(g,.4); shot(g,'s3'); print('wears',ev("()=>[H.tk,S.items]")); ev("()=>S.closePanel()"); ev("()=>{S.save()}")
-    sv=ev("()=>{const s=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/save|surv|island/i.test(k)&&localStorage.getItem(k).includes('horses'))));const h=s.horses.find(h=>h.id===1);return {tk:h.tk,kn:h.kn,sh:h.sh,items:s.items}}"); print('saved',sv)
+    sv=ev("()=>{const s=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/save$/.test(k)&&localStorage.getItem(k).includes('horses'))));const h=s.horses.find(h=>h.id===1);return {tk:h.tk,kn:h.kn,sh:h.sh,items:s.items}}"); print('saved',sv)
     ev("()=>{H.act=null;S.care.wear(H,'s','saddle')}"); sim(g,9); print('saddle off',ev("()=>[H.act?.k,H.tk.s,S.items.saddle]"))
-    g.reload(); g.wait_for_function("()=>window.__game&&window.__game.surv&&window.__game.pool?.length!==undefined",timeout=90000); g.wait_for_timeout(1500); print('after reload',ev("()=>{const G=__game,h=[...G.herd,...G.pool].find(h=>h.id===1);return [h.name,h.tk,h.kn,!!h.saddle,Object.keys(G.surv.cloths),G.surv.items.brush,G.surv.done.oldsaddle]}"))
-if __name__=='__main__': run(fn,844,390,True,None,1.4)
+    g.reload(); g.wait_for_function("()=>window.__game&&window.__game.surv&&window.__game.pool?.length!==undefined",timeout=90000); g.wait_for_timeout(1500); ok('bridle and rug are still there',ev("()=>{const G=__game,h=[...G.herd,...G.pool].find(h=>h.id===1);return h.name==='Luna'&&h.tk.b===1&&'0' in G.surv.cloths}")); print('after reload',ev("()=>{const G=__game,h=[...G.herd,...G.pool].find(h=>h.id===1);return [h.name,h.tk,h.kn,!!h.saddle,Object.keys(G.surv.cloths),G.surv.items.brush,G.surv.done.oldsaddle]}"))
+if __name__=='__main__': run(fn,844,390,True,None,1.4); done()

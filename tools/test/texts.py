@@ -12,7 +12,7 @@ def go(g):
             try: ev(js)
             except Exception as e: return print('FAIL',what,str(e)[:300])
             for x in ev(AUDIT):
-                if x.startswith(WANT) and x not in seen: seen.add(x); print(' ',what+':',x)
+                if x.startswith(WANT) and x not in seen: seen.add(x); print(' ',what+':',x); x.startswith(('cut','spill','clamp','off')) and '○○○○' not in x and ok('it fits: '+what,0,x)
         for k in ev("()=>Object.keys(S.ICONS)"): look('bag '+k,"()=>{closeAll();items({'%s':3});S.tabNow='Bag';S.pickd='%s';S.toggle(true)}"%(k,k)); ev("()=>document.querySelector('#detail p')?.textContent||0") or print('  no note:',k)
         ev("()=>{window.ALL=Object.fromEntries(Object.keys(S.ICONS).map(k=>[k,30]))}")
         for t,js in [('nothing','items({salt:1,bell:1,oldsaddle:1})'),('everything','items(ALL);for(const k of ["torch","rod","bucket","brush","pick","coat","crown","band"])delete S.items[k];S.done.mended=1')]: look('make, '+t,"()=>{closeAll();%s;S.toggle(true);S.page('Make')}"%js)
@@ -25,4 +25,4 @@ def go(g):
             for st,js in [('new','items({});LU.kn={};LU.tl={};LU.bond=0;LU.itch=1;LU.dirt=1;'),('known','items(ALL);LU.kn={char:1,like:1,hate:1,spot:1,fear:1,pal:1,rub:1,ball:1,camp:1};LU.tl={yes:3,no:3,hand:3,smile:3,spin:3,bow:3,lie:3,rear:3,hug:3};LU.bond=200;')]: look(f'horse, {t}, {st}',"()=>{%s%sS.care.tab_='%s';S.care.open(LU)}"%(near,js,t))
         for i,p in enumerate(ev("()=>M.lore.PAGES.map(p=>p.id)")): look('page '+p,"()=>{closeAll();S.lore.open('%s')}"%p)
         for n,js in [('settings','S.menu()'),('controls',"S.menu();$('gHow').click()"),('weather',"S.menu();$('gSky').click()"),('other phone',"S.menu();$('gCode').click()"),('call','LU.tl={yes:3,no:3,hand:3,smile:3,spin:3,bow:3,lie:3,rear:3,hug:3};const R=G.rider;LU.pos.set(R.pos.x+5,0,R.pos.z);S.call.open()'),('choice','S.story.ask()')]: look(n,"()=>{closeAll();%s}"%js)
-if __name__=='__main__': run(go,w=393,h=671)
+if __name__=='__main__': run(go,w=393,h=671); done()

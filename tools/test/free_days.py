@@ -9,4 +9,4 @@ def fn(g):
         if day==0: wait(g,6); see(g,'free0'); P("S.toggleDiary()"); wait(g,.5); g.wait_for_timeout(500); see(g,'free1'); P("S.closePanel()")
         for k in w: P({'swim':"S.diary.log('swim',9)",'arch':"S.log('arch')",'fish':"S.log('fish')",'far':"S.log('ride',5200)",'shell':"S.log('shell',3)",'tune':"S.log('tune')",'dish':"S.log('dish3')",'race':"S.log('race','x')",'sun':"S.diary.page.log.sunset=1",'wash':"S.log('wash','Luna')",'brush':"{S.log('brush','Luna');S.log('brush','Amber')}",'ring':"S.log('join','Luna')",'egg':"S.log('egg',1)",'crop':"S.log('crop','corn')",'dog':"S.log('fetched','x')",'jump':"S.log('jump',10)",'crab':"S.log('crab',3)",'offer':"S.log('offer')",'lost':"S.log('place','x')",'herd':"S.log('herdrun')",'dolph':"S.log('dolphins')"}[k]); wait(g,1)
         print('   left',P("S.diary.left().length"),'idle',P("S.idle"),ev(g,"()=>LOG.splice(0).filter(l=>l[1]!='GOAL').map(l=>l[2])")); P("{G.weather.tod=.30;S.diary.sleep()}"); wait(g,1.5)
-if __name__=='__main__': run(fn,725,331)
+if __name__=='__main__': run(fn,725,331); done()

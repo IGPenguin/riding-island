@@ -2,7 +2,7 @@
 import json,os,sys,time
 import numpy as np,cv2
 from play import *
-A=[(-380,250),(430,-330),(-600,60),(60,420),(-150,-430),(560,120),(230,-250),(-420,-200)]
+A=[(-380,250),(430,-330),(-600,60),(60,420),(-150,-430),(560,120),(230,-250),(-420,-200)][:int(os.environ.get('N','8'))] # N: only the first corners
 def fn(g):
     ev=g.evaluate; ev("()=>{const G=__game,s=G.surv;window.S=s;document.getElementById('start')?.remove();G.begin();s.rest=null;G.weather.pin('sun');G.weather.goto(.45);const H=G.herd[0];H.tame=true;H.wild=false;H.name='Luna';H.bo&&(H.bo.d=0);for(const h of G.herd)if(h!==H){h.pos.x+=900;h.wild=true}H.bond=1e4;H.bo&&(H.bo.d=0);window.H=H;for(let i=0;i<30;i++)G.step(1/30);H.act=null;H.pos.set(G.rider.pos.x+1.2,0,G.rider.pos.z);G.step(1/30);G.input.tap.mount=1;for(let i=0;i<150;i++)G.step(1/30)}")
     print('mode',ev("()=>S.c.mode()"),'level',ev("async()=>(await import('/src/bond.js')).level(H)"),'base',ev("()=>S.cats.base()"))

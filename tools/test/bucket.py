@@ -24,5 +24,6 @@ def fn(g):
     # at a pond
     print(ev("""()=>{let k=null;for(let r=40;r<330&&!k;r+=4)for(let a=0;a<6.3;a+=.1){const x=Math.cos(a)*r,z=Math.sin(a)*r;const f=S.drink.find(x,z,a,.6,1.6,1.1);if(f&&G.land.height(x,z)>0&&S.c.surface(x,z).water<G.land.height(x,z)){k=[x,z,Math.atan2(f.x-x,f.z-z)];break}}if(!k)return 'no pond';R.pos.set(k[0],G.land.height(k[0],k[1]),k[1]);R.yaw=k[2];G.camSet(R.yaw);S.food=.6;return k}""")); go(g,.4); print(ev("()=>S.action()?.label")); T(g,"S.action().run()"); I=[]
     for k in range(8): go(g,.26); rcam(g,[0,.8,.4],1.7 if k%2 else -.9,2.9,.35,38); I.append(grab(g))
-    print('full',ev("()=>S.bucket.level")); sheet('fill',I,4)
+    ok('filled at a pond',ev("()=>S.bucket.level")>.9); ok('the horse is clean and wet',ev("()=>K.dirt<.3&&K.wet>.5")); ok('the tub is full',ev("()=>B.st[0].water")>.6); sheet('fill',I,4)
+    done()
 if __name__=='__main__': run(fn,480,400,False,None,1)

@@ -11,7 +11,7 @@ export class Think {
   /** level: how talkative she is, 0 to 2, from the Me page */
   level() { return 1; }
   say(m, ms = 2600, now) {
-    if (!m || !now && !NOW.test(m) && this.mutter.keep(m, ms, this.level())) return; if (this.wait()) { this.next = [m, ms, true]; return; } // a card is up: let it finish
+    if (!m || !now && !NOW.test(m) && this.mutter.keep(m, ms, this.level(), performance.now() - (this.asked || -1e9) < 1600)) return; if (this.wait()) { this.next = [m, ms, true]; return; } // a card is up: let it finish
     // two thoughts at once: the second waits until the first can have been read. Short answers to something she does come at once
     if (this.on && !now && ms > 2600 && m !== this.m && this.up < this.read && !NOW.test(m)) { if (this.q.length < 3 && !this.q.some(e => e[0] === m)) this.q.push([m, ms, 11]); return; } this.m = m; this.up = 0; this.read = .8 + m.length * .042;
     const e = this.e, q = e.firstElementChild; e.style.width = ''; e.style.maxWidth = this.far ? this.room() + 'px' : ''; q.textContent = m; const R = document.createRange(); R.selectNodeContents(q); let w = 0; for (const r of R.getClientRects()) w = Math.max(w, r.width); if (w) e.style.width = Math.ceil(w) + 30 + 'px'; this.t = Math.max(1600, ms, 900 + m.length * 52) / 1000; e.classList.add('on'); this.w = 0; const was = this.on; this.on = true; this.ck = 0; if (!was) { this.x = null; this.update(0); }

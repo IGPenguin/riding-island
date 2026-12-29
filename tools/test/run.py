@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Runs the tests that a change needs, side by side.
+run.py                looks at what git says has changed and picks the suites, smoke is always there
+run.py clothes hair   these suites and smoke; the name of a script picks its lines
+run.py release        everything, before a big release
+run.py --list         the suites, what is in them and which files lead to them"""
+import fnmatch, os, re, shlex, signal, socket, subprocess, sys, threading, time
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.environ.get('OUT', HERE + '/out')
+BROWSERS = 5; HUNG = 45; LIMIT = 200
+# To add a test: put its line into one suite: settings, script, arguments. Pictures and helpers go into BY_HAND.
+SUITES = {
+    'smoke': ('always: the syntax of every module, and the page as a player gets it', ['real_loop']),
+    'clothes': ('what she wears: her page, every new piece, capes, the mirror', ['wardrobe', 'newclothes', 'cape', 'mirror', 'TALL=1 mirror']),
+    'hair': ('her hair, hats and helmets (hats and newclothes make pictures to look at)', ['hats', 'newclothes hair', 'mirror']),
+    'horse': ('how it moves, what it does by itself, hearts, mane and tail', ['hearts', 'WHAT="speed jump" trust', 'stick_speeds', 'bond', 'horses', 'tails', 'moments', 'rides round', 'N=2 home', 'zebra']),
+    'care': ('tack, its page, hooves, health and illness', ['tack', 'horsemenu', 'WHAT="hooves stone water" horsecare', 'WHAT="salt home" horsecare', 'ails', 'healer', 'remedies', 'salt_place']),
+    'lessons': ('groundwork, schooling, the working horse', ['WHAT="tent goat" ground', 'WHAT="saddle ridden" ground', 'school', 'WHAT="pull save" haul']),
+    'animals': ('dogs, cats, hens and small game', ['knacks', 'coop', 'hens', 'WHAT="kittens save" cats', 'WHAT="feed guard" dogs', 'fence', 'pals', 'small_game', 'flamingo', 'WHAT="learn button save fetch" tricks']),
+    'herds': ('oxen, goats and the plains, mice', ['WHAT="tame breed" cattle', 'WHAT="kick mice" cattle', 'WHAT=dog cattle', 'WHAT="map run bull" plains', 'WHAT="pen rope hunt save" plains']),
+    'combat': ('weapons, blows, wounds, the bow', ['combat blows feel guard', 'combat dodge lock stun wounds fall carry far', 'combat ride pad mine beasts brawl', 'combat hud round saddle bull first', 'target', 'bow', 'start_range range']),
+    'raids': ('pirates: how they come, fight, drop, are saved', ['WHAT=sims SEEDS="3 11" pirates', 'WHAT=manners pirates', 'WHAT="rule treasure" pirates', 'WHAT="save blades" pirates', 'raid_dogs', 'combat guard brawl']),
+    'camp': ('building, cooking, garden, stable, wood', ['pack_camp', 'beds', 'wildfood', 'roast', 'stable_day', 'stable_night', 'stable_ride', 'bucket', 'trees', 'timber', 'drink', 'cave_fire', 'craft']),
+    'world': ('ground, plants, weather, light, and what is left out of the picture', ['seen', 'ISLE=1 seen 5 10', 'skies', 'roofs', 'cave_rain', 'trees', 'impact']),
+    'islet': ('Coral Islet from end to end', ['WHAT="swim play" islet', 'WHAT="finds rpg" islet', 'WHAT="save old" islet', 'WHAT=solved islet']),
+    'places': ('landmarks and finds, the reef, the far shores', ['WHAT="climb light" shores', 'WHAT="boat page" shores', 'reef', 'landmarks', 'painted_wall', 'temple_play', 'hunt', 'WHAT=film courier', 'apple', 'spyglass']),
+    'ui': ('every screen upright and sideways, texts, buttons', ['any_screen up 393x671 main', 'any_screen side 725x331 main', 'texts', 'pad', 'TALL=1 pad', 'lure', 'call']),
+    'title': ('title, settings, reports, frames, the home screen of an iPhone', ['title 0', 'title 1', 'title flow', 'webapp', 'frames', 'WHAT="text page keys" report']),
+    'saves': ('old, damaged and moved saves', ['broken', 'save_from_smaller_island look', 'WHAT=saves courier', 'WHAT="save old" islet', 'WHAT=save pirates']),
+    'story': ('the chapters played through, and who Eva is', ['story_1_6', 'story_7_8', 'free_days', 'first_night', 'eva', 'start_range start']),
+    'perf': ('draw calls and triangles at thirteen places', ['perf']),
+}
+RELEASE = ['RING=1 DOGS=1 STABLE=1 monkey 91 7', 'HORSE=1 monkey 7 5', 'FAMILY=1 monkey 23 5', 'haul', 'home', 'parrot', 'flow', 'curious_horse', 'odds', 'tiny', 'snakes', 'WHAT="send replay" report']
+BY_HAND = '''layout play strips grid fight player joints arms poses horse_poses agility gaits run_angles body mouth hair hoof living family barding barding_motion
+    horsebook roundpen bond_pace dogbody dogmoves stable_views stable_life tour from_above effects first_days'''.split()
+# the first pattern that fits decides
+src = lambda names: ' '.join(f'src/{n}.js' for n in names.split())
+PATHS = [
+    (src('clothes trim wardrobe dress stuffs skirt jewels boots belts cape dye armour face'), 'clothes'),
+    (src('herhair hairdo scalp helms'), 'hair'),
+    (src('pirates crew crewmove sloop tidings') + ' assets/pirate.glb', 'raids'),
+    (src('combat vitals weapons'), 'combat raids'), (src('blows arms archery range ragdoll bang'), 'combat'),
+    (src('horse gait mane hair mouth hoof nature life trust bond rides moments flow sense way genes footing agility kick zebra family eyes') + ' assets/horse*', 'horse'),
+    (src('care tack barding finery horsemenu horsebook body ails healer legwork salt remedy potions greens'), 'care'),
+    (src('ground school roundpen whip haul hitch leads'), 'lessons'),
+    (src('animals goat* ox* plains cattle mice ranch'), 'herds'),
+    (src('dog* cat catbody cats hen* coop knack pals smalls smallgame tiny snake birds flocks parrot wildlife tricks'), 'animals'),
+    (src('camp landcamp tent stable* bucket cook roast farm wildfood herbs forage flint timber roots yard sticks drink fishing roofs lights craft shack'), 'camp'),
+    (src('islet isle*'), 'islet'),
+    (src('finds_rpg'), 'places islet'),
+    (src('reef* oldlight idasboat courier temple cave puzzles boons hunt spyglass apple sights rockhorse volcano crater remains coffer boxes tide wreckage props odds'), 'places'),
+    (src('island earth soil shade grass flora land landpack landwood leaf rock rocktop overgrown world ocean sky skies clouds weather fx* effects air see ridge impact toss matter grain bake dressing marks'), 'world perf'),
+    (src('post pace rate lamp bench warm loading'), 'world perf'),
+    (src('hud map icons verb think mutter tips call pointer'), 'ui'), (src('screen input') + ' index.html', 'ui title'),
+    (src('report reporttext telemetry replay') + ' manifest.webmanifest tools/report/*', 'title'),
+    (src('migrate savecode safe'), 'saves title'),
+    (src('story quest lore eva eve castaway'), 'story'),
+    (src('audio music ambience'), ''), (src('deeds'), 'ui'),
+    (src('rider hands'), 'clothes combat'), ('assets/rider*', 'clothes hair'),
+    (src('survival'), 'saves camp'), (src('main'), 'ui horse'),
+    ('*.md src/changelog.js .gitignore tools/publish.sh tools/stamp.py tools/check.sh tools/test/run.py', ''),
+]
+WRONG = re.compile(r'^\s*(BAD|NOT|ERR|FAIL|FAILED|PROBLEM|Traceback)\b|^\s*!!|PAGEERR|^NOT READY|^(problems|errors:) *\[.+\]|Error: ')
+
+
+def changed():
+    git = lambda *a: subprocess.run(['git', *a], cwd=ROOT, capture_output=True, text=True).stdout.split('\n')
+    return sorted({f for f in git('diff', '--name-only', 'HEAD') + git('ls-files', '--others', '--exclude-standard') if f})
+
+
+def script(line): return next(w for w in shlex.split(line) if '=' not in w)
+def lines_of(name): return [l for l in dict.fromkeys(l for L in [*(L for _, L in SUITES.values()), RELEASE] for l in L) if script(l) == name]
+
+
+def homeless():
+    """says which scripts nobody would ever run, and which lines have no script"""
+    here = {f[:-3] for f in os.listdir(HERE) if f.endswith('.py')} - {'run'}; known = {script(l) for l in [l for _, L in SUITES.values() for l in L] + RELEASE} | set(BY_HAND)
+    for n in sorted(here - known): print(f'{n}.py is in no suite: add it to SUITES or BY_HAND in run.py')
+    for n in sorted(known - here): print(f'{n}.py is in run.py but does not exist')
+
+
+def choose(files):
+    """names of suites, and single lines for tests that were changed themselves"""
+    names, lines = [], []
+    for f in files:
+        test = re.fullmatch(r'tools/test/(\w+)\.py', f); hit = next((s for p, s in PATHS if any(fnmatch.fnmatch(f, q) for q in p.split())), None)
+        if test: lines += lines_of(test[1])
+        elif hit is None: print(f'{f}: no suite knows this file, smoke only')
+        names += [s for s in (hit or '').split() if s not in names]
+    return names, lines
+
+
+def family(pid):
+    """the process and everything it started: Chrome sits in a process group of its own"""
+    kids = {}
+    for l in subprocess.run(['ps', '-axo', 'pid=,ppid='], capture_output=True, text=True).stdout.splitlines(): a, b = map(int, l.split()); kids.setdefault(b, []).append(a)
+    out = [pid]
+    for p in out: out += kids.get(p, [])
+    return out
+
+
+RUNNING = set()
+
+
+def stop(p):
+    for q in family(p.pid):
+        try: os.kill(q, signal.SIGKILL)
+        except ProcessLookupError: pass
+    p.wait()
+
+
+def one(line, port, gate, bad):
+    words = shlex.split(line); env = dict(w.split('=', 1) for w in words if '=' in w); args = [w for w in words if '=' not in w]
+    tag = re.sub(r'\W+', '_', line).strip('_')[:60]; out = f'{OUT}/{tag}'; log = f'{out}/log.txt'; os.makedirs(out, exist_ok=True)
+    env = {**os.environ, 'OUT': out, 'PORT': str(port), 'BROWSERS': str(BROWSERS), 'PYTHONUNBUFFERED': '1', 'RUNNER': '1', **env}
+    with gate:
+        for go in range(3):
+            t = seen = time.time(); starts = 0; why = ''
+            with open(log, 'w') as f: p = subprocess.Popen([sys.executable, f'{HERE}/{args[0]}.py', *args[1:]], cwd=HERE, stdout=f, stderr=subprocess.STDOUT, env=env); RUNNING.add(p)
+            while p.poll() is None:
+                time.sleep(.3); s = open(log, errors='replace').read(); n = len(re.findall('^slot', s, re.M)); now = time.time()
+                if n != starts: t = t if starts else now; starts, seen = n, now
+                if starts > len(re.findall('^load ', s, re.M)) and now - seen > HUNG: why = 'hung'
+                elif now - t > (LIMIT if starts else 900): why = f'stopped after {LIMIT} s'
+                if why: stop(p); break
+            RUNNING.discard(p)
+            if why != 'hung': break
+    s = open(log, errors='replace').read(); wrong = [l for l in s.splitlines() if WRONG.search(l)]
+    if why: wrong.append('the browser never started' if why == 'hung' else why)
+    elif p.returncode and not wrong: wrong = s.splitlines()[-3:]
+    print(f"{'BAD' if wrong else 'ok ':4}{line:60}{time.time() - t:4.0f} s{f'  (browser started {go + 1} times)' if go else ''}", *('      ' + l[:300] for l in wrong), sep='\n' if wrong else '', flush=True)
+    if wrong: bad.append(line)
+
+
+def check(bad):
+    t = time.time(); s = subprocess.run([ROOT + '/tools/check.sh'], capture_output=True, text=True).stdout.strip()
+    print(f"{'BAD' if s else 'ok ':4}{'tools/check.sh':60}{time.time() - t:4.0f} s", *(['      ' + l for l in s.splitlines()]), sep='\n' if s else '', flush=True)
+    if s: bad.append('tools/check.sh')
+
+
+def server():
+    with socket.socket() as s: s.bind(('', 0)); port = s.getsockname()[1]
+    p = subprocess.Popen([sys.executable, ROOT + '/tools/serve.py', str(port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(50):
+        try: socket.create_connection(('localhost', port), 1).close(); return p, port
+        except OSError: time.sleep(.1)
+    sys.exit('the server did not start')
+
+
+def main():
+    names = [a.lstrip('-') for a in sys.argv[1:]]
+    homeless()
+    if 'list' in names:
+        for n, (what, lines) in SUITES.items(): print(f'{n:9}{what}', *('           ' + l for l in lines), sep='\n')
+        print('release  all of these and', *('           ' + l for l in RELEASE), sep='\n'); print('\nfiles'); [print(f'  {s or "nothing":18}{p}') for p, s in PATHS]; return
+    more = []
+    if not names: files = changed(); names, more = choose(files); print(f'{len(files)} changed files:', ' '.join(['smoke', *names]))
+    single = [n for n in names if n not in SUITES and lines_of(n)]; names = [n for n in names if n not in single]
+    for n in single: more += lines_of(n)
+    everything = 'release' in names or 'all' in names
+    if everything: names = list(SUITES)
+    if wrong := [n for n in names if n not in SUITES]: sys.exit(f"no suite {', '.join(wrong)}. There are: {', '.join(SUITES)}, release, and every script in them")
+    lines = list(dict.fromkeys(l for n in ['smoke', *names] for l in SUITES[n][1]) | dict.fromkeys(more + (RELEASE if everything else [])))
+    t = time.time(); bad = []; signal.signal(signal.SIGTERM, lambda *_: sys.exit(1)); gate = threading.Semaphore(BROWSERS); p, port = server()
+    try:
+        T = [threading.Thread(target=check, args=(bad,), daemon=True)] + [threading.Thread(target=one, args=(l, port, gate, bad), daemon=True) for l in lines]
+        for x in T: x.start(); time.sleep(.7)
+        for x in T: x.join()
+    finally: [stop(q) for q in [*RUNNING, p]]
+    print(f"{len(lines) + 1 - len(bad)} ok, {len(bad)} bad, {time.time() - t:.0f} s. Logs and pictures: {OUT.replace(ROOT + '/', '')}"); sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__': main()

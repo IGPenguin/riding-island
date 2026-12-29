@@ -1,6 +1,15 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.20.1', '29 Dec 2026', 'IGPenguin', 'Clearer hints for a sore leg, and small repairs', [
+    'A hurt leg: the hint names the simplest thing I have on me, and a bucket of water is enough to cool it',
+    'With a horse on the rope I can get off again while riding: two buttons lay on top of each other',
+    'Looking at something twice gives an answer twice, however few thoughts I want',
+    'With a controller, up on the cross sees to a wound first, also beside a horse',
+    'On top of the lighthouse the button no longer offers the crab far below',
+    'A small palm falls past a tent, not onto it',
+    'The horse’s page says her and him where it said she and he, and the dots of the long tricks stay in their buttons',
+  ]],
   ['v0.20.0', '29 Dec 2026', 'IGPenguin', 'Potions, one heal button, an archery range and a shack', [
     'A new start: my diary first, then the axe, then the rope, all a few steps apart',
     'An old archery range behind the beach: the bow, twelve arrows, three targets',

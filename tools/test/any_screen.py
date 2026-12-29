@@ -113,8 +113,11 @@ def main(tag,sizes,names,scale=1):
                     a=g.evaluate(AUDIT)
                     a=[x for x in a if not (x in seen or seen.add(x))] if not nmz.startswith('zz') else a
                     if a: print(f'{sz} {nmz}: '+' | '.join(a[:24]),flush=True)
-                except Exception as e: print('FAIL',sz,nmz,str(e)[:300],flush=True)
+                    if q:=[x for x in a if x.startswith(('off ','cut ','clamp ','over #')) and not any(k in x for k in FINE)]: ok(f'{nmz} at {sz}',0,q)
+                except Exception as e: ok(f'{nmz} at {sz}',0,str(e)[:300])
     w,h=map(int,sizes[0].split('x')); run(go,w=w,h=h,scale=float(os.environ.get('SCALE',scale)))
 TOD=.42; KIND='sun'
+# a panel lies over the first three, and Whistle fades into Mount
+FINE='#bMenu / #bTake','#bEye / #bTake','#bEye / #bBuilt','#bWhistle / #bMount'
 if __name__=='__main__':
-    tag=sys.argv[1]; sizes=list(SIZES) if sys.argv[2]=='all' else ['393x671','725x331'] if sys.argv[2]=='phone' else sys.argv[2].split(','); names=list(SC) if sys.argv[3]=='all' else MAINLY if sys.argv[3]=='main' else sys.argv[3].split(','); main(tag,sizes,names)
+    tag=sys.argv[1]; sizes=list(SIZES) if sys.argv[2]=='all' else ['393x671','725x331'] if sys.argv[2]=='phone' else sys.argv[2].split(','); names=list(SC) if sys.argv[3]=='all' else MAINLY if sys.argv[3]=='main' else sys.argv[3].split(','); main(tag,sizes,names); done()

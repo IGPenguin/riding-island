@@ -6,7 +6,7 @@ def fn(g):
     def think(): return ev("()=>document.getElementById('think').firstElementChild.textContent+' | '+document.getElementById('toast').textContent")
     b=ev("()=>{const r=document.getElementById('bPet').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}"); print('dots on the button',ev("()=>document.getElementById('bPet').className")); shot(g,'w0')
     def down(): g.mouse.move(*b); g.mouse.down(); ev("()=>{G.input.mode='touch'}")
-    down(); sim(g,.1); g.mouse.up(); sim(g,.2); print('tap:',ev("()=>S.panel")); ev("()=>S.call.shut()"); sim(g,.1); ev("()=>{S.c.setFriend(LU);G.input.tap.whistle=1}"); sim(g,.3); print('whistle:',ev("()=>[S.panel,LU.comeT>0]"),think()); ev("()=>{LU.comeT=0;const w=G.rider.pos;LU.pos.set(w.x+5,0,w.z+27)}"); sim(g,.3)
+    down(); sim(g,.1); g.mouse.up(); sim(g,.2); ok('a tap opens the menu',ev("()=>S.panel")=='call'); ev("()=>S.call.shut()"); sim(g,.1); ev("()=>{S.c.setFriend(LU);G.input.tap.whistle=1}"); sim(g,.3); print('whistle:',ev("()=>[S.panel,LU.comeT>0]"),think()); ev("()=>{LU.comeT=0;const w=G.rider.pos;LU.pos.set(w.x+5,0,w.z+27)}"); sim(g,.3)
     down(); sim(g,.5); print('hold:',ev("()=>[S.panel,[...document.querySelectorAll('#call .grid4 button')].map(b=>b.textContent),[...document.querySelectorAll('#call .who button')].map(b=>b.textContent)]")); shot(g,'w1')
     q=ev("()=>{const b=[...document.querySelectorAll('#call .grid4 button')].find(b=>/Rear/.test(b.textContent)).getBoundingClientRect();return [b.x+b.width/2,b.y+20]}"); g.mouse.move(*q,steps=6); shot(g,'w2'); g.mouse.up(); sim(g,.1); print('slide and let go:',ev("()=>[S.panel,LU.act&&LU.act.k+LU.act.n]")); 
     for i in range(20):
@@ -25,5 +25,5 @@ def fn(g):
     for i in range(8): sim(g,1); d.append(ev("()=>+LU.pos.distanceTo(G.rider.pos).toFixed(1)"))
     print(ev('()=>G.mode'),'  distance while walking',d,'the other waits',ev("()=>A[1].act?.k")); shot(g,'w6'); ev("()=>{G.input.stick=null}"); sim(g,1); print('come',menu('Come',ev("()=>A[1].name")),ev("()=>[A[1].comeT>0,A[1].act]"))
     ev("()=>{const w=G.rider.pos;LU.pos.set(w.x-14,0,w.z+4);G.camSet&&0;for(const k of ['no','hand','smile','spin','lie'])LU.tl[k]=3;S.nature.end(LU);A[1].pos.x+=300}"); sim(g,.3); down(); sim(g,.9); g.mouse.up(); sim(g,.1); shot(g,'w7'); print('all tricks fit',ev("()=>{const r=document.getElementById('call').getBoundingClientRect();return [r.left|0,r.top|0,r.right|0,r.bottom|0,innerWidth,innerHeight]}")); ev("()=>[...document.querySelectorAll('#call .grid4 button')].find(b=>b.textContent==='Lie down').click()"); sim(g,5); shot(g,'w8'); print('camera turned to it',ev("()=>[G.rider.yaw.toFixed(2)]")); g.mouse.move(400,150); sim(g,2)
-    down(); sim(g,.5); g.mouse.up(); sim(g,.1); g.mouse.click(250,120); sim(g,.1); print('tap outside closes',ev("()=>[S.panel,G.input.frozen]"))
+    down(); sim(g,.5); g.mouse.up(); sim(g,.1); g.mouse.click(250,120); sim(g,.1); ok('a tap beside it closes it',not ev("()=>S.panel")); done()
 if __name__=='__main__': run(fn,*((390,760) if 'tall' in sys.argv else (725,331)),True,None,1.7)

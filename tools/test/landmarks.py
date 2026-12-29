@@ -27,16 +27,6 @@ def s(g):
             at((tune[0]+1)%5); doit(g,'Knock on the rib'); sim(g,.5); print('  wrong ->',ev("()=>Z.st")); sim(g,5.2)
             for i in tune: at(i); doit(g,'Knock on the rib'); sim(g,.5)
             print('  ',ev("()=>Z.st")); sim(g,4.6); shot(g,'z7',True); sim(g,4.5); print('bones',ev("()=>B.has('bones')")); at(1); doit(g,'Knock on the rib')
-    if False: # the cave: see painted_wall.py
-        ev("()=>{__game.weather.tod=.45;const w=__game.sights.cave.wallSpot;go(w[0]+w[2].n.x*2,w[1]+w[2].n.z*2,Math.atan2(-w[2].n.x,-w[2].n.z))}"); sim(g,1); print('hands',ev("()=>Z.hd.map(q=>[q.n,q.P.length/9,+q.x.toFixed(1),+q.z.toFixed(1)])"),toast()); ev("()=>document.body.classList.add('photo')"); shot(g,'z8',False)
-        ev("()=>{S.items.torch=1;S.torchOn=true}"); sim(g,2.2); ev("()=>{const w=__game.sights.cave.wallSpot,h=w[2];CAM(h.p.x+h.n.x*4.2-h.n.z*-1.6,h.p.y+.5,h.p.z+h.n.z*4.2-h.n.x*1.6,h.p.x+h.n.z*2.0,h.p.y+.3,h.p.z-h.n.x*2.0)}"); shot(g,'z9',False)
-        def hand(n): ev("n=>{const q=Z.hd.find(q=>q.n===n);go(q.x,q.z,Math.atan2(-q.h.n.x,-q.h.n.z))}",n); sim(g,.3)
-        hand(3); doit(g,'Lay your hand on it'); g.wait_for_timeout(400); print('  wrong',ev("()=>Z.pos5"),toast()); sim(g,1)
-        for n in range(1,6):
-            hand(n); doit(g,'Lay your hand on it'); sim(g,.2); 
-            if n==3: shot(g,'za',False)
-            g.wait_for_timeout(330); sim(g,.8); print('  ',n,ev("()=>Z.pos5"))
-        hand(0); doit(g,'Leave your own hand'); sim(g,1.4); ev("()=>{const w=__game.sights.cave.wallSpot,h=w[2];CAM(h.p.x+h.n.x*3.9-h.n.z*-1.2,h.p.y+.5,h.p.z+h.n.z*3.9-h.n.x*1.2,h.p.x+h.n.z*1.4,h.p.y+.2,h.p.z-h.n.x*1.4)}"); shot(g,'zb',False); print('cave',ev("()=>B.has('cave')"))
     if 'r' in W:
         ev("()=>document.body.classList.remove('photo')"); ev("()=>{const C=P.stones;go(C.x+7.6*Math.cos(.35),C.z+7.6*Math.sin(.35));__game.weather.tod=.70}"); sim(g,.4)
         def walk(turns,r0,r1,n,stop=True):
@@ -49,5 +39,6 @@ def s(g):
         ev("()=>{const [x,z]=__game.sights.temple.altarAt;go(x+1.6,z+.3,-1.6)}"); sim(g,.4); doit(g,'Read the altar'); print('  ',toast()); ev("()=>{for(const q of __game.sights.temple.rel)S.done['rel_'+q.id]=1;S.relics()}"); sim(g,.2); doit(g,'Read the altar'); g.wait_for_timeout(300); shot(g,'zd',True)
         ev("()=>[...document.querySelectorAll('#rdA button')].find(b=>b.textContent==='Oil lamp').click()"); print('  ',ev("()=>document.getElementById('rdN').textContent"))
         for n in ['Painted jar','Dolphin tile','Silver coin','Oil lamp','Bronze horse']: ev("n=>[...document.querySelectorAll('#rdA button')].find(b=>b.textContent===n).click()",n); print('  ',ev("()=>[document.getElementById('riddle').hidden,document.getElementById('rdQ').textContent,S.flags.favour]"))
-    ev("()=>S.save()"); print('solved',ev("()=>Object.keys(__game.surv.done).filter(k=>/boon|gift/.test(k))"))
+    n=len([k for k in 'habr' if k in W]); ev("()=>S.save()"); ok('every riddle gives its treasure',len(ev("()=>Object.keys(S.done).filter(k=>/^boon/.test(k))"))>=n); print('solved',ev("()=>Object.keys(__game.surv.done).filter(k=>/boon|gift/.test(k))"))
+    done()
 run(s,844,390,True,scale=1.5)

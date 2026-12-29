@@ -6,14 +6,14 @@ def s(g):
     window.CAM=(o,a,h,d,y)=>{const c=__game.camera,R=__game.rider.pos;c.position.set(o.x+Math.sin(a)*d,R.y+h,o.z+Math.cos(a)*d);c.lookAt(o.x,R.y+y,o.z);c.updateMatrixWorld()}}""")
     act=lambda: ev("()=>{const s=__game.surv,p=s.prompt?.()||s.act;return s.c?document.querySelector('#prompt')?.textContent:0}")
     for nm,q in (('oak',"FIND('tree',false)"),('divi',"FIND('tree',true)"),('bam',"FIND('bamboo')"),('man',"FIND('mangrove')")):
-        ok=ev(f"()=>{{const o=window.OO={q};if(!o)return null;const G=__game,r=(o.fell.kit.whole?o.fell.kit.r*o.fell.s:o.r)+.8;G.rider.pos.set(o.x+r*.8,0,o.z+r*.6);G.rider.yaw=Math.atan2(-.8,-.6);G.camSet(G.rider.yaw);return [o.x,o.z,o.fell.name,o.fell.hits]}}"); print(nm,ok)
-        if not ok: continue
-        sim(g,.6); n=0
-        for h in range(ok[3]):
+        at=ev(f"()=>{{const o=window.OO={q};if(!o)return null;const G=__game,r=(o.fell.kit.whole?o.fell.kit.r*o.fell.s:o.r)+.8;G.rider.pos.set(o.x+r*.8,0,o.z+r*.6);G.rider.yaw=Math.atan2(-.8,-.6);G.camSet(G.rider.yaw);return [o.x,o.z,o.fell.name,o.fell.hits]}}"); print(nm,at)
+        if not at: continue
+        sim(g,.6); w0=ev("()=>__game.surv.items.wood||0")
+        for h in range(at[3]):
             g.keyboard.press('KeyE'); sim(g,.62)
-            if h==ok[3]-2: ev("()=>CAM(OO,.4+Math.PI/2,1.5,4.2,1.2)"); shot(g,f'tr_{nm}0',False)
+            if h==at[3]-2: ev("()=>CAM(OO,.4+Math.PI/2,1.5,4.2,1.2)"); shot(g,f'tr_{nm}0',False)
             sim(g,.5)
-        print(' cut',ev("()=>[OO.fell.cut,__game.surv.falling.length]"))
+        ok(f'{nm} falls',ev("()=>OO.fell.cut")); print(' cut',ev("()=>[OO.fell.cut,__game.surv.falling.length]"))
         ev("()=>CAM(OO,.6+Math.PI*.5,3.2,13,2)"); shot(g,f'tr_{nm}1',False); sim(g,2.2); ev("()=>CAM(OO,.6+Math.PI*.5,3.2,13,1)"); shot(g,f'tr_{nm}2',False); sim(g,2.5)
         print(' down',ev("()=>__game.surv.down?.map(L=>[L.joints.map(j=>[+j.x.toFixed(1),+j.y.toFixed(1),+j.z.toFixed(1)]),L.parts.length])"))
         # work through it
@@ -23,5 +23,6 @@ def s(g):
             if not t: break
             sim(g,.15); acts.append(ev("()=>__game.surv.current?.label??document.getElementById('hint')?.textContent??''")); g.keyboard.press('KeyE'); sim(g,.9)
             if k in (2,5): ev("()=>CAM(OO,.6+Math.PI*.5,3.2,11,1)"); shot(g,f'tr_{nm}{3 if k==2 else 4}',False)
-        print(' steps',k,acts,'wood',ev("()=>__game.surv.items.wood"))
+        n1=ev("()=>__game.surv.items.wood||0"); ok(f'{nm} gives something',n1>w0 or nm=='bam',n1-w0); print(' steps',k,acts,'wood',ev("()=>__game.surv.items.wood"))
+    done()
 run(s,520,400,False,scale=1)

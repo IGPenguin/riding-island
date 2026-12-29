@@ -17,7 +17,8 @@ Open-world 3D sandbox with realistic horse riding and horse care, paired with RP
 ```sh
 python3 tools/serve.py                 # http://localhost:8124 (+ LAN URL for phone)
 tools/check.sh                         # run after every edit (silence = ok)
-python3 tools/test/<script>.py         # Playwright test & screenshots (tools/test/out/)
+python3 tools/test/run.py              # only the tests your changes need (--list, or name suites)
+python3 tools/test/<script>.py         # one test, or pictures to look at (tools/test/out/)
 tools/publish.sh "what changed"        # check, stamp version, commit, push, wait for Pages
 ```
 
@@ -40,7 +41,7 @@ tools/publish.sh "what changed"        # check, stamp version, commit, push, wai
 - **Horse AI**: `H.act = {k, ...}` via `s.nature.give(H, ...)`, driven in `Nature.drive` -> `[speed, yaw]`. Head/ears/mouth request via `H.motion.life`, rendered in `src/gait.js`.
 - **Rider hands**: `R.hold(hand, position, frame|palm, shape, elbow)` in `src/hands.js`.
 - **Procedural assets**: Shapes, textures, and audio are generated in code (`horse.glb` and `rider*.glb` are the only model files). Wood uses `oldWood(color)` (`src/matter.js`) or `campWood()` (`src/landcamp.js`) with `src/grain.js` UVs (`paint()` in `src/props.js` drops UVs).
-- **Saves** (`riding-island.save`): Always backwards-compatible — never rename/drop fields, default new ones (`tools/test/old_ending.py`, `save_from_smaller_island.py`). New games archive old saves via `keepOld()` (`save.before*`).
+- **Saves** (`riding-island.save`): Always backwards-compatible — never rename/drop fields, default new ones (`tools/test/run.py saves`). New games archive old saves via `keepOld()` (`save.before*`).
 - **Performance**: Mobile-bound (~150–200 draw calls, 0.4–0.55M tris; `tools/test/perf.py`, in-game Cog → Speed `src/bench.js`). Merge/instance geometry, cull distant objects, avoid per-frame allocations, no new full-screen passes.
 
 ## Traps
@@ -55,14 +56,16 @@ tools/publish.sh "what changed"        # check, stamp version, commit, push, wai
 - Shaders need decimal points on float literals. Pre-compile new materials during load or in `src/warm.js` to avoid first-frame stutter.
 - Culling & LOD: `src/see.js` and `src/ridge.js` cull small/occluded meshes (`frustumCulled = false` to exempt; check `tools/test/seen.py`). Renew near/far plant meshes together (`kin` in `src/landpack.js`); derive far flora from near points (`sparse()`/`fewer()`), never a separate tree mesh. Call `wipe()` (`src/landpack.js`) where player builds.
 - Ground triangles rebuild dynamically (`src/earth.js`); `?test` redraws shadows every frame (`__game.skim = 1` matches live play).
-- iOS PWA & UI: page root must stay in normal flow at `100vh` (fixed root causes black bottom bar). Touch scroll only works inside containers registered in `page()` (`src/screen.js`). Touch-down buttons need `data-now` so `screen.js` doesn't re-click on lift. Don't strip CSS from `index.html` with regex. `opts.half` controls FPS and never auto-switches.
+- iOS PWA & UI: page root must stay in normal flow at `100vh` (fixed root causes black bottom bar). Touch scroll only works inside containers registered in `page()` (`src/screen.js`). Touch-down buttons need `data-now` so `screen.js` doesn't re-click on lift. Don't strip CSS from `index.html` with regex. `opts.rate` (`src/rate.js`) controls FPS and never auto-switches; 40/120 only on ~120 Hz screens.
 - Wardrobe: `s.hatted` means currently wearing (not owning); display all hats through `R.hat`. Dye (`src/dye.js`) tints vertices matching the first vertex's shade — put main cloth first. Boots stitch shoe + tube on load (`sewn()` in `src/boots.js`); low shoes/ankle boots clip via shader (`CUT` in `src/trim.js`, `uTop`/`uHem` in `src/dress.js`). Equip dresses via `ward.put()`, never `w.top` alone. `WEAR` keys share `s.items` — never collide with `ITEMS`. `ward.all` (settings diamond) lends everything (`own()` vs `hers()`).
 - Thoughts & names: `Think.say()` queues long thoughts (>2600 ms); `act` on a chapter line biases the big button. `src/eva.js` swaps `"Eva"` for `"somebody"` until discovered — texts must read naturally either way.
 - Procedural bodies & flora: dog/goat/hen/cat bodies melt primitives (`blob`/`rod`/`smin`/`pod` in `src/goatbody.js`) — run `iron()` and `fuse()` after edits and inspect from behind. Markings use `vInk`/`INK` (organic, asymmetric; faces exact). Overlapping body skins must share the same shader color rule or they flicker. Layered fur (`LAY`/`lod()`) costs up to 17 draws close up. `strap()` (`src/wildfood.js`) overshoots by one step; use `stem()` for carrying stems.
 
 ## Testing
 
-`?test` pauses the loop so scripts step via `window.__game` (`surv`, `herd`, `rider`, `weather`, `camSet`, `step`, `render`, ...). See `tools/test/README.md` for all scripts (`strips.py` for motion).
+`?test` pauses the loop so scripts step via `window.__game` (`surv`, `herd`, `rider`, `weather`, `camSet`, `step`, `render`, ...). See `tools/test/README.md` for suites and scripts (`strips.py` for motion).
 
-- **Default rule**: Run only tests relevant to pending changes plus a short smoke test (`tools/check.sh` and booting to gameplay). Skip unrelated heavy suites for routine edits.
-- **Major releases**: `real_loop.py`, `story_1_6.py`, `story_7_8.py`, `old_ending.py`, `broken.py`, and `RING=1 DOGS=1 STABLE=1 python3 tools/test/monkey.py 91 7` (must end with `problems []`).
+- **Default rule**: after a change run `python3 tools/test/run.py` without names. It picks suites from the changed files (`PATHS` in `run.py`), always with `smoke`, and needs no server. Exit code 1 and `BAD` lines mean trouble.
+- Name another suite only if the change really reaches there: clothes never need `story`.
+- New `src/` file: add it to `PATHS`. New check: end it with `done()` and put it into one suite in `run.py`, pictures into `BY_HAND`; keep a suite near 90 s.
+- `run.py release` only before big releases.

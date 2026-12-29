@@ -7,9 +7,8 @@ from play import *
 W=os.environ.get('SIZE','390x664'); TAG='bug_'+W[:3]+'_'; WHAT=os.environ.get('WHAT','text page keys send replay').split(); BAD=[]; SW,SH=map(int,W.split('x'))
 def ok(w,y,m=''): print('ok  ' if y else 'BAD ',w,m if not y or m!='' else ''); y or BAD.append(w)
 def ready(g,touch=True):
-    g.route('**://script.google.com/**',lambda r:r.abort()) # a test never writes to the real GitHub
-    ev=g.evaluate; ev("()=>{window.G=__game;window.S=G.surv;window.OPENED=[];window.open=u=>{OPENED.push(u);return window.BLOCK?null:{}};window.CLIP=[];Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{CLIP.push(t)}},configurable:true});navigator.share=undefined}"); g.evaluate("()=>{__game.surv.report.to=''}")
-    tour(g,.42); ride(g); sim(g,1); ev("t=>{G.input.set(t?'touch':'keys');S.items.torch=1;S.done.journal=S.done.got_journal=1;S.cast.look();LU.pos.copy(G.rider.pos);LU.pos.x+=1.3;for(let i=0;i<20;i++)G.step(1/60);G.render()}",touch); g.wait_for_timeout(500)
+    ev=g.evaluate; ev("()=>{window.G=__game;window.S=G.surv;window.OPENED=[];window.open=u=>{OPENED.push(u);return window.BLOCK?null:{}};window.CLIP=[];Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{CLIP.push(t)}},configurable:true});navigator.share=undefined}")
+    tour(g,.42); ride(g); sim(g,1); ev("t=>{G.input.set(t?'touch':'keys');S.items.torch=1;S.done.journal=S.done.got_journal=1;S.cast.look();LU.pos.copy(G.rider.pos);LU.pos.x+=1.3;S.report.to='';for(let i=0;i<20;i++)G.step(1/60);G.render()}",touch); g.wait_for_timeout(500)
 def tap(g,q): b=g.locator(q).bounding_box(); g.touchscreen.tap(b['x']+b['width']/2,b['y']+b['height']/2); g.wait_for_timeout(300)
 def page(g):
     ev=g.evaluate; ev("()=>__game.surv.menu()"); g.click('#gBug'); ok('from the title',ev("()=>[__game.surv.panel,menu.dataset.page].join()")=='menu,bug'); g.click('#bugSave'); g.wait_for_timeout(300); ok('nothing saved yet',g.inner_text('#bugMsg')=='Nothing saved yet.'); shot(g,TAG+'title'); ev("()=>__game.surv.closePanel()"); ready(g)
@@ -75,5 +74,5 @@ def replay(g):
 if __name__=='__main__':
     if 'text' in WHAT: r=subprocess.run(['node',os.path.join(HERE,'report_text.mjs')],capture_output=True,text=True); print('\n'.join(l for l in r.stdout.splitlines() if l.startswith(('BAD','problems'))),r.stderr[:500]); ok('words and script',r.returncode==0)
     for k,f in dict(page=page,keys=keys,send=send,replay=replay).items():
-        if k in WHAT: print('---',k); run(f,SW,SH,k!='keys',None,2 if k in('page','send') else 1)
+        if k in WHAT: print('---',k); run(f,SW,SH,k!='keys',None,2 if k in('page','send') else 1,expect='Failed to load resource|Access to fetch' if k=='send' else None)
     print('problems',BAD)

@@ -13,7 +13,7 @@ def fn(g):
             sim(g,.25); w=ev("()=>document.getElementById('think').firstElementChild.textContent"); w and words.add(w)
             if snap and abs(i*.25-snap)<.13: pic(k,'HH',side,d)
             if ev("()=>!HH.act"): done=round((i+1)*.25,1); break
-        print(k.ljust(8),'done after' if done else 'STILL GOING',done or ev("()=>JSON.stringify({...HH.act,o:0,snake:0,m:0,hat:!!HH.act.hat})"),'|',' / '.join(words)[:150])
+        k=='camp' or ok(k+' comes to its end',done); print(k.ljust(8),'done after' if done else 'STILL GOING',done or ev("()=>JSON.stringify({...HH.act,o:0,snake:0,m:0,hat:!!HH.act.hat})"),'|',' / '.join(words)[:150])
     act('greet',at=(9,8),snap=6.5); act('nudge',at=(-4,2),snap=7); act('pillow',at=(3,-4),T=30,snap=12,d=3)
     ev("()=>{G.surv.items.carrot=4}"); act('thief','A.find(h=>h.id===6)||A[1]',at=(3,-4)); print('  carrots left',ev("()=>S.items.carrot"))
     act('hat','A.find(h=>h.id===6)||A[1]',at=(-3,-4),T=60,snap=9,d=8); print('  hat back',ev("()=>G.rider.hat.visible"))

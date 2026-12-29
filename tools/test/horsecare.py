@@ -15,15 +15,15 @@ def hooves(g,stone=0):
         if s!=last: last=s; n=0
         n+=1
         if n==22 and s[1] in('ask','hold','walk') and len(I)<16: I.append(grab(g))
-    print(ev(ST),ev("()=>[LU.gr.h,S.items.stone,LU.di]"),ev(SAY)); sheet('hooves'+('_stone' if stone else ''),I,4,480)
+    ok('four clean hooves'+(', and the stone is out' if stone else ''),ev("()=>LU.bo.m<.1&&!LU.bo.st")); print(ev(ST),ev("()=>[LU.gr.h,S.items.stone,LU.di]"),ev(SAY)); sheet('hooves'+('_stone' if stone else ''),I,4,480)
 def stone(g):
     here(g,False); ev=g.evaluate; T(g,"LU.bo.m=.9;S.body.stone(LU)"); print('says',ev(SAY)); stick(g,.7,cy=0); I=[]; go(g,2)
     for k in range(12): go(g,.12); cam(g,True,math.pi/2,5.2,1,.2,40); I.append(grab(g))
-    print('limps, asked to trot:',ev(ST)); sheet('limp',I,4,480); stick(g,0); go(g,1); T(g,"G.input.tap.mount=1"); go(g,2.5); print('button',ev("()=>S.action()?.label")); hooves(g,3)
+    ok('it limps',ev("()=>LU.speed")<3.5); print('limps, asked to trot:',ev(ST)); sheet('limp',I,4,480); stick(g,0); go(g,1); T(g,"G.input.tap.mount=1"); go(g,2.5); print('button',ev("()=>S.action()?.label")); hooves(g,3)
 def water(g):
     here(g); ev=g.evaluate; T(g,"LU.bo.d=.9;S.items.bucket=1;S.bucket.level=1;S.tool='bucket'"); go(g,.5); print(ev("()=>[S.nature.mood(LU),S.care.want(LU),S.action()?.label]")); T(g,"S.body.water(LU)"); I=[]
     for k in range(12): go(g,.5); p=ev('()=>[S.bucket.M.position.x,LU.pos.y+1.1,S.bucket.M.position.z,LU.yaw]'); look(g,p[:3],[p[0]+math.sin(p[3]+1.5)*3.4,p[1]+.5,p[2]+math.cos(p[3]+1.5)*3.4],46); k in(5,6) and print('nose',ev("()=>{const n=LU.chin(new G.V());return [+(n.y-LU.pos.y).toFixed(2),+((n.x-LU.pos.x)*Math.sin(LU.yaw)+(n.z-LU.pos.z)*Math.cos(LU.yaw)).toFixed(2),'bucket',+(S.bucket.M.position.y-.3-LU.pos.y).toFixed(2),+LU.pos.distanceTo(new G.V(S.bucket.M.position.x,LU.pos.y,S.bucket.M.position.z)).toFixed(2)]}")); I.append(grab(g))
-    print(ev(ST),ev("()=>S.bucket.level"),ev(SAY)); sheet('water',I,4,480)
+    ok('it has drunk',ev("()=>LU.bo.d<.2&&S.bucket.level<.6")); print(ev(ST),ev("()=>S.bucket.level"),ev(SAY)); sheet('water',I,4,480)
 def hot(g):
     here(g,False); ev=g.evaluate; T(g,"LU.heat=1;LU.bo.hot=.9"); stick(g,.36,cy=0); go(g,30); print('30 s at a walk',ev(ST)); T(g,"LU.bo.hot=.9"); stick(g,0); go(g,1); T(g,"G.input.tap.mount=1"); go(g,40); print('left standing hot 40 s',ev(ST),ev("()=>S.nature.mood(LU)")); T(g,"LU.bo.hot=.9;S.items.bucket=1;S.bucket.level=1;S.tool='bucket';R.pos.set(LU.pos.x+1.4,0,LU.pos.z)"); go(g,.3); print('button',ev("()=>S.action()?.label")); T(g,"S.bucket.wash(LU)"); go(g,3); g.wait_for_timeout(500); go(g,.3); print('after the bucket',ev(ST))
 def scrape(g):
@@ -39,7 +39,7 @@ def salt(g):
         go(g,.6)
         if k in(9,13,17): print('nose to rock',ev("()=>{const n=LU.chin(new G.V());return [+(n.y-SA.G.position.y).toFixed(2),+Math.hypot(n.x-SA.x,n.z-SA.z).toFixed(2),LU.act?.k]}")); p=ev("()=>[SA.x,SA.G.position.y+.4,SA.z,LU.yaw]"); look(g,p[:3],[p[0]+math.sin(p[3]+1.6)*2.9,p[1]+.8,p[2]+math.cos(p[3]+1.6)*2.9],44); I.append(grab(g))
     print('after',ev("()=>[LU.salted>S.c.time(),SA.fuel,+S.body.breath(LU).toFixed(2),S.nature.mood(LU),LU.di]"),ev(SAY)); T(g,"R.pos.set(SA.x+1,0,SA.z);R.yaw=-1.57;if(LU.act)S.nature.end(LU);LU.pos.x+=9"); go(g,.4); print('button at the rock',ev("()=>S.action()?.label"))
-    T(g,"SA.fuel=1;S.salt.had(LU,SA)"); print('licked away',ev("()=>S.builds.some(b=>b.id==='salt')"),ev(SAY)); print('saved',ev("()=>S.c.stable().find(h=>h.id===1).sa")); sheet('salt',I,2,640)
+    T(g,"SA.fuel=1;S.salt.had(LU,SA)"); ok('licked away',not ev("()=>S.builds.some(b=>b.id==='salt')")); print('said',ev(SAY)); print('saved',ev("()=>S.c.stable().find(h=>h.id===1).sa")); sheet('salt',I,2,640)
 def burst(g):
     # one burst without and one with salt: how long, how fast, and how soon the next one is ready
     here(g,False); ev=g.evaluate; T(g,"S.items.lasso=0;S.tool=null")
@@ -72,9 +72,9 @@ def home(g):
     for k in range(60):
         go(g,.5)
         if ev("()=>!(LU.huff>0)"): break
-    print('led home, forgiven after',k*.5,ev(ST),ev("()=>LU.di")); stick(g,0); T(g,"S.leads.freeAll()")
+    ok('led home, forgiven',ev("()=>LU.huff")<.2); print('led home, forgiven after',k*.5,ev(ST),ev("()=>LU.di")); stick(g,0); T(g,"S.leads.freeAll()")
 def save(g):
     here(g); T(g,"Object.assign(LU.bo,{d:.33,m:.5,st:2,x:-.4,s:.2});LU.huff=.7;LU.sour=.2"); print(g.evaluate("()=>{const h=S.c.stable().find(h=>h.id===1);return JSON.stringify([h.bo,h.so,h.hu])}")); print(g.evaluate("async()=>{const {readBody:r}=await import('/src/body.js');return JSON.stringify([r(undefined),r([.33,.5,2,-.4,.2])])}"))
 def fn(g):
     for w in PARTS: print('---',w); globals()[w](g)
-if __name__=='__main__': run(fn,640,400,False)
+if __name__=='__main__': run(fn,640,400,False); done()

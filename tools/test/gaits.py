@@ -1,5 +1,4 @@
 from play import *
-from hu2 import close
 import math
 # contact sheet of her movements at the new speeds: walk, run, sprint; then the horse: walk, trot, canter, gallop
 def fn(g):

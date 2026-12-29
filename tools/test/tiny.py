@@ -23,9 +23,10 @@ def fn(g):
             if r>0: fled=round(d,2); break
             if d<1.55: break
         T(g,"G.input.stick=null"); print('lizard, she','runs' if run_ else 'creeps','- fled at' if fled else '- close enough at',fled or round(d,2))
-    go(g,.4); a=lab(); T(g,"G.input.tap.act=1"); go(g,.75); p=ev("()=>Y.tail?[Y.tail.m.position.x,Y.tail.m.position.y,Y.tail.m.position.z]:null"); print('lizard:',a,'tail',p)
+    T(g,"S.tool=null;S.items.axe=0"); go(g,.4); a=lab(); T(g,"S.flags.tailed=0;G.input.tap.act=1"); go(g,1.1); p=ev("()=>Y.tail?[Y.tail.m.position.x,Y.tail.m.position.y,Y.tail.m.position.z]:null"); print('lizard:',a,'tail',p)
     if p: look(g,p,[p[0]+.35,p[1]+.45,p[2]+.4],36); shot(g,'l0'); go(g,.15); look(g,p,[p[0]+.35,p[1]+.45,p[2]+.4],36); shot(g,'l0b')
-    go(g,.3); T(g,"R.pos.set(Y.tail.m.position.x,0,Y.tail.m.position.z-.9);R.yaw=0"); go(g,.4); b=lab(); T(g,"G.input.tap.act=1"); go(g,.8); print('tail:',b,'items',ev("()=>S.items.tail"))
-    T(g,"LZ.p.set(R.pos.x,0,R.pos.z+.9);LZ.run=0;LZ.t=30;LZ.v=0;Math.random0=Math.random;Math.random=()=>.3;Y.grab(LZ);Math.random=Math.random0"); go(g,1.2); pic('l1'); pic('l2',.25,.75,1.18,.18,30); print('caught',ev("()=>Y.held?.k"),ang(),'cut',ev("()=>LZ.cut")); go(g,5); print('let go',ev("()=>[!!Y.held,LZ.held]"))
+    go(g,.3); T(g,"R.pos.set(Y.tail.m.position.x,0,Y.tail.m.position.z-.9);R.yaw=0"); go(g,.4); b=lab(); T(g,"G.input.tap.act=1"); go(g,.8); ok('the tail stays, and is picked up',ev("()=>S.items.tail>0"),b)
+    T(g,"LZ.p.set(R.pos.x,0,R.pos.z+.9);LZ.run=0;LZ.t=30;LZ.v=0;Math.random0=Math.random;Math.random=()=>.3;Y.grab(LZ);Math.random=Math.random0"); go(g,1.2); pic('l1'); pic('l2',.25,.75,1.18,.18,30); ok('a lizard in her hand',ev("()=>Y.held?.k")=='liz'); print('caught',ang(),'cut',ev("()=>LZ.cut")); go(g,5); print('let go',ev("()=>[!!Y.held,LZ.held]"))
     T(g,"S.items.tail=1;S.fish.bait=0"); print('deed',ev("()=>S.deeds.got.small||S.flags.bfly&&S.flags.hermit&&S.flags.lizard"))
+    done()
 run(fn,560,460,False,None,1)

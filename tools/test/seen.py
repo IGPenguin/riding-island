@@ -21,6 +21,7 @@ def s(g):
         ev('()=>{const w=__game.weather;w.envT=9;for(let i=0;i<60&&w.job;i++)__game.render()}'); ev(ALL,False); A=pic(); A=pic(); tri[0]+=T(); ev(ALL,True); B=pic(); B=pic(); tri[1]+=T(); ev(ALL,False); d=np.abs(A-B).max(2); n=int((d>16).sum())
         if n>12: bad+=1; print(f'place {i}: {x:.0f} {z:.0f} looking {y:.2f}: {n} dots differ'); cv2.imwrite(f'{OUT}/seen_{i}.jpg',np.hstack([A,B,np.repeat(np.clip(d*4,0,255)[:,:,None],3,2)]).astype(np.uint8))
         worst.append(n)
-    light(g)
+    light(g); ok('places all over the island',len(worst)>5,len(worst)); ok('nothing is left out that could be seen',not bad,bad)
     print('places',len(worst),'dots that differ, worst',max(worst),'| places with a difference',bad,'| triangles %dk, with everything %dk'%(tri[0]/len(worst)/1000,tri[1]/len(worst)/1000))
+    done()
 run(s,int(os.environ.get('W','393')),int(os.environ.get('H','671')),True)

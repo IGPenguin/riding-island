@@ -31,6 +31,17 @@ def fn(g):
         for _ in range(1+cold): ev("()=>{S.busy=0;S.healer.ails.leg(LU)}"); ok(name+' work ends',ev(rub)); sim(g,.4)
         v=ev("()=>[S.healer.ails.of(LU).w,S.healer.ails.of(LU).k,S.items]"); ok(name+' wraps the leg',v[0]>0 and not any(v[2].values()),[v,said()])
         if cold: close(g,'remedies_leg',ev("()=>[LU.pos.x,LU.pos.y+.7,LU.pos.z]"),ev("()=>[LU.pos.x+Math.sin(LU.yaw+.7)*3,LU.pos.y+1,LU.pos.z+Math.cos(LU.yaw+.7)*3]"))
+    # the hint names the simplest thing at hand, for her own horse and for the lame one; everything still works
+    v=ev("""()=>{const h=S.healer,a=h.ails,q=a.of(LU),o=[],P=h.P,st=h.step,H=h.H;Object.assign(q,{l:1,k:1,w:0,cold:0,c:0});S.wetT=0;h.P={id:LU.id,st:4,x:0,z:0,leg:1};h.H=LU;h.hush=0;
+      const line=s=>{h.step=()=>s;return h.line()?.side},set=(I,l)=>{S.items=I;S.bucket.level=l};
+      for(const [I,l] of [[{},0],[{bucket:1},0],[{bucket:1,aloe:1,euca:1},1],[{aloe:1,euca:1},0],[{euca:1},0]]){set(I,l);o.push([a.coldWith(),line('cool')])}
+      for(const I of [{},{euca:1},{euca:1,fronds:1},{poultice:1,cloth:1},{bandage:1}]){set(I,0);o.push(line('wrap'))}
+      set({bucket:1},1);let got='';const L=h.legs.start;h.legs.start=(H,k)=>{got=k};h.cool();h.legs.start=L;o.push([got,+S.bucket.level.toFixed(1)]);h.step=st;h.P=P;h.H=H;return o}""")
+    W4=['water, aloe or eucalyptus','fill the bucket at a pond','with water','with aloe','with eucalyptus']
+    ok('cooling: the simplest at hand',v[:5]==[[w,w] for w in W4],v[:5]); ok('wrapping: the simplest at hand',v[5:10]==['a bandage, or eucalyptus','tied on with cloth or palm leaves','with eucalyptus','with the poultice','with a bandage'],v[5:10]); ok('a bucket of water is enough for the lame horse',v[10]==['cool',.7],v[10])
+    for k in ('salve','aloe','euca','bandage'):
+        v=ev("""k=>{S.busy=0;S.items={[k]:1};const b=LU.bo??={d:0,m:0,st:0,x:0,s:0,hot:0};b.x=.6;b.sal=0;if(LU.act)S.nature.end(LU);LU.speed=0;R.pos.set(LU.pos.x+Math.cos(LU.yaw)*1.4,0,LU.pos.z-Math.sin(LU.yaw)*1.4);const was=S.body.state(LU,'scrape'),L=S.remedy.list().map(q=>q.k).includes('scrape');S.body.salve(LU);const x=b.x;for(let i=0;i<300;i++)G.step(1/30);return [!!was,L,b.sal,S.items[k],b.x<x]}""",k); ok('a scrape, with '+k,v==[True,True,1,0,True],v)
+    ok('a late line without the horse',ev("()=>{const h=S.healer,H=h.H;h.H=null;try{return h.fill('NAME HE HIM HIS')}finally{h.H=H}}").startswith('It '))
     # the pot
     ev("()=>{S.items={euca:4,mallow:4,sage:3,jasmine:3,meat:2,coconut:1,lily:1,fern:2};S.flags.brew_po_heal=1;S.done.got_pot=true;S.busy=0;S.cook.open({G:new G.scene.constructor(),x:R.pos.x,z:R.pos.z})}"); shot(g,'remedies_pot'); ev("()=>document.querySelector('#cookList .it').click()"); shot(g,'remedies_pot2'); print(ev("()=>document.getElementById('cookGo').textContent")); ev("()=>{const d={name:'Eucalyptus draught',potion:'po_heal',n:2,star:true};S.potions.made(d);S.cook.serve(d)}"); shot(g,'remedies_dish'); ev("()=>document.getElementById('dishEat').click()"); ok('from the pot into the bag, and one drunk',ev("()=>S.items.po_heal")==1); print('problems',bad)
 run(fn,*((390,664) if UP else (725,331)),True,scale=2)

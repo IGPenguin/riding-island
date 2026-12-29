@@ -97,7 +97,7 @@ this.tracks = (() => { const n = 80, G = new THREE.PlaneGeometry(1.3, .62, 4, 2)
     this.vult = new Flock(vulture(), 5, { dihedral: .20, wrist: .06, bend: .16, cast: false }); this.group.add(this.vult.mesh); this.vs = Array.from({ length: 5 }, (_, i) => ({ c: i * 1.3, r: rr(14, 34), h: rr(26, 44), s: rr(.10, .15), at: i < 3 ? at.high : at.dune, cx: 0, cz: 0, ch: 0, ph: 0, amp: 0 })); for (const q of this.vs) { q.cx = q.at.x; q.cz = q.at.z; q.ch = height(q.cx, q.cz) + q.h; }
   }
   /** what she could reach for or strike right now */
-  near(p, r) { let b = null, d = r; for (const s of this.snakes) if (!s.dead) { const e = hyp(s.p.x - p.x, s.p.z - p.z); if (e < d) { d = e; b = { snake: s, d: e }; } } for (const c of this.crabs) if (!c.off && c.dig < .4) { const e = hyp(c.p.x - p.x, c.p.z - p.z); if (e < d) { d = e; b = { crab: c, d: e }; } } return b; }
+  near(p, r) { let b = null, d = r; for (const s of this.snakes) if (!s.dead && !(Math.abs(s.p.y - p.y) > 2.5)) { const e = hyp(s.p.x - p.x, s.p.z - p.z); if (e < d) { d = e; b = { snake: s, d: e }; } } for (const c of this.crabs) if (!c.off && c.dig < .4 && !(Math.abs(c.p.y - p.y) > 2.5)) { const e = hyp(c.p.x - p.x, c.p.z - p.z); if (e < d) { d = e; b = { crab: c, d: e }; } } return b; }
   update(dt, t, g) { // g: me, speed, riding, cam, wind, night, rain, sound, fx, bite(), spook()
     const me = g.me, a0 = Math.atan2(me.z, me.x), so = -offshore(me.x, me.z), S = g.sound, st = g.stealth ?? 1; const tmp = this.tmp ??= new V();
     // crabs keep to the wet sand and run sideways

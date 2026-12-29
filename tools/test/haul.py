@@ -4,7 +4,7 @@ from strips import *
 WHAT=os.environ.get('WHAT','pull trees moods root home chop plough save').split(); BAD=[]
 def bad(*a): BAD.append(' '.join(map(str,a))); print('!!',*a)
 def ready(g):
-    setup(g,.40); T(g,"""S.save=()=>{};Object.assign(S.items,{axe:1,lasso:1});S.tool=null;LU.tack({b:1,s:1,k:1});LU.gr={f:1,s:2,t:1,h:1};LU.bond=90;LU.nat=null;S.nature.think=()=>{};S.diary.page.n=4;S.body.cross=()=>{};S.flags.legs=1;window.U=S.haul;window.SAY=[];const q=S.c.toast;S.c.toast=(t,...a)=>{SAY.push(t);return q(t,...a)};Object.defineProperty(S.c,'playing',{value:()=>true});
+    setup(g,.40); T(g,"""S.save=()=>{};const W=S.c.wild;for(const q of [...W.lizs,...W.herms])q.p.x=9999;W.lizards=W.hermits=()=>{};Object.assign(S.items,{axe:1,lasso:1});S.tool=null;LU.tack({b:1,s:1,k:1});LU.gr={f:1,s:2,t:1,h:1};LU.bond=90;LU.nat=null;S.nature.think=()=>{};S.diary.page.n=4;S.body.cross=()=>{};S.flags.legs=1;window.U=S.haul;window.SAY=[];const q=S.c.toast;S.c.toast=(t,...a)=>{SAY.push(t);return q(t,...a)};Object.defineProperty(S.c,'playing',{value:()=>true});
       window.LONE=(f,r=13)=>S.c.solids.filter(o=>o.tree&&!o.tree.cut&&!o.tree.rope&&!o.tree.kit&&G.land.offshore(o.x,o.z)<-24&&f(o,o.tree.H*o.tree.s)&&!S.c.solids.some(q=>q!==o&&q.r>0&&Math.hypot(q.x-o.x,q.z-o.z)<r));
       window.BY=(x,z)=>{const h=G.land.height;R.pos.set(x+.6,h(x+.6,z),z);LU.pos.set(x+2.6,h(x+2.6,z+1.8),z+1.8);LU.act=null;LU.speed=0;LU.fed=1;LU.comeT=0;LU.flee=0}""")
 said=lambda g:g.evaluate("()=>SAY.splice(0)")

@@ -10,8 +10,9 @@ def make(g):
     open(HERE+'/save_v4.json','w').write(ev("()=>localStorage.getItem('riding-island.save')"))
 def look(g):
     ev=g.evaluate; ev("()=>{window.G=__game;window.S=G.surv;G.begin()}"); g.wait_for_timeout(400); sim(g,1)
-    print(ev("""()=>JSON.stringify({w:JSON.parse(localStorage.getItem('riding-island.save')).w,me:[G.rider.pos.x,G.rider.pos.z],b:S.builds.map(b=>[b.id,b.x,b.z]),pens:S.ranch.pens.map(p=>Math.round(p.area)),seg:S.ranch.segs.length,lu:G.herd.filter(h=>h.tame).map(h=>[h.name,h.pos.x,h.pos.z,h.pen]),farm:S.farm.P.map(p=>[p.x,p.z]).slice(0,9),goat:G.animals.goats[0].pos,ride:S.rides.best})""")); G="()=>G.camSet(2.2)"; ev(G); sim(g,.5); shot(g,'mg0'); ev("()=>S.toggleDiary()"); ev("()=>{const b=[...document.querySelectorAll('#diary button')].find(b=>b.textContent==='Map');b&&b.click()}"); g.wait_for_timeout(2500); shot(g,'mg1')
-if sys.argv[1]=='make': run(make,url='http://localhost:8125/index.html?test')
+    print(ev("""()=>JSON.stringify({w:JSON.parse(localStorage.getItem('riding-island.save')).w,me:[G.rider.pos.x,G.rider.pos.z],b:S.builds.map(b=>[b.id,b.x,b.z]),pens:S.ranch.pens.map(p=>Math.round(p.area)),seg:S.ranch.segs.length,lu:G.herd.filter(h=>h.tame).map(h=>[h.name,h.pos.x,h.pos.z,h.pen]),farm:S.farm.P.map(p=>[p.x,p.z]).slice(0,9),goat:G.animals.goats[0].pos,ride:S.rides.best})""")); ok('camp, pen, horse and garden are still there',ev("()=>S.builds.length>3&&S.ranch.pens.length>0&&G.herd.some(h=>h.tame)&&S.farm.P.length>2")); ok('nothing in the sea',ev("()=>S.builds.every(b=>G.land.offshore(b.x,b.z)<0)")); G="()=>G.camSet(2.2)"; ev(G); sim(g,.5); shot(g,'mg0'); ev("()=>S.toggleDiary()"); ev("()=>{const b=[...document.querySelectorAll('#diary button')].find(b=>b.textContent==='Map');b&&b.click()}"); g.wait_for_timeout(2500); shot(g,'mg1')
+if sys.argv[1:2]==['make']: run(make)
 else:
     # look v3 / look v4: saves from the two smaller islands
     for v in sys.argv[2:] or ['v3','v4']: print(v); run(look,storage={'riding-island.save':open(HERE+f'/save_{v}.json').read()})
+    done()

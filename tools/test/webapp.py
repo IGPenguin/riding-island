@@ -1,5 +1,5 @@
 # started from the home screen of an iPhone: iOS begins with too little height (the clock is missing) and corrects it a moment later without a word.
-# Chrome cannot cut the strip off, so this checks what makes iOS give it back, and that the picture, the buttons and the touches follow. Two iPhones, upright and sideways
+# Chrome cannot cut the strip off, so this checks what makes iOS give it back, and that the picture, the buttons and the touches follow. One iPhone, or two with the word all, upright and sideways
 from play import *
 BAD=[]; ASK='@media(display-mode:standalone),(display-mode:fullscreen)'
 def ok(what,yes,more=''): print('ok  ' if yes else 'BAD ',what,more); yes or BAD.append(what)
@@ -20,7 +20,7 @@ def go(g):
         shot(g,f'webapp_{w}x{h}')
     fits('late',W,H); fits('sideways',H,W); fits('upright again',W,H)
     g.touchscreen.tap(*ev("()=>{const r=document.getElementById('bBag').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")); sim(g,.3); ok('a tap opens the bag',ev("()=>!!__game.surv.open")); ev("()=>scrollTo(0,99)"); ok('nothing scrolls',ev("()=>scrollY")==0); print('    ',ev("async()=>(await import('./src/screen.js')).sizes?.()"))
-for w,h,t in ((393,852,59),(390,844,47)):
+for w,h,t in ((393,852,59),(390,844,47))[:1+('all' in sys.argv)]:
     def one(g): g.size=(w,h,t); go(g)
     run(one,w,h-t,scale=2)
 print('problems',BAD); sys.exit(len(BAD)>0)

@@ -62,9 +62,9 @@ def s(g):
     ev("()=>{const s=__game.surv;s.items.wood+=3}"); go(498,140,0,0)
     def craft(id):
         ev("()=>{__game.surv.toggle(true);__game.surv.page('Make')}"); sim(g,.1); ok=ev("""t=>{const b=[...document.querySelectorAll('.rec')].find(e=>e.querySelector('b').textContent.startsWith(t));const q=b?.querySelector('.do');q?.click();return !!q}""",id); ev("()=>{if(__game.surv.open)__game.surv.toggle(false)}"); sim(g,.4); print('  craft',id,ok,T()); return ok
-    for i in range(8): # nothing burns without two stones: the nearest ones (a crab beside one may want to be caught first)
+    for i in range(8): # nothing burns without two stones: the nearest ones (a stick or a crab beside one may come first)
         if (ev("__game.surv.items.stone") or 0)>1: break
-        p=ev("()=>{const s=__game.surv,T=s.c.time(),m=s.c.me();return s.toss.pebbles.l.filter(p=>!(p.back>T)).map(p=>[p.x,p.z,Math.hypot(p.x-m.x,p.z-m.z)]).sort((a,b)=>a[2]-b[2])[0]}"); print('  a stone',round(p[2]),'m away'); go(p[0],p[1],.5,.1); E('Pick up the stone',.6)
+        p=ev("()=>{const s=__game.surv,T=s.c.time(),m=s.c.me();return s.toss.pebbles.l.filter(p=>!(p.back>T)).map(p=>[p.x,p.z,Math.hypot(p.x-m.x,p.z-m.z)]).sort((a,b)=>a[2]-b[2])[0]}"); print('  a stone',round(p[2]),'m away'); go(p[0],p[1],.5,.1); ok_=any(w in (lab() or '') for w in ('stone','stick','crab')); E(None if ok_ else 'Pick up the stone',.6)
     go(498,140,0,0); craft('Campfire'); sim(g,2.4); f=ev("(()=>{const b=__game.surv.builds.find(b=>b.id=='fire');return [b.x,b.z]})()"); go(*f,1.4,.3); print(' ',lab())
     if E('Roast',.3): sim(g,8); print('  supper',g.inner_text('#dishName')); ev("()=>document.getElementById('dishKeep').click()"); sim(g,.3)
     for i in range(5):

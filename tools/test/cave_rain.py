@@ -6,6 +6,6 @@ def fn(g):
     for n,x,z,tx,tz in (('mouth in',.2,6.6,.2,-6),('mouth out',.2,6.6,.2,20),('edge in',.2,7.3,.2,-6),('middle out',.2,2,.2,20),('back',.6,-3.5,.6,-9),('outside in',.2,13,.2,-6)):
         ev("([x,z,tx,tz])=>{const p=C_.at(x,z),q=C_.at(tx,tz);R.pos.set(p[0],G.land.height(p[0],p[1]),p[1]);R.yaw=Math.atan2(q[0]-p[0],q[1]-p[1]);R.speed=0;window.YAW_=R.yaw}",[x,z,tx,tz])
         for k in range(70): ev("()=>{G.camSet(YAW_);G.weather.rain=1;G.weather.fall=1;G.weather.wet=1;G.step(1/30)}")
-        I.append(grab(g)); print(n,'covered',ev("([x,z])=>C_.dryAt?C_.dryAt(...C_.at(x,z)):null",[x,z]))
-    sheet('cave_rain',I,2,844)
+        I.append(grab(g)); ok(n,ev("([x,z])=>C_.dryAt?C_.dryAt(...C_.at(x,z)):null",[x,z])==(n!='outside in'))
+    sheet('cave_rain',I,2,844); done()
 if __name__=='__main__': run(fn,844,390)

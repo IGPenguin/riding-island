@@ -28,7 +28,7 @@ def fn(g):
             print(k,'after',st())
         part(feed)
     for i in range(6): sim(g,.5)
-    print('naming',ev("()=>[S.panel,document.getElementById('nmTitle').textContent,document.getElementById('nmCoat').textContent,document.getElementById('nmName').value]")); shot(g,'naming'); ev("()=>S.nameOk?.()"); g.wait_for_timeout(100); sim(g,1); print(st())
+    ok('four visits, and it is hers',ev("()=>B.f")==4); print('naming',ev("()=>[S.panel,document.getElementById('nmTitle').textContent,document.getElementById('nmCoat').textContent,document.getElementById('nmName').value]")); shot(g,'naming'); ev("()=>S.nameOk?.()"); g.wait_for_timeout(100); sim(g,1); print(st())
     def foot():
         cam('s1',.5); cam('s2',-2.6,1.6,1.8); cam('s3',1.6)
         ev("()=>{G.input.keys.add('KeyW')}"); sim(g,1.2); cam('s4',.6); sim(g,.13); cam('s5',2.6); ev("()=>{G.input.keys.delete('KeyW')}"); sim(g,.5); shot(g,'s6'); ev("()=>B.squawk('Shiny!')"); sim(g,.3); shot(g,'s7')
@@ -48,5 +48,5 @@ def fn(g):
     def scout():
         ev("()=>{G.input.keys.clear()}"); sim(g,2.5); ev("()=>{const a=Math.atan2(G.rider.pos.z,G.rider.pos.x);S.tide.add(a+.16,-3,0)}"); sim(g,.2); ev("()=>{B.next=0;B.told={}}"); sim(g,1.2); print('scout',st(),ev("()=>B.goal&&B.goal.k")); shot(g,'q1'); ev("()=>{const q=B.goal;if(q)G.camSet(Math.atan2(q.x-G.rider.pos.x,q.z-G.rider.pos.z))}"); sim(g,5); shot(g,'q2'); print(st()); ev("()=>{const q=B.goal;if(q){LU.pos.set(q.x-5,0,q.z-3);G.rider.pos.copy(LU.pos)}}"); sim(g,.5); shot(g,'q3'); sim(g,4); print(st())
         ev("()=>{const a=Math.atan2(LU.pos.z,LU.pos.x),r=Math.hypot(LU.pos.x,LU.pos.z);LU.pos.x+=Math.cos(a)*45;LU.pos.z+=Math.sin(a)*45}"); sim(g,2.5); print('sea',st(),ev("()=>LU.depth")); shot(g,'q4')
-    part(scout)
+    part(scout); done()
 run(fn,844,390,True,None,1.5)

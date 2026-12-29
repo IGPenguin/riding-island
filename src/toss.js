@@ -26,7 +26,7 @@ class Pebbles {
   gone(p, T) { return p.back > T || p.once && (this.s.flags.cavestones & p.once) > 0; }
   take(p, T) { p.back = T + 900; this.t = 0; if (p.once) { this.s.flags.cavestones |= p.once; this.s.dirty = true; } }
   update(dt, me, T) { if ((this.t -= dt) > 0) return; this.t = .5; let n = 0; const o = this.o, up = new V(0, 1, 0), q = new THREE.Quaternion(), N = new V(); for (const p of this.l) { if (this.gone(p, T)) continue; if (n >= 70 || Math.abs(p.x - me.x) > 42 || Math.abs(p.z - me.z) > 42) continue; const e = .2; N.set(height(p.x - e, p.z) - height(p.x + e, p.z), 2 * e, height(p.x, p.z - e) - height(p.x, p.z + e)).normalize(); o.position.set(p.x, p.y + .012, p.z); o.quaternion.setFromUnitVectors(up, N).multiply(q.setFromAxisAngle(up, p.yaw)); o.scale.setScalar(p.s); o.updateMatrix(); this.M.setMatrixAt(n, o.matrix); this.M.setColorAt(n++, p.c); } this.M.count = n; this.M.visible = n > 0; this.M.instanceMatrix.needsUpdate = this.M.instanceColor.needsUpdate = true; }
-  near(R, T) { let b = null, d = 1.5; for (const p of this.l) if (!this.gone(p, T) && Math.abs(p.x - R.x) < d && Math.abs(p.z - R.z) < d) { const e = hyp(p.x - R.x, p.z - R.z); if (e < d) { d = e; b = p; } } return b; }
+  near(R, T) { let b = null, d = 1.5; for (const p of this.l) if (!this.gone(p, T) && !(Math.abs(p.y - R.y) > 2.5) && Math.abs(p.x - R.x) < d && Math.abs(p.z - R.z) < d) { const e = hyp(p.x - R.x, p.z - R.z); if (e < d) { d = e; b = p; } } return b; }
 }
 export class Toss {
   constructor(s) {

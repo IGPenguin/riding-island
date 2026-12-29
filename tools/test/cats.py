@@ -45,9 +45,9 @@ def fn(g):
         for k in range(4): go(g,.5); T(g,"BO.pos.x+=(Z.mine[0].pos.x-BO.pos.x)*.2;BO.v=2"); dcam(g,'Z.mine[0]',1.4,1.9,.2); I.append(grab(g))
         print('dog',st(),ev("say.splice(0)")); sheet('dog',I,4,420); T(g,"S.dogs.drop(BO)")
     if 'kittens' in WHAT:
-        T(g,"const D=Z.mine[0];D.sex='f';D.wait=0;D.fed=1;D.age=3;for(let i=0;i<30&&Z.mine.length<2;i++)Z.night()"); print('kittens',st()); wait(g,2); I=[]
+        T(g,"const D=Z.mine[0];D.sex='f';D.wait=0;D.fed=1;D.age=3;for(let i=0;i<30&&Z.mine.length<2;i++)Z.night()"); ok('kittens',ev("()=>Z.mine.length")>1); print('kittens',st()); wait(g,2); I=[]
         for k in range(8): wait(g,3); dcam(g,'Z.mine[1]',.9,.9,.08); I.append(grab(g))
         print(st()); sheet('kittens',I,4,420)
     if 'save' in WHAT:
-        print('save',ev("()=>{const d=JSON.parse(JSON.stringify(Z.data()));const n=Z.L.length;const o=new Z.constructor(S);o.saved=d;o.build();const m=o.L.map(q=>[q.name,q.tame,q.age].join(' '));const e=new Z.constructor(S);e.saved=undefined;e.build();const r=[n,o.L.length,m,e.L.length,JSON.stringify(d).length];for(const q of[...o.L,...e.L])q.root.removeFromParent();return r}"))
-if __name__=='__main__': run(fn,844,390,True,None,2)
+        r=(ev("()=>{const d=JSON.parse(JSON.stringify(Z.data()));const n=Z.L.length;const o=new Z.constructor(S);o.saved=d;o.build();const m=o.L.map(q=>[q.name,q.tame,q.age].join(' '));const e=new Z.constructor(S);e.saved=undefined;e.build();const r=[n,o.L.length,m,e.L.length,JSON.stringify(d).length];for(const q of[...o.L,...e.L])q.root.removeFromParent();return r}")); ok('every cat is in the save, and an old save gets its cats',r[0]==r[1]>6 and r[3]>4,r)
+if __name__=='__main__': run(fn,844,390,True,None,2); done()

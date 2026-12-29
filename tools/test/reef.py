@@ -37,5 +37,6 @@ def fn(g):
     while ev("()=>R.on") and k<260: sim(g,.5); k+=1
     print('came up by herself after',k*.5,'s; breath',ev("()=>R.air")); sim(g,1); shot(g,'reef1'); print(ev("()=>JSON.stringify([S.flags.reef,S.items.bell,G.rider.hat.visible,document.body.className])"))
     for m in ev("()=>L"): print('  ',m)
+    ok('five pearls, the bell, the turtle, and air again',ev("()=>[R.f.p,!!R.f.b,!!R.f.t,R.on]")==[31,True,True,False],ev("()=>R.f"))
     s=ev("()=>{S.save();return JSON.stringify(Object.keys(localStorage))}"); print(s[:200])
-if __name__=='__main__': run(fn,844,390)
+if __name__=='__main__': run(fn,844,390); done()

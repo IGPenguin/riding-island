@@ -19,7 +19,7 @@ def fn(g):
         if n==0: ev("()=>{K.p.y=G.land.height(K.p.x,K.p.z)}"); P('k2',2.6,1.3,50)
         n+=1; sim(g,.9)
         if ev("()=>!!K.dead"): break
-    print('strikes',n,'dead',ev("()=>K.dead")); sim(g,1.2); P('k3'); print('button',ev("()=>S.action()?.label")); ev("()=>S.action()?.run()"); sim(g,.8); print('meat',ev("()=>[S.items.meat,S.items.skin]"),ev("()=>document.getElementById('think')?.textContent||''")); shot(g,'k4',True)
+    print('strikes',n,'dead',ev("()=>K.dead")); sim(g,1.2); P('k3'); print('button',ev("()=>S.action()?.label")); ev("()=>S.action()?.run()"); sim(g,.8); ok('one snake, some meat and a skin',ev("()=>S.items.meat>0&&S.items.skin>0")); print('meat',ev("()=>[S.items.meat,S.items.skin]"),ev("()=>document.getElementById('think')?.textContent||''")); shot(g,'k4',True)
     # stones
-    ev("()=>{const k=G.wild.snakes[1];k.p.x-=2000;window.K=k;const T=S.toss}"); print('horseback',end=' '); 
+    ev("()=>{const k=G.wild.snakes[1];k.p.x-=2000;window.K=k;const T=S.toss}"); done()
 if __name__=='__main__': run(fn,1000,700,False,None,1.3)

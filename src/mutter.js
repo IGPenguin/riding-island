@@ -16,8 +16,8 @@ const small = m => SMALL.some(r => r.test(m));
 export class Mutter {
   constructor() { this.last = -1e9; this.said = new Map(); }
   /** true: this one she keeps to herself. ms: how long it was meant to stand; short lines are answers to something she has just done */
-  keep(m, ms, level = 1) {
-    const now = performance.now() / 1000, was = this.said.get(m) ?? -1e9; if (level < 2) { if (small(m) && (level < 1 || now - this.last < GAP[1] || now - was < AGAIN[1] * 3 || Math.random() > LUCK)) return true; if (ms > 2800 && now - was < AGAIN[level]) return true; }
+  keep(m, ms, level = 1, asked = false) {
+    const now = performance.now() / 1000, was = this.said.get(m) ?? -1e9; if (level < 2) { if (small(m) && (level < 1 || now - this.last < GAP[1] || now - was < AGAIN[1] * 3 || Math.random() > LUCK)) return true; if (!asked && ms > 2800 && now - was < AGAIN[level]) return true; }
     this.last = now; this.said.set(m, now); if (this.said.size > 200) this.said.delete(this.said.keys().next().value); return false;
   }
 }

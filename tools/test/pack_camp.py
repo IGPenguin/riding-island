@@ -6,7 +6,7 @@ def s(g):
       Object.assign(s.items,{wood:40,cloth:20,boards:20,fronds:20,hide:9,fur:9,axe:1,grass:9});s.friend_=0;return [s.builds.length,!!s.c.friend(),N0,L0]}"""))
     ev("()=>{const s=__game.surv;s.c.setFriend(LU);const X=200,Z=6;s.place('fire',X,Z,0,200);s.place('bed',X+2.2,Z+.6,1.2,0);s.place('tent',X-2.6,Z+2.4,.8,0);s.place('post',X+1.2,Z-2,0,0);s.place('rail',X-3.6,Z-2.2,.3,0);s.place('jump',X+5,Z+4,1.3,0)}"); sim(g,1)
     st="()=>{const s=__game.surv;return JSON.stringify({b:s.builds.map(b=>[b.id,+b.x.toFixed(1),+b.z.toFixed(1),+b.yaw.toFixed(2),Math.round(b.fuel||0)]),p:s.camp.packed.length,sol:s.c.solids.length-N0,logs:s.c.logs().length-L0,near:s.camp.b&&s.camp.b.id,vis:!document.getElementById('bPack').hidden})}"
-    print('built',ev(st))
+    print('built',ev(st)); had=ev("()=>__game.surv.builds.map(b=>b.id).sort().join()")
     cam="([dx,h,dz,tx,ty,tz])=>{const p=__game.rider.pos;CAM(p.x+dx,p.y+h,p.z+dz,p.x+tx,p.y+ty,p.z+tz)}"
     ev("()=>document.body.classList.add('photo')"); ev(cam,[5,4,-3,0,.3,8]); shot(g,'p1',False)
     ev("()=>document.body.classList.remove('photo')")
@@ -24,7 +24,8 @@ def s(g):
     # the bag
     ev("()=>{const s=__game.surv;s.toggle(true);s.tabNow='Make';s.sig='';s.ui(true)}"); g.wait_for_timeout(400); shot(g,'p6',True); print(ev("()=>[...document.querySelectorAll('#recipes h4,#recipes b')].slice(0,9).map(e=>e.textContent)")); ev("()=>__game.surv.toggle(false)")
     # up again somewhere else, facing another way
-    ev("()=>{const G=__game;G.rider.pos.set(126,0,173);G.rider.yaw=2.2;LU.pos.set(122,0,169)}"); sim(g,.4); ev("()=>__game.surv.camp.setup()"); sim(g,.7); print('again',ev(st)); print(ev("()=>document.getElementById('toast').textContent"),ev("()=>__game.surv.camp.packed.map(p=>p.id)"))
+    ev("()=>{const G=__game;G.rider.pos.set(126,0,173);G.rider.yaw=2.2;LU.pos.set(122,0,169)}"); sim(g,.4); ev("()=>__game.surv.camp.setup()"); sim(g,.7); ok('all of it stands again',ev("()=>__game.surv.builds.map(b=>b.id).sort().join()")==had,had); print('again',ev(st)); print(ev("()=>document.getElementById('toast').textContent"),ev("()=>__game.surv.camp.packed.map(p=>p.id)"))
     ev("()=>document.body.classList.add('photo')"); ev("()=>{const p=__game.rider.pos,y=2.2,s=Math.sin(y),c=Math.cos(y);CAM(p.x-s*3+c*4.5,p.y+4.4,p.z-c*3-s*4.5,p.x+s*7,p.y,p.z+c*7)}"); shot(g,'p7',False)
     print(ev("()=>LU.pack?.visible"))
+    done()
 run(s,844,390,True,scale=1.5)

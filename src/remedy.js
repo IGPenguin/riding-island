@@ -36,7 +36,9 @@ export class Remedy {
   /** the quick one. Nothing the matter, or nothing for it: the menu says what there is */
   tap() { const s = this.s; if (!this.able || s.busy > .5) return; const V = s.vitals, q = this.best(); if (q) { if (V.healing || V.pulling) return; return q.run(); } if (V.hp < .92 && !(s.food > .97)) { this.c.note('Nothing for a wound. Sailcloth would bind it. Eucalyptus and mallow, boiled, would close it.', 4200); if (!this.list().length) return; } this.open(); }
   /** the gamepad has one button for this and for calling: in a fight it is the quick one */
-  pad() { document.body.classList.contains('fight') ? this.tap() : this.open(); }
+  pad() { document.body.classList.contains('fight') || this.urgent ? this.tap() : this.open(); }
+  /** a wound, and something for it in the bag */
+  get urgent() { const V = this.s.vitals; return (V.hp < .8 || V.stuck.length > 0) && this.able && this.best()?.w > 2.9; }
   open() { const s = this.s; if (!this.able || s.busy > .5) return; s.panel = 'remedy'; this.c.input.frozen = this.c.input.free = true; document.body.classList.add('remedies'); this.c.sound.tick(); this.c.input.rumble(.3, 40); this.draw(); this.el.hidden = false; if (this.c.input.mode !== 'touch') this.el.querySelector('.g4 button')?.focus({ preventScroll: true }); }
   shut() { this.el.hidden = true; this.el.replaceChildren(); document.body.classList.remove('remedies'); if (this.s.panel === 'remedy') this.s.panel = null; this.c.input.frozen = this.c.input.free = false; this.hv = null; }
   draw() {
