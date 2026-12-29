@@ -110,11 +110,13 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `WHAT="text page keys send replay" report.py` | reports: the words and the Google script (`report_text.mjs`, node only), the button and its page (`SIZE=725x331`), keyboard and gamepad, a stand-in server that is slow, broken or offline, and a moment opened again from its link without touching the save |
 | `RING=1 DOGS=1 STABLE=1 monkey.py 91 7` | random play with everything built |
 | `drawing_work.py new` | calls and triangles at seven places |
-| `combat.py [part ...]` | fighting on touch, keys and pad, on foot and mounted, with numbers: when a blow lands, guard, parry, dodge, lock, stun, wounds, falling, buttons on both sizes. Run it in two halves side by side |
-| `arms.py models\|hand\|stow\|ride\|rides\|moves\|acts\|joints [id ...]` | pictures of every weapon and film strips of every blow and guard; `joints` lists arms bent too far (`fight.py` holds the pirates that stand still) |
+| `combat.py [part ...]` | fighting on touch, keys and pad, on foot and mounted, with numbers: when a blow lands, guard, parry, dodge, lock, stun, wounds, falling, stepping round a foe, death in the saddle, the bull, buttons on both sizes. Run it in two halves side by side |
+| `arms.py models\|hand\|stow\|ride\|rides\|moves\|acts\|steps\|joints [id ...]` | pictures of every weapon and film strips of every blow and guard; `joints` lists arms bent too far (`fight.py` holds the pirates that stand still) |
 | `WHAT="sneak prone slide dive vault rock trunk" agility.py` | sneaking, crawling, the leap over a rail, climbing a rock, walking a trunk, as films from the side |
 | `SIZE=390x664 DARK=1 horsemenu.py` | the horse's Tack page: every slot at both phone sizes, light and dark, measured and used by touch |
 | `WHAT="gallop lie foal wet night" TIER=3 barding_motion.py` | armour, saddlebags and camp pack on a moving horse |
+| `WHAT="look far fight raid" pirates.py` | the crews: six of them beside her, what each looks like from afar, every movement as a strip (`M="slash bow"` picks, `STILL=1` close up), one raid from sail to oars |
+| `WHAT="sims save manners cost" pirates.py` | whole raids in seconds on several seeds (`SEEDS`, `PLANS="quiet fight half flee"`), leaving and coming back in the middle, what they drop, how they warn her, what they cost |
 | `roofs.py`, `raid_dogs.py` | heavy rain under every kind of roof; her own dog and the pirates |
 
 ## How a script works

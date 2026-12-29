@@ -1,8 +1,8 @@
 """Fighting, played for real and measured: every weapon, both kinds of blow, guard and parry, dodge and roll, lock, stun and rope, arrows and bandages, falling and getting up, from the saddle, on touch, keys and pad.
-combat.py [part ...] with parts: blows feel guard dodge lock stun wounds fall carry far ride pad mine beasts brawl hud first. Two at a time: combat.py blows feel guard & combat.py dodge lock ..."""
+combat.py [part ...] with parts: blows feel guard dodge lock stun wounds fall carry far ride pad mine beasts brawl hud round saddle bull first. Two at a time: combat.py blows feel guard & combat.py dodge lock ..."""
 import sys,random
 from fight import *
-BAD=[]; PARTS=sys.argv[1:] or 'blows feel guard dodge lock stun wounds fall carry far ride pad mine beasts brawl hud first'.split()
+BAD=[]; PARTS=sys.argv[1:] or 'blows feel guard dodge lock stun wounds fall carry far ride pad mine beasts brawl hud round saddle bull first'.split()
 def ok(w,y,m=''): print('ok  ' if y else 'BAD ',w,m); y or BAD.append(w)
 FIN="""()=>{const el=n=>document.getElementById(n),at=n=>{const r=el(n).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]};window.fin=(t,n,id=7)=>{const [x,y]=at(n);el(n).dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',clientX:x,clientY:y}))};window.vis=n=>{const e=el(n);return !!e&&!e.hidden&&getComputedStyle(e).display!='none'}}"""
 IDLE="()=>[!!S.weapons.atk,!!S.combat.dodgeMove,!!S.combat.takedown,S.combat.blocking,S.weapons.chargeT>0,!!S.vitals.healing,!!S.vitals.pulling,!!S.vitals.lying]"
@@ -148,6 +148,32 @@ def fn(g):
             g.set_viewport_size({'width':w,'height':h}); fresh(g,'cutlass',[['cutlass',2.2,.3],['archer',6,-2]]); ev("()=>{Object.assign(S.items,{torch:1,bandage:3,lasso:1,coconut:3,bucket:1});S.vitals.hp=.45;FOES[0].hp=40;G.camSet(R.yaw);S.combat.lockTarget(FOES[0])}"); go(g,1); g.wait_for_timeout(500); r=ev(BOX); ok(n+' in a fight: no button on another',not r[1],r[:2]); ok(n+' guard, dodge and strike lie under the thumb',all(k in r[2] and r[2][k]<215 for k in ('bBlock','bCrouch','bAct')),r[2]); shot(g,f'combat_hud_{n}')
             ev("()=>{S.vitals.invuln=0;S.vitals.hurt(.05,{x:R.pos.x+3,z:R.pos.z},{arrow:1});FOES[0].staggerT=3;FOES[0].pos.x=R.pos.x+Math.sin(R.yaw)*1.4;FOES[0].pos.z=R.pos.z+Math.cos(R.yaw)*1.4}"); go(g,.6); g.wait_for_timeout(500); r=ev(BOX); ok(n+' hurt, and he staggers',not r[1],r[:2]); shot(g,f'combat_hud2_{n}'); clear(g)
             field(g); arm(g,'cutlass'); p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1); foes(g,[['pike',7,-2]]); T(g,"S.combat.lockTarget(FOES[0])"); go(g,1); g.wait_for_timeout(400); r=ev(BOX); ok(n+' on the horse',not r[1],r[:2]); shot(g,f'combat_hud3_{n}'); clear(g); T(g,"G.input.tap.mount=1"); go(g,3)
+    if part('round'): # eyes on him: round him, back from him, away from him at a run
+        for n,x,y,sp in (('to the left',-1,0,False),('to the right',1,0,False),('backwards',0,1,False),('towards him',0,-1,False),('away at a run',0,1,True)):
+            fresh(g,'cutlass',[['cutlass',9 if y<0 else 4,0]]); T(g,"S.vitals.stam=1;G.camSet(R.yaw);S.combat.lockTarget(FOES[0]);G.input.toggleGallop=%s;G.input.stick={id:1,x:0,y:0,dx:%f,dy:%f}"%(str(sp).lower(),x,y)); go(g,.5); a=ev("()=>[R.pos.x,R.pos.z]"); go(g,.7); r=ev("""a=>{const f=Math.atan2(FOES[0].pos.x-R.pos.x,FOES[0].pos.z-R.pos.z),d=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))*57.3,m=Math.atan2(R.pos.x-a[0],R.pos.z-a[1]);return [d(R.yaw,f),d(m,R.yaw),R.speed,R.act.split('|')[0]].map(q=>typeof q=='number'?+q.toFixed(1):q)}""",a)
+            want={'to the left':(60,120),'to the right':(60,120),'backwards':(150,180),'towards him':(0,25),'away at a run':(0,25)}[n]; ok(n,(r[0]>120 if sp else r[0]<14) and want[0]<=r[1]<=want[1] and (r[2]>4.5 if sp else r[2]>1.2),('off him, off her nose, m/s',r))
+            low=ev("()=>{let l=9,x=9;for(let i=0;i<30;i++){G.step(1/30);const a=R.J.LeftFoot.p,b=R.J.RightFoot.p;l=Math.min(l,...['LeftToeBase','RightToeBase'].map(n=>R.J[n].p.y-R.lay(R.J[n].p.x,R.J[n].p.z)));if(Math.abs(a.z-b.z)<.10)x=Math.min(x,a.x-b.x)}return [+l.toFixed(3),+x.toFixed(3)]}"); sp or n=='towards him' or ok('  boots above the ground and not through each other',low[0]>-.06 and low[1]>.04,low); T(g,"G.input.stick=null;G.input.toggleGallop=false")
+        clear(g); go(g,.3); T(g,"G.input.stick={id:1,x:0,y:0,dx:0,dy:1}"); go(g,1); ok('nobody there: she turns as always',ev("()=>Math.abs(R.dir)")<.2); T(g,"G.input.stick=null")
+    if part('saddle'):
+        fresh(g,'cutlass',[]); p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1); T(g,"S.items.bandage=1;S.wake0=[R.pos.x+20,R.pos.z];S.camp.home=()=>null;S.vitals.hp=.05;S.vitals.invuln=0;S.vitals.hurt(.9,{x:R.pos.x+3,z:R.pos.z})"); H=[]
+        for i in range(44): go(g,.0667,None,.0333); H.append(ev("()=>S.vitals.dying?R.J.Head.p.y+R.root.position.y-S.c.surface(R.pos.x,R.pos.z).h:null"))
+        H=[h for h in H if h is not None]; k=next(i for i,h in enumerate(H) if h<.45); ok('killed in the saddle: down once and staying down',max(H[k:])<.5,(round(H[0],2),round(max(H[k:]),2),len(H)-k)); go(g,4); ok('  and up again at home, on foot',ev("()=>[G.mode,!!S.vitals.lying,!!R.limp,S.busy>0,R.J.Hips.p.y>.8]")==['walk',False,False,False,True],ev("()=>[G.mode,!!S.vitals.lying,!!R.limp,S.busy,R.J.Hips.p.y]"))
+        T(g,"const b=S.vitals.deathBag;if(b)S.vitals.recoverBag()"); go(g,1); p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1); T(g,"S.c.throwOff()"); go(g,2.5); ok('  a plain fall still ends on her feet',ev("()=>[G.mode,R.J.Hips.p.y>.8]")==['walk',True])
+    if part('bull'):
+        def bull(d): fresh(g,'cutlass',[]); ev("""d=>{const P=S.plains,h=P.H.find(h=>h.k==='ox'&&!h.own&&h.L.some(o=>o.sex==='m'&&!o.dead)),o=h.L.find(o=>o.sex==='m'&&!o.dead);window.BU=o;window.SAY=[];S.c.toast=(q=>function(t,...a){SAY.push(t);return q.call(this,t,...a)})(S.c.toast);h.x=R.pos.x+Math.sin(R.yaw)*d;h.z=R.pos.z+Math.cos(R.yaw)*d;for(const q of h.L){q.pos.x=h.x+(q===o?0:30);q.pos.z=h.z;q.lieW=0;q.rest=0}o.pos.y=R.pos.y;o.yaw=R.yaw+Math.PI;o.hurt=1;o.mad={k:'go',t:-4,hot:1};h.run=0;h.peace=0;S.vitals.hp=1;S.vitals.invuln=0}""",d)
+        bull(13); f=ev("()=>S.food"); p=ev("()=>[R.pos.x,R.pos.z]"); told=None; t=0
+        for i in range(150):
+            go(g,.05); t+=.05
+            if told is None and ev("()=>SAY.some(t=>/not going to stop/.test(t))"): told=t
+            if ev("()=>S.vitals.hp")<1: break
+        r=ev("()=>[S.vitals.hp,S.food,R.speed]"); q=ev("()=>[R.pos.x,R.pos.z]"); go(g,1.2); d=ev("p=>Math.hypot(R.pos.x-p[0],R.pos.z-p[1])",q); ok('a bull that means it: a warning first, then it hurts',told is not None and t-told>.5 and .7<r[0]<.85,(told,t,r,ev("()=>SAY"))); d=ev("p=>Math.hypot(R.pos.x-p[0],R.pos.z-p[1])",p); ok('  and knocks her back, not away',.6<d<2.6 and not any(ev(IDLE)),d); go(g,6); h=ev("()=>S.vitals.hp"); ok('  once',h>.7,h)
+        bull(13)
+        for i in range(150):
+            go(g,.05)
+            if ev("()=>Math.hypot(BU.pos.x-R.pos.x,BU.pos.z-R.pos.z)")<4: T(g,"const w=BU.mad.line+Math.PI/2-S.c.camYaw();G.input.mode='touch';G.input.stick={id:1,x:0,y:0,dx:-Math.sin(w),dy:-Math.cos(w)};window.LN=BU.mad.line"); go(g,.034); T(g,"S.combat.dodgeMove||S.combat.startDodge(true);G.input.stick=null"); break
+        tr=[]
+        for i in range(24): go(g,.07); tr.append(ev("()=>[(R.pos.x-BU.pos.x)*Math.sin(LN)+(R.pos.z-BU.pos.z)*Math.cos(LN),Math.hypot(BU.pos.x-R.pos.x,BU.pos.z-R.pos.z),S.combat.iframes,S.vitals.hp].map(q=>q?.toFixed?+q.toFixed(2):q)"))
+        T(g,"G.input.stick=null"); ok('  a roll in time and he goes past',ev("()=>S.vitals.hp")>.99 and tr[0][0]>2 and tr[-1][0]<-1 and not ev("()=>!!BU.mad?.hot"),tr); T(g,"BU.mad=null"); clear(g)
     if part('first'):
         clear(g); field(g); go(g,.5); ev("()=>G.render()"); r=ev("""()=>{const P=()=>G.renderer.info.programs.length,a=P(),W=S.weapons;for(const o of [...Object.values(W.meshes),...Object.values(W.sheaths),W.bucklerM,W.trail.m]){const v=o.visible,p=o.position.clone();o.visible=true;o.position.copy(R.pos).add(new G.V(0,1,0));o.updateMatrixWorld(true);G.render();o.visible=v;o.position.copy(p)}return [a,P(),G.renderer.info.render.calls]}"""); ok('no shader is built when a weapon is drawn for the first time',r[0]==r[1],r)
         r=ev("async()=>{const m=await import('./src/arms.js?again='+Math.random()),t=performance.now();for(const id of Object.keys(S.weapons.meshes))m.makeWeaponMesh(id);return performance.now()-t}"); ok('all of them are made quickly',r<160,round(r))
