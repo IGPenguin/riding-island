@@ -1,6 +1,6 @@
 # Reports straight from the game to GitHub
 
-Until this is done the game copies a report and opens GitHub, which also works. Once:
+Without this a report cannot leave the game. Once:
 
 1. GitHub, Settings, Developer settings, Fine-grained tokens: only `riding-island`, permission Issues "Read and write", nothing else.
 2. script.google.com, New project: replace everything in `Code.gs` with the file beside this one.

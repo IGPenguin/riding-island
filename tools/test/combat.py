@@ -29,6 +29,11 @@ def fn(g):
             good=when is not None and when[1]<.62 and near<.50
             ok(f'{id}: hits with the blade there',bool(a) and a[0]=='light' and good,f'lands at {when and round(when[0],2)} (wanted {W[2]}), blade {when and round(when[1],2)} from him, nearest {round(near,2)}, dmg {r[1]}')
             if id in('cutlass','rapier'): go(g,.1); ok('  costs breath',abs(s0-a[1]-W[5])<.02,(s0,a[1])); go(g,5); ok('  which comes back',ev("()=>S.vitals.stam>=S.vitals.maxStam()-.01"))
+    if part('breath'):
+        clear(g); T(g,"S.potions.on.po_run=99;S.vitals.regDelay=0;S.vitals.stam=1;S.food=1")
+        def run_(sp,s): T(g,"S.vitals.stam=.8;S.vitals.regDelay=0;S.vitals.exhausted=false;G.input.toggleGallop=%s;G.input.stick={id:1,x:0,y:0,dx:0,dy:-1}"%str(sp).lower()); go(g,s); return ev("()=>[S.vitals.stam,R.speed]")
+        a=run_(False,2); ok('a fast run with the stick costs nothing',a[0]>.8 and a[1]>4.6,a); b=run_(True,2); ok('a sprint does',b[0]<.75 and b[1]>a[1],b)
+        T(g,"G.input.stick=null;G.input.toggleGallop=false;S.potions.on.po_run=0;S.items.axe=1;S.tool='axe';S.busy=0"); go(g,1); T(g,"S.vitals.stam=.8;S.vitals.regDelay=0"); y=ev("()=>S.weapons.attack('axe')"); go(g,.1); c=ev("()=>S.vitals.stam"); ok('an axe without a foe costs nothing',y and c>=.8,(y,c)); go(g,1.5)
     if part('feel'):
         fresh(g,'longsword',[['cutlass',1.7,0]]); ev("()=>{FOES[0].hp=900;FOES[0].daze=-900;FOES[0].poise=FOES[0].maxPoise=900}")
         N=ev("()=>S.weapons.n"); tap(g,'bAct'); go(g,.36); tap(g,'bAct'); go(g,.6); tap(g,'bAct'); go(g,1.4); ok('three taps, three blows',ev("()=>S.weapons.n")-N==3,ev("()=>S.weapons.n")-N)

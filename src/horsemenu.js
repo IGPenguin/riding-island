@@ -59,7 +59,7 @@ export class HorseMenu {
 #horseMenu .who .hts{margin:0;display:inline-flex;gap:1px}#horseMenu .who .hts svg{width:13px;height:13px}
 #horseMenu .col{position:absolute;top:calc(52px + var(--et,var(--t)));bottom:calc(10px + var(--b));display:flex;flex-direction:column;justify-content:center;gap:6px;pointer-events:none}#horseMenu .col.l{left:calc(10px + var(--l,0px))}
 #horseMenu .slot{pointer-events:auto;position:relative;width:52px;height:52px;flex:0 1 52px;min-height:38px;border-radius:13px;background:var(--card,#f7ecd2);box-shadow:0 0 0 1px var(--line,rgba(94,64,32,.28)),0 3px 10px rgba(20,12,4,.32);color:var(--icon,#5d3d20);display:grid;place-items:center;touch-action:manipulation}
-#horseMenu .slot svg{width:34px;height:34px}#horseMenu .slot.empty svg{opacity:.28}#horseMenu .slot.sel{box-shadow:0 0 0 2.5px var(--sel-ring,#d99a2a),0 3px 10px rgba(20,12,4,.32);background:linear-gradient(var(--sel,#fbe3a8),var(--sel,#fbe3a8)),var(--card,#f7ecd2)}
+#horseMenu .slot svg{width:34px;height:34px}#horseMenu .slot.empty svg{opacity:.28}#horseMenu .slot.hid svg,#horseMenu .slot.hid .sw{opacity:.5}#horseMenu .eye{flex-wrap:wrap}#horseMenu .eye button{flex:1 0 44%}#horseMenu .slot.sel{box-shadow:0 0 0 2.5px var(--sel-ring,#d99a2a),0 3px 10px rgba(20,12,4,.32);background:linear-gradient(var(--sel,#fbe3a8),var(--sel,#fbe3a8)),var(--card,#f7ecd2)}
 #horseMenu .slot .sw{width:30px;height:26px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(60,36,14,.35)}
 #horseMenu .pick{position:absolute;display:flex;flex-direction:column;background:var(--card,#f7ecd2);border-radius:20px;box-shadow:0 0 0 1px var(--line,rgba(94,64,32,.25)),0 10px 34px rgba(20,12,4,.45);overflow:hidden;color:var(--ink)}
 #horseMenu .pick header{display:flex;align-items:center;gap:4px;padding:6px 6px 2px 12px;flex:none}#horseMenu .pick h2{font:700 18.5px/1.15 var(--slab);margin:0;flex:1;min-width:0;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -129,7 +129,7 @@ export class HorseMenu {
     const H = this.H, s = this.s; if (!H || H.age < 3) return;
     const T = H.tk || { c: -1 };
     if (this.hasTack(H)) {
-      this.bare[H.id] = { c: T.c, b: T.b, s: T.s, k: T.k, ar: T.ar || 0, sb: T.sb || 0, fine: FINERY.filter(f => T[f.at] === f.n) };
+      this.bare[H.id] = { c: T.c, b: T.b, s: T.s, k: T.k, ar: T.ar || 0, sb: T.sb || 0, hid: Object.keys(H.hid), fine: FINERY.filter(f => T[f.at] === f.n) };
       strip(s, H);
       if (T.sb) this.putSaddlebag(H, false);
       if (T.ar) this.putBarding(H, 0);
@@ -147,6 +147,7 @@ export class HorseMenu {
       if (q.ar && (s.items[BARDING[q.ar]?.id] > 0 || s.ward?.all)) this.putBarding(H, q.ar);
       for (const f of q.fine || []) put(s, H, f, true);
       if (q.c >= 0 && (s.cloths[q.c] || s.ward?.all)) H.setCloth(q.c);
+      for (const k of q.hid || []) H.hideTack(k, true);
       this.bare[H.id] = null; this.c.sound.creak?.(); s.camp.saddle(); s.dirty = true; s.save();
     }
     this.draw();
@@ -271,7 +272,7 @@ export class HorseMenu {
       return [H.age >= 2, svg(I['t' + (hr.t || 0)]), TAILS[hr.t || 0][0]];
     };
     cols.forEach((C, j) => C.replaceChildren(...SLOTS.slice(j * 5, j * 6 + 5).map(([k, name]) => {
-      const [here, html, desc] = slotState(k), b = this.E('button', 'slot' + (here ? '' : ' empty') + (k === this.at ? ' sel' : ''));
+      const [here, html, desc] = slotState(k), b = this.E('button', 'slot' + (here ? '' : ' empty') + (this.pieces(H, k).some(([q]) => H.hid[q]) ? ' hid' : '') + (k === this.at ? ' sel' : ''));
       b.setAttribute('aria-label', `${name}: ${desc}`); b.dataset.k = k; b.innerHTML = html;
       b.onclick = () => { if (this.at !== k) { this.at = k; this.spin = this.slotSpin(k); this.lift = 0; this.zoom = 1; if (k !== 'mane' && k !== 'tail') this.vat = false; } this.c.sound.tick(); this.draw(); };
       return b;
@@ -293,8 +294,25 @@ export class HorseMenu {
     this.shown = this.vat ? 'vat' : this.at;
 
     if (this.vat) { S.replaceChildren(...this.pots(H)); S.scrollTop = top; return; }
-    S.replaceChildren(...this.rows(H, this.at, T, hr, all));
+    S.replaceChildren(...this.eye(H, this.at), ...this.rows(H, this.at, T, hr, all));
     S.scrollTop = top;
+  }
+  /** what it wears in this place: [key in H.tk, name] */
+  pieces(H, slot) {
+    const T = H.tk; if (!T || H.age < 3) return [];
+    if (slot === 'fine') return FINERY.filter(f => T[f.at] === f.n).map(f => [f.at, f.name]);
+    const q = { head: ['b', 'Bridle'], saddle: ['s', 'Saddle'], cloth: ['c', 'Blanket'], collar: ['k', 'Breast collar'], bag: ['sb', 'Saddlebags'], barding: ['ar', 'Armour'] }[slot];
+    return q && (q[0] === 'c' ? T.c >= 0 : T[q[0]]) ? [q] : [];
+  }
+  /** shown or hidden, piece by piece, as with what she carries herself */
+  eye(H, slot) {
+    const L = this.pieces(H, slot); if (!L.length) return []; const G = this.E('div', 'ends eye');
+    for (const [k, name] of L) {
+      const up = (k === 'k' || k === 'sb') && H.hid.s, off = !!H.hid[k] || !!up;
+      const b = this.E('button', off ? '' : 'on', up ? 'Hidden with the saddle' : (off ? 'Hidden: ' : 'Shown: ') + name); b.setAttribute('aria-pressed', !off);
+      b.onclick = () => { if (up) H.hideTack('s', false); H.hideTack(k, !off); this.c.sound.tick(); this.s.camp.saddle(); this.s.dirty = true; this.draw(); }; G.append(b);
+    }
+    return [G];
   }
   row(iconHtml, title, sub, sel, no, click) {
     const b = this.E('button', 'row' + (sel ? ' sel' : '') + (no ? ' no' : ''));

@@ -1,6 +1,12 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.21.4', '29 Dec 2026', 'IGPenguin', 'Running costs no breath, only sprinting and fighting do', [
+    'I can run as long as I like. Only a sprint and a fight take my breath, chopping wood doesn’t either',
+    'On the Me page the small buttons on top stay where they are, whichever is open. With the phone sideways its page is wider and the title fits',
+    'On the horse’s page each piece of tack can be hidden. It still does its work',
+    'Report issue: four kinds in one line - Broken, Visual, Facts, Idea - and one button, Send',
+  ]],
   ['v0.21.3', '29 Dec 2026', 'IGPenguin', 'Palms can be shaken again', [
     'With empty hands I shake a palm for its coconuts, both hands on the trunk, also when I own an axe. The axe in hand chops',
   ]],

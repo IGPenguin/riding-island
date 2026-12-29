@@ -86,6 +86,9 @@ export class Combat {
     return !!(this.locked && this.locked.state === 'alive') || (this.s.pirates?.hostileNear?.(this.c.me(), 24) || false);
   }
 
+  /** a fight, or a man within reach who could make one */
+  close() { const me = this.c.me(); return this.inCombat() || (this.s.pirates?.all?.() || []).some(p => p.state === 'alive' && !p.onBoat && Math.hypot(p.pos.x - me.x, p.pos.z - me.z) < 4.5); }
+
   lockTarget(e) {
     if (!e || e.state !== 'alive' || e === this.carrying) return false;
     this.locked = e;

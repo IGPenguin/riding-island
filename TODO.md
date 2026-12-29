@@ -1,17 +1,19 @@
 # To do, simplest first
 
 1. **Raid music** - quiet drums when a sail appears, silence when it leaves
-2. **Stirrup kinds** - footpegs, hooded, carved wood, on the horse's page
-3. **Night raids see light** - fires and lamps draw pirates in; put them out, hide, sneak (stealth clothes count)
-4. **A use for tied pirates** - work off a debt at camp, trade for gold, or go home with a warning so that fewer come next time
-5. **My horse in a fight** - by hearts: comes when called, kicks whoever is behind it, stands guard; a shy one bolts
-6. **Treasure hunts** - torn pieces of a map, the dog sniffs out the spot, the parrot gives good advice, the ox cart hauls the chest home
-7. **A living Coral Islet** - its own fish, a ride through the shallows, a reason to bring the horse
-8. **Occasions to dress up for** - a horse show, a dinner by the fire; charm, presence and the horse's finery are judged
-9. **Merchant castaway** - lands now and then; gold buys rare dyes, tack, a foal's halter, treasure maps, spices
-10. **Camp forge** - iron from volcano rocks or pirate weapons, ingots, an anvil; own blades, whetstones, horseshoes (faster, less tired), steel arrow tips
-11. **Pirate captain** - every third or fourth raid a flagship with a named captain: a duel in stages, a rare hoard, a deed
-12. **Outrigger canoe and deep-sea fishing** - logs, boards, rope and sailcloth; to the islet, swordfish and tuna, whales up close
+2. **A nudge by character** - a shy horse jumps aside, a stubborn one leans back first, a trusting one moves at a touch
+3. **Stirrup kinds** - footpegs, hooded, carved wood, on the horse's page
+4. **Night raids see light** - fires and lamps draw pirates in; put them out, hide, sneak (stealth clothes count)
+5. **Archery on horseback** - ride past the three targets at the range, a score for hits and pace, a ribbon to win
+6. **A use for tied pirates** - work off a debt at camp, trade for gold, or go home with a warning so that fewer come next time
+7. **My horse in a fight** - by hearts: comes when called, kicks whoever is behind it, stands guard; a shy one bolts
+8. **Treasure hunts** - torn pieces of a map, the dog sniffs out the spot, the parrot gives good advice, the ox cart hauls the chest home
+9. **A living Coral Islet** - its own fish, a ride through the shallows, a reason to bring the horse
+10. **Occasions to dress up for** - a horse show, a dinner by the fire; charm, presence and the horse's finery are judged
+11. **Merchant castaway** - lands now and then; gold buys rare dyes, tack, a foal's halter, treasure maps, spices
+12. **Camp forge** - iron from volcano rocks or pirate weapons, ingots, an anvil; own blades, whetstones, horseshoes (faster, less tired), steel arrow tips
+13. **Pirate captain** - every third or fourth raid a flagship with a named captain: a duel in stages, a rare hoard, a deed
+14. **Outrigger canoe and deep-sea fishing** - logs, boards, rope and sailcloth; to the islet, swordfish and tuna, whales up close
 
 ## To fix or check
 

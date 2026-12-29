@@ -321,7 +321,7 @@ export class Weapons {
 
     let slow = 1;
     const cost = (opts?.stam ?? W.stam) + extraStam;
-    if (s.vitals?.spend) {
+    if (s.vitals?.spend && s.combat?.close()) { // chopping wood is no fight
       const ok = s.vitals.spend(cost);
       if (ok === false) {
         slow = 1.35; dmgMul *= .75;

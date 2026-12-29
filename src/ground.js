@@ -79,9 +79,9 @@ export class Ground {
   }
   /** a saddle it has walked about with for a bit is only a saddle. One it has not is a surprise at the first trot */
   back(dt) {
-    const c = this.c, s = this.s, H = c.ridden(); for (const l of s.leads.active) { const K = l.A; if (!K.neck || !K.saddle || K.gr?.s !== 1) continue; K.dist = (K.dist || 0) + K.speed * dt; if (K.dist > 24) { K.gr.s = 2; s.bond.add(K, 3, 'saddle'); K.motion.do('nod'); s.hbook.write(K, 'Walked about with the saddle until it was only a saddle.'); this.say('NAME has forgotten that HE is wearing it. Now I can get up.', K, 3600); } }
+    const c = this.c, s = this.s, H = c.ridden(); for (const l of s.leads.active) { const K = l.A; if (!K.neck || !K.tk?.s || K.gr?.s !== 1) continue; K.dist = (K.dist || 0) + K.speed * dt; if (K.dist > 24) { K.gr.s = 2; s.bond.add(K, 3, 'saddle'); K.motion.do('nod'); s.hbook.write(K, 'Walked about with the saddle until it was only a saddle.'); this.say('NAME has forgotten that HE is wearing it. Now I can get up.', K, 3600); } }
     const h = this.hop; if (h) { if (h.H !== H) { h.H.buck = 0; this.hop = null; return; } h.t += dt; h.b -= dt; if (h.b < -.12 && h.n < 3 && !H.air) { h.n++; h.b = .5; H.air = true; H.vy = 2.0; H.buckS = h.n % 2 ? 1 : -1; c.sound.thud(); c.jolt(.32); c.input.rumble(.5, 120); if (h.n === 1) c.sound.snort(); } H.buck = h.b > 0 ? sin(h.b / .5 * PI) * .7 : 0; if (h.t > 2.8) { H.buck = 0; this.hop = null; H.gr.s = 2; s.hbook.write(H, 'I got on at once. Three hops. We are both fine.'); this.say('Three hops, and I’m still here. It’s only a saddle, NAME.', H, 3400); } return; }
-    if (H?.tame && H.saddle && H.gr?.s === 1 && H.speed > 2.4 && !H.air && !(H.swim > .1) && !c.combo()) this.hop = { H, t: 0, n: 0, b: -1 };
+    if (H?.tame && H.tk?.s && H.gr?.s === 1 && H.speed > 2.4 && !H.air && !(H.swim > .1) && !c.combo()) this.hop = { H, t: 0, n: 0, b: -1 };
   }
   update(dt) { this.cool = max(0, this.cool - dt); if (this.f) this.lesson(dt); else if (!this.cool) this.watch(dt); this.tied(dt); this.back(dt); }
 }

@@ -373,7 +373,7 @@ export class Vitals {
     const nearFire = !s.rest && !!s.builds?.some(b => b.id === 'fire' && b.fuel > 0 && Math.hypot(b.x - R.pos.x, b.z - R.pos.z) < 4.5);
     const fireWarm = nearFire && !activeCombat;
 
-    const sprint = c.mode() === 'walk' && R.speed > 4.6 && !s.agility?.active && !s.combat?.dodgeMove && !s.weapons?.atk && !s.rest;
+    const sprint = c.mode() === 'walk' && c.input.gallop && Math.hypot(c.input.x, c.input.y) > .3 && R.speed > 2.5 && !this.exhausted && !s.agility?.active && !s.combat?.dodgeMove && !s.weapons?.atk && !s.rest;
     if (sprint) {
       const drain = (s.has_('swift') ? .10 : .155) * (s.potions?.has('po_run') ? .5 : 1);
       this.stam = Math.max(0, this.stam - drain * dt);

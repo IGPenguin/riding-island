@@ -2,7 +2,7 @@
 // ---- both sides
 const HOME = 'https://igpenguin.github.io/riding-island/';
 /** id: its name in the game, its name in the issue */
-const TYPES = { bug: ['Bug', 'Gameplay / Bug'], physics: ['Physics', 'Physics / Collision'], visual: ['Visual', 'Visual / Rendering'], performance: ['Speed', 'Lag / Performance'], idea: ['Idea', 'Idea'], other: ['Feedback', 'Other'] };
+const TYPES = { bug: ['Broken', 'Blocker'], visual: ['Visual', 'Visual'], other: ['Facts', 'Factual'], idea: ['Idea', 'Idea'] };
 const MOST = { note: 1000, replay: 2000, save: 45000, body: 65000, sent: 70000 };
 const RUDE = 'fuck fucks fucked fucker fuckers fucking fck motherfucker shit shits shitty bullshit asshole assholes cunt cunts wanker whore slut nigger niggers nigga faggot faggots kurva kurvy kurvo kokot kokoti curak curaci zmrd zmrdi pica pici picovina jebat jebany zajebany mrdat kunda'.split(' ');
 /** one line, no invisible or direction-changing characters */
@@ -29,7 +29,7 @@ const accept = q => {
 };
 /** a player's words as plain text on GitHub: no formatting, no links, nobody is called */
 const plain = t => oneLine(t).replace(/[\\`*_[\]~|<>&$]/g, '\\$&').replace(/^([-+#=])/, '\\$1').replace(/^(\d+)([.)])(?= )/, '$1\\$2').replace(/@/g, '@\u200b').replace(/#(?=\d)/g, '#\u200b').replace(/\b(GH)-(?=\d)/gi, '$1\u200b-').replace(/:\/\//g, ':\u200b//').replace(/\bwww\./gi, 'www\u200b.');
-const titleOf = p => `[Bug][${p.issueType}] v${p.gameVersion.replace(/^v/, '')}: ${Array.from(p.note).slice(0, 60).join('').trim().replace(/@/g, '@\u200b')}`;
+const titleOf = p => `[${TYPES[p.issueType][1]}] v${p.gameVersion.replace(/^v/, '')}: ${Array.from(p.note).slice(0, 60).join('').trim().replace(/@/g, '@\u200b')}`;
 const json = p => JSON.stringify(Object.assign({}, p, { save: undefined }), null, 1).replace(/\[[\s\d.,-]+\]/g, l => l.replace(/\s+/g, '')).replace(/`/g, "'").replace(/</g, '\\u003c');
 const fold = (name, kind, text) => `<details><summary>${name}</summary>\n\n\`\`\`${kind}\n${text}\n\`\`\`\n\n</details>`;
 const facts = p => {
