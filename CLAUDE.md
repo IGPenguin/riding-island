@@ -4,7 +4,7 @@ Open-world 3D sandbox with realistic horse riding and horse care, paired with RP
 
 ## Two People, One Game
 
-Two people build this, each with their own Claude Code, and both change anything: gameplay, UI, horses, texts. `gh api user -q .login` says who is here: **IGPenguin** knows the software side best, the other one knows horses best.
+Two people build this, each with their own Claude Code. `gh api user -q .login` says who is here: **IGPenguin** knows the software side best, the other one knows horses best.
 
 - On horses the horse expert's word beats the code and the tests. Unsure how a real horse does it: ask them.
 - With them, talk about the game rather than the code unless they want the details, show pictures, and sort out git, tests and deploys yourself.
