@@ -7,6 +7,7 @@ import { height } from './island.js';
 import { wipe } from './landpack.js';
 import { dropShade } from './shade.js';
 import { BARDING } from './barding.js';
+import { ICON } from './icons.js';
 
 export { makeWeaponMesh };
 const V = THREE.Vector3, Q = THREE.Quaternion, M4 = THREE.Matrix4, EU = THREE.Euler;
@@ -48,26 +49,26 @@ export const isBow = id => id === 'bow' || !!WEAPONS[id]?.bow;
 export const isCrossbow = id => !!WEAPONS[id]?.crossbow;
 
 export const WEAPON_ITEMS = {
-  pickaxe: ['Pickaxe', '<path d="M5 21 15 9M14.2 8.2C10.5 5 6.5 4.2 3.5 5.5c2.4 1.6 5.2 3 7.6 5.3M15.8 9.8c2.3 2.4 3.7 5.2 5.2 7.7 1.3-3 .5-7-2.7-10.7M12.8 7l4.2 4.2"/>'],
-  mattock: ['Miner’s mattock', '<path d="M4.5 20.5 14.5 9M13.5 8.5 7 5l-2.5 2.5 6.5 3.5zM15.5 10c2.2 2 3.8 4.8 5 7.5 1-3 .2-6.5-2.8-9.8M12.5 7.5l4 3.5"/>'],
-  boardaxe: ['Boarding axe', '<path d="M5 21 15.5 4l1.8 1.2L6.8 22zM14.8 5.2C10.8 4 7 5.5 6.2 10.5c2.5 1 4.8.4 6.5-1.5M16.6 6.2l3.6 1.6-2.5 2.4"/>'],
-  warclub: ['Ironwood club', '<path d="M4.5 19.5 10.5 13.5c2.2-2.8 4.5-6.2 7.2-8.8 1.6 1.6 1.6 3.5-.4 6-2.4 2.8-5 4.6-6.8 4.8l-4 4zM14.5 6.5l1.8 1.8M17 9.5l1.6 1.6M12.2 10.2l1.6 1.6"/>'],
-  cutlass: ['Cutlass', '<path d="M5 19.5 8.5 16M7 14.5l2.5 2.5M6.2 20.8c2.6.8 5.2-.8 5.2-3.5M9.5 15c3.8-3 7.5-7 10.5-11.8-1 4.8-4.5 9.6-9 13.3"/>'],
-  scimitar: ['Corsair scimitar', '<path d="M4.5 19.5 8 16M6.5 14l3.2 3.2M9 15C13.5 12.2 18 7.8 20.5 3c-.3 6.2-4.6 11.4-10.2 13.8"/><circle cx="4.2" cy="19.8" r="1.2"/>'],
-  machete: ['Machete', '<path d="M4.5 19.5 8 16M7.2 15.2l1.8 1.8M8.8 15.4 18 4.2c1.4 1 2.2 2.6 1.8 4.4-.6 2.8-4.2 6.8-8.8 9.4l-2.2-2.6z"/>'],
-  kukri: ['Jungle kukri', '<path d="M4.5 19.5 8 16M7.5 15l1.8 1.8M9 15.5c2.2-2.8 4.5-4.2 6.8-8.5 1.8-2.2 3.2-2.8 4.2-2.2-.8 4.2-2.2 7.5-5 10.2-2 1.8-3.6 2-5.4 1.6z"/>'],
-  longsword: ['Knight’s longsword', '<path d="M5 19l3.5-3.5M7 13.5l3.5 3.5M9.5 14.5 19.5 4.5M19.5 4.5 17 5.2 9.5 12.7"/><circle cx="4.6" cy="19.4" r="1.2"/>'],
-  rapier: ['Duelist’s rapier', '<path d="M4.5 19.5 8.5 15.5 20.5 3.5M6.2 13.8c1.5-1.4 4.2-.6 5 1.6.7 2-.5 3.8-2.4 3.6M6 12.8l5.2 5.2"/><circle cx="4.2" cy="19.8" r="1.1"/>'],
-  excalibur: ['Excalibur', '<path d="M4.2 19.8l4-4M6.2 12.8l5 5M8.8 15.2 20 4l-1.2 4.5-6.5 6.5M20 4l-4.5 1.2-6.5 6.5M11.5 12.5 17.5 6.5"/><circle cx="3.8" cy="20.2" r="1.4"/>'],
-  pike: ['Boarding pike', '<path d="M3.5 20.5 15.5 8.5M14.5 7.5l2 2M15.5 8.5 21 3l-2.2 6.8-3.3-1.3zM12.5 11.5c.8 1.5.5 2.8-.6 3.8"/>'],
-  trident: ['Sea-king’s trident', '<path d="M3.5 20.5 19.5 4.5M12.5 7.5l4-4M16.5 11.5l4-4M12.5 7.5c1.6 1.6 3.4 3.4 4 4M11.5 12.5l-1-1"/>'],
-  crossbow: ['Crossbow', '<path d="M4.5 19.5 18 6M7.5 4.5c4.2 1 8.5 5.3 9.5 9.5M7.5 4.5 11.5 12.5 17 14M16 4l4 4M10 14l1.5 3.5"/>'],
-  arbalest: ['Heavy arbalest', '<path d="M4 20 18.5 5.5M6 4.5c5.2.8 10 5.5 11 11M6 4.5 11 13l6 2.5M17 3.5l3.5 3.5M7.5 16.5l3.5 3.5M15.5 4.5a2 2 0 1 1 2.8 2.8"/>'],
-  hornbow: ['Horn bow', '<path d="M5.5 18.5c-1-3.5 1-6.5 3-8.5S13.5 4.5 17 5.5c1.5.5 2.5 2 2.5 3.5M5.5 18.5c1.5 1 3 .8 4-.2M5.5 18.5 18.5 6.5M8.5 15.5l6.5-6.5"/>'],
-  lavabow: ['Lava bow', '<path d="M6 19C4.5 12 7.5 5.5 16 4c1 1.5 2 3 2.5 4.5M6 19c2 .5 4 0 5.5-1M6 19 18.5 8.5M12 11c1-2.5 3-3.5 4.5-3M9.5 14.5l1.5-2.5"/>'],
-  buckler: ['Driftwood buckler', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6"/><path d="M7.5 6v12M12 4v5.4M12 14.6V20M16.5 6v12"/>'],
-  bolts: ['Crossbow bolts', '<path d="M5 19 15.5 8.5M19.5 4.5 17.5 9.8 14.2 6.5zM6.5 17.5H3.5M6.5 17.5v3M9.5 14.5H6.5M9.5 14.5v3"/>'],
-  bandage: ['Bandages', '<rect x="5" y="7" width="14" height="10" rx="4.5"/><path d="M9.5 7v10M14.5 7v10M12 10v4M10 12h4"/>'],
+  pickaxe: ['Pickaxe', ICON.pickaxe],
+  mattock: ['Miner’s mattock', ICON.mattock],
+  boardaxe: ['Boarding axe', ICON.boardaxe],
+  warclub: ['Ironwood club', ICON.warclub],
+  cutlass: ['Cutlass', ICON.cutlass],
+  scimitar: ['Corsair scimitar', ICON.scimitar],
+  machete: ['Machete', ICON.machete],
+  kukri: ['Jungle kukri', ICON.kukri],
+  longsword: ['Knight’s longsword', ICON.longsword],
+  rapier: ['Duelist’s rapier', ICON.rapier],
+  excalibur: ['Excalibur', ICON.excalibur],
+  pike: ['Boarding pike', ICON.pike],
+  trident: ['Sea-king’s trident', ICON.trident],
+  crossbow: ['Crossbow', ICON.crossbow],
+  arbalest: ['Heavy arbalest', ICON.arbalest],
+  hornbow: ['Horn bow', ICON.hornbow],
+  lavabow: ['Lava bow', ICON.lavabow],
+  buckler: ['Driftwood buckler', ICON.buckler],
+  bolts: ['Crossbow bolts', ICON.bolts],
+  bandage: ['Bandages', ICON.bandage],
   gold: ['Gold coins', '<circle cx="9.5" cy="14" r="5.5"/><path d="M13 9.5a5.5 5.5 0 1 1 3 8.8M9.5 11.5v5M7.8 14h3.4"/>'],
 };
 
@@ -369,7 +370,7 @@ export class Weapons {
     // 1. Pirates / enemies
     const enemies = s.pirates?.all?.() || s.pirates?.list || [];
     for (const e of enemies) {
-      if (!e || e.dead || e.ko || (e.state && e.state !== 'alive') || (e.hp !== undefined && e.hp <= 0)) continue;
+      if (!e || e.state !== 'alive' || e.onBoat) continue;
       const p = e.pos || e.p || e.root?.position;
       if (!p) continue;
       const dx = p.x - R.x, dz = p.z - R.z, d = hypot(dx, dz);
@@ -1015,7 +1016,7 @@ export class Weapons {
   pose(R, torch) {
     const s = this.s, c = this.c, mode = c.mode(), walk = mode === 'walk', ride = mode === 'ride';
     if (s.rest || (!walk && !ride)) return;
-    const T = s.tool, atk = this.atk;
+    const T = s.tool, atk = this.atk; if (walk && (s.combat?.dodgeMove || s.combat?.takedown || s.vitals?.lying)) return;
 
     if (atk) {
       R.calm = 1; R.settle = .12; R.act += '|wp' + this.n;
@@ -1204,7 +1205,7 @@ export class Weapons {
           // on foot across her back; in the saddle it stands beside her right boot
           if (walk) stowAt(m, R.chest, .02, -.02, -.188, .04, 0, -.50); else stowAt(m, R.belt, -.455, .42, .10, -.10, 0, .07);
         } else if (isCb) {
-          stowAt(m, R.chest, -.02, .09, -.178, 1.55, .12, .52);
+          stowAt(m, R.chest, -.02, walk ? .09 : .20, -.178, 1.55, .12, .52);
         } else if (isSpBow) {
           const halfH = id === 'hornbow' ? .56 : .64, strZ = id === 'hornbow' ? -.15 : -.17;
           flexGeo(m.limbs?.geometry, 0);

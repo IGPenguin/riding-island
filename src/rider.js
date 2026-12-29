@@ -136,7 +136,7 @@ export class Rider {
     // anatomical spine & neck limits so stacked additive poses never bend inhumanly
     this.torso.rotation.set(clamp(this.torso.rotation.x, -.52, .92), clamp(this.torso.rotation.y, -.98, .98), clamp(this.torso.rotation.z, -.48, .48));
     this.head.rotation.set(clamp(this.head.rotation.x, -1.14, .78), clamp(this.head.rotation.y, -1.12, 1.12), clamp(this.head.rotation.z, -.46, .46));
-    for (const c of this.cmd) if (c.on) this.carry(c);
+    if (dt) this.reel(dt); for (const c of this.cmd) if (c.on) this.carry(c);
     const hp = this.ch('hp', this.hips.position, dt), hq = this.ch('hq', this.hips.quaternion, dt, 1), tq = this.ch('tq', this.torso.quaternion, dt, 1), dq = this.ch('dq', this.head.quaternion, dt, 1), set = {}, T = k => hq.clone().multiply(ONE.clone().slerp(tq, k)), full = T(1);
     set.Hips = hq; set.Spine = T(.35); set.Spine1 = T(.7); set.Spine2 = full; set.Neck = full.clone().multiply(ONE.clone().slerp(dq, .4)); set.Head = full.clone().multiply(dq); for (const k in set) set[k] = set[k].clone().multiply(J[k].bq);
     for (const i of [0, 1]) { const t = this.shapes[i][this.shape[i]] || this.shapes[i].relax, s = this.S[i], k = dt ? 1 - Math.exp(-dt * 17) : 0; for (let j = 0; j < 49; j++) s[j] += (t[j] - s[j]) * k; }
@@ -163,6 +163,16 @@ export class Rider {
   }
   /** a knock that runs through her: an axe that bites, a landing */
   jolt(k) { this.hatV += k * 1.1; this.blink = Math.min(this.blink, 0); }
+  /** somebody hit her: she gives way in that direction (world x, z) and catches herself */
+  knock(x, z, k = 1) { const l = Math.hypot(x, z) || 1, y = this.root.rotation.y, c = Math.cos(y), s = Math.sin(y); x /= l; z /= l; const h = this.hit ??= { x: 0, z: 0, vx: 0, vz: 0, t: 0 }; h.vx += (x * c - z * s) * k * 7; h.vz += (x * s + z * c) * k * 7; h.t = .9; this.jolt(k * .8); }
+  reel(dt) { const h = this.hit; if (!h || h.t <= 0) return; h.t -= dt; const d = Math.min(dt, .033); for (const [q, v] of [['x', 'vx'], ['z', 'vz']]) { h[v] += (-h[q] * 95 - h[v] * 13) * d; h[q] += h[v] * d; } const g = this.base === 'ground' ? 1 : .6; this.torso.rotation.x += h.z * 1.5 * g; this.torso.rotation.z -= h.x * 1.6 * g; this.torso.rotation.y += h.x * 1.1 * g; this.head.rotation.x -= h.z * .9; this.head.rotation.z += h.x * .7; if (this.base === 'ground') { this.hips.position.x += h.x * .30; this.hips.position.z += h.z * .30; this.hips.position.y -= (Math.abs(h.x) + Math.abs(h.z)) * .16; } this.squint = Math.max(this.squint, Math.min(1, h.t * 2)); this.frown = Math.max(this.frown, Math.min(.9, h.t * 2)); }
+  /** her knees give, she goes down on them and over on her side. u 0..1, s: which side */
+  fall(u, s = 1) {
+    this.begin(u < .34 ? 'fall1' : u < .62 ? 'fall2' : 'fall3', 'ground'); this.settle = .20; const L = (a, b, c, d) => u < .34 ? lerp(a, b, ss(0, .34, u)) : u < .62 ? lerp(b, c, ss(.34, .62, u) ** 1.4) : lerp(c, d, ss(.62, .95, u)), gy = this.lay(0, 0) * .35;
+    this.hips.position.set(L(0, 0, s * .10, s * .12), L(.965, .50, .19, .155) + gy, L(0, -.05, .06, .06)); this.hips.rotation.set(L(0, .10, .72, .80), L(0, s * .08, s * .30, s * .30), L(0, -s * .06, -s * 1.02, -s * 1.12)); this.torso.rotation.set(L(0, .42, .34, .24), L(0, s * .10, -s * .10, -s * .16), L(0, -s * .10, -s * .06, s * .06)); this.head.rotation.set(L(0, .46, .10, -.05), L(0, s * .2, s * .25, s * .30), L(0, 0, -s * .20, -s * .10));
+    for (const i of [0, 1]) { const e = i ? 1 : -1, dn = e === s, x = L(e * .09, e * .12, e * .12 + s * -.06, e * .10 - s * .10), z = L(i ? -.02 : .06, -.34, dn ? -.36 : -.44, dn ? -.34 : -.50); this.foot(i, new V(x, .0997 + this.lay(x, z) + L(0, .02, .02, dn ? -.02 : .05), z), new V(e * .22 + s * .2 * ss(.4, .7, u), L(.02, -.15, .05, .05), 1), L(0, .95, 1.1, 1.15), e * .12, L(0, .7, .4, .2)); const hx = s * .10 + s * L(0, .10, .34, .32) + e * L(.20, .16, .07, .12), hz = L(.10, .24, .40, .44), hy = L(.80, .52, .14, .07); if (u < .04) this.swing(i, .05, .25, .15); else this.hold(i, new V(hx, Math.max(hy, .06) + this.lay(hx, hz), hz), palm(i, new V(0, -1, -.1), new V(-e * .25, 0, 1)), 'relax', new V(e * .8, .1, -.5), true); }
+    this.frown = u < .6 ? .8 : .1; this.smile = -.3; this.squint = u; if (u > .7) this.asleep = 1;
+  }
   /** in a sleeping bag the legs are under the cover */
   tuck(on) { tuck(this, on); }
   /** cloth, leather, straw and hair on the plain shapes of the model. The painted ponytail is cut off and a real one tied in its place */

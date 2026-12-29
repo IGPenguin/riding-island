@@ -1,13 +1,11 @@
-"""Pictures of every weapon: models (close up, three sides), hand (carried, from three sides), stow (hip and back, cape and skirt, in the saddle), moves (a strip of each blow). arms.py models|hand|stow|ride|moves [id ...]"""
+"""Pictures of every weapon: models (close up, three sides), hand (carried, from three sides), stow (hip and back, cape and skirt, in the saddle), moves (a strip of each blow). acts (guard, dodge, roll, hurt, fall, bandage ...). arms.py models|hand|stow|ride|moves|acts [id ...]"""
 import sys
-from strips import *
+from fight import *
 ALL=['cutlass','scimitar','machete','kukri','longsword','rapier','excalibur','pike','trident','boardaxe','pickaxe','mattock','warclub','crossbow','arbalest','hornbow','lavabow','buckler']
 what=sys.argv[1] if len(sys.argv)>1 else 'models'; ids=sys.argv[2:] or ALL
-ARM="""id=>{const W=S.weapons,w=S.ward.w;for(const k in S.items)if(/cutlass|scimitar|machete|kukri|longsword|rapier|excalibur|pike|trident|boardaxe|pickaxe|mattock|warclub|crossbow|arbalest|hornbow|lavabow|buckler/.test(k))S.items[k]=0;S.items.bow=0;S.items.axe=0;S.items.shovel=0;S.items.bolts=9;S.items.arrows=9;S.items[id]=1;if(id=='buckler'){S.items.cutlass=1;id='cutlass'}S.ward.equip?.(id);S.tool=id;S.flags.eased=1}"""
-def place(g): T(g,"const w=G.wide(62,168);R.pos.set(w[0],0,w[1]);R.yaw=1;LU.pos.set(w[0]+30,0,w[1]);S.busy=0;G.input.stick=null")
 def label(im,t): cv2.putText(im,t,(6,18),cv2.FONT_HERSHEY_SIMPLEX,.5,(0,0,0),3); cv2.putText(im,t,(6,18),cv2.FONT_HERSHEY_SIMPLEX,.5,(255,255,255),1); return im
 def fn(g):
-    setup(g); place(g); go(g,1); ev=g.evaluate
+    setup(g); field(g); go(g,1); ev=g.evaluate
     if what=='models':
         p=ev("()=>{G.rider.root.updateMatrixWorld(true);const m=G.rider.pos;return [m.x+4,m.y+1.6,m.z]}"); I=[]
         ev("()=>{import('./src/weapons.js').then(m=>window.WM=m)}"); g.wait_for_function('window.WM')
@@ -22,7 +20,7 @@ def fn(g):
     if what in('hand','stow'):
         I=[]
         for id in ids:
-            ev(ARM,id); 
+            arm(g,'cutlass+' if id=='buckler' else id); 
             if what=='stow': T(g,"S.tool='hands'")
             go(g,.9)
             for a,r,off,f in ((.5,2.6,[0,1.0,0],40),(-1.5,2.6,[0,1.0,0],40),(3.3,2.6,[0,1.0,0],40),(-.7,.75,[-.22,1.0,.2],40) if what=='hand' else (2.2,2.6,[0,1.0,0],40)): rcam(g,off,a,r,.15,f); I.append(label(grab(g),id))
@@ -30,13 +28,13 @@ def fn(g):
     if what=='ride':
         I=[]; p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1)
         for id in ids:
-            ev(ARM,id); go(g,.6)
+            arm(g,'cutlass+' if id=='buckler' else id); go(g,.6)
             for a in (.6,-1.4,3.3): cam(g,True,a,3.4,1.5,.3,40); I.append(label(grab(g),id))
         for i in range(0,len(I),24): sheet(f'arms_ride{i//24}',I[i:i+24],6,300)
     if what=='moves':
         KIND=(sys.argv[3] if len(sys.argv)>3 else 'light,light2,heavy').split(',')
         for id in sys.argv[2].split(','):
-            I=[]; ev(ARM,id); go(g,1)
+            I=[]; arm(g,'cutlass+' if id=='buckler' else id); go(g,1)
             for k in KIND:
                 go(g,1.6); T(g,"S.weapons.combo=%d;S.vitals.stam=1;S.busy=0"%({'light2':1,'light3':2}.get(k,0)))
                 if k=='jump': T(g,"G.input.tap.jump=1"); go(g,.2)
@@ -49,4 +47,20 @@ def fn(g):
                     rcam(g,[0,1.05,.2],-1.35,3.0,.1,40); a=grab(g); rcam(g,[0,1.05,.2],2.6,2.8,.35,40); b=grab(g); R0.append((label(a,f'{id} {k} {i}'),b))
                 I+=[x[0] for x in R0]+[x[1] for x in R0]
             sheet(f'arms_moves_{id}',I,8,200)
+    if what=='acts':
+        ACT={'guard':("G.input.blockB=true",.8,"G.input.blockB=false"),'hit':("G.input.blockB=true;S.combat._letGo=1e9;S.combat.interceptHit({pos:{x:R.pos.x+Math.sin(R.yaw),y:0,z:R.pos.z+Math.cos(R.yaw)}},.1)",.5,"G.input.blockB=false"),'dodgeL':("G.input.stick={id:1,x:0,y:0,dx:-1,dy:0};S.combat.startDodge(false)",.55,"G.input.stick=null"),'dodgeB':("S.combat.startDodge(false)",.55,""),'roll':("G.input.stick={id:1,x:0,y:0,dx:0,dy:-1};S.combat.startDodge(true)",.85,"G.input.stick=null"),
+         'bandage':("S.items.bandage=2;S.vitals.hp=.4;S.vitals.heal()",1.5,""),'arrow':("S.vitals.hurt(.1,{x:R.pos.x+Math.sin(R.yaw)*5,z:R.pos.z+Math.cos(R.yaw)*5},{arrow:1})",.5,""),'pull':("S.vitals.pullArrow()",1.0,""),'hurtF':("S.vitals.invuln=0;S.vitals.hurt(.2,{x:R.pos.x+Math.sin(R.yaw),z:R.pos.z+Math.cos(R.yaw)})",.6,""),'hurtB':("S.vitals.invuln=0;S.vitals.hurt(.2,{x:R.pos.x-Math.sin(R.yaw),z:R.pos.z-Math.cos(R.yaw)})",.6,""),
+         'fall':("S.vitals.invuln=0;S.vitals.hp=.05;S.vitals.hurt(.9,{x:R.pos.x+1,z:R.pos.z});window.KEEP=[R.pos.x,R.pos.z]",1.6,""),'rise':("S.vitals.dying.t=9;S.wake0=KEEP;document.getElementById('fade').classList.remove('on')",2.2,""),'jump':("G.input.tap.jump=1",.12,"S.weapons.attack(S.tool)"),'slam':("0",.95,""),'counter':("S.combat.guardCounterT=1;S.weapons.attack(S.tool)",.62,""),'rollhit':("S.combat.rollAttackT=.4;S.weapons.attack(S.tool)",.62,""),
+         'choke':("S.tool='hands';S.combat.startTakedown(FOES[0],'choke')",1.3,""),'bind':("S.tool='hands';S.combat.startTakedown(FOES[0],'hogtie')",1.1,""),'riposte':("S.combat.startTakedown(FOES[0],'riposte',S.tool)",.85,"")}
+        id=ids[0] if sys.argv[2:] else 'cutlass'; I=[]; arm(g,id); go(g,1); n=8
+        for k in (sys.argv[3] if len(sys.argv)>3 else 'guard,hit,dodgeL,dodgeB,roll,bandage,arrow,pull,hurtF,hurtB,jump,slam,counter,rollhit,choke,bind,riposte,fall,rise').split(','):
+            js,d,after=ACT[k]
+            if k in('choke','bind','riposte'): clear(g); foes(g,[['cutlass',1.2,0]]); T(g,"FOES[0].yaw=R.yaw%s"%('+Math.PI' if k=='riposte' else ''))
+            if k not in('slam','rise','pull'): arm(g,id); go(g,1.2); T(g,"S.vitals.stam=1;S.vitals.exhausted=false")
+            T(g,"S.combat.inCombat=()=>true;"+js); a=[];b=[]
+            for i in range(n):
+                go(g,d/n,None,d/n/max(1,round(d/n*45))); rcam(g,[0,.95,.2],-1.35,3.2,.1,40); a.append(label(grab(g),f'{k} {i}')); rcam(g,[0,.95,.2],.4,3.2,.35,40); b.append(grab(g))
+            if after: T(g,after)
+            T(g,"delete S.combat.inCombat"); I+=a+b
+        for i in range(0,len(I),n*6): sheet(f'arms_acts{i//(n*6)}',I[i:i+n*6],n,200)
 run(fn,460,300 if what=='models' else 460,False,scale=1)

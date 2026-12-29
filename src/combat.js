@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { frame, palm } from './rider.js';
 import { height, offshore } from './island.js';
 import { WEAPONS, MELEE_WEAPONS } from './weapons.js';
+import { strike } from './blows.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, E = THREE.Euler, M4 = THREE.Matrix4;
 const { sin, cos, abs, min, max, hypot, atan2, PI, exp } = Math;
@@ -14,6 +15,9 @@ const _v0 = new V(), _v1 = new V(), _v2 = new V(), _v3 = new V(), _v4 = new V(),
 const _q0 = new Q(), _q1 = new Q(), _e0 = new E(), _m4 = new M4();
 const _up = new V(0, 1, 0);
 
+/** height of her hips through a roll, in eighths of the turn: standing, hands down, over the shoulders, on her back, sitting up */
+const ROLL = [.95, .72, .52, .47, .42, .27, .17, .36, .93];
+
 function makeReticle() {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
@@ -22,29 +26,14 @@ function makeReticle() {
   g.save();
   g.shadowColor = 'rgba(20, 14, 6, 0.72)';
   g.shadowBlur = 10;
-  // outer diamond
-  g.beginPath();
-  g.moveTo(c, 12); g.lineTo(116, c); g.lineTo(c, 116); g.lineTo(12, c); g.closePath();
-  g.strokeStyle = '#f6e7c4';
-  g.lineWidth = 5;
-  g.stroke();
-  // golden inner ring
-  g.beginPath();
-  g.arc(c, c, 24, 0, PI * 2);
-  g.strokeStyle = '#f0be56';
-  g.lineWidth = 3.5;
-  g.stroke();
-  // crisp center pip
-  g.beginPath();
-  g.arc(c, c, 5.5, 0, PI * 2);
-  g.fillStyle = '#fff7e0';
-  g.fill();
+  // four strokes of a pen round a point, dark on cream
+  for (const [col, w] of [['rgba(38,26,14,.85)', 11], ['#f3e6c6', 6]]) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; for (let k = 0; k < 4; k++) { const a = k * PI / 2 + PI / 4; g.beginPath(); g.arc(c, c, 42, a - .42, a + .42); g.stroke(); } g.fillStyle = col; g.beginPath(); g.arc(c, c, w * .75, 0, PI * 2); g.fill(); }
   g.restore();
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
   const sp = new THREE.Sprite(mat);
-  sp.scale.set(.44, .44, 1);
+  sp.scale.set(.30, .30, 1);
   sp.renderOrder = 999;
   sp.frustumCulled = false;
   sp.visible = false;
@@ -78,6 +67,8 @@ export class Combat {
     this._biasYaw = 0;
     this._biasPitch = .18;
     this._biasOut = { yaw: 0, pitch: .18 };
+    this.parryT = 0;
+    this.tiredT = 0;
     this._tickT = -1;
     this.reticle = makeReticle();
     s.group?.add(this.reticle);
@@ -206,7 +197,7 @@ export class Combat {
       } else {
         this.reticle.position.set(e.pos.x, e.pos.y + 1.25, e.pos.z);
         this.reticle.visible = true;
-        const pulse = .42 + sin((t || 0) * 6.5) * .035;
+        const pulse = clamp(this.c.camera.position.distanceTo(this.reticle.position) * .045, .16, .60);
         this.reticle.scale.set(pulse, pulse, 1);
       }
     } else if (this.reticle.visible) {
@@ -222,35 +213,35 @@ export class Combat {
     if (this.carrying && (this.c.mode() !== 'walk' || this.s.rest)) this.dropBody();
   }
 
+  /** is that coming at the side she is guarding? */
+  faces(p) { const R = this.c.rider; return !p || abs(wrap(atan2(p.x - R.pos.x, p.z - R.pos.z) - R.yaw)) < 1.75; }
+
   interceptHit(attacker, dmg) {
-    if (!this.blocking) return false;
-    const s = this.s, c = this.c, R = c.rider;
-    if (this.blockT <= .24) {
-      c.sound?.burst?.(2600, .14, .28, 'bandpass', 4, 1400);
-      c.sound?.chime?.(.22);
-      const mx = attacker?.pos ? (R.pos.x + attacker.pos.x) * .5 : R.pos.x + sin(R.yaw) * .6;
-      const mz = attacker?.pos ? (R.pos.z + attacker.pos.z) * .5 : R.pos.z + cos(R.yaw) * .6;
-      const my = R.pos.y + 1.18;
-      for (let i = 0; i < 14; i++) {
-        c.fx?.emit(mx, my, mz,
-          (Math.random() - .5) * 3.6, .8 + Math.random() * 2.6, (Math.random() - .5) * 3.6,
-          .016, .42, [3.8, 2.6, 1.1], 1, 6.5);
-      }
-      c.jolt?.(.28);
+    if (!this.blocking || !this.faces(attacker?.pos)) return false;
+    const s = this.s, c = this.c, R = c.rider, wood = (s.items?.buckler || 0) > 0, W = WEAPONS[s.tool];
+    const mx = attacker?.pos ? lerp(R.pos.x, attacker.pos.x, .4) : R.pos.x + sin(R.yaw) * .5, mz = attacker?.pos ? lerp(R.pos.z, attacker.pos.z, .4) : R.pos.z + cos(R.yaw) * .5, my = R.pos.y + 1.22;
+    const sparks = n => { for (let i = 0; i < n; i++) c.fx?.emit(mx, my, mz, (Math.random() - .5) * 3, .5 + Math.random() * 1.9, (Math.random() - .5) * 3, .010, .32, [3.6, 2.5, 1.0], 1, 7); };
+    if (this.parryT > 0) {
+      c.sound?.burst?.(3100, .12, .30, 'bandpass', 3.6, 1900);
+      c.sound?.tone?.(1480, 1120, .16, .07, 'triangle');
+      sparks(12);
+      c.jolt?.(.16);
       c.input?.rumble?.(.7, 130);
       if (s.weapons) s.weapons.hitstop = .06;
-      this.hitstop = .06;
-      c.toast?.('Parried!', 1200);
+      this.hitstop = .06; this.shove = 1; this.guardCounterT = 1.4;
+      if (!s.flags.parry) { s.flag('parry'); c.toast?.('Caught it. Now he is wide open.', 2600); }
       return 'parry';
     }
-    const hasShield = (s.items?.buckler || 0) > 0;
-    s.vitals?.spend?.(hasShield ? .07 : .11);
-    this.guardCounterT = 1.15;
+    const left = wood ? .12 : W?.guard ?? .4;
+    s.vitals?.spend?.(wood ? .08 : .13);
+    this.guardCounterT = 1.15; this.shove = 1;
     c.sound?.thud?.();
-    c.sound?.burst?.(1400, .08, .18, 'bandpass', 2.5, 700);
-    c.jolt?.(.14);
+    c.sound?.burst?.(wood ? 520 : 1900, .08, .20, 'bandpass', wood ? 1.4 : 2.8, wood ? 260 : 900);
+    if (!wood) sparks(5);
+    c.jolt?.(.10);
     c.input?.rumble?.(.32, 70);
-    return { blocked: true, dmg: dmg * (hasShield ? .14 : .24) };
+    if (s.vitals?.exhausted) { this.blocking = false; this.tiredT = 1.1; c.rider.knock?.(R.pos.x - mx, R.pos.z - mz, 1); } // her arms give way
+    return { blocked: true, dmg: dmg * left };
   }
 
   step(dt, t, { ground, floor, dep, S_, hot }) {
@@ -260,6 +251,8 @@ export class Combat {
     this.syncButton(combat);
 
     this.guardCounterT = max(0, this.guardCounterT - dt);
+    this.parryT = max(0, this.parryT - dt); this.tiredT = max(0, this.tiredT - dt); this.shove = max(0, (this.shove || 0) - dt * 6);
+    if (s.vitals?.lying) { this.dodgeMove = this.takedown = null; this.blocking = false; s.vitals.lie(dt, t, floor); return true; }
     this.rollAttackT = max(0, this.rollAttackT - dt);
     if (this.hitstop > 0) this.hitstop = max(0, this.hitstop - dt);
 
@@ -269,21 +262,27 @@ export class Combat {
     // Block / Timed Parry input & touch button sync
     const hasBlockGear = !!(s.weapons?.isMelee?.(s.tool) || (s.items?.buckler || 0) > 0);
     const blkEl = this._blockEl ??= document.getElementById('bBlock');
+    I.guard = combat && hasBlockGear && c.mode() === 'walk';
     if (blkEl) {
       const showBlk = c.mode() === 'walk' && !s.rest && !s.open && !s.panel && !this.carrying && (combat || !!this.locked) && hasBlockGear;
       blkEl.hidden = !showBlk;
     }
-    const wantBlock = !I.frozen && !modeBlocked && c.mode() === 'walk' && !this.carrying && !this.takedown && !this.dodgeMove && !s.aiming && !s.weapons?.atk &&
+    const wantBlock = !I.frozen && !modeBlocked && c.mode() === 'walk' && !this.carrying && !this.takedown && !this.dodgeMove && !s.aiming && !s.vitals?.posing && !(this.tiredT > 0) && !(s.weapons?.atk && !s.weapons.atk.hit) &&
       (I.blockB || I.blockMouse || I.keys.has('AltLeft') || I.blockPad) && hasBlockGear && ((s.vitals?.stam ?? 1) > .05);
     if (wantBlock) {
       if (!this.blocking) {
         this.blocking = true;
         this.blockT = 0;
+        // a parry is the first moment of a fresh guard; lifting it again and again is only a guard
+        if (!(t - this._letGo < .45)) this.parryT = .24;
+        if (s.weapons?.atk) { s.weapons.drop(); s.busy = 0; }
       } else {
         this.blockT += dt;
       }
+      const f = s.weapons?.foe?.(WEAPONS.stick); if (f && hypot(I.x, I.y) < .2) R.yaw += wrap(atan2(f.pos.x - R.pos.x, f.pos.z - R.pos.z) - R.yaw) * min(1, dt * 10);
     } else {
-      this.blocking = false;
+      if (this.blocking) this._letGo = t;
+      this.blocking = false; this.parryT = 0;
       this.blockT = 0;
     }
     if (blkEl) blkEl.classList.toggle('on', this.blocking);
@@ -293,7 +292,8 @@ export class Combat {
       return this.stepTakedown(dt, t, R, floor);
     }
 
-    const blocked = modeBlocked || s.busy > 0 || dep > .72 || !!this.carrying;
+    const cut = s.weapons?.atk?.hit; /* out of a finished blow she may jump aside */
+    const blocked = modeBlocked || s.busy > 0 && !cut || !!s.vitals?.posing || dep > .72 || !!this.carrying;
     if (combat && !blocked) {
       const pressed = !I.frozen && (I.crouchB || I.keys.has('ControlLeft') || I.keys.has('ControlRight') || I.crouchPad);
       if (pressed && !this.down) {
@@ -329,8 +329,8 @@ export class Combat {
     const s = this.s, c = this.c, R = c.rider, I = c.input;
     if (s.vitals?.canDodge && !s.vitals.canDodge()) {
       if (this.exhaustT <= 0) {
-        this.exhaustT = 2.2;
-        c.toast?.('Too exhausted to dodge!', 1800);
+        this.exhaustT = 14;
+        c.toast?.('No breath left for that.', 1800);
       }
       c.sound?.breath?.(.18, .28);
       return false;
@@ -342,6 +342,8 @@ export class Combat {
     else if (typeof s.vitals?.stamina === 'number') s.vitals.stamina = max(0, s.vitals.stamina - cost);
 
     s.agility?.clear?.();
+    if (s.weapons?.atk) { s.weapons.drop(); s.busy = 0; }
+    s.weapons?.uncharge?.();
     const mag = hypot(I.x, I.y);
     const camY = c.camYaw?.() ?? R.yaw;
     let moveYaw;
@@ -354,8 +356,8 @@ export class Combat {
     }
     const dx = sin(moveYaw), dz = cos(moveYaw);
     const yaw = roll ? moveYaw : (this.locked ? atan2(this.locked.pos.x - R.pos.x, this.locked.pos.z - R.pos.z) : moveYaw);
-    const dur = roll ? .52 : .30;
-    const spd = roll ? 6.8 : 7.4;
+    const dur = roll ? .66 : .36;
+    const spd = roll ? 5.6 : 6.6;
     this.dodgeMove = { roll, t: 0, dur, dx, dz, yaw, moveYaw, spd };
     this.iframes = max(this.iframes, roll ? .42 : .24);
     this.puffT = 0;
@@ -432,25 +434,25 @@ export class Combat {
     }
   }
 
+  /** over one shoulder: hands down first, then the back, then the boots under her again. The hips are as high as what lies under them */
   poseRoll(R, u) {
-    R.begin('roll', 'ground'); R.plant = null; R.settle = .12;
-    const tuckK = sin(u * PI);
-    const spin = ss(.06, .90, u) * PI * 2;
-    const hY = lerp(.94, .34, sin(clamp(u / .95, 0, 1) * PI) ** .75);
-    R.hips.position.set(0, hY, 0);
-    R.hips.rotation.set(spin, -.18 * tuckK, .24 * tuckK);
-    R.torso.rotation.set(.56 * tuckK, .12 * tuckK, -.12 * tuckK);
-    R.head.rotation.set(.42 * tuckK, -.14 * tuckK, 0);
+    R.begin('roll', 'ground'); R.plant = null; R.settle = .10;
+    const f = ss(.04, .93, u), a = f * 2, tuck = ss(0, .22, u) * (1 - ss(.72, 1, u)), H = ROLL, i = min(H.length - 2, a / 2 * (H.length - 1) | 0), hy = lerp(H[i], H[i + 1], ss(0, 1, a / 2 * (H.length - 1) - i)), wt = this.s.weapons?.isMelee?.(this.s.tool);
+    R.hips.position.set(0, hy + R.lay(0, 0) * .4, 0);
+    R.hips.rotation.set(a * PI, -.30 * tuck, .34 * tuck);
+    R.torso.rotation.set(.78 * tuck, .16 * tuck, -.14 * tuck);
+    R.head.rotation.set(.70 * tuck, -.20 * tuck, 0);
     for (const i of [0, 1]) {
       const sg = i ? 1 : -1;
-      _v0.set(sg * .13, lerp(-.82, -.24, tuckK), lerp(.04, .36, tuckK))
-        .applyQuaternion(R.hips.quaternion).add(R.hips.position);
-      _v0.y = max(.08, _v0.y);
-      _v1.set(sg * .18, .35, 1).applyQuaternion(R.hips.quaternion);
-      R.foot(i, _v0, _v1, .65 * tuckK, sg * .10);
-      // arms wrapped tight across chest/shins in torso space
-      R.hold(i, _v2.set(-sg * .05, .14, .28),
-        palm(i, _v3.set(sg * .4, -.5, -.75), _v4.set(-sg * .6, .75, .2)), 'fist', _v1.set(sg * .85, -.35, .25));
+      _v0.set(sg * .115, lerp(-.86, -.30, tuck), lerp(.02, .30 + sg * .05, tuck)).applyQuaternion(R.hips.quaternion).add(R.hips.position);
+      _v0.y = max(.09, _v0.y);
+      const g = u < .5 ? 1 - ss(.08, .24, u) : ss(.64, .80, u); // the boots leave the ground late and are back on it early
+      _v0.lerp(_v4.set(sg * .11, .0997 + R.lay(sg * .11, u < .5 ? -.12 : .06), u < .5 ? -.12 - u : .08 + sg * .06), g);
+      _v1.set(sg * .22, .35, 1).applyQuaternion(R.hips.quaternion).lerp(_v4.set(sg * .2, .1, 1), g);
+      R.foot(i, _v0, _v1, u < .5 ? lerp(.7 * tuck, .9 * ss(0, .1, u), g) : .7 * tuck * (1 - g), sg * .10, u < .5 ? g * .7 * ss(0, .1, u) : 0);
+      const down = ss(.02, .16, u) * (1 - ss(.24, .36, u));
+      if (down > .5) R.hold(i, _v2.set(sg * .20, .07 + R.lay(sg * .2, .36), .36), palm(i, _v3.set(0, -1, -.1), _v4.set(-sg * .3, 0, 1)), i === 0 && wt ? 'axe' : 'flat', _v1.set(sg * .9, .3, -.3), true);
+      else R.hold(i, _v2.set(sg * .10, .10, .27), i === 0 && wt ? frame(_v3.set(.35, .10, .90), _v4.set(.3, -.9, .1)) : palm(i, _v3.set(sg * .4, -.5, -.75), _v4.set(-sg * .6, .75, .2)), i === 0 && wt ? 'axe' : 'fist', _v1.set(sg * .85, -.45, .10));
     }
   }
 
@@ -492,7 +494,7 @@ export class Combat {
     this.s.agility?.clear?.();
     this.blocking = false;
     this.blockT = 0;
-    const dur = kind === 'riposte' ? .58 : kind === 'strike' ? .65 : kind === 'choke' ? .95 : .85;
+    const dur = kind === 'riposte' ? .78 : kind === 'strike' ? .85 : kind === 'choke' ? 1.3 : 1.1;
     const R = this.c.rider;
     this.takedown = {
       p, kind, weapon, t: 0, dur, done: false,
@@ -519,7 +521,7 @@ export class Combat {
       tz = p.pos.z + (dz / dl) * .92;
     } else {
       const fx = sin(p.yaw || 0), fz = cos(p.yaw || 0);
-      const off = td.kind === 'choke' ? -.56 : td.kind === 'strike' ? -.72 : -.65;
+      const off = td.kind === 'choke' ? -.33 : td.kind === 'strike' ? -.86 : p.state === 'ko' ? -.55 : -.46;
       tx = p.pos.x + fx * off;
       tz = p.pos.z + fz * off;
     }
@@ -535,9 +537,10 @@ export class Combat {
 
     if (p.state === 'alive' && !td.done) p.stunT = max(p.stunT || 0, .25);
 
-    this.poseTakedown(R, td.kind === 'riposte' ? 'strike' : td.kind, u);
-
     const hitAt = td.kind === 'riposte' ? .56 : td.kind === 'strike' ? .68 : .86;
+    if (td.kind === 'riposte' || td.kind === 'strike') this.poseStab(R, td, u, hitAt); else this.poseTakedown(R, td.kind, u);
+    if (td.done && !td.bit) { td.bit = true; if (td.A) td.A.bit = true; }
+
     if (!td.done && u >= hitAt) {
       td.done = true;
       if (td.kind === 'bind' || td.kind === 'hogtie') {
@@ -583,11 +586,19 @@ export class Combat {
     return true;
   }
 
+  /** the last blow, with what she has in hand, by the same rows as any other */
+  poseStab(R, td, u, hitAt) {
+    const W = WEAPONS[td.weapon] || WEAPONS[this.s.tool] || WEAPONS.stick, A = td.A ??= { kind: 'light', style: W.move, step: W.move === 'slash' ? 2 : 0, two: W.two || 0, dur: td.dur, hitAt: hitAt * td.dur, st: null, bit: false };
+    R.begin('stab', 'ground'); R.plant = null; R.settle = .12; R.hips.position.set(0, .965, 0); R.hips.rotation.set(0, 0, 0); R.torso.rotation.set(0, 0, 0); R.head.rotation.set(0, 0, 0);
+    A.t = u * td.dur; strike(R, A, { legs: 1, torch: !!this.s.torchUp });
+  }
+
   poseTakedown(R, kind, u) {
     R.begin('takedown_' + kind, 'ground'); R.plant = null; R.settle = .16;
     const mid = sin(u * PI);
     if (kind === 'bind' || kind === 'hogtie') {
-      const k = ss(0, .25, u) * (1 - ss(.82, 1, u));
+      const k = ss(0, .25, u) * (1 - ss(.82, 1, u)), up = this.takedown?.p?.state !== 'ko' && !this.takedown?.done;
+      if (up || this._upBind) { this._upBind = up || u < 1; const w = sin(u * PI * 7) * .05; R.hips.position.set(0, .95 - .09 * k, 0); R.hips.rotation.set(.16 * k, 0, 0); R.torso.rotation.set(.26 * k, w, 0); R.head.rotation.set(.34 * k, 0, 0); for (const i of [0, 1]) { const sg = i ? 1 : -1; R.foot(i, _v0.set(sg * .12, .0997, i ? .10 : -.14), _v1.set(sg * .2, .1, 1), 0, sg * .1); R.hold(i, _v0.set(sg * (.075 + w), .985 + (i ? w : -w), .335), palm(i, _v1.set(-sg * .8, -.3, .4), _v2.set(0, .2, 1)), 'rope', _v3.set(sg * .85, -.4, -.4), true); } return; }
       const wrapW = sin(u * PI * 6) * .06;
       R.hips.position.set(0, lerp(.95, .44, k), .06 * k);
       R.hips.rotation.set(.38 * k, 0, 0);
@@ -600,31 +611,19 @@ export class Combat {
         R.hold(i, _v0.set(sg * (.11 + wrapW), .24 + (i ? wrapW : -wrapW), .46),
           palm(i, _v1.set(-sg * .6, -.6, .4), _v2.set(0, .2, 1)), 'rope', _v3.set(sg * .8, -.5, -.3), true);
       }
-    } else if (kind === 'strike') {
-      const lunge = ss(.18, .68, u) * (1 - ss(.75, 1, u));
-      R.hips.position.set(0, .95 - .14 * lunge, .12 * lunge);
-      R.hips.rotation.set(.22 * lunge, -.30 + .68 * lunge, 0);
-      R.torso.rotation.set(.26 * lunge, -.42 + .90 * lunge, 0);
-      R.head.rotation.set(-.12 * lunge, .20 - .35 * lunge, 0);
-      R.foot(0, _v0.set(-.16, .10, -.18), _v1.set(-.25, .1, 1), .25 * lunge, -.15);
-      R.foot(1, _v0.set(.15, .10, .24 * lunge), _v1.set(.2, .1, 1), 0, .1);
-      R.hold(0, _v0.set(lerp(-.22, .06, lunge), lerp(.26, .34, lunge), lerp(.14, .58, lunge)),
-        frame(_v1.set(.2, .8, .5), _v2.set(0, -.3, 1)), 'axe', _v3.set(-.85, -.5, -.4));
-      R.hold(1, _v0.set(.14, .24, .34 + .10 * lunge),
-        palm(1, _v1.set(-.6, -.2, .75), _v2.set(0, .6, .8)), 'flat', _v3.set(.75, -.6, -.3));
     } else {
-      // chokehold: crouch slightly, wrap both arms forward around neck/shoulders, pull back
-      const sq = ss(.15, .55, u) * (1 - ss(.86, 1, u));
-      R.hips.position.set(0, .95 - .10 * sq - .12 * ss(.65, .95, u), -.06 * sq);
-      R.hips.rotation.set(.16 * mid, 0, 0);
-      R.torso.rotation.set(.20 * sq, .08 * sin(u * PI * 4), 0);
-      R.head.rotation.set(-.10 * sq, .12 * sq, 0);
-      R.foot(0, _v0.set(-.18, .10, -.16), _v1.set(-.2, .1, 1), .15 * sq, -.12);
-      R.foot(1, _v0.set(.18, .10, .16), _v1.set(.2, .1, 1), 0, .12);
-      R.hold(0, _v0.set(.05, .36, .42 - .06 * sq),
-        palm(0, _v1.set(.7, -.2, -.6), _v2.set(.8, .4, .3)), 'fist', _v3.set(-.9, -.3, .2));
-      R.hold(1, _v0.set(-.05, .34, .44 - .06 * sq),
-        palm(1, _v1.set(-.7, -.2, -.6), _v2.set(-.8, .4, .3)), 'fist', _v3.set(.9, -.3, .2));
+      // the forearm across his throat, the other hand locks it, and both go down together
+      const on = ss(.08, .34, u), low = ss(.70, 1, u), sway = sin(u * 26) * .02 * on * (1 - low);
+      R.hips.position.set(sway, .965 - .03 * on - .30 * low, -.05 * on - .06 * low);
+      R.hips.rotation.set(-.06 * on + .24 * low, 0, sway * 2);
+      R.torso.rotation.set(-.08 * on + .30 * low, .12 * on, 0);
+      R.head.rotation.set(.04, -.34 * on, -.10 * on);
+      R.foot(0, _v0.set(-.14, .0997, -.20), _v1.set(-.25, .1, 1), .35 * low, -.25, .35 * low);
+      R.foot(1, _v0.set(.13, .0997, .06), _v1.set(.2, .1, 1), 0, .15);
+      const y = lerp(1.20, 1.475, on) - .42 * low;
+      R.hold(0, _v0.set(lerp(-.20, .135, on) + sway, y, lerp(.30, .335, on) + .10 * low), palm(0, _v1.set(.55, -.10, -.80), _v2.set(.95, .10, .15)), 'fist', _v3.set(-.75, -.55, .55), true);
+      R.hold(1, _v0.set(.165 + sway, y + .02, lerp(.28, .17, on) + .10 * low), palm(1, _v1.set(-.8, .1, .5), _v2.set(-.35, .9, .2)), 'fist', _v3.set(.9, -.5, -.1), true);
+      R.frown = .7 * on;
     }
   }
 
@@ -895,33 +894,26 @@ export class Combat {
       return;
     }
     if (this.blocking) {
-      const hasShield = (this.s.items?.buckler || 0) > 0;
-      const parryBoost = this.blockT <= .24 ? sin(clamp(this.blockT / .24, 0, 1) * PI) * .08 : 0;
-      R.torso.rotation.x += .10;
-      R.torso.rotation.y += hasShield ? .28 : -.22;
-      R.head.rotation.y += hasShield ? -.22 : .18;
-      R.frown = max(R.frown || 0, .45);
-      R.smile = 0;
-      if (hasShield) {
-        // Left arm raised across chest holding buckler forward
-        R.hold(1, _v0.set(.06, .22 + parryBoost * .4, .34 + parryBoost),
-          palmFn(1, _v1.set(-.15, .15, .96), _v2.set(.25, .94, -.12)),
-          'fist', _v3.set(.78, -.55, -.15));
-        // Right arm braced defensively at side
-        R.hold(0, _v5.set(-.26, .12, .16),
-          frame(_v1.set(-.18, .65, .74), _v2.set(.15, -.74, .65)),
-          'axe', _v3.set(-.72, -.72, -.48));
+      const shield = (this.s.items?.buckler || 0) > 0, W = WEAPONS[this.s.tool], two = W?.two && !this.s.torchUp ? W.two : 0, in_ = ss(0, .12, this.blockT), k = this.shove || 0;
+      // side on, knees bent, behind what she holds; a blow pushes her back into them
+      if (R.speed < .4) { R.hips.rotation.y += (shield ? -.42 : .10) * in_; R.torso.rotation.y += (shield ? .10 : -.06) * in_; R.head.rotation.y += (shield ? .30 : -.04) * in_; }
+      R.crouch(.045 * in_ + k * .05, .10, .035 + k * .06);
+      R.torso.rotation.x += .10 - k * .16; R.head.rotation.x += .05;
+      R.frown = max(R.frown || 0, .55); R.smile = 0; R.squint = k;
+      if (shield) {
+        R.hold(1, _v0.set(.060, .245, .335 - k * .07), palmFn(1, _v1.set(-.80, -.05, .55), _v2.set(-.75, .62, .20)), 'fist', _v3.set(.85, -.80, .10));
+        R.hold(0, _v5.set(-.255, .035, .10), frame(_v1.set(-.05, .55, .83), _v2.set(.10, -.83, .55)), 'sword', _v3.set(-.72, -.55, -.75));
+      } else if (W?.move === 'thrust') {
+        R.hold(0, _v0.set(-.215, .085, .250 - k * .05), frame(_v1.set(.80, .52, .26), _v2.set(.1, -.45, 1)), 'axe', _v3.set(-.85, -.6, -.4));
+        if (two) R.join(1, _v5.set(0, .40, 0), _q0.setFromAxisAngle(_up, -.35), 'axe', _v4.set(.8, -.6, .1));
       } else {
-        // Cross-guard weapon block across chest
-        R.hold(0, _v0.set(.04, .25 + parryBoost * .4, .32 + parryBoost),
-          frame(_v1.set(.74, .58, .34), _v2.set(-.25, -.35, .90)),
-          'axe', _v3.set(-.75, -.58, -.22));
-        R.hold(1, _v5.set(.14, .18 + parryBoost * .3, .28 + parryBoost),
-          palmFn(1, _v1.set(-.65, .20, .72), _v2.set(-.20, .92, -.30)),
-          'fist', _v3.set(.78, -.62, -.18));
+        // the flat of it across her, point up to the left, the other hand behind
+        R.hold(0, _v0.set(-.170, .215, .330 - k * .06), frame(_v1.set(.86, .50, -.05), _v2.set(.12, -.12, 1)), 'axe', _v3.set(-.80, -.72, -.25));
+        if (two) R.join(1, _v5.set(0, two, 0), _q0.setFromAxisAngle(_up, -.15), 'axe', _v4.set(.75, -.8, .3));
+        else R.hold(1, _v5.set(.165, .355, .250 - k * .05), palmFn(1, _v1.set(-.10, .10, 1), _v2.set(-.35, .92, .10)), 'flat', _v3.set(.80, -.75, -.10));
       }
       R.act += '|block';
-      R.settle = .16;
+      R.settle = .13;
     }
   }
 
@@ -982,13 +974,13 @@ export class Combat {
     // 1. High-priority stealth takedown on unaware nearby pirate
     const st = this.stealthTarget(pos);
     if (st) {
-      const hx = pos.x + (st.pos.x - pos.x) * .12, hz = pos.z + (st.pos.z - pos.z) * .12;
+      const hx = pos.x, hz = pos.z; // before anything that lies at her feet
       if (s.tool === 'lasso') {
-        near(hx, hz, 2.5, 'Bind stealthily', () => this.startTakedown(st, 'bind'));
+        near(hx, hz, 2.5, 'Bind him from behind', () => this.startTakedown(st, 'bind'));
       } else if (MELEE.has(s.tool)) {
-        near(hx, hz, 2.5, 'Stealth strike', () => this.startTakedown(st, 'strike', s.tool));
+        near(hx, hz, 2.5, 'Strike from behind', () => this.startTakedown(st, 'strike', s.tool));
       } else {
-        near(hx, hz, 2.5, 'Choke out', () => this.startTakedown(st, 'choke'));
+        near(hx, hz, 2.5, 'Choke him out', () => this.startTakedown(st, 'choke'));
       }
     }
 
@@ -999,12 +991,12 @@ export class Combat {
       if (!p || p === this.carrying || p.thrown || p.stowedOn) continue;
       const d = hypot(p.pos.x - pos.x, p.pos.z - pos.z);
       if (p.state === 'alive' && p.staggerT > 0 && d <= 2.2) {
-        const hx = pos.x + (p.pos.x - pos.x) * .12, hz = pos.z + (p.pos.z - pos.z) * .12;
-        near(hx, hz, 2.3, 'Critical strike', () => this.startTakedown(p, 'riposte', s.tool));
-        if (hasLasso) near(p.pos.x, p.pos.z, 2.2, 'Hogtie', () => this.startTakedown(p, 'hogtie'), 1);
+        const hx = pos.x, hz = pos.z;
+        near(hx, hz, 2.3, 'Finish him', () => this.startTakedown(p, 'riposte', s.tool));
+        if (hasLasso) near(p.pos.x, p.pos.z, 2.2, 'Tie him up', () => this.startTakedown(p, 'hogtie'), 1);
       } else if (hasLasso && ((p.state === 'alive' && p.lassoed > 0) || p.state === 'ko') && d <= 2.1) {
         const hx = pos.x + (p.pos.x - pos.x) * .18, hz = pos.z + (p.pos.z - pos.z) * .18;
-        near(hx, hz, 2.2, 'Hogtie', () => this.startTakedown(p, 'hogtie'));
+        near(hx, hz, 2.2, 'Tie him up', () => this.startTakedown(p, 'hogtie'));
       }
       // 3. Pick up dead / KO'd / tied bodies (defer to Loot/Hogtie on main button if applicable)
       if ((p.state === 'dead' || p.state === 'ko' || p.state === 'tied') && d <= 2.0) {
@@ -1015,6 +1007,9 @@ export class Combat {
       }
     }
   }
+
+  /** out of whatever move she is in */
+  quit() { this.unlock(); if (this.carrying) this.dropBody(); this.dodgeMove = this.takedown = this._reel = null; this.blocking = this.down = this.fired = false; this.iframes = this.blockT = this.guardCounterT = this.parryT = this.tiredT = this.shove = this.rollAttackT = this.hitstop = this.holdT = 0; this.setRing(0); }
 
   clear() {
     this.unlock();
@@ -1029,6 +1024,7 @@ export class Combat {
     this.blocking = false;
     this.blockT = 0;
     this.guardCounterT = 0;
+    this.parryT = this.tiredT = this.shove = 0;
     this.rollAttackT = 0;
     this.hitstop = 0;
     this.down = false;
@@ -1059,6 +1055,7 @@ export class Combat {
     this.blocking = false;
     this.blockT = 0;
     this.guardCounterT = 0;
+    this.parryT = this.tiredT = this.shove = 0;
     this.rollAttackT = 0;
     this.hitstop = 0;
     this.down = false;
