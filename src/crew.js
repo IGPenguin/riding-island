@@ -6,11 +6,11 @@ import { kitMat, wind, Kit, BUMP } from './dress.js';
 import { shop, nearest } from './clothes.js';
 import { hat } from './trim.js';
 import { furNoise, lamp } from './hair.js';
-import { rough, dots, together } from './see.js';
+import { rough } from './see.js';
 import { makeWeaponMesh, isBow, isCrossbow } from './weapons.js';
 import { Mate, GRIP, KNUCKLE, NOCK, ARROW, SPADE, MORE } from './crewmove.js';
 const V = THREE.Vector3, { min, max, abs, hypot, sin, cos, atan2, asin, PI, floor, round } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, lin = h => new THREE.Color(h).toArray();
-const { stuff, cut, LINEN, JERSEY, STRIPES, METAL } = shop, rnd = Math.random, pick = L => L[(rnd() * L.length) | 0], LEATHER = 1, WOOD = 8, WOOL = 13;
+const { stuff, cut, LINEN, STRIPES, METAL } = shop, rnd = Math.random, pick = L => L[(rnd() * L.length) | 0], LEATHER = 1, WOOD = 8, WOOL = 13;
 
 // ---- the flesh: head, skin and beard are one mesh with one picture ----
 const DUMMY = () => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }, PIC = { map: null, normalMap: null, bare: null };
@@ -185,7 +185,7 @@ export class Crew {
   now() { while (this.queue.length) { const o = this.queue[0]; PIC.bareU.value = PIC.bare0 ??= this.R.flesh.material.map; o.it ??= this.sewing(o); let r; while (!(r = o.it.next()).done); this.drop(o); o.done(r.value); } }
 
   *sewing(o) {
-    const { q, wep, root } = o, R = this.R, H = HEADS.find(h => h.name === q.face) || HEADS[0]; hers(R); yield; deep(R.form); yield; const B = build(R, { man: q.man ? 1 : 0, bulk: q.bulk, belly: q.belly }), M = new Mate(R, B.bones, root, q.tall); yield;
+    const { q, wep, root } = o, R = this.R; LEGS_ = R.N.map(n => /Leg|Foot|Toe/.test(n.id) ? n.id[0] === 'L' ? 1 : 2 : n.id === 'Head' ? 8 : 0); const H = HEADS.find(h => h.name === q.face) || HEADS[0]; hers(R); yield; deep(R.form); yield; const B = build(R, { man: q.man ? 1 : 0, bulk: q.bulk, belly: q.belly }), M = new Mate(R, B.bones, root, q.tall); yield;
     M.look = q; M.B = B; M.face_ = H; M.wep = wep; M.U = this.wear(q, H); M.Uc = { uWorn: { value: new V(q.seed, mix(.45, 1, q.dirt), /bare|shoes/.test(q.w.feet) ? .62 : .42) } }; const L = yield* this.pieces(M); M.L = L; yield* this.dressUp(M); return M;
   }
   /** what is worn, as pieces in her measure */
@@ -229,9 +229,11 @@ const K_HEAD = R => R.kHead ??= R.N.findIndex(n => n.id === 'Head');
 /** what of all that she could use: [slot, name in her wardrobe] */
 export const worn = M => { const w = M.look.w, L = []; for (const [slot, k] of [['head', w.head], ['over', w.over], ['top', w.top], ['neck', w.neck], ['waist', w.waist], ['feet', w.feet], ['eye', w.eye && 'eyepatch'], ['ring', w.ring && 'earring']]) { const id = HERS_ID[k] || k; if (id && KEEPS.has(id) && !M.L.some(e => e.slot === slot && e.off) && !(slot === 'head' && M.bareHead) && !(slot === 'ring' && M.noRing)) L.push([slot, id]); } return L; };
 /** three lists of triangles: all of them, fewer, few; hair that stands off only in the first */
-function lods(g, I, more, cells) { const n_ = more.length, some = f => more.filter((_, i) => f(i)).flat(); const kind = g.attributes.kind; if (kind) g.deleteAttribute('kind'); const P = [[...I, ...more.flat()], [...rough(g, I, cells[0]), ...some(i => i % 3 === 1 || i === n_ - 1)], [...rough(g, I, cells[1]), ...some(i => i === n_ >> 1)]], T = g.attributes.position.count > 65535 ? Uint32Array : Uint16Array, A = new T(P.reduce((a, l) => a + l.length, 0)), at = []; let n = 0; for (const l of P) { A.set(l, n); at.push([n, l.length]); n += l.length; } if (kind) g.setAttribute('kind', kind); g.setIndex(new THREE.BufferAttribute(A, 1)); g.setDrawRange(...at[0]); g.userData.at = at; g.userData.bare = I; return g; }
+/** which points must never become one when seen from afar: other garments, the two legs, whatever hangs from the hands */
+let LEGS_ = [];
+function tags(g, part) { const S = g.attributes.skinIndex, W = g.attributes.skinWeight, C = g.attributes.color, n = S.count, T = new Float32Array(n); for (let i = 0; i < n; i++) { let b = 0, w = -1; for (let j = 0; j < 4; j++) { const q = W.array[i * 4 + j]; if (q > w) { w = q; b = S.array[i * 4 + j]; } } const l = C ? min(4, (C.getX(i) + C.getY(i) + C.getZ(i)) * 2.2 | 0) : 0; T[i] = (((part ? part[i] : 0) % 24 * 8 + (b >= LEGS_.length ? 3 + b - LEGS_.length : LEGS_[b])) * 5 + l) / 10; } return T; }
+function lods(g, I, more, cells, part, small) { const n_ = more.length, some = f => more.filter((_, i) => f(i)).flat(); const kind = g.attributes.kind; if (kind) g.deleteAttribute('kind'); g.setAttribute('tag', new THREE.BufferAttribute(tags(g, part), 1)); const face = [], body = []; { const T = g.attributes.tag; for (let t = 0; t < I.length; t += 3) (!part && abs(T.getX(I[t]) - 4) < .01 || small?.(I[t]) ? face : body).push(I[t], I[t + 1], I[t + 2]); } const P = [[...I, ...more.flat()], [...rough(g, body, cells[0]), ...face, ...some(i => i % 3 === 1 || i === n_ - 1)], [...rough(g, body, cells[1]), ...rough(g, face, .012), ...some(i => i === n_ >> 1)]], T = g.attributes.position.count > 65535 ? Uint32Array : Uint16Array, A = new T(P.reduce((a, l) => a + l.length, 0)), at = []; let n = 0; for (const l of P) { A.set(l, n); at.push([n, l.length]); n += l.length; } g.deleteAttribute('tag'); if (kind) g.setAttribute('kind', kind); g.setIndex(new THREE.BufferAttribute(A, 1)); g.setDrawRange(...at[0]); g.userData.at = at; g.userData.bare = I; return g; }
 /** all pieces one behind the other */
 function sewn(L) {
-  L = L.filter(q => q.i.length); let n = 0, m = 0; for (const q of L) { n += q.p.length / 3; m += q.i.length; } const g = new THREE.BufferGeometry(), at = {}, I = new Array(m); for (const [k, w, T] of [['position', 3, Float32Array], ['normal', 3, Float32Array], ['color', 4, Float32Array], ['hem', 1, Float32Array], ['aGlow', 1, Float32Array], ['skinIndex', 4, Uint16Array], ['skinWeight', 4, Float32Array]]) g.setAttribute(k, new THREE.BufferAttribute(at[k] = new T(n * w), w)); let o = 0, x = 0; for (const q of L) { at.position.set(q.p, o * 3); at.normal.set(q.n, o * 3); at.color.set(q.c, o * 4); at.hem.set(q.h, o); at.skinIndex.set(q.si, o * 4); at.skinWeight.set(q.sw, o * 4); for (const i of q.i) I[x++] = i + o; o += q.p.length / 3; } return lods(g, I, [], [.019, .045]);
+  L = L.filter(q => q.i.length); let n = 0, m = 0; for (const q of L) { n += q.p.length / 3; m += q.i.length; } const g = new THREE.BufferGeometry(), at = {}, I = new Array(m), part = new Uint8Array(n), size = L.map(q => q.i.length / 3); for (const [k, w, T] of [['position', 3, Float32Array], ['normal', 3, Float32Array], ['color', 4, Float32Array], ['hem', 1, Float32Array], ['aGlow', 1, Float32Array], ['skinIndex', 4, Uint16Array], ['skinWeight', 4, Float32Array]]) g.setAttribute(k, new THREE.BufferAttribute(at[k] = new T(n * w), w)); let o = 0, x = 0; for (const q of L) { at.position.set(q.p, o * 3); at.normal.set(q.n, o * 3); at.color.set(q.c, o * 4); at.hem.set(q.h, o); at.skinIndex.set(q.si, o * 4); at.skinWeight.set(q.sw, o * 4); for (const i of q.i) I[x++] = i + o; part.fill(L.indexOf(q), o, o + q.p.length / 3); o += q.p.length / 3; } return lods(g, I, [], [.019, .045], part, i => size[part[i]] < 1000);
 }
-void dots; void together; void JERSEY; void WOOL; void BUMP; void MORE;

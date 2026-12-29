@@ -54,5 +54,35 @@ def fight(g):
             ims=[]
             for a2,up in ((.6,.9),(2.2,.9),(-1.4,1.3)): g.evaluate(CAM,[x+math.sin(a+a2)*3,cy+up,z+math.cos(a+a2)*3,x,cy-(.3 if low else 0),z,36]); ims.append(grab(g))
             sheet('c_'+n,ims,3); print(n,ev("()=>['Hips','LeftLeg','LeftFoot','RightLeg','RightFoot','Head'].map(k=>k+' '+X.mate.J[k].p.toArray().map(v=>v.toFixed(2))).join(' | ')"))
+SIM="""([seed,a,plan])=>{
+ let s=seed;Math.random=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<9;i++)Math.random();const bad=new Map(),say=(k,x)=>{if(!bad.has(k))bad.set(k,x)},H=G.land.height,V=G.V,me=G.rider.pos,vit=S.vitals,sol=S.c.solids;
+ P.despawnRaid(false);for(const p of P.leftBehind.splice(0))P.disposePirate(p);for(const m of P.treasures.splice(0))P.group.remove(m.mesh);const kids=P.group.children.length,geo=G.renderer.info.memory.geometries;P.nextDay=0;P.spawnNow(a??undefined);P.crew.now();const r=P.raid,E=[Math.cos(r.a),Math.sin(r.a)],T={},log=[];const n0=r.crew.length;
+ const at=(d,w=0)=>{const x=r.digX-E[0]*d-E[1]*w,z=r.digZ-E[1]*d+E[0]*w;me.set(x,H(x,z),z)};at(plan==='quiet'?60:90,20);let t=0,cd=0,hits=0,hurt0=0,start=new Map(),most=0,mode0=null,shots=0;const dt=1/30,orig=vit.hurt.bind(vit);let dmgs=[];vit.hurt=(d,f,o)=>{dmgs.push([+t.toFixed(1),+(d>2?d/100:d).toFixed(2)])};
+ const last=new Map();let i=0;for(;i<30*900&&P.raid;i++){t+=dt;const R=P.raid;T[R.phase]=(T[R.phase]||0)+dt;
+  if(plan==='fight'||plan==='half'||plan==='flee'){const L=R.crew.filter(p=>p.state==='alive'&&!p.onBoat&&!p.hop&&!p.flee);const go=R.phase==='camp'||R.phase==='bury'&&R.dug>12||hits>0;if(go&&L.length){L.sort((a,b)=>a.pos.distanceTo(me)-b.pos.distanceTo(me));const p=L[0],d=Math.hypot(p.pos.x-me.x,p.pos.z-me.z),run=plan==='flee'&&hits>3;if(run){me.x-=E[0]*5.5*dt;me.z-=E[1]*5.5*dt}else if(d>1.6){me.x+=(p.pos.x-me.x)/d*4.4*dt;me.z+=(p.pos.z-me.z)/d*4.4*dt}me.y=H(me.x,me.z);if(!run&&d<2.1&&(cd-=dt)<=0){cd=1.05;hits++;const v=new V((p.pos.x-me.x)/d*3,.4,(p.pos.z-me.z)/d*3);P.hitByPlayer(p,18,plan==='half'?22:5,v,{weapon:'cutlass'});}}
+   if(plan==='half'&&hits>0){const D=R.crew.filter(p=>p.state==='ko');for(const p of D)if(Math.random()<.02)P.tie(p);for(const p of R.crew)if(p.state!=='alive'&&!p.looted&&p.pos.distanceTo(me)<4)P.loot(p)}}
+  try{P.update(dt,t)}catch(e){say('threw '+e.message,e.stack.split('\\n').slice(0,3).join(' '));if(bad.size>4)break}
+  if(plan==='half'&&t>420)at(150,0);if(!P.raid)break;let w=0;for(const p of P.raid.crew){const g=H(p.pos.x,p.pos.z),k=p.kind+' '+P.raid.phase;if(!isFinite(p.pos.x+p.pos.y+p.pos.z+p.yaw))say('nan '+k,t);const l=last.get(p);if(l&&!p.hop&&!p.onBoat&&!l[3]&&p.state==='alive'){const v=Math.hypot(p.pos.x-l[0],p.pos.z-l[1])/dt;if(v>9)say('jump '+k,[v.toFixed(1),t.toFixed(1)]);if(Math.abs(p.pos.y-g)>.05)say('not on the ground '+k,p.pos.y-g);if(p.alerted&&g<-1.1)say('deep '+k,g);for(const o of sol)if(o.r>.2&&Math.hypot(o.x-p.pos.x,o.z-p.pos.z)<o.r*.7&&(o.top??99)>p.pos.y+.4)say('inside something '+k,[o.r,t.toFixed(1)])}last.set(p,[p.pos.x,p.pos.z,p.pos.y,!!p.hop||p.onBoat]);if(p.windup>0||p.swingT>0)w++;if(p.mate){for(const n of p.mate.N)if(!isFinite(n.p.x+n.q.w)){say('bone '+k+' '+n.id,t);break}}}most=Math.max(most,w)}
+ vit.hurt=orig;if(P.raid)say('never ended',[P.raid.phase,P.raid.t.toFixed(0)]);if(most>2)say('blows at once',most);const states=r.crew.map(p=>p.kind[0]+':'+p.state[0]+(p.flee?'f':'')+(p.onBoat?'b':'')).join(' '),end=P.group.children.length;for(const p of P.leftBehind.splice(0))P.disposePirate(p);for(const w of P.drops.splice(0))P.group.remove(w.m);const mound=P.treasures.length;for(const m of P.treasures.splice(0))P.group.remove(m.mesh);for(const q of P.shots.splice(0))P.group.remove(q.m);if(P.group.children.length!==kids)say('left in the scene',P.group.children.length-kids);if(plan==='quiet'&&!mound)say('no mound','');
+ return {n:n0,secs:+t.toFixed(0),T:Object.fromEntries(Object.entries(T).map(([k,v])=>[k,Math.round(v)])),hits,hurt:dmgs.length,first:dmgs.slice(0,6),most,states,mound,bad:[...bad]}}"""
+def strap(g):
+    # whoever carries the chest, close, while he still wades
+    start(g,seed=int(os.environ.get('SEED','7'))); raid(g); ev=g.evaluate; ev("()=>{const r=P.raid,a=r.a+.09,q=r.r-24;G.rider.pos.set(Math.cos(a)*q,0,Math.sin(a)*q)}"); print(ev("()=>P.raid.crew.map(p=>p.kind+' '+p.wep+' '+JSON.stringify(p.look.w)).join('\\n')")); until(g,"P.raid.phase=='march'&&P.raid.lug&&P.raid.lug.has&&P.raid.t>4"); i=ev("()=>P.raid.crew.indexOf(P.raid.lug)"); x,y,z,a=spot(g,i)
+    for n,sd in (('a',.7),('b',2.4),('c',-1.5)): around(g,f't{SEED}_'+n,x,y,z,a,3,.1,sd,42,.8)
+def far(g):
+    # all six, seen through a long lens from where each rougher shape begins
+    start(g); raid(g); ev=g.evaluate; ev("""()=>{const w=G.wide(200,86),r=P.raid;P.notice=P.perceive=P.phase=()=>{};r.phase='camp';for(const k of ['cutlass','archer','crossbow','pike','machete','brute'])if(!r.crew.some(p=>p.kind===k)){const p=P.makePirate(k,0,0);p.seatIdx=r.crew.length;r.crew.push(p)}P.crew.now();G.rider.pos.set(P.raid.digX,0,P.raid.digZ);
+    r.crew.forEach((p,i)=>{p.onBoat=false;p.pos.set(r.digX-3+i*1.05,0,r.digZ);p.yaw=0});P.step=function(p,r,dt,t){p.v=p.speed=window.VV||0;p.pos.y=G.land.height(p.pos.x,p.pos.z);this.place(p);this.animatePirate(p,dt,t,window.D)}}"""); x,z=ev("()=>[P.raid.digX,P.raid.digZ]"); y=ev("([x,z])=>G.land.height(x,z)",[x,z]); ims=[]
+    for d in (3,6,18):
+        ev("d=>{window.D=d;window.VV=1.4}",d); sim(g,.45); g.evaluate(CAM,[x-.4,y+1.4,z+max(d,8),x-.4,y+.95,z,14.2*8/max(d,8)]); ims.append(grab(g)); print(d,ev("()=>P.raid.crew.map(p=>p.mate.cloth.geometry.drawRange.count/3+'+'+p.mate.skin.geometry.drawRange.count/3)"))
+    sheet('far',ims,1)
+def sims(g):
+    start(g); prob=[]; ev=g.evaluate; t0=time.time()
+    for sd in map(int,os.environ.get('SEEDS','3 11 29').split()):
+        for plan in os.environ.get('PLANS','quiet fight half flee').split():
+            q=ev(SIM,[sd*7919+len(plan),None,plan]); b=q.pop('bad'); print(sd,plan,json.dumps(q)); prob+= [f'{sd} {plan} {x}' for x in b]
+    print('took',round(time.time()-t0),'s, geometries',ev("()=>G.renderer.info.memory.geometries")); print('problems',prob)
+def beaches(g):
+    start(g); print(json.dumps(g.evaluate("""()=>{const L=[];let bad=0;for(let i=0;i<60;i++){const q=P.pickSpot(),h=G.land.height(q.landX,q.landZ);P.lastAngles.push(q.a);if(P.lastAngles.length>5)P.lastAngles.shift();L.push([+q.a.toFixed(2),+h.toFixed(2),+G.land.height(q.digX,q.digZ).toFixed(1),Math.round(Math.hypot(q.landX-G.rider.pos.x,q.landZ-G.rider.pos.z))]);if(h<-1||h>.6)bad++}let ok=0;for(let a=0;a<360;a++)if(P.berth(a/57.3))ok++;return {ok,bad,L:L.sort((a,b)=>a[0]-b[0])}}""")))
 if __name__=='__main__':
-    for w in WHAT: run({'look':look,'raid':whole,'fight':fight}[w],1000,600,False)
+    for w in WHAT: run({'look':look,'raid':whole,'fight':fight,'sims':sims,'far':far,'strap':strap,'beaches':beaches}[w],1000,600,False)
