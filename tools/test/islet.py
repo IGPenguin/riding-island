@@ -1,7 +1,7 @@
 """Coral Islet from end to end: across the strait on foot and on horseback, the riddle played like a stranger, every find, a reload, and saves from before it grew.
-WHAT="swim play finds save old map look night" islet.py   Pictures: islet_*.jpg. Ends with `problems []`"""
+WHAT="swim play finds rpg save old map look night" islet.py   Pictures: islet_*.jpg. Ends with `problems []`"""
 from play import *
-WHAT=os.environ.get('WHAT','swim play finds save old map look night').split(); bad=[]
+WHAT=os.environ.get('WHAT','swim play finds rpg save old map look night').split(); bad=[]
 OUT_=OUT
 def ok(c,t):
     print(('ok   ' if c else 'BAD  ')+t)
@@ -52,6 +52,13 @@ def look(g,tag='',tod=.42):
     for n,(u,v,h,U,V,H,f) in dict(shore=(-160,20,3,0,20,8,45),spring=(-34,-22,4,-10,4,1,55),shrine=(-3,16,1.9,3,26,1.7,58),arch=(-8,128,3,14,114,3,55),lagoon=(-10,-60,6,-2,-92,0,60),wreck=(50,-34,2.6,58,-22,.8,55),camp=(-26,-43,1.8,-21,-51,.6,50),grotto=(9,101,1.7,17,98,.8,70)).items():
         p=ev("""q=>{const [x,z]=at(q[0],q[1]),[X,Z]=at(q[3],q[4]);const m=[(x*3+X)/4,(z*3+Z)/4];if(I.isletOffshore(...m)<3)G.rider.pos.set(X+1.2,I.height(X,Z),Z);return [x,Math.max(0,I.height(x,z))+q[2],z,X,Math.max(0,I.height(X,Z))+q[5],Z]}""",[u,v,h,U,V,H]); sim(g,.4)
         for _ in 0,1: ev("p=>{G.camera.position.set(...p.slice(0,3));W.thin(G.camera.position)}",p); close(g,f'islet_{tag}{n}',p[3:],p[:3],f)
+def rpg(g):
+    ev=g.evaluate; begin(g); print(ev("()=>Object.entries(S.rpgFinds.spots).map(([k,q])=>k+' '+[q.x,q.y,q.z].map(v=>v.toFixed(1)).join(' '))"))
+    def at_(k,d=1.6): ev("([k,d])=>{const q=S.rpgFinds.spots[k];const a=q.yaw||.4;G.rider.pos.set(q.x+Math.sin(a)*d,0,q.z+Math.cos(a)*d)}",[k,d]); sim(g,.6)
+    at_('knight'); ok(ev("()=>press('sword')")=='ok','the knight gives up his sword'); sim(g,1.2); ok(ev("()=>press('armour')")=='ok','and his armour'); sim(g,1.2)
+    at_('excalibur'); ok(ev("()=>press('Pull the sword')")=='ok','the sword moves'); sim(g,2.5); at_('corsair'); ok(ev("()=>press('chest')")=='ok','the corsair\'s chest opens'); sim(g,2)
+    ok(ev("()=>S.items.longsword>0&&S.items.excalibur>0&&S.items.knightplate>0&&S.items.corsaircoat>0"),'all of it is in the bag'); print(said(g)); ev("()=>S.save()"); g.reload(); g.wait_for_function('window.__game&&__game.ready',timeout=60000); ev(READY); ev("()=>{S.cast.begin=()=>{};G.begin()}"); sim(g,.6)
+    ok(ev("()=>{const f=S.rpgFinds;return f.got.knight&&f.got.excalibur&&f.got.corsair&&f.got.longsword&&!f.excaliburM.visible&&!f.knightArmorM.visible&&!f.longswordM.visible&&!f.corsairLoot.visible}"),'and it stays taken after a reload')
 def night(g): look(g,'night_',.93)
 def main(g):
     for w in WHAT:
