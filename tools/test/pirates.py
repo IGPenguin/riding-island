@@ -97,7 +97,7 @@ def blades(g):
     n=ev("()=>P.raid.crew.length")
     for i in range(n):
         if not ev("i=>{window.X=P.raid.crew[i];return !!X.tag}",i): continue
-        sim(g,.8); x,y,z=ev("()=>X.pos.toArray()"); g.evaluate(CAM,[x-.9,y+1.5,z+1.9,x-.12,y+1.25,z+.2,38]); im=grab(g); h,w=im.shape[:2]; ims.append(im[:,w//2-h//2:w//2+h//2])
+        sim(g,.8); x,y,z=ev("()=>X.pos.toArray()"); g.evaluate(CAM,[x-.9,y+(1.5 if 'LOW' not in os.environ else 1.0),z+1.9,x-.12,y+(1.25 if 'LOW' not in os.environ else .75),z+.2,38]); im=grab(g); h,w=im.shape[:2]; ims.append(im[:,w//2-h//2:w//2+h//2])
     sheet('blades',ims,6,330)
 def strap(g):
     # whoever carries the chest, close, while he still wades
