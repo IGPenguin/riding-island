@@ -30,7 +30,7 @@ def fn(g):
             for _ in range(90):
                 go(g,1/30,0)
                 if ev("()=>P0[1]+3-R.pos.z<1.1"): break
-            J("G.input.tap.jump=1"); film('vault_'+nm,12,.055,y=.8); say(nm,"[S.agility.move?.k||'done',+(R.pos.z-P0[1]).toFixed(2),+(R.pos.y-G.land.height(R.pos.x,R.pos.z)).toFixed(2)]")
+            J("G.input.tap.jump=1"); film('vault_'+nm,16,.06,side=(.55 if nm=='run' else 1.2),y=.8,cols=8,w=260); say(nm,"[S.agility.move?.k||'done',+(R.pos.z-P0[1]).toFixed(2),+(R.pos.y-G.land.height(R.pos.x,R.pos.z)).toFixed(2)]")
     if 'rock' in WHAT:
         k=ev("()=>{const c=G.surv.c.solids.filter(o=>o.rock&&o.climb&&o.hTop>.45&&G.land.offshore(o.x,o.z)<-8);c.sort((a,b)=>b.hTop-a.hTop);const o=c[0];return o?[o.x,o.z,o.hTop,o.r,c.length]:null}"); print('rock',k)
         if k:

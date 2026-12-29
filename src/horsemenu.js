@@ -474,6 +474,7 @@ export class HorseMenu {
   /** 3D turntable camera framing the horse, cloned from Wardrobe.view */
   view(dt, cam) {
     const H = this.H; if (!H) return 0;
+    { const q = this.s, hide = m => { if (m) m.visible = false; }; hide(q.bow); hide(q.axe); hide(q.shovel); hide(q.torchM); hide(q.hands.quiver); hide(q.hands.belt_); hide(q.weapons?.bucklerM); for (const k in q.weapons?.meshes || {}) hide(q.weapons.meshes[k]); } // she stands aside, and so does what she carries
     const S = H.size || 1, yaw = H.yaw + this.spin, tall = cam.aspect < 1, half = Math.tan(15 * PI / 180), fov = 30;
     const focus = {
       head: [.92, 1.56, 1.75], mane: [.55, 1.55, 1.95], bloom: [.55, 1.55, 1.95], garland: [.62, 1.44, 1.85],
