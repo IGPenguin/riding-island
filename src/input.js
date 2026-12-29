@@ -60,7 +60,7 @@ export class Input {
       if (b(7) || b(6)) { gal = true; this.set('pad'); } if (b(2) || b(5)) pull = true; if (b(0)) legs = true; if (b(1)) crouchPad = true; if (b(4)) blockPad = true; this.gp = g; break;
     }
     if (this.photo) { x = y = 0; gal = pull = crouchPad = blockPad = false; const c = this.tap.close; this.tap = {}; if (c) document.getElementById('pX').click(); }
-    if (this.frozen) { if (this.cruise) this.stop(); x = y = 0; gal = pull = crouchPad = blockPad = false; if (!this.free) this.lx = this.ly = 0; for (const n of ['jump', 'mount', 'whistle', 'act', 'swap', 'pet', 'lure']) this.tap[n] = 0; } this.x = x; this.y = y; this.gallop = gal; this.pull = pull; this.legs = legs && !this.frozen; this.crouchPad = crouchPad && !this.frozen; this.blockPad = blockPad && !this.frozen;
+    if (this.frozen) { if (this.cruise) this.stop(); x = y = 0; gal = pull = crouchPad = blockPad = false; if (!this.free) this.lx = this.ly = 0; for (const n of ['jump', 'mount', 'whistle', 'act', 'swap', 'pet', 'lure']) this.tap[n] = 0; } this.x = x; this.y = y; this.gallop = gal; this.pull = this.down = pull; this.legs = legs && !this.frozen; this.crouchPad = crouchPad && !this.frozen; this.blockPad = blockPad && !this.frozen;
   }
   rumble(s, ms) { if (this.mode === 'pad') try { this.gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: s, weakMagnitude: s * .6 })?.catch?.(() => { }); } catch { } else if (this.mode === 'touch') try { navigator.vibrate?.(ms / 3); } catch { } }
   take(n) { const v = this.tap[n]; this.tap[n] = 0; return !!v; }
