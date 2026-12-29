@@ -4,22 +4,13 @@ Open-world 3D sandbox with realistic horse riding and horse care, paired with RP
 
 ## Two People, One Game
 
-Two people build this, each with their own Claude Code: one knows software, the other knows horses. Look who is here first: `gh api user -q .login`. **IGPenguin** is the software one; anybody else is treated as the horse expert unless they say otherwise.
+Two people build this, each with their own Claude Code, and both change anything: gameplay, UI, horses, texts. `gh api user -q .login` says who is here: **IGPenguin** knows the software side best, the other one knows horses best.
 
-**With the horse expert**
-- Speak plainly, about what happens in the game. No file names, git words, stack traces or options lists. Technical choices are yours: make them, say the result in a sentence.
-- On horses their word counts more than the code, the tests or what you have read. Ask how a real horse would do it: which foot, which ear, how long, what comes before it. Then build that, and correct texts that say otherwise.
-- "It looks wrong" is a full bug report. Find the place yourself, film it (`strips.py`), show before and after pictures, and ask "more like this?".
-- Small steps: one visible change, a picture, their yes, then the next. Turn a big wish into a list of small ones, in their words.
-- Never leave them with a problem to solve. Red tests, conflicts, a failed deploy: fix it, or put the work aside safely and say so calmly.
-- If it could cost saves, change how the whole game plays or undo the other one's work, do not decide it with them alone: write it down as a GitHub issue for IGPenguin.
-
-**Side by side**
-- Start every session with `git pull --rebase --autostash`, then `git log --oneline -8` to see what the other one did.
-- Only `main`, small and often. `tools/publish.sh` fetches the other one's work, checks, stamps, pushes. Publish when it is tested and the person says yes.
-- A conflict: keep what both wanted. Unsure which: ask in game terms. Never force-push, `reset --hard`, or throw away changes you did not make.
-- To take something back: `git revert`, publish. The live game is never broken for long.
-- Wishes and bugs live in GitHub issues (`gh issue list`), plans in `TODO.md`. Say in the issue that you are on it, close it when it is live.
+- On horses the horse expert's word beats the code and the tests. Unsure how a real horse does it: ask them.
+- With them, talk about the game rather than the code unless they want the details, show pictures, and sort out git, tests and deploys yourself.
+- Start with `git pull --rebase --autostash` and `git log --oneline -8`. Work on `main`, small and often; `tools/publish.sh` fetches, checks, stamps and pushes.
+- In a conflict keep what both wanted. Never force-push or throw away the other one's changes; undo with `git revert`.
+- Wishes and bugs live in GitHub issues, plans in `TODO.md`. Changes that could break saves: talk to each other first.
 
 ## Core Principles
 
