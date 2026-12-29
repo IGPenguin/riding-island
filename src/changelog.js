@@ -1,6 +1,12 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.21.1', '29 Dec 2026', 'IGPenguin', 'Fewer buttons, and only the ones that help right now', [
+    'Heal and the torch share one place: heal when something hurts or I am hungry, the torch in the dark. Held, it shows everything that helps',
+    'Beside an animal the big button nudges, a tap on the star button strokes, holding it asks for tricks',
+    'The whistle is small and only there when somebody is too far away. In a fight Block has its place',
+    'The eye and the bug step aside while I run, ride or fight',
+  ]],
   ['v0.21.0', '29 Dec 2026', 'IGPenguin', 'A nudge for whoever stands in the way', [
     'With empty hands I can nudge a horse, ox, goat, dog, cat or hen, and it steps aside',
     'Wear and Tools have small tabs under Make: head, hands, belt, bow and so on',
