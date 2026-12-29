@@ -31,6 +31,7 @@ import { safely, crashed, fine, errors } from './safe.js';
 import { recordGameEvent } from './telemetry.js';
 import { borrowed, arrive } from './replay.js';
 import { Pace } from './pace.js';
+import { rate } from './rate.js';
 import { Lamp } from './lamp.js';
 import { grounded } from './footing.js';
 import { idle, rounds, rooted, dots, lightly, together } from './see.js';
@@ -544,15 +545,15 @@ const STEPS = touch ? [[2.25, 1, 1], [1.75, 1, .8], [1.5, 1, .8], [1.3, 1, .7], 
 const look = (r, p, g) => { const n = post.on ? Math.max(top(), Math.min(devicePixelRatio, r)) : Math.min(devicePixelRatio, r), k = Math.min(1, r / n); post.rich = !!p; dots.k = Math.max(.6, Math.min(1, r / 1.75)); if (grass) grass.userData.share = g; if (n !== dpr || k !== post.k || !look.up) { look.up = 1; dpr = n; post.k = k; resize(); } };
 const pace = G.pace = new Pace(i => look(...STEPS[i]), STEPS.map(q => Math.min(q[0], devicePixelRatio) ** 2 * (q[1] ? 1 : .85)), store);
 const whaleV = new V(); let looked = 0, met = 0; // how long a whale has been in the picture, and how long she has really watched it
-function quality(q) { const cool = !!surv?.opts.half; if (cool !== !!quality.cool) { quality.cool = cool; pace.probe = 9; pace.p = []; /* how fast frames come has just changed */ } pace.top = q === 1 ? 0 : 1; const i = q === 1 ? 0 : Math.max(1, pace.first); q === 2 ? look(1, 0, .4) : look(...STEPS[i]); pace.reset(i); }
+function quality(q) { const want = rate.target(surv?.opts); if (want !== quality.want) { quality.want = want; pace.probe = 9; pace.p = []; /* how fast frames come has just changed */ } pace.top = q === 1 ? 0 : 1; const i = q === 1 ? 0 : Math.max(1, pace.first); q === 2 ? look(1, 0, .4) : look(...STEPS[i]); pace.reset(i); }
 /** movement near her that has no place of its own */
 const lamp = G.lamp = new Lamp(), brisk = () => !!(combo || mode === 'trans' || mode === 'dive' || cine || surv.busy > 0 || surv.aiming || surv.swing > 0 || surv.petting || surv.fish.on || surv.cook.run || surv.falling.length || surv.toss.live.length || surv.care.g || surv.body.g || shake > .02 || horse?.rearT >= 0 || horse?.air);
 /** one picture; below the surface with the light and the haze of the sea. Shadows: see lamp.js */
 function draw() { const S = sun.shadow, m = uMid.value; S.autoUpdate = false; if (lamp.due(m.x, m.y, !surv || G.bench || TEST && !G.skim || brisk())) S.needsUpdate = true; reef?.before(scene, camera); post.render(scene, camera); reef?.after(scene, camera); }
 let last = 0; const spf = []; edges();
 function loop(now) {
-  requestAnimationFrame(loop); const cool = !!surv?.opts.half; if (cool && now - last < 26) return; // thirty frames only when the options say so, menus included
-  const raw = (now - last) / 1000; last = now; if (document.hidden || G.bench) return; if (raw > 0 && surv?.opts.q !== 2 && playing && !surv?.panel && !surv?.open && pace.frame(raw)) return;
+  requestAnimationFrame(loop); if (!rate.due(now, last, surv?.opts)) return; // as many frames as the options say, menus included
+  const raw = (now - last) / 1000; last = now; if (document.hidden || G.bench) return; if (raw > 0 && surv?.opts.q !== 2 && playing && !surv?.panel && !surv?.open && pace.frame(raw, rate.target(surv?.opts))) return;
   const t0 = performance.now(); try { step(surv?.report.on && playing ? 5e-4 : Math.min(.05, raw || .016)); /* the island waits while she writes a report */ fine(); } catch (e) { crashed(e, () => surv?.save()); } const t1 = performance.now();
   draw();
   if (surv?.opts.fps) readout(now, raw * 1000, t1 - t0, performance.now() - t1);

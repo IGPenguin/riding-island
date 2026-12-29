@@ -1,3 +1,4 @@
+import { wish } from './rate.js';
 // What a report tells about the moment: the last things that happened, the device, and what stands nearby. Nothing about who plays.
 const RING = [], MOST = 25, cut = (v, n = 160) => String(v ?? '').replace(/https?:\/\/[^\s/)]+/g, '').replace(/\?v=\w+/g, '').slice(0, n), r1 = v => Math.round((+v || 0) * 10) / 10;
 let last = '';
@@ -39,7 +40,7 @@ export function agent(ua = navigator.userAgent, d = navigator.userAgentData, tou
 export function envInfo(G, s) {
   const E = { ...agent() }, W = innerWidth, H = innerHeight, touch = navigator.maxTouchPoints > 0, coarse = matchMedia('(pointer: coarse)').matches; E.device = touch && coarse ? Math.min(W, H) < 600 ? 'mobile' : 'tablet' : 'desktop'; E.input = G?.input?.mode === 'pad' ? 'gamepad' : last || (coarse ? 'touch' : 'mouse'); E.touch = touch;
   E.css = `${W}x${H}`; E.screen = `${window.screen.width}x${window.screen.height}`; E.dpr = Math.round(devicePixelRatio * 100) / 100; E.orientation = window.screen.orientation?.type || (W >= H ? 'landscape' : 'portrait'); E.app = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches); E.online = navigator.onLine !== false;
-  const R = G?.renderer, o = s?.opts || {}; E.quality = ['auto', 'best', 'fast'][o.q || 0]; E.frames = o.half ? 30 : 60; if (o.eyes) E.eyes = true;
+  const R = G?.renderer, o = s?.opts || {}; E.quality = ['auto', 'best', 'fast'][o.q || 0]; E.frames = wish(o); if (o.eyes) E.eyes = true;
   if (R) try { const gl = R.getContext(), i = R.info; E.gpu = gpu(gl); E.lost = gl.isContextLost(); if (!E.lost && G.render && G.ready) { /* one picture has many passes, and the counter only knows the last one */ const auto = i.autoReset; i.autoReset = false; i.reset(); try { G.render(); } finally { E.calls = i.render.calls; E.triangles = i.render.triangles; i.autoReset = auto; } } E.geometries = i.memory.geometries; E.textures = i.memory.textures; E.sharp = Math.round(R.getPixelRatio() * (G.post?.k || 1) * 100) / 100; } catch { }
   const h = G?.pace?.h; if (h?.length > 7) E.fps = Math.round(h.length / h.reduce((a, b) => a + b, 0)); return E;
 }

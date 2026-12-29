@@ -8,11 +8,11 @@ export class Pace {
   constructor(set, cost, store) { this.top = 1; /* 0 for those who asked for the sharpest picture */ this.set = set; this.cost = cost; this.n = cost.length; this.store = store; this.first = Math.min(this.n - 1, Math.max(1, +store?.get('pace', 1) || 1)); this.cap = 0; this.probe = 9; this.p = []; this.reset(this.first); }
   reset(i = 0) { this.i = i; this.h = []; this.slow = 0; this.good = 0; this.wait = 20; this.up = this.down = null; }
   go(i) { this.i = this.first = i; this.set(i); this.store?.set('pace', i); this.slow = this.good = 0; }
-  /** once per frame, with the time since the last one; true means: draw nothing this time */
-  frame(raw) {
+  /** once per frame, with the time since the last one and the frames a second that were asked for; true means: draw nothing this time */
+  frame(raw, want = 60) {
     if (raw > .25) { this.h.length = 0; return this.probe > 0; }
     if (this.probe > 0) { this.p.push(raw); if (--this.probe) return true; this.cap = middle(this.p.slice(2)); this.p = []; this.h = []; if (this.back != null && this.cap > .024) this.go(this.back); this.back = null; return false; }
-    this.h.push(raw); if (this.h.length < LEN) return false; const m = usual(this.h), limit = Math.max(.0205, this.cap * 1.22); this.h = [];
+    this.h.push(raw); if (this.h.length < LEN) return false; const m = usual(this.h), limit = Math.max(1.23 / want, this.cap * 1.22); this.h = [];
     // just went up: does it hold?
     if (this.up) { const u = this.up; this.up = null; if (m > Math.max(limit, u * 1.15)) { this.go(this.i + 1); this.wait = Math.min(600, this.wait * 3); return false; } }
     if (m <= limit) { this.slow = 0; this.down = null; this.good += m * LEN; if (this.i > this.top && this.good > this.wait) { this.wait = Math.max(45, this.wait); this.go(this.i - 1); this.up = m; } return false; }

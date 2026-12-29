@@ -1,6 +1,10 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.19.5', '29 Dec 2026', 'IGPenguin', 'Finds in one slim strip that stays long enough to read', [
+    'Finds and catches come as one slim strip that stays as long as it takes to read. The next one waits its turn, and a tap puts it away',
+    'Frames: 40 and 120 on screens that can show them evenly, and 60 now means 60 on fast screens too',
+  ]],
   ['v0.19.4', '29 Dec 2026', 'IGPenguin', 'A sunset splash and a loading bar that tells the truth', [
     'The splash is a real picture of the island at sunset, and the menu opens on the same beach',
     'The loading bar learns how long each step takes on your device',
