@@ -308,7 +308,7 @@ const jersey = stuff('#e9e1d0', JERSEY), TOP = {
   /** a knight's tabard without sleeves over a shirt of mail. Below the belt it hangs free, see HANG */
   surcoat(K, F, R, w) {
     const S = R.neckForm ??= joined(R), crim = [...lin('#8a3029'), HERALD], mail = [...lin('#8d8c88'), MAIL], hole = p => p.y > 1.255 ? mix(.170, .138, ss(1.255, 1.40, p.y)) - abs(p.x) : max(-arm(p), .19 - abs(p.x));
-    return [cut(K, S, p => min(sleeve(p, .345), arm(p) + .060, neck(p, 1.402, 1.440, .078)), { off: p => .0050 + .0035 * ss(.02, .12, arm(p)) + .004 * ss(.10, .32, along(p)), col: () => mail, len: .012, plain: 6, hem: .0042, where: () => .6 }), cut(K, S, p => min(p.y - (w.legs ? .972 : .905), neck(p, 1.372, 1.422, .096), hole(p) * .95), { toHem: p => min(neck(p, 1.372, 1.422, .096), hole(p) * .95, w.legs ? 9 : p.y - .905), fine: .022, off: p => .0095 + .0085 * ss(1.24, 1.10, p.y) * ss(1.00, 1.06, p.y), col: () => crim, len: .011, plain: 12, hem: .0034, where: p => max(calm(p), .7) })];
+    return [cut(K, S, p => min(p.y - (w.legs ? .972 : .905), neck(p, 1.372, 1.422, .096), hole(p) * .95), { toHem: p => min(neck(p, 1.372, 1.422, .096), hole(p) * .95, w.legs ? 9 : p.y - .905), fine: .022, off: p => .0095 + .0085 * ss(1.24, 1.10, p.y) * ss(1.00, 1.06, p.y), col: () => crim, len: .011, plain: 12, hem: .0034, where: p => max(calm(p), .7) }), cut(K, S, p => min(sleeve(p, .345), arm(p) + .060, neck(p, 1.402, 1.440, .078)), { off: p => .0050 + .0035 * ss(.02, .12, arm(p)) + .004 * ss(.10, .32, along(p)), col: () => mail, len: .012, plain: 6, hem: .0042, where: () => .6 })];
   },
 };
 /** rings round her that cloth can hang from, one below the other: place and bones of every point, and how long each ring is */

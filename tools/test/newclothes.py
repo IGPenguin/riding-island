@@ -1,5 +1,5 @@
 """Every piece of clothing added since v0.10, on her: front, side, back and close, then running, riding, sitting, shooting and arms up, sensible sets, and what each costs to build.
-newclothes.py look [ids or a set like head=hidehelm,hair=loose] | move [...] | sets | hair | cost     (no word: cost and checks). out/nc_*.jpg"""
+newclothes.py look [ids or a set like head=hidehelm,hair=loose] | move [...] | sets | hair | page | dyes | cost     (no word: cost and checks). out/nc_*.jpg"""
 import sys,os; sys.path.insert(0,os.path.dirname(__file__))
 from strips import *
 import strips
@@ -63,6 +63,20 @@ def cost(g):
     bad=[]
     for k,v in L.items(): print(f'{k:14s} build {v[0]:4d} ms  calls {v[1]:4d}  kit points {v[2]:6d}  first picture {v[3]} ms'); v[0]>400 and bad.append(k)
     m=[i for i in SLOT if i not in L]; print('problems',bad+m)
+def page(g):
+    """the page about her in the knight's things and the pirate's, every tile, and three dyes"""
+    setup_(g); T(g,"S.done.raided=1;G.input.set('touch')"); I=[]
+    def shot_(n): go(g,.6); g.evaluate("()=>G.render()"); g.screenshot(path=f'{OUT}/{n}.jpg',type='jpeg',quality=88)
+    for n,o in (('a',SETS[3]),('b',SETS[0]),('c',SETS[7])):
+        _,w,_=parse(o); wear(g,w); g.evaluate("a=>{S.ward.open(a)}",dict(a='over',b='belt',c='arms')[n]); shot_(f'nc_page_{n}'); T(g,"S.closePanel()"); go(g,.3)
+def dyes(g):
+    """a colour on every new piece that takes one: the main stuff changes, trims stay"""
+    setup_(g); rows=[]
+    for i in SLOT:
+        _,o,z=parse(i); g.evaluate("i=>{S.ward.col={[i]:'blue',k:{[i]:1}}}",i); wear(g,o,.2); v=views(g,i,z); rows.append(v[3] if z!='head' else v[0]); 
+        if len(rows)==1: rows[0]=label(rows[0],i)
+        else: rows[-1]=label(rows[-1],i)
+    T(g,"S.ward.col={}"); sheet('nc_dyes',rows,9,230)
 if __name__=='__main__':
     w=sys.argv[1:] or ['cost']; k,a=w[0],w[1:]; A=a or [i for i in SLOT]
     if a and a[0] in NEW: A=NEW[a[0]].split()
@@ -72,4 +86,7 @@ if __name__=='__main__':
     elif k=='sets': run(looks([s for s in SETS],'nc_sets_'),420,560,False,None,1)
     elif k=='setmove': run(moving(SETS if not a else [SETS[int(i)] for i in a],'nc_setmove_'),300,400,False,None,1)
     elif k=='hair': run(looks([f'head={h},hair={x},at=head' for h in (a or ['hidehelm','knighthelm','plume_tricorn','eyepatch']) for x in HAIR],'nc_hair_'),260,300,False,None,1)
+    elif k=='page':
+        for w,h in ((390,664),(725,331)): strips.OUT=OUT; run(page,w,h,True,None,1.5); [os.replace(f'{OUT}/nc_page_{n}.jpg',f'{OUT}/nc_page_{n}_{w}.jpg') for n in 'abc']
+    elif k=='dyes': run(dyes,420,470,False,None,1)
     else: run(cost,420,470,False,None,1)
