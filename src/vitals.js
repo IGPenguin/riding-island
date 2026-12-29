@@ -542,10 +542,10 @@ export class Vitals {
       R.torso.rotation.x += .08 * k;
       R.frown = Math.max(R.frown || 0, .40 * k);
       R.smile = 0;
-      R.hold(1, v(.095, .175, .215), palm(1, v(-.35, .25, -.90), v(-.85, .35, .35)), 'relax', v(.85, -.75, -.15));
+      R.hold(1, v(.095, .175, .255), palm(1, v(-.35, .25, -.90), v(-.85, .35, .35)), 'relax', v(.85, -.75, -.15));
       const rx = .145 + Math.cos(ang) * .060;
       const ry = .225 + Math.sin(ang) * .028;
-      const rz = .155 + Math.max(-.02, Math.sin(ang) * .065);
+      const rz = .200 + Math.max(-.02, Math.sin(ang) * .065);
       R.hold(0, v(rx, ry, rz), palm(0, v(-.75, -.25, -.60), v(.45, .35, .80)), 'pinch', v(-.85, -.65, .15));
       return;
     }
@@ -575,7 +575,7 @@ export class Vitals {
       const b = this.deathBag, p = R?.pos || R || this.c.rider.pos, on = Math.hypot(b.x - p.x, b.z - p.z) < 1.7; // before the flowers it lies in
       near(on ? p.x : b.x, on ? p.z : b.z, 2.3, 'Pick up my gear', () => this.recoverBag());
     }
-    if (this.stuck.length > 0 && !this.pulling && !this.healing && (this.c.rider?.speed || 0) < .4) {
+    if (this.stuck.length > 0 && !this.s.combat?.inCombat?.() && !this.pulling && !this.healing && (this.c.rider?.speed || 0) < .4) {
       const p = R?.pos || R || this.c.rider.pos;
       near(p.x, p.z, 1.5, 'Pull arrow out', () => this.pullArrow());
     }

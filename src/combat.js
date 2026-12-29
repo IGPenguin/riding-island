@@ -221,6 +221,8 @@ export class Combat {
 
   update(dt, t) {
     this.tickWorld(dt, t);
+    const on = this.inCombat() && this.c.playing() && !this.s.rest, walk = this.c.mode() === 'walk'; if (on !== this._on) document.body.classList.toggle('fight', this._on = on); // whistle, tricks and torch make room
+    if (!walk && this._blockEl) { this._blockEl.hidden = true; this.blocking = false; this.c.input.guard = false; }
     if (this.carrying && (this.c.mode() !== 'walk' || this.s.rest)) this.dropBody();
   }
 

@@ -1,8 +1,8 @@
 """Fighting, played for real and measured: every weapon, both kinds of blow, guard and parry, dodge and roll, lock, stun and rope, arrows and bandages, falling and getting up, from the saddle, on touch, keys and pad.
-combat.py [part ...] with parts: blows feel guard dodge lock stun wounds fall carry far ride pad mine beasts brawl. Two at a time: combat.py blows feel guard & combat.py dodge lock ..."""
+combat.py [part ...] with parts: blows feel guard dodge lock stun wounds fall carry far ride pad mine beasts brawl hud. Two at a time: combat.py blows feel guard & combat.py dodge lock ..."""
 import sys,random
 from fight import *
-BAD=[]; PARTS=sys.argv[1:] or 'blows feel guard dodge lock stun wounds fall carry far ride pad mine beasts brawl'.split()
+BAD=[]; PARTS=sys.argv[1:] or 'blows feel guard dodge lock stun wounds fall carry far ride pad mine beasts brawl hud'.split()
 def ok(w,y,m=''): print('ok  ' if y else 'BAD ',w,m); y or BAD.append(w)
 FIN="""()=>{const el=n=>document.getElementById(n),at=n=>{const r=el(n).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]};window.fin=(t,n,id=7)=>{const [x,y]=at(n);el(n).dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',clientX:x,clientY:y}))};window.vis=n=>{const e=el(n);return !!e&&!e.hidden&&getComputedStyle(e).display!='none'}}"""
 IDLE="()=>[!!S.weapons.atk,!!S.combat.dodgeMove,!!S.combat.takedown,S.combat.blocking,S.weapons.chargeT>0,!!S.vitals.healing,!!S.vitals.pulling,!!S.vitals.lying]"
@@ -142,6 +142,12 @@ def fn(g):
             out.append((id,round(t),s[0],round(s[1],2)))
         print('  two raiders, a middling fighter:',out); ok('neither hopeless nor a stroll',any(o[2]==0 for o in out) and any(o[3]<.95 for o in out),out)
         go(g,4); clear(g); go(g,2); ok('she stands there afterwards',not any(ev(IDLE)),ev(IDLE))
+    if part('hud'):
+        BOX="""()=>{const L=[...document.querySelectorAll('.pad>button,#bEye,#bMenu,#bBug')].filter(b=>b.offsetParent&&getComputedStyle(b).visibility!=='hidden'&&+getComputedStyle(b).opacity>0).map(b=>{const r=b.getBoundingClientRect();return [b.id,r.x+r.width/2,r.y+r.height/2,r.width/2]});const o=[];for(let i=0;i<L.length;i++){const a=L[i];if(a[1]-a[3]<-1||a[1]+a[3]>innerWidth+1||a[2]+a[3]>innerHeight+1||a[2]-a[3]<-1)o.push(a[0]+' outside');for(let j=0;j<i;j++){const b=L[j],d=a[3]+b[3]-Math.hypot(a[1]-b[1],a[2]-b[2]);if(d>2)o.push(a[0]+' on '+b[0]+' '+d.toFixed(0))}}return [L.map(a=>a[0]+':'+document.getElementById(a[0]).textContent.trim()),o,Object.fromEntries(L.map(a=>[a[0],Math.round(Math.hypot(innerWidth-a[1],innerHeight-a[2]))]))]}"""
+        for w,h,n in ((390,664,'u'),(725,331,'s')):
+            g.set_viewport_size({'width':w,'height':h}); fresh(g,'cutlass',[['cutlass',2.2,.3],['archer',6,-2]]); ev("()=>{Object.assign(S.items,{torch:1,bandage:3,lasso:1,coconut:3,bucket:1});S.vitals.hp=.45;FOES[0].hp=40;G.camSet(R.yaw);S.combat.lockTarget(FOES[0])}"); go(g,1); g.wait_for_timeout(500); r=ev(BOX); ok(n+' in a fight: no button on another',not r[1],r[:2]); ok(n+' guard, dodge and strike lie under the thumb',all(k in r[2] and r[2][k]<215 for k in ('bBlock','bCrouch','bAct')),r[2]); shot(g,f'combat_hud_{n}')
+            ev("()=>{S.vitals.invuln=0;S.vitals.hurt(.05,{x:R.pos.x+3,z:R.pos.z},{arrow:1});FOES[0].staggerT=3;FOES[0].pos.x=R.pos.x+Math.sin(R.yaw)*1.4;FOES[0].pos.z=R.pos.z+Math.cos(R.yaw)*1.4}"); go(g,.6); g.wait_for_timeout(500); r=ev(BOX); ok(n+' hurt, and he staggers',not r[1],r[:2]); shot(g,f'combat_hud2_{n}'); clear(g)
+            field(g); arm(g,'cutlass'); p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1); foes(g,[['pike',7,-2]]); T(g,"S.combat.lockTarget(FOES[0])"); go(g,1); g.wait_for_timeout(400); r=ev(BOX); ok(n+' on the horse',not r[1],r[:2]); shot(g,f'combat_hud3_{n}'); clear(g); T(g,"G.input.tap.mount=1"); go(g,3)
     print('problems',BAD)
 def S_(r): return True
 run(fn,390,664,True,None,1)

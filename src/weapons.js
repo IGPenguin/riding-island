@@ -96,7 +96,7 @@ function flexGeo(geo, k) {
 }
 
 // guards, as rows of blows.js: arm, blade, edge, hips, knees, weight, back
-const GUARD = [-34, -36, .66, -6, 36, -80, 0, 1, .02, .01, 0, 0, 2, 0], READY = [-30, -34, .60, 6, 52, -90, 0, 1, .02, .01, 0, 0, 3, 0], HIGH = [-30, -30, .60, -8, 58, -80, -8, 1, .03, .01, 0, 0, 2, 0], POLE = [-80, -54, .62, 2, 16, -90, -22, 2, .04, .02, 0, -8, 2, 0];
+const GUARD = [-34, -36, .66, -6, 36, -80, 0, 1, .02, .01, 0, 0, 2, 0], READY = [-24, -26, .78, 4, 52, -90, 0, 1, .02, .01, 0, 0, 3, 0], HIGH = [-24, -25, .78, -8, 56, -80, -8, 1, .03, .01, 0, 0, 2, 0], POLE = [-80, -54, .62, 2, 16, -90, -22, 2, .04, .02, 0, -8, 2, 0];
 // ---- scratch math objects (zero per-frame allocations) ----
 const _v0 = new V(), _v1 = new V(), _v2 = new V(), _v3 = new V(), _v4 = new V(), _v5 = new V(), _v6 = new V();
 const _q0 = new Q(), _q1 = new Q(), _m0 = new M4(), _e0 = new EU(), _sph = new THREE.Sphere();
@@ -1023,10 +1023,10 @@ export class Weapons {
 
     if (atk) {
       R.calm = 1; R.settle = .12; R.act += '|wp' + this.n;
-      if (ride && atk.kind === 'charge') { // couched: the shaft under her arm, the horse does the rest
+      if (ride && (atk.kind === 'charge' || atk.poke)) { // couched: the shaft under her arm, the horse does the rest
         const h = atk.hitAt / atk.dur, u = atk.t / atk.dur, out = u < h ? ss(0, h * .8, u) : 1 - ss(h + .25, 1, u) * .8, k = atk.bit ? exp(-(atk.t - atk.hitAt) * 9) * .06 : 0;
         R.torso.rotation.x += .26 * out; R.torso.rotation.y += -.30 * out - k * 3; R.torso.rotation.z += .05 * out; R.head.rotation.y += .24 * out; R.head.rotation.x -= .16 * out;
-        R.hold(0, R.tor(_v2.set(-.235, .10, .10 - k)), frame(_v0.set(lerp(-.10, -.05, out), lerp(.55, -.04, out), 1).normalize(), _v1.set(.1, -1, 0)), 'axe', _v3.set(-.9, -.35, -.75), true);
+        R.hold(0, R.tor(_v2.set(-.285, .085, .10 - k)), frame(_v0.set(lerp(-.24, -.20, out), lerp(.55, -.05, out), 1).normalize(), _v1.set(.1, -1, 0)), 'sword', _v3.set(-.45, -.55, -1), true); // past the neck, never through it
         R.frown = .8 * out; return;
       }
       if (walk || ride) strike(R, atk, { legs: walk && !(R.aloft > .03) && !(R.speed > .9 && atk.hit) ? 1 : 0, torch, shield: (s.items.buckler || 0) > 0, heavy: atk.kind === 'heavy' });

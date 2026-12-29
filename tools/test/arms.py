@@ -1,4 +1,4 @@
-"""Pictures of every weapon: models (close up, three sides), hand (carried, from three sides), stow (hip and back, cape and skirt, in the saddle), moves (a strip of each blow). acts (guard, dodge, roll, hurt, fall, bandage ...). arms.py models|hand|stow|ride|moves|acts [id ...]"""
+"""Pictures of every weapon: models (close up, three sides), hand (carried, from three sides), stow (hip and back, cape and skirt, in the saddle), moves (a strip of each blow). acts (guard, dodge, roll, hurt, fall, bandage ...). arms.py models|hand|stow|ride|rides|moves|acts|joints [id ...]"""
 import sys
 from fight import *
 ALL=['cutlass','scimitar','machete','kukri','longsword','rapier','excalibur','pike','trident','boardaxe','pickaxe','mattock','warclub','crossbow','arbalest','hornbow','lavabow','buckler']
@@ -47,6 +47,21 @@ def fn(g):
                     rcam(g,[0,1.05,.2],-1.35,3.0,.1,40); a=grab(g); rcam(g,[0,1.05,.2],2.6,2.8,.35,40); b=grab(g); R0.append((label(a,f'{id} {k} {i}'),b))
                 I+=[x[0] for x in R0]+[x[1] for x in R0]
             sheet(f'arms_moves_{id}',I,8,200)
+    if what=='rides': # blows from the saddle, at a canter
+        I=[]; p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1); T(g,"S.combat.unlock()")
+        for id in ids:
+            arm(g,id); T(g,"G.input.mode='touch';G.input.stick={id:1,x:0,y:0,dx:0,dy:-1};G.input.toggleGallop=true"); go(g,1.2,1); T(g,"S.vitals.stam=1;S.weapons.attack(S.tool)"); d=ev("()=>S.weapons.atk?.dur||.7"); a=[]; b=[]; k=ev("()=>S.weapons.atk?.kind")
+            for i in range(8): go(g,d/8*1.1,1,d/8/3*1.1); cam(g,True,-1.35,3.9,1.5,.2,40); a.append(label(grab(g),f'{id} {k} {i}')); cam(g,True,-.35,3.9,1.5,.5,40); b.append(grab(g))
+            I+=a+b; go(g,1.2,1)
+        for i in range(0,len(I),48): sheet(f'arms_rides{i//48}',I[i:i+48],8,200)
+    if what=='joints': # does any of it bend her arms further than an arm goes?
+        import joints; joints.install(g); T(g,"S.combat.inCombat=()=>true;document.body.classList.remove('photo')")
+        for id in [i for i in ids if i not in('buckler',)]:
+            arm(g,id); go(g,.6)
+            for js,t in (("S.weapons.combo=0;S.weapons.attack(S.tool)",1.4),("S.weapons.combo=1;S.weapons.attack(S.tool)",1.4),("S.weapons.combo=2;S.weapons.attack(S.tool)",1.4),("S.weapons.attack(S.tool,{kind:'heavy'})",1.6),("S.combat.guardCounterT=1;S.weapons.attack(S.tool)",1.2),("S.combat.rollAttackT=1;S.weapons.attack(S.tool)",1.2),("G.input.blockB=true",.7),("G.input.blockB=false;S.combat.startDodge(true)",1),("S.combat.startDodge(false)",.8)): T(g,"S.vitals.stam=1;S.vitals.exhausted=false;S.busy=0;R.act0=1;"+js); go(g,t)
+        T(g,"S.vitals.hp=.4;S.items.bandage=1;S.vitals.heal()"); go(g,1.6); p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1); T(g,"G.input.stick={id:1,x:0,y:0,dx:0,dy:-1};G.input.toggleGallop=true")
+        for id in ('cutlass','rapier','boardaxe','excalibur','pike'): arm(g,id); go(g,1,1); T(g,"S.vitals.stam=1;S.weapons.attack(S.tool)"); go(g,1.6,1)
+        joints.report(g,30,25)
     if what=='acts':
         ACT={'guard':("G.input.blockB=true",.8,"G.input.blockB=false"),'hit':("G.input.blockB=true;S.combat._letGo=1e9;S.combat.interceptHit({pos:{x:R.pos.x+Math.sin(R.yaw),y:0,z:R.pos.z+Math.cos(R.yaw)}},.1)",.5,"G.input.blockB=false"),'dodgeL':("G.input.stick={id:1,x:0,y:0,dx:-1,dy:0};S.combat.startDodge(false)",.55,"G.input.stick=null"),'dodgeB':("S.combat.startDodge(false)",.55,""),'roll':("G.input.stick={id:1,x:0,y:0,dx:0,dy:-1};S.combat.startDodge(true)",.85,"G.input.stick=null"),
          'bandage':("S.items.bandage=2;S.vitals.hp=.4;S.vitals.heal()",1.5,""),'arrow':("S.vitals.hurt(.1,{x:R.pos.x+Math.sin(R.yaw)*5,z:R.pos.z+Math.cos(R.yaw)*5},{arrow:1})",.5,""),'pull':("S.vitals.pullArrow()",1.0,""),'hurtF':("S.vitals.invuln=0;S.vitals.hurt(.2,{x:R.pos.x+Math.sin(R.yaw),z:R.pos.z+Math.cos(R.yaw)})",.6,""),'hurtB':("S.vitals.invuln=0;S.vitals.hurt(.2,{x:R.pos.x-Math.sin(R.yaw),z:R.pos.z-Math.cos(R.yaw)})",.6,""),
