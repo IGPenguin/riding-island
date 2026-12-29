@@ -27,6 +27,8 @@ import { Volcano } from './volcano.js';
 import { Hud } from './hud.js';
 import { Think } from './think.js';
 import { safely, crashed, fine, errors } from './safe.js';
+import { recordGameEvent } from './telemetry.js';
+import { borrowed, arrive } from './replay.js';
 import { Pace } from './pace.js';
 import { Lamp } from './lamp.js';
 import { grounded } from './footing.js';
@@ -57,7 +59,7 @@ import { Stage } from './fxstage.js';
 
 const V = THREE.Vector3, $ = id => document.getElementById(id), clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp, lerp = THREE.MathUtils.lerp;
 const angle = (a, b) => { let d = (b - a) % 6.28318; return d > Math.PI ? d - 6.28318 : d < -Math.PI ? d + 6.28318 : d; };
-const store = { get(k, d) { try { return localStorage.getItem('riding-island.' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('riding-island.' + k, v); } catch { } } };
+const store = borrowed({ get(k, d) { try { return localStorage.getItem('riding-island.' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('riding-island.' + k, v); } catch (e) { recordGameEvent('save_failed', { key: k, why: e.name }); } } });
 const TEST = /[?&]test/.test(location.search), TEST_CAM = /[?&]still/.test(location.search);
 const touch = matchMedia('(pointer:coarse)').matches;
 
@@ -451,7 +453,7 @@ function updateCamera(dt) {
   if (Math.abs(input.lx) + Math.abs(input.ly) > .0005) lookT = 1.6; else lookT -= dt; const lk = surv.opts.look || 1, Ph = ui?.photo; camYaw -= input.lx * lk; camPitch = clamp(camPitch + input.ly * lk * (surv.opts.inv ? -1 : 1), lookUp = Ph ? -.45 : aiming || surv.opts.eyes || surv.toss.on || surv.toss.watch > 0 ? -1.12 : damp(Math.min(lookUp, -.30), -.30, 4, dt), 1.15); input.lx = input.ly = 0;
   const ride_ = mode === 'ride'; camGal = damp(camGal, ride_ ? ss(6, 10.5, v) : 0, 1.6, dt); camSlope = damp(camSlope, ride_ && !horse.air ? clamp(horse.ground || 0, -.7, .7) : 0, 1.4, dt);
   if (cine) { cine.t -= dt; camYaw += angle(camYaw, Math.atan2(cine.x - me.x, cine.z - me.z)) * Math.min(1, dt * 2.6); camPitch = damp(camPitch, cine.p ?? .02, 2, dt); lookT = .8; if (cine.t < 0 || Math.abs(input.x) + Math.abs(input.y) > .5 && cine.t < 2.5) cine = null; }
-  { const lb = playing && !Ph && !aiming && !cine ? surv.combat?.cameraBias?.(dt) : null; if (lb) { camYaw = lb.yaw; camPitch = lb.pitch; lookT = .4; } }
+  { const lb = playing && !Ph && (!aiming || surv.combat?.homing) && !cine ? surv.combat?.cameraBias?.(dt) : null; if (lb) { camYaw = lb.yaw; camPitch = lb.pitch; lookT = .4; } }
   const RC = mode === 'walk' && playing && !Ph ? surv.ring.cam() || surv.family.cam() || surv.healer.cam() || sights.light.cam(rider) : null; ringK = damp(ringK, RC ? RC.d : 0, 1.6, dt); if (RC && lookT < 0) { camYaw += angle(camYaw, RC.y) * Math.min(1, dt * RC.k); camPitch = damp(camPitch, RC.p, 1.4, dt); }
   if (playing && !RC && lookT < 0 && v > .4 && !aiming && !Ph) { const back = input.y < -.35; if (!back) camYaw += angle(camYaw, yaw) * Math.min(1, dt * (riding ? 1.15 : .9) * ss(.2, 3, v)); camPitch = damp(camPitch, riding ? lerp(.165, .105, camGal) + clamp(camSlope * (camSlope < 0 ? .62 : .45), -.30, .22) + surv.haul.tilt : .17 + surv.haul.tilt, riding ? 1.3 : .8, dt); }
   /* with the wall right behind her only her own eyes see anything */ { const p = rider.pos, r = mode === 'walk' && !surv.rest ? indoorsAll(sights.homeG, surv.builds, oA.set(p.x, p.y + 1.35, p.z), -Math.sin(camYaw) * 3 * Math.cos(camPitch), Math.sin(camPitch) * 3, -Math.cos(camYaw) * 3 * Math.cos(camPitch)) * 3 : 27; nook = r < .8 || nook && r < 1.25; }
@@ -547,7 +549,7 @@ async function boot() {
   prog(.98, 'Finishing scene'); await yield_();
   idle(scene); quiet(renderer, scene); rounds(scene); for (const o of [...scene.children.filter(c => ['ground', 'ocean'].includes(c.name)), surv.forage.group]) rooted(o);
   shadeLive(renderer); prog(1, 'Ready'); store.set('bootMs', String(Math.round(performance.now() - tBoot)));
-  $('go').disabled = false; $('go').textContent = surv.fresh ? 'New game' : 'Continue'; G.friend = () => friend; G.pool = pool; document.body.classList.add('ready'); G.step = step; G.wide = wide; G.land = { height, offshore, shoreR }; G.camSet = a => { camYaw = a; }; G.begin = begin; G.weather = weather; G.post = post; G.render = draw; G.throwLasso = throwLasso; G.ready = true; if (!TEST) requestAnimationFrame(loop); try { if (sessionStorage.getItem('ri.go')) { sessionStorage.removeItem('ri.go'); if (surv.fresh && !TEST) begin(); } } catch { } // she has already said: a new game
+  $('go').disabled = false; $('go').textContent = surv.fresh ? 'New game' : 'Continue'; G.friend = () => friend; G.pool = pool; document.body.classList.add('ready'); G.step = step; G.wide = wide; G.land = { height, offshore, shoreR }; G.camSet = a => { camYaw = a; }; G.begin = begin; G.weather = weather; G.post = post; G.render = draw; G.throwLasso = throwLasso; G.ready = true; arrive(G); if (!TEST) requestAnimationFrame(loop); try { if (sessionStorage.getItem('ri.go')) { sessionStorage.removeItem('ri.go'); if (surv.fresh && !TEST) begin(); } } catch { } // she has already said: a new game
   } finally { clearInterval(loadTick); }
 }
 /** settings: 0 adapts to the phone, 1 the same but starts one step sharper, 2 always the lightest. A step: sharpness, light effects, share of the grass. The canvas keeps its size, only the scene inside is drawn with fewer dots: no flicker, and no shader is built again */
@@ -564,7 +566,7 @@ let last = 0; const spf = []; edges();
 function loop(now) {
   requestAnimationFrame(loop); const cool = !!surv?.opts.half; if (cool && now - last < 26) return; // thirty frames only when the options say so, menus included
   const raw = (now - last) / 1000; last = now; if (document.hidden || G.bench) return; if (raw > 0 && surv?.opts.q !== 2 && playing && !surv?.panel && !surv?.open && pace.frame(raw)) return;
-  const t0 = performance.now(); try { step(Math.min(.05, raw || .016)); fine(); } catch (e) { crashed(e, () => surv?.save()); } const t1 = performance.now();
+  const t0 = performance.now(); try { step(surv?.report.on && playing ? 5e-4 : Math.min(.05, raw || .016)); /* the island waits while she writes a report */ fine(); } catch (e) { crashed(e, () => surv?.save()); } const t1 = performance.now();
   draw();
   if (surv?.opts.fps) readout(now, raw * 1000, t1 - t0, performance.now() - t1);
 }
