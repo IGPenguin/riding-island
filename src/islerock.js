@@ -67,7 +67,7 @@ float tl=vR.y+(b-.5)*.5;h=mix(h,h*vec3(.42,.42,.36),smoothstep(1.35,.55,tl)*.9);
 wetR=max(wetR,uWet*.75);h*=1.-.38*wetR;h*=.92+.16*vn(p*.031+9.);
 // what the water throws back dances on everything that hangs over it
 {float ov=smoothstep(.25,-.45,up)*smoothstep(6.5,.6,vR.y)*(1.-smoothstep(30.,60.,dst));if(ov>.01){vec2 q=p+vR.y*.35;float ca=min(texture(uMat,vec3(q*.17+uTime*vec2(.012,.008),${FOAM}.)).r,texture(uMat,vec3(q.yx*.21-uTime*vec2(.009,.013),${FOAM}.)).r);h*=1.+2.6*ov*smoothstep(.42,.80,ca)*clamp(uSunC.g,0.,1.);}}
-diffuseColor.rgb=h*(.36+.64*smoothstep(.0,.60,vAo));}`)
+diffuseColor.rgb=h*.90*(.36+.64*smoothstep(.0,.60,vAo));}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.30,wetR*.8);').replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(normalize(rN),0.)).xyz);')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{float a=.12+.88*smoothstep(0.,.75,vAo);reflectedLight.indirectDiffuse*=a;reflectedLight.indirectSpecular*=a*a;}'); };
   m.customProgramCacheKey = () => 'limestone' + (ao ? 1 : 0); return m;

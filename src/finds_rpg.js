@@ -250,7 +250,10 @@ export class RpgFinds {
     const s = this.s, c = this.c, me = c.me();
     for (const id of ['knight', 'excalibur', 'corsair']) {
       const p = this.spots[id];
-      if (p && !this.seen[id] && hypot(p.x - me.x, p.z - me.z) < 34) this.seen[id] = true;
+      if (p && !this.seen[id] && hypot(p.x - me.x, p.z - me.z) < 44) {
+        this.seen[id] = true;
+        const done = { knight: this.got.knight, excalibur: this.got.excalibur, corsair: this.got.corsair }[id]; if (!done && c.playing()) c.toast({ knight: 'A red rag on a pole, and somebody sitting under it. Very still.', excalibur: 'Stones in a ring. Something long and thin stands up in the middle one.', corsair: 'An oar, planted upright in the sand. Oars don’t do that by themselves.' }[id], 4200);
+      }
     }
 
     if (this.flag && this.spots.knight && hypot(this.spots.knight.x - me.x, this.spots.knight.z - me.z) < 90) { const p = this.flag.geometry.attributes.position, P = this.flagP; for (let i = 0; i < p.count; i++) { const u = P[i * 3], w = u * u; p.setZ(i, (.16 * sin(u * 6 - t * 4.2) + .05 * sin(u * 13 - t * 7)) * u * 1.1); p.setY(i, P[i * 3 + 1] + .05 * sin(t * 1.7 + u * 3) * w); } p.needsUpdate = true; }
