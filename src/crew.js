@@ -36,7 +36,8 @@ if(vK<.5){vec3 r=texture2D(uBare,vMapUv).rgb/vec3(.565,.291,.185);float ends=min
   if(top<.5){float x=vF.x-.5;m*=(1.-smoothstep(.462,.520,vF.y))*smoothstep(.95,1.55,length(vec2(x/.050,(vF.y-.4215)/.0170)));}
   float z=clamp(length(fwidth(q.xy))*230.*8.*.55-.25,0.,1.),R=mix(.80,.30,s)*(.78+.44*g.r),w=smoothstep(.12,.50,m*1.25-g.g*.46-s*.48),a=mix(smoothstep(R+.10,R-.10,f.a),mix(.92,.20,s)*(.72+.56*g.b),z)*w;
   a+=(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)*.22*step(.03,a);if(a<.04)discard;diffuseColor.a=clamp(a,0.,1.);
-  c=uHair*(.34+.86*s)*(.62+.76*mix(f.r,.5,z*.7))*(.72+.56*g.b)*(.80+.40*lo.r)+vec3(.016,.012,.008)*(.3+s)*(.5+f.r);hairK=1.;}
+  vec3 hr=uHair+vec3(.034,.023,.015)*(1.-smoothstep(.0,.05,uHair.g));float st=texture(uFur,vec3(vF.x*41.,vF.y*5.5,.6)+g.rgb*.10).r,gr=step(.80,texture(uFur,vec3(vF.x*90.,vF.y*9.,.2)).g); /* locks, and a grey hair here and there: black is never a hole */
+  c=mix(hr,vec3(.16,.15,.14),gr*.45*(1.-top))*(.40+.86*s)*(.62+.76*mix(f.r,.5,z*.7))*mix(.50,1.60,smoothstep(.30,.72,st))*(.80+.40*lo.r)+vec3(.016,.012,.008)*(.3+s)*(.5+f.r);hairK=1.;}
 if(eyeK<.5){float g1=smoothstep(.50,.80,n1.r*.85+n2.g*.15)*uWear.y;c=mix(c,vec3(.115,.078,.048)*(.4+dot(c,vec3(1.2))),g1*.50*(1.-hairK));c*=.95+.10*n3.g;sheenK+=(.25+.75*uDamp)*smoothstep(.40,.65,n1.b)*(1.-hairK)*(.5+.5*uWear.x);c*=1.-.15*uDamp;}
 diffuseColor.rgb=c;if(vK<1.5)diffuseColor.a=1.;`;
 const LIGHT = 'void RE_Crew(const in IncidentLight dl,const in vec3 P,const in vec3 N,const in vec3 E,const in vec3 Nc,const in PhysicalMaterial m,inout ReflectedLight r){RE_Direct_Physical(dl,P,N,E,Nc,m,r);float nl=dot(N,dl.direction),e=smoothstep(-.28,.02,nl)*(1.-smoothstep(.02,.40,nl));r.directDiffuse+=dl.color*m.diffuseColor*RECIPROCAL_PI*vec3(.25,.092,.050)*e*(1.-eyeK)*(1.-.9*hairK);vec3 H=normalize(dl.direction+E);r.directSpecular+=dl.color*.026*pow(max(0.,dot(N,H)),20.)*smoothstep(0.,.3,nl)*(1.-eyeK)*sheenK;}\n#undef RE_Direct\n#define RE_Direct RE_Crew';
@@ -45,7 +46,7 @@ function fleshMat(U) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvK=kind;vF=flat_;vP=position;vEye=0.;if(kind>.5&&kind<1.5&&flat_.x>.206&&flat_.x<.3205&&flat_.y>.874){vEye=1.;objectNormal=look(objectNormal);}')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed+=blink*uFace.x+rage*uFace.y;if(vEye>.5){vec3 ec=vec3(sign(position.x)*uEye.x,uEye.yz);transformed=ec+look(position-ec);}');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uEyeY;' + FRAG).replace('#include <map_fragment>', PAINT).replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));mapN.xy*=normalScale*(vK>.5&&vK<1.5&&eyeK<.5?1.:0.);'))
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=eyeK>.5?.12:clamp(roughness*(.88+.24*n2.g)-.22*sheenK+.25*hairK,.2,1.);').replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + LIGHT); }; m.customProgramCacheKey = () => 'crewflesh'; return m;
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=eyeK>.5?.12:clamp(roughness*(.88+.24*n2.g)-.22*sheenK+.25*hairK,.2,1.);').replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + LIGHT); }; m.customProgramCacheKey = () => 'crewflesh2'; return m;
 }
 /** the same stuffs as hers, but nobody has washed them: salt at the hems, tar and mud, sun on the shoulders. uWorn: a number of its own, how bad, how far the mud goes up */
 function clothMat(U) {

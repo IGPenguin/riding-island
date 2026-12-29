@@ -47,7 +47,7 @@ export class Pirates {
     this.group = new THREE.Group(); s.group.add(this.group);
     this.crew = new Crew(s);
     this.glintM = new THREE.SpriteMaterial({ map: glintTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-    this.nextDay = 3 + ((rnd() * 3) | 0);
+    this.nextDay = 3 + ((rnd() * 3) | 0); this.raids = 0;
     this.due = 0; // time of day at which the sail comes in sight, 0: not yet decided
     this.lastAngles = []; this.raid = null; this.treasures = []; this.leftBehind = []; this.drops = []; this.shots = []; this.saved = null;
     this.shoutT = 0; this.digSndT = 0; this.frame = 0;
@@ -105,7 +105,8 @@ export class Pirates {
   /** a sail in sight. forceAngle: which beach, for tests */
   spawnNow(forceAngle) {
     if (this.raid) this.despawnRaid(false); const q = this.pickSpot(forceAngle); this.lastAngles.push(q.a); if (this.lastAngles.length > 5) this.lastAngles.shift();
-    const n = rnd() < .45 ? 4 : rnd() < .75 ? 5 : 6, kinds = ['cutlass', rnd() < .52 ? 'archer' : 'crossbow', rnd() < .5 ? 'pike' : 'machete']; kinds.push(rnd() < .7 ? 'brute' : 'machete'); if (n > 4) kinds.push(kinds[2] === 'pike' ? 'machete' : 'pike'); if (n > 5) kinds.push(kinds[1] === 'archer' ? 'crossbow' : 'archer'); // never more than two who shoot
+    const early = forceAngle === undefined ? [2, 3, 4][this.raids] : 0, n = early || (rnd() < .45 ? 4 : rnd() < .75 ? 5 : 6); this.raids++; if (early && early < 4) { this.s.done.raided = 1; this.s.dirty = true; return this.start(q, ['cutlass', 'machete', 'archer'].slice(0, early)); } /* the first ones come to look, not to conquer */
+    const kinds = ['cutlass', rnd() < .52 ? 'archer' : 'crossbow', rnd() < .5 ? 'pike' : 'machete']; kinds.push(rnd() < .7 ? 'brute' : 'machete'); if (n > 4) kinds.push(kinds[2] === 'pike' ? 'machete' : 'pike'); if (n > 5) kinds.push(kinds[1] === 'archer' ? 'crossbow' : 'archer'); // never more than two who shoot
     this.s.done.raided = 1; this.s.dirty = true; return this.start(q, kinds);
   }
   start(q, kinds, old) {
@@ -424,11 +425,11 @@ export class Pirates {
 
   // ---- kept ----
   data() {
-    const f = x => +x.toFixed(1), r = this.raid, T = this.treasures.filter(m => !(r && r.mound === m && r.phase === 'bury')), D = { nextDay: this.nextDay, lastAngles: this.lastAngles.map(a => +a.toFixed(3)), treasures: T.map(m => ({ x: f(m.x), z: f(m.z), yaw: +(m.yaw || 0).toFixed(2), dug: m.dug ? 1 : 0, seen: m.seen ? 1 : 0 })) }; if (this.due) D.due = +this.due.toFixed(3);
+    const f = x => +x.toFixed(1), r = this.raid, T = this.treasures.filter(m => !(r && r.mound === m && r.phase === 'bury')), D = { nextDay: this.nextDay, lastAngles: this.lastAngles.map(a => +a.toFixed(3)), treasures: T.map(m => ({ x: f(m.x), z: f(m.z), yaw: +(m.yaw || 0).toFixed(2), dug: m.dug ? 1 : 0, seen: m.seen ? 1 : 0 })) }; if (this.due) D.due = +this.due.toFixed(3); D.n = this.raids;
     if (r && r.phase !== 'out') D.raid = { a: +r.a.toFixed(4), r: f(r.r), l: [f(r.landX), f(r.landZ)], d: [f(r.digX), f(r.digZ)], ph: r.phase, t: f(r.t), s: +r.s.toFixed(3), dug: f(r.dug || 0), ch: r.chestLooted ? 1 : 0, c: [f(r.chest.position.x), f(r.chest.position.z)], m: r.mound ? T.indexOf(r.mound) : -1, fo: r.fought ? 1 : 0, no: r.noticed, crew: r.crew.filter(p => !p.carried && !p.stowedOn && !p.thrown).map(p => ({ k: p.kind, q: p.look, w: p.wep, l: p.lootWeapon, x: f(p.pos.x), z: f(p.pos.z), y: +p.yaw.toFixed(2), hp: Math.round(p.hp), st: p.state, b: p.onBoat ? 1 : 0, lo: p.looted ? 1 : 0, off: p.mate ? p.mate.L.filter(e => e.off).map(e => e.slot) : [], dw: p.droppedWep ? 1 : 0, fl: p.flee ? 1 : 0 })) }; return D;
   }
   load(d) {
-    if (!d || typeof d !== 'object') return; if (Number.isFinite(+d.nextDay)) this.nextDay = max(1, +d.nextDay | 0); this.due = Number.isFinite(+d.due) ? +d.due : 0; if (Array.isArray(d.lastAngles)) this.lastAngles = d.lastAngles.filter(Number.isFinite).slice(-8); for (const m of this.treasures) this.group.remove(m.mesh); this.treasures = []; if (Array.isArray(d.treasures)) for (const q of d.treasures.slice(0, 40)) if (q && Number.isFinite(+q.x) && Number.isFinite(+q.z)) this.addTreasure(+q.x, +q.z, !!q.dug, !!q.seen, Number.isFinite(+q.yaw) ? +q.yaw : 0); this.saved = d.raid && Array.isArray(d.raid.crew) && d.raid.crew.length ? d.raid : null;
+    if (!d || typeof d !== 'object') return; if (Number.isFinite(+d.nextDay)) this.nextDay = max(1, +d.nextDay | 0); this.due = Number.isFinite(+d.due) ? +d.due : 0; this.raids = Number.isFinite(+d.n) ? +d.n : Array.isArray(d.treasures) ? d.treasures.length : 0; if (Array.isArray(d.lastAngles)) this.lastAngles = d.lastAngles.filter(Number.isFinite).slice(-8); for (const m of this.treasures) this.group.remove(m.mesh); this.treasures = []; if (Array.isArray(d.treasures)) for (const q of d.treasures.slice(0, 40)) if (q && Number.isFinite(+q.x) && Number.isFinite(+q.z)) this.addTreasure(+q.x, +q.z, !!q.dug, !!q.seen, Number.isFinite(+q.yaw) ? +q.yaw : 0); this.saved = d.raid && Array.isArray(d.raid.crew) && d.raid.crew.length ? d.raid : null;
   }
   /** a raid she left in the middle goes on where it was; nobody attacks in the first moment */
   resume() {
