@@ -11,7 +11,7 @@ def fn(g):
     for k,f in (('shower',lambda r:.25<r['rain']<.6 and r['cloud']<.35 and r['bow']>.8 and not r['bolts']),('wind',lambda r:r['gale']>.95 and r['rain']<.02),('haze',lambda r:r['calm']>.95 and r['cloud']<.08),('rain',lambda r:.5<r['rain']<.8 and not r['bolts']),('storm',lambda r:r['rain']>.7 and r['gale']>.5 and r['bolts']>0),('fog',lambda r:r['fog']>.95)):
         r=ev("k=>run(k,170)",k); ok(k,f(r),r)
     ok('and the sun again',ev("()=>{W.kind='sun';for(let i=0;i<20*130;i++){W.tod=.45;W.update(1/20,null,true)}return W.rain<.02&&W.fog<.1&&W.cloud<.2}"))
-    n=ev("()=>{const n={};let k='sun';for(let i=0;i<4000;i++){W.kind=k;W.tod=(i%50)/50;k=W.next();n[k]=(n[k]||0)+1}W.kind='sun';W.tod=.45;return n}"); print('  what comes how often',n); ok('all of them come',len(n)==8)
+    n=ev("()=>{const n={};let k='sun';for(let i=0;i<4000;i++){W.kind=k;W.tod=(i%50)/50;k=W.next();n[k]=(n[k]||0)+1}W.kind='sun';W.tod=.45;return n}"); print('  what comes how often',n); ok('all of them come',len(n)==12)
     ok('no heat at night',ev("()=>{for(let i=0;i<900;i++){W.kind='sun';W.tod=.9;if(W.next()==='haze')return false}W.tod=.45;return true}"))
     # the hat: gone, found, on again; and one she leaves behind is there in the morning
     ev("()=>{S.done.got_hat=true;G.rider.hat.visible=true;W.gale=1;W.kind='wind';S.busy=0;S.skies.lost=0;S.skies.off()}"); ok('the hat is off',ev("()=>!!S.skies.hat&&!G.rider.hat.visible")); I.append(pic(g))

@@ -5,12 +5,13 @@ import { cloth, wool } from './matter.js';
 import { tentCloth, tentDepth, tentShape } from './tent.js';
 import { hearth } from './props.js';
 import { flame, embers } from './lights.js';
-import { saddle, skins } from './tack.js';
+import { saddle, saddleBags, skins } from './tack.js';
+import { barding } from './barding.js';
 import { noiseTex } from './shade.js';
 import { sample } from './trim.js';
 import { sample as cape } from './cape.js';
 import { sample as skirt } from './skirt.js';
-import { campWood, thatchMat, firewood } from './landcamp.js';
+import { campWood, thatchMat, underLeaves, firewood } from './landcamp.js';
 const rest = (ms = 0) => new Promise(r => setTimeout(r, ms)), LAYER = 30;
 /** Plain casters share one depth material per way of being placed (alone, by the hundred, on bones). With three's single one the shadow pass switches it back and forth
  * between those ways, and every switch looks the program up again by a long text */
@@ -28,8 +29,8 @@ export function kit(H) {
   for (const m of [cloth('#fff'), wool(), new S({ vertexColors: true }), new S({ vertexColors: true, side: 2 }), new S({ vertexColors: true, transparent: true, alphaMap: noiseTex() }), new S({ side: 2 }), new S({ map: noiseTex() })]) put(m); put(new S({ vertexColors: true }), 1);
   tentShape(); hearth(); firewood(); /* sculpted now, not when she puts them up */
   { const r = new THREE.PlaneGeometry(.1, .1); r.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(16).fill(1), 4)); const o = new THREE.Mesh(r, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: 2, forceSinglePass: true, depthWrite: false, fog: false })); o.userData.asIs = 1; G.add(o); } /* the ring that shows where a bed would go */
-  put(campWood()); put(thatchMat()); put(tentCloth()).customDepthMaterial = tentDepth(); /* what she builds with */
-  for (const o of [sample(), cape(), skirt()]) { o.userData.asIs = 1; G.add(o); } /* her hats, capes and skirts */ G.add(flame(.3, .5, 1), embers(.4)); if (H) G.add(saddle().group, skins(H.coat, H.lods[0][1], H.uCa, H.uCb, H.uWet, { value: new THREE.Vector4(1, 1, 2, 1) })); return G;
+  put(campWood()); put(thatchMat()); put(underLeaves()); put(tentCloth()).customDepthMaterial = tentDepth(); /* what she builds with */
+  for (const o of [sample(), cape(), skirt()]) { o.userData.asIs = 1; G.add(o); } /* her hats, capes and skirts */ G.add(flame(.3, .5, 1), embers(.4)); if (H) { const b = barding(H.coat, H.lods[0][1], H.uWet, H.uBelly); b.visible = true; G.add(b, saddleBags()); } if (H) G.add(saddle().group, skins(H.coat, H.lods[0][1], H.uCa, H.uCb, H.uWet, { value: new THREE.Vector4(1, 1, 2, 1) })); return G;
 }
 /** scene as it stands, plus `more`: things that will join it later. say(0..1) moves the bar */
 export async function warm(r, scene, cam, post, more, say) {
@@ -40,19 +41,19 @@ export async function warm(r, scene, cam, post, more, say) {
   // ---- shaders: one of each kind is asked for; the phone works on several side by side while the bar moves
   const seen = new Set(), kinds = all.filter(o => { const ms = Array.isArray(o.material) ? o.material : [o.material], g = o.geometry.attributes, k = ms.map(m => m.uuid) + [o.isInstancedMesh, !!o.instanceColor, o.isSkinnedMesh, o.receiveShadow, g.color?.itemSize, !!g.tangent, !!o.geometry.morphAttributes.position]; return !seen.has(k) && seen.add(k); }), into = post.on ? post.main : null;
   let left = []; const ready = () => { left = left.filter(p => !p.isReady()); };
-  for (let i = 0; i < kinds.length; i += 8) { const part = kinds.slice(i, i + 8); r.setRenderTarget(into); const ms = r.compile({ traverse: f => part.forEach(f), traverseVisible() { } }, cam, scene); r.setRenderTarget(null); for (const m of ms) { const p = r.properties.get(m).currentProgram; if (p && !left.includes(p)) left.push(p); } await rest(); ready(); say((i / kinds.length) * .30, 'Compiling shaders'); }
-  for (const t = performance.now(), n = left.length; left.length && performance.now() - t < 9000;) { await rest(16); ready(); say(.30 + .14 * (1 - left.length / n), 'Linking shaders'); }
+  for (let i = 0; i < kinds.length; i += 8) { const part = kinds.slice(i, i + 8); r.setRenderTarget(into); const ms = r.compile({ traverse: f => part.forEach(f), traverseVisible() { } }, cam, scene); r.setRenderTarget(null); for (const m of ms) { const p = r.properties.get(m).currentProgram; if (p && !left.includes(p)) left.push(p); } await rest(); ready(); say((i / kinds.length) * .30, 'Mixing the colours'); }
+  for (const t = performance.now(), n = left.length; left.length && performance.now() - t < 9000;) { await rest(16); ready(); say(.30 + .14 * (1 - left.length / n), 'Letting the paint dry'); }
   tick('shaders');
   // ---- everything is drawn once, a handful at a time, into a target of the same make but only a few dots wide; shadows too. One triangle of each will do: what takes time is handing things over
   const rt = post.on ? new THREE.WebGLRenderTarget(32, 32, { type: post.main.texture.type, samples: post.main.samples }) : null, eye = cam.clone(), auto = r.shadowMap.autoUpdate; eye.position.set(0, 900, 0); eye.layers.set(LAYER); eye.updateMatrixWorld();
   try {
   for (const o of off) o.visible = true; for (const o of lights) o.layers.enable(LAYER); r.shadowMap.autoUpdate = true; scene.matrixWorldAutoUpdate = false;
-  for (let i = 0; i < all.length; i += 60) { const part = all.slice(i, i + 60); for (const o of part) { const g = o.geometry, d = g.drawRange; o.layers.enable(LAYER); if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } if (o.isSkinnedMesh && o.customDepthMaterial && !o.castShadow) /* horses pass their shadow on to a simpler shape when they are near */ { few.push([o, 'castShadow', false]); o.castShadow = true; } if (o.isInstancedMesh && o.instanceMatrix.count) { few.push([o, 'count', o.count]); o.count = 1; } if (g.instanceCount > 1) { few.push([g, 'instanceCount', g.instanceCount]); g.instanceCount = 1; } if (d.count > 3) { few.push([d, 'count', d.count]); d.count = 3; } } r.setRenderTarget(rt); r.render(scene, eye); r.setRenderTarget(null); for (const o of part) o.layers.disable(LAYER); await rest(); say(.44 + .28 * (i + part.length) / Math.max(1, all.length), 'Warming graphics'); }
+  for (let i = 0; i < all.length; i += 60) { const part = all.slice(i, i + 60); for (const o of part) { const g = o.geometry, d = g.drawRange; o.layers.enable(LAYER); if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } if (o.isSkinnedMesh && o.customDepthMaterial && !o.castShadow) /* horses pass their shadow on to a simpler shape when they are near */ { few.push([o, 'castShadow', false]); o.castShadow = true; } if (o.isInstancedMesh && o.instanceMatrix.count) { few.push([o, 'count', o.count]); o.count = 1; } if (g.instanceCount > 1) { few.push([g, 'instanceCount', g.instanceCount]); g.instanceCount = 1; } if (d.count > 3) { few.push([d, 'count', d.count]); d.count = 3; } } r.setRenderTarget(rt); r.render(scene, eye); r.setRenderTarget(null); for (const o of part) o.layers.disable(LAYER); await rest(); say(.44 + .28 * (i + part.length) / Math.max(1, all.length), 'Letting the light in'); }
   } finally { // whatever happens, the scene goes back to how it was
   for (const o of cull) o.frustumCulled = true; for (const [o, k, v] of few.reverse()) o[k] = v; for (const o of off) o.visible = false; for (const o of lights) o.layers.disable(LAYER); r.shadowMap.autoUpdate = auto; scene.matrixWorldAutoUpdate = true; rt?.dispose(); for (const o of more) scene.remove(o); r.setRenderTarget(null);
   }
   tick('drawn');
   // ---- what stands around the ponds, for their mirrors (update after each face so the bar keeps moving)
   const faces = Math.max(1, ponds.length * 5); let done = 0;
-  for (const o of ponds) for (let i = 0; i < 5; i++) { o.userData.paint(r, scene, cam); done++; say(.72 + .24 * (done / faces), 'Painting reflections'); await rest(); } tick('ponds'); say(.97, 'Rendering first view'); post.render(scene, cam); await rest(); tick('frame'); say(1, 'Almost ready');
+  for (const o of ponds) for (let i = 0; i < 5; i++) { o.userData.paint(r, scene, cam); done++; say(.72 + .24 * (done / faces), 'Polishing the ponds'); await rest(); } tick('ponds'); say(.97, 'Opening my eyes'); post.render(scene, cam); await rest(); tick('frame'); say(1, 'Almost there');
 }

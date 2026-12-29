@@ -173,9 +173,9 @@ transformed=hair(transformed,(hs*vec4(normal,0.)).xyz,hs);`;
 export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, .45, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(1, 1, 0, 0) }, uBow: { value: 0 }, uGlow: { value: 0 }, uZeb: { value: 0 }, uSd: { value: 0 } });
 export function hairMaterial(U, key = '') {
   const m = new THREE.MeshStandardMaterial({ map: key === 'p' ? fine() : strands(), roughness: .72, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: .8 }); m.name = 'Hair'; if (key === 'p') m.defines = { ...m.defines, HERS: '' };
-  m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, U); if (key === 'p') s.uniforms.uFur = { value: furNoise() };
+  m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, U, { uGT: sky.uTime }); if (key === 'p') s.uniforms.uFur = { value: furNoise() };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK + '\nvNormal=normalize(normalMatrix*hairN);vT=normalize(normalMatrix*hairT);vH=vec4(aH.y,aH.z,hairA,aH.w);vNk=dot(position.zy-aR.zy-vec2(.60,1.5),vec2(.72,.69));');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow,uGlow,uZeb,uSd;\n#ifdef HERS\nuniform float uEnds;varying vec3 vSk;uniform highp sampler3D uFur;\n#endif\nfloat hSh,hTh;float zNeck(float s,float sd){return -42.6-s*58.+.8*sin(s*17.+sd)+.45*sin(s*39.+sd*2.);}')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow,uGlow,uZeb,uSd,uGT;\n#ifdef HERS\nuniform float uEnds;varying vec3 vSk;uniform highp sampler3D uFur;\n#endif\nfloat hSh,hTh;float zNeck(float s,float sd){return -42.6-s*58.+.8*sin(s*17.+sd)+.45*sin(s*39.+sd*2.);}')
       .replace('#include <map_fragment>', `vec4 hx=texture2D(map,vMapUv);{
         #ifdef HERS
         bool crop=vH.w>5.5&&vH.w<5.95;float frost=smoothstep(.45,.95,vH.y)*step(.5,vMapUv.y);float rt=vH.w>5.5&&!crop?clamp(vH.w-6.,0.,1.):1.,far=clamp(fwidth(vMapUv.x)*170.-.2,0.,1.);if(rt<1.)hx.a*=smoothstep(-.45*far,.16+.45*far,rt*1.18-hx.b); /* every strand has its root in a place of its own */
@@ -226,7 +226,7 @@ export function hairMaterial(U, key = '') {
           float b=clamp(dot(-E,dl.direction),0.,1.);b*=b;r.directDiffuse+=dl.color*m.diffuseColor*b*b*hTh*.30;}
         #undef RE_Direct
         #define RE_Direct RE_Hair`)
-      .replace('#include <opaque_fragment>', '{float fair=dot(diffuseColor.rgb,vec3(.33));outgoingLight+=(reflectedLight.indirectDiffuse*.75+reflectedLight.directDiffuse*.12)*fair;if(uGlow>0.)outgoingLight+=diffuseColor.rgb*vec3(.30,1.25,1.15)*uGlow*(.22+.95*uLampN);}\n#include <opaque_fragment>').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=diffuseColor.a;');
+      .replace('#include <opaque_fragment>', '{float fair=dot(diffuseColor.rgb,vec3(.33));outgoingLight+=(reflectedLight.indirectDiffuse*.75+reflectedLight.directDiffuse*.12)*fair;if(uGlow>0.){float st=fract(vH.y*5.77),wave=.5+.5*sin(vH.x*7.-uGT*1.3+st*2.5+fract(vH.y*2.3)*3.),tp=smoothstep(.05,.95,vH.x);outgoingLight=outgoingLight*mix(1.,.30,uGlow*uLampN)+mix(vec3(.0,.16,.22),vec3(.01,1.25,.86),tp*(.55+.45*wave))*(.28+1.05*hx.r*hx.r)*(.45+.75*st)*uGlow*(.05+.80*uLampN);}}\n#include <opaque_fragment>').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=diffuseColor.a;');
   }; m.customProgramCacheKey = () => 'hair' + key; return m;
 }
 /** the same movement for the shadow */

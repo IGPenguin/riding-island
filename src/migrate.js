@@ -1,9 +1,15 @@
 // The island grew. Saves from the small one are moved so that camp, fences and animals keep their place by the shore.
-import { shoreWas, shoreR, wide, grow, offshore, fresh, CAVE } from './island.js';
+import { shoreWas, shoreR, wide, grow, offshore, fresh, CAVE, anyOffshore, height, ISLET, isletOffshore, onIslet} from './island.js';
 import { Seen } from './map.js';
 const old = a => [[17, 2, .6], [11, 3, 2.1], [6, 5, 4], [2.5, 9, 1]].reduce((r, [k, n, p]) => r + k * Math.sin(n * a + p), 170);
-export const WORLD = 7;
-export function migrate(s) { return beacon(moved(grown(volcano(small(s))))); }
+export const WORLD = 8;
+export function migrate(s) { return islet(beacon(moved(grown(volcano(small(s)))))); }
+/** Coral Islet grew to three times its size and moved further out: whoever or whatever was on the little one stands on dry, level ground of the new one */
+function islet(s) {
+  if (!s || s.w >= 8) return s; const X = 380.7, Z = -408, R = 62, on = (x, z) => Math.hypot(x - X, z - Z) < R, flat = (x, z) => isletOffshore(x, z) < -9 && fresh(x, z) > 3 && Math.max(...[0, 1, 2, 3, 4, 5].map(i => Math.abs(height(x + Math.cos(i * 1.05) * 2.5, z + Math.sin(i * 1.05) * 2.5) - height(x, z)))) < .5;
+  const [hx, hz] = onIslet(-62, -6), to = (x, z) => { const x0 = hx + (x - X) * .5, z0 = hz + (z - Z) * .5; for (let i = 0; i < 400; i++) { const r = 1.3 * Math.sqrt(i), a = i * 2.4, q = [x0 + Math.cos(a) * r, z0 + Math.sin(a) * r]; if (flat(...q)) return q; } return [hx, hz]; };
+  carry(s, g => { const x = g.reduce((a, q) => a + q[0], 0) / g.length, z = g.reduce((a, q) => a + q[1], 0) / g.length; if (!on(x, z)) return [0, 0]; const [a, b] = to(x, z); return [a - x, b - z]; }, (x, z) => on(x, z) ? to(x, z) : [x, z], 14); s.w = 8; return s;
+}
 /** the cave went to the other side of the volcano and took everything in it along; what stood where its hill rose makes room */
 const DEN = [-291, -19], ASH = [-294.2, -20.3], HILL = 60;
 function moved(s) {
@@ -20,7 +26,7 @@ function beacon(s) {
   carry(s, g => { if (g.every(q => Math.hypot(q[0] - x0, q[1] - z0) > R)) return [0, 0]; const X = g.reduce((a, q) => a + q[0], 0) / g.length, Z = g.reduce((a, q) => a + q[1], 0) / g.length, w = Math.atan2(Z - z0, X - x0); for (let d = 2; d < 120; d += 3) for (let i = 0; i < 24; i++) { const e = w + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * .26, x = Math.cos(e) * d, z = Math.sin(e) * d; if (off(g, x, z)) return [x, z]; } return [0, 0]; },
     (x, z) => { const d = Math.hypot(x - x0, z - z0) || 1; return d > R ? [x, z] : [x0 + (x - x0) / d * R, z0 + (z - z0) / d * R]; }, 14); s.w = 7; return s;
 }
-const two = v => +v.toFixed(2), wet = (x, z) => offshore(x, z) > -5 || fresh(x, z) < 3;
+const two = v => +v.toFixed(2), wet = (x, z) => anyOffshore(x, z) > -5 || fresh(x, z) < 3;
 /** the island grew twice more (`wide` from before the first time, `grow` from before the second): whatever stands close together moves in one piece, animals and people with what is next to them */
 function grown(s) {
   if (!s || s.w >= 5) return s; const last = s.w >= 4, to = last ? grow : wide;

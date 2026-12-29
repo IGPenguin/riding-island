@@ -1,6 +1,6 @@
 // The map she sketches in her notebook: one pencil, no colours, no names. Only what she has seen is on it, and it grows as she rides.
 import { CONE, ISLET, isletShoreR, shoreR, offshore, PLACES, share } from './island.js';
-import { TRAILS } from './shade.js';
+import { TRAILS, ISLE_TRAILS } from './shade.js';
 import { SYM } from './hud.js';
 const N = 56, CELL = 27, HALF = N * CELL / 2, INK = '#34405f', P2 = {}, hash = (i, a = 0) => { const s = Math.sin(i * 12.9898 + a * 78.233) * 43758.5453; return s - Math.floor(s); };
 /** which bits of the island she has looked at: a square is a bit */
@@ -11,7 +11,7 @@ export class Seen {
   data() { return btoa(String.fromCharCode(...this.b)); }
 }
 /** where the island begins and ends, so the whole sheet is used */
-const SPAN = (() => { let l = 1e9, r = -1e9, t = 1e9, b = -1e9; for (let i = 0; i < 360; i++) { const a = i / 360 * 6.2832, q = shoreR(a), x = Math.cos(a) * q, z = Math.sin(a) * q; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, z); b = Math.max(b, z); } l = Math.min(l, ISLET.x - 56); r = Math.max(r, ISLET.x + 56); t = Math.min(t, ISLET.z - 56); b = Math.max(b, ISLET.z + 56); return { l, r, t, b }; })();
+const SPAN = (() => { let l = 1e9, r = -1e9, t = 1e9, b = -1e9; for (let i = 0; i < 360; i++) { const a = i / 360 * 6.2832, q = shoreR(a), x = Math.cos(a) * q, z = Math.sin(a) * q; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, z); b = Math.max(b, z); } for (let i = 0; i < 72; i++) { const a = i / 72 * 6.2832, q = isletShoreR(a) + 14; l = Math.min(l, ISLET.x + Math.cos(a) * q); r = Math.max(r, ISLET.x + Math.cos(a) * q); t = Math.min(t, ISLET.z + Math.sin(a) * q); b = Math.max(b, ISLET.z + Math.sin(a) * q); } return { l, r, t, b }; })();
 /** what stands where; `at` is filled in with the spot on paper. fresh: things she has not drawn yet, grow: how far the pencil is (0..1) */
 export function drawMap(cv, { seen, eye, me, yaw, camp, ranch, horse, wreck, death, treasures = [], mood = 0, sights = [], faint = [], marks = [], hand, way, sel, fresh = [], grow = 1, name }) {
   const W = cv.clientWidth, H = cv.clientHeight, k = Math.min(devicePixelRatio || 1, 2.5); if (!W || !H) return []; if (cv.width !== Math.round(W * k)) cv.width = Math.round(W * k); if (cv.height !== Math.round(H * k)) cv.height = Math.round(H * k);
@@ -37,7 +37,7 @@ export function drawMap(cv, { seen, eye, me, yaw, camp, ranch, horse, wreck, dea
   // Coral Islet coastline once spotted or visited
   const iCoast = []; for (let i = 0; i <= 72; i++) { const a = i / 72 * 6.2832, r = isletShoreR(a), x = ISLET.x + Math.cos(a) * r, z = ISLET.z + Math.sin(a) * r, on = seen.islet || eye.at(x, z); iCoast.push(on ? [X(x), Y(z)] : null); } if (iCoast.some(Boolean)) line(iCoast, 1.75, .92, 17);
   // ---- trails, dotted
-  c.lineWidth = 1.3; c.globalAlpha = .55; c.setLineDash([.5, 4.6]); for (const T of TRAILS) { const l = T.p || T; c.beginPath(); let up = true; for (let i = 0; i < l.length - 1; i++) for (let u = 0; u < 1; u += .125) { const x = l[i][0] + (l[i + 1][0] - l[i][0]) * u, z = l[i][1] + (l[i + 1][1] - l[i][1]) * u, q = eye.at(x, z) && free(X(x), Y(z), 2); q ? up ? c.moveTo(X(x), Y(z)) : c.lineTo(X(x), Y(z)) : 0; up = !q; } c.stroke(); } c.setLineDash([]); c.globalAlpha = 1;
+  c.lineWidth = 1.3; c.globalAlpha = .55; c.setLineDash([.5, 4.6]); for (const T of [...TRAILS, ...ISLE_TRAILS]) { const l = T.p || T; c.beginPath(); let up = true; for (let i = 0; i < l.length - 1; i++) for (let u = 0; u < 1; u += .125) { const x = l[i][0] + (l[i + 1][0] - l[i][0]) * u, z = l[i][1] + (l[i + 1][1] - l[i][1]) * u, q = eye.at(x, z) && free(X(x), Y(z), 2); q ? up ? c.moveTo(X(x), Y(z)) : c.lineTo(X(x), Y(z)) : 0; up = !q; } c.stroke(); } c.setLineDash([]); c.globalAlpha = 1;
   // ---- what grows where: a few strokes, well apart, never under a symbol
   const LAND = { jungle: 'M0 5C.5 2 .5 0 0-2M0-2C-2-5-5-4-6-1M0-2C2-5 5-4 6-1M0-2C-1-5 0-7 2-8', dune: 'M-8 2C-4-3 0-3 3 1M1-.500C4-3 7-2 9 1', high: 'M-6 4-1-4 2 0M0-2 3-5 8 4', marsh: 'M-3 4v-7M0 4v-10M3 4v-6M-6 4h12', meadow: 'M-3 3C-3 0-3-1-4-3M0 4C0 0 0-2 0-5M3 3C3 0 4-1 4-3', tree: 'M0 6V1M-5-1C-6-5-2-7 0-6 3-8 7-5 5-1 3 2-3 2-5-1', grass: 'M-3 2-4-2M0 2V-3M3 2 4-2' }, down = []; for (let j = -7; j < 37; j++) for (let i = -16; i < 40; i++) { const g = j * 30 + i, x = (i + .15 + .7 * hash(g, 1)) * 24 - 360, z = (j + .15 + .7 * hash(g, 2)) * 24 - 360, r = Math.hypot(x, z); if (r < CONE.R - 6 || offshore(x, z) > -24 || !eye.at(x, z)) continue; const px = X(x), py = Y(z); if (!free(px, py, 8) || down.some(q => Math.hypot(q[0] - px, q[1] - py) < 17)) continue; const id = ['jungle', 'dune', 'high', 'marsh', 'meadow'].find(q => share(q, x, z) > .45); if (!id && hash(g, 5) > .5) continue; down.push([px, py]); tick(px, py, LAND[id || (hash(g, 6) < .42 ? 'tree' : 'grass')], 1.05, .46); }
   // ---- the symbols themselves

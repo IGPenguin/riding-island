@@ -2,6 +2,7 @@
 // and vault low walls, fences, and ruins cleanly without breaking stride.
 import * as THREE from 'three';
 import { height, offshore } from './island.js';
+import { keys, palm } from './rider.js';
 const V = THREE.Vector3, { sin, cos, abs, min, max, hypot, atan2, PI } = Math, { clamp, lerp, damp } = THREE.MathUtils;
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const wrap = a => atan2(sin(a), cos(a));
@@ -27,7 +28,7 @@ export class Agility {
   /** camera vertical offset (negative lowers camera) */
   camDrop() { return this.camY; }
   /** speed cap when sneaking or crawling */
-  speedCap() { return this.stance === 'prone' ? .92 : this.stance === 'crouch' ? 1.85 : 99; }
+  speedCap() { return this.stance === 'prone' ? .92 : this.stance === 'crouch' ? 1.55 : 99; }
   /** reset stance and moves (on mount, rest, swim, etc.) */
   clear() {
     this.stance = 'stand'; this.move = null; this.down = false; this.fired = false; this.holdT = 0; this.holdSprint = false;
@@ -47,6 +48,7 @@ export class Agility {
       if (this.stance !== 'stand' || this.move) this.clear();
       this.smooth(dt); return false;
     }
+    if (this.low) s.hands.jotT = 0; // the diary can wait until she stands
     // button state: touch #bCrouch, keyboard ControlLeft/ControlRight, gamepad crouch
     const pressed = !I.frozen && (I.crouchB || I.keys.has('ControlLeft') || I.keys.has('ControlRight') || I.crouchPad);
     if (pressed && !this.down) {
@@ -309,14 +311,14 @@ export class Agility {
     return best;
   }
   startVault(R, v, c) {
-    const dur = clamp(.40 + v.h * .14 - min(R.speed, 6) * .022, .38, .62);
+    const far = hypot(v.to.x - R.pos.x, v.to.z - R.pos.z) || 1, dur = clamp(far / clamp(R.speed, 2.7, 4.6), .56, .86);
     const side = (R.phase % 1) < .5 ? 1 : -1;
     const two = v.h > 1.12 || R.speed < 2.2;
-    const peakY = max(v.topY + .16, max(R.pos.y, v.to.y) + .45);
+    const over = clamp((v.d + .06) / far, .26, .62); // when the rail is under her
     this.move = {
       k: 'vault', t: 0, dur,
       p0: R.pos.clone(), p1: v.to.clone(),
-      hand: v.hand.clone(), peakY, h: v.h,
+      hand: v.hand.clone(), over, top: v.topY, h: v.h,
       yaw0: R.yaw, yaw1: R.yaw + wrap(v.yaw - R.yaw) * .45,
       spd0: R.speed, side, two,
     };
@@ -327,15 +329,16 @@ export class Agility {
     const m = this.move;
     m.t += dt;
     const u = clamp(m.t / m.dur, 0, 1);
-    const ease = ss(0, 1, u);
+    const ease = lerp(u, ss(0, 1, u), clamp(1.15 - m.spd0 * .2, .1, .7));
     const x = lerp(m.p0.x, m.p1.x, ease), z = lerp(m.p0.z, m.p1.z, ease);
     const baseY = lerp(m.p0.y, m.p1.y, ease);
-    const arc = sin(u * PI) * max(0, m.peakY - baseY);
+    // her hips pass a hand's breadth over the rail, not her boots: the hand carries her across
+    const o = m.over, arc = max(.12, m.top - .44 - baseY) * (u < o ? sin(PI / 2 * u / o) : cos(PI / 2 * (u - o) / (1 - o)));
     R.pos.set(x, baseY + arc, z);
     R.yaw = m.yaw0 + wrap(m.yaw1 - m.yaw0) * ease;
     R.vy = 0; R.aloft = arc; R.deep = 0;
     R.root.position.copy(R.pos); R.root.rotation.set(0, R.yaw, 0);
-    R.vaultOver(u, m.hand, m.h, m.side, m.two);
+    this.vaultPose(R, u, m);
     if (u >= 1) {
       R.pos.copy(m.p1);
       R.speed = max(m.spd0 * .88, 2.4);
@@ -345,6 +348,38 @@ export class Agility {
       this.move = null;
     }
     return true;
+  }
+  /** one hand on the rail (two on a high one), hips over it, both legs swung past on the other side, and down into the knees */
+  vaultPose(R, u, m) {
+    const o = m.over, sd = m.side, q = u < o ? u / o * .5 : .5 + (u - o) / (1 - o) * .5, K = r => keys(q, r); /* q: .5 is over the rail */
+    R.begin('vault', 'ground'); R.plant = null; R.settle = .10;
+    const [hy, hz, px, rz, tx, ry] = K([[0, .92, 0, .16, 0, .14, 0], [.16, .80, -.04, .34, .08, .26, .05], [.34, .84, .02, .46, .34, .30, .20], [.50, .79, .05, .44, .62, .22, .30], [.66, .84, .02, .24, .34, .18, .16], [.84, .88, -.02, .14, .06, .16, .04], [.94, .72, -.06, .34, 0, .26, 0], [1, .84, -.03, .22, 0, .18, 0]]), k = m.two ? .62 : 1;
+    R.hips.position.set(-sd * .10 * rz * k, hy, hz); R.hips.rotation.set(px, -sd * ry * .6, sd * rz * k); R.torso.rotation.set(tx, sd * ry * .5, sd * rz * .30 * k); R.head.rotation.set(-px * .7 - tx * .3, 0, -sd * rz * .75 * k);
+    const gy = height(R.pos.x, R.pos.z) - R.pos.y;
+    for (const i of [0, 1]) {
+      const s = i ? 1 : -1, near = s === sd; /* the leg on the side they swing to goes first */
+      const [x, y, z, a] = near ? K([[0, .02, .10, .10, 0], [.16, .06, .34, .34, .2], [.34, .30, .52, .26, .5], [.50, .46, .62, .20, .7], [.66, .24, .44, .26, .3], [.84, .06, .16, .20, -.15], [.94, .02, .10, .10, 0], [1, .02, .10, .06, 0]]) : K([[0, .02, .10, -.10, .3], [.16, .02, .16, -.34, .95], [.34, .22, .50, -.30, 1.1], [.50, .38, .60, -.12, .9], [.66, .26, .50, -.04, .7], [.84, .06, .30, -.10, .5], [.94, .02, .12, -.12, .2], [1, .02, .10, -.08, 0]]);
+      R.foot(i, new V(sd * x * k + s * .085, max(gy + .0997, y), z), new V(sd * .35 * rz + s * .14, .25, 1), a, s * .08);
+    }
+    const hold = m.two ? [0, 1] : [sd > 0 ? 0 : 1], on = q > .17 && q < .70;
+    for (const i of [0, 1]) {
+      const s = i ? 1 : -1;
+      if (on && hold.includes(i)) { const p = R.own(m.hand); p.y += .045; p.x = m.two ? s * .20 : clamp(p.x, -.34, .34) * .3 - sd * .20; R.hold(i, p, palm(i, new V(0, -1, .05), new V(s * .35, 0, 1)), 'flat', new V(s * .7, .1, -.8), true); }
+      else { const w = ss(.10, .45, q) * ss(1, .70, q); R.swing(i, hold.includes(i) ? (q < .5 ? .5 : -.75 * ss(1, .74, q)) : .15 - .35 * w, .45 + .35 * w, .18 + .95 * w * k); }
+    }
+  }
+  /** on soft feet: short steps on bent legs, hips level, hands ready. Standing still she squats over the boots she stands on */
+  sneakPose(R, dt, v, t) {
+    const go = R.go; R.go = false; if (R.up || R.deep > 1.05 || !(go ? v > .14 : v > .26)) { R.walk(dt, R.up || R.deep > 1.05 ? v : min(v, .1), t); if (R.up || R.deep > 1.05) return; R.go = false; R.act = 'crouch'; R.settle = .22; R.hips.position.y -= .30; R.hips.position.z -= .07; R.hips.rotation.x += .36; R.torso.rotation.x += .24; R.head.rotation.x -= .50; for (const i of [0, 1]) { R.leg[i].pole.x += (i ? 1 : -1) * .16; if (!R.cmd[i].q) R.swing(i, .50, .72 + .02 * sin(t * 1.5), .20, .10); } return; }
+    R.go = true; const L = .50 + .36 * v, beta = .60, G = L * beta, dir = R.dir, cd = cos(dir), sd = sin(dir); R.phase = (R.phase + v / L * dt) % 1; const ph = R.phase, w = cos((ph - .03) * 2 * PI); R.begin('crouchGo', 'ground'); R.plant = null; R.st = null; R.settle = .20; R.down = [0, 0];
+    R.hips.position.set(cos((ph - beta / 2) * 2 * PI) * -.030, .705 - cos(4 * PI * (ph - .06)) * .008 - R.dip, -.05); R.hips.rotation.set(.40, w * .10 + R.spin * .02, 0, 'YXZ'); R.torso.rotation.set(.30 + sin(t * 1.5) * .008, -w * .14 + R.spin * .03, 0); R.head.rotation.set(-.60, w * .05 + R.spin * .05, 0);
+    for (const i of [0, 1]) {
+      const s = i ? 1 : -1, p = (ph + i * .5) % 1; let z, y = .0997, a = 0;
+      if (p < beta) { const q = p / beta; R.down[i] = 1; z = G * (.62 - q); a = .75 * ss(.60, 1, q); y += .10 * ss(.60, 1, q); }
+      else { const q = (p - beta) / (1 - beta), e = ss(0, 1, q); z = lerp(-G * .38, G * .62, e); a = lerp(.75, -.05, ss(0, .7, q)); y += lerp(.10, 0, e) + sin(PI * q) * .115; }
+      const x = s * .098 + z * sd; z *= cd; R.foot(i, new V(x, y + R.lay(x, z), z - .03), new V(s * .26, .04, 1), a * max(0, cd), s * .10 + dir * .25, max(0, a) * .8); R.swing(i, .46 - cos((ph + i * .5) * 2 * PI) * .15, 1.05, .20, .16);
+    }
+    R.weigh(dt, v);
   }
 }
 const exp = Math.exp;

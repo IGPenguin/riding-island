@@ -33,23 +33,27 @@ export const grow = (() => {
 export const wide = (x, z) => grow(...wideMid(x, z));
 const put = (o, x, z) => { [o.x, o.z] = wide(x, z).map(Math.round); return o; };
 export const TEMPLE = put({ y: 5.2, r0: 16, r1: 38 }, 389 * Math.cos(3.05), 389 * Math.sin(3.05));
-/** metres from the waterline: positive = out to sea, negative = inland */
-export const offshore = (x, z) => Math.hypot(x, z) - shoreR(Math.atan2(z, x));
-/** Coral Islet: a small swimmable second island off the northeast coast across a ~44m turquoise strait */
+/** Coral Islet: a second island across a strait off the northeast shore. Its own directions: u away from the big island, v to the right as one looks at it from there */
 export const ISLET = (() => {
-  const a = -.82, r = shoreR(a) + 88;
-  return { a, r, x: +(Math.cos(a) * r).toFixed(1), z: +(Math.sin(a) * r).toFixed(1), rad: 42, pool: { dx: 11, dz: -9, r: 7.5, y: 1.42 }, crag: { dx: -11, dz: 9 } };
+  const a = -.80, r = 640, c = Math.cos(a), s = Math.sin(a), at = (u, v) => [u * c - v * s, u * s + v * c], [px, pz] = at(-16, -6), [sx, sz] = at(3, 26);
+  return { a, r, c, s, x: Math.round(c * r), z: Math.round(s * r), rad: 97, pool: { dx: px, dz: pz, r: 8, y: POND_Y, k: .43, turn: .8 }, crag: { dx: sx, dz: sz, y: 6.4 } };
 })();
-export const isletShoreR = a => ISLET.rad + 4.8 * Math.sin(2 * a + .4) + 3.0 * Math.sin(3 * a + 2.1) + 1.6 * Math.sin(5 * a + .9);
+/** where a spot of the islet (u, v) is on the island's own map, and back */
+export const onIslet = (u, v) => [ISLET.x + u * ISLET.c - v * ISLET.s, ISLET.z + u * ISLET.s + v * ISLET.c];
+export const isletUV = (x, z) => { const X = x - ISLET.x, Z = z - ISLET.z; return [X * ISLET.c + Z * ISLET.s, Z * ISLET.c - X * ISLET.s]; };
+/** its coast: slow waves [how much, how often, from where], then capes and bays [how much, direction, width]: the headland under the crag, the point and the hook that hold the lagoon, the lagoon */
+const IC = [[7, 2, 2.6], [4, 3, .7], [2.2, 5, 1.9], [1.1, 9, 0]], IG = [[24, 1.42, .26], [17, -2.25, .24], [15, -.80, .26], [-30, -1.52, .33]];
+export const isletShoreR = a => { const p = a - ISLET.a; let r = ISLET.rad; for (let i = 0; i < 4; i++) r += IC[i][0] * Math.sin(IC[i][1] * p + IC[i][2]); for (let i = 0; i < 4; i++) { const d = Math.atan2(Math.sin(p - IG[i][1]), Math.cos(p - IG[i][1])) / IG[i][2]; r += IG[i][0] * Math.exp(-d * d); } return r; };
 export const isletOffshore = (x, z) => { const dx = x - ISLET.x, dz = z - ISLET.z; return Math.hypot(dx, dz) - isletShoreR(Math.atan2(dz, dx)); };
-export const anyOffshore = (x, z) => Math.min(offshore(x, z), isletOffshore(x, z));
-/** swimmable corridor between main beach and Coral Islet (plus around Coral Islet itself) */
-export function inStrait(x, z) {
-  if (isletOffshore(x, z) < 16) return true;
-  const ca = Math.cos(ISLET.a), sa = Math.sin(ISLET.a), r0 = shoreR(ISLET.a) - 10;
-  const along = x * ca + z * sa, side = Math.abs(-x * sa + z * ca);
-  return along > r0 && along < ISLET.r + 56 && side < 38;
-}
+const main = (x, z) => Math.hypot(x, z) - shoreR(Math.atan2(z, x)), isleNear = (x, z, r = 190) => x > ISLET.x - r && x < ISLET.x + r && z > ISLET.z - r && z < ISLET.z + r;
+let both = false;
+/** while the big island is being planted it is alone in the sea, so every plant stands where it always stood; from then on both count */
+export const twoIslands = () => { both = true; };
+/** metres from the waterline: positive = out to sea, negative = inland */
+export const offshore = (x, z) => { const s = main(x, z); return both && s > 0 && isleNear(x, z) ? Math.min(s, isletOffshore(x, z)) : s; };
+export const anyOffshore = (x, z) => { const s = main(x, z); return s > 0 && isleNear(x, z) ? Math.min(s, isletOffshore(x, z)) : s; };
+/** the water one can swim across: between the two shores, and all round the islet */
+export const inStrait = (x, z) => { if (!isleNear(x, z, 260)) return false; const io = isletOffshore(x, z); return io < 17 || io + main(x, z) < 92; };
 /** the reef off Wreck Beach (reef.js): a bowl in the sandy shelf, deep enough to dive. Middle and reach */
 export const REEF = (() => { const a = .475, r = shoreR(a) + 38; return { x: Math.cos(a) * r, z: Math.sin(a) * r, r: 32 }; })();
 const bowl = (x, z, b) => { const X = x - REEF.x, Z = z - REEF.z, d = X * X + Z * Z; if (d > REEF.r * REEF.r) return b; const k = ss(1, .52, Math.sqrt(d) / REEF.r); return b + (-6.2 + 1.5 * noise(x * .10 + 3, z * .10 + 8) - b) * k; };
@@ -65,9 +69,10 @@ export function noise(x, y) {
 export const fbm = (x, y) => noise(x, y) * .55 + noise(x * 2.1 + 9, y * 2.1) * .28 + noise(x * 4.3, y * 4.3 + 5) * .17;
 export const smooth = ss;
 export const pondEdge = a => 25 + 4 * Math.sin(2 * a + 1) + 2.2 * Math.sin(3 * a + 4) + Math.sin(7 * a);
-/** two fresh waters: the oasis at the foot of the volcano and a lagoon in the marsh. Distance to the nearest bank, negative = in the water */
-export const LAGOON = put({ k: 1.45, turn: 1.9 }, 178, -108), OASIS = put({ k: 1, turn: 0 }, 108, 4);
-export const fresh = (x, z) => { const X = x - LAGOON.x, Z = z - LAGOON.z; const x0 = x - OASIS.x, z0 = z - OASIS.z; return Math.min(Math.hypot(x0, z0) - pondEdge(Math.atan2(z0, x0)), Math.hypot(X, Z) - LAGOON.k * pondEdge(Math.atan2(Z, X) + LAGOON.turn)); };
+/** three fresh waters: the oasis at the foot of the volcano, a lagoon in the marsh, the spring on the islet. Distance to the nearest bank, negative = in the water */
+export const LAGOON = put({ k: 1.45, turn: 1.9 }, 178, -108), OASIS = put({ k: 1, turn: 0 }, 108, 4), SPRING = { k: ISLET.pool.k, turn: ISLET.pool.turn, x: ISLET.x + ISLET.pool.dx, z: ISLET.z + ISLET.pool.dz };
+const bankOf = (q, x, z) => { const X = x - q.x, Z = z - q.z; return Math.hypot(X, Z) - q.k * pondEdge(Math.atan2(Z, X) + q.turn); };
+export const fresh = (x, z) => { const d = Math.min(bankOf(OASIS, x, z), bankOf(LAGOON, x, z)); return isleNear(x, z) ? Math.min(d, bankOf(SPRING, x, z)) : d; };
 
 // ---- the lie of the land -----------------------------------------------------
 /** places with a character of their own: centre and reach in metres */
@@ -86,10 +91,10 @@ export const CAVE = { x: 318, z: 165, y: 10.2, a: .26, s: 1.3 }; const cC = Math
 export function mound(x, z) { const dx = x - CAVE.x, dz = z - CAVE.z; if (dx * dx + dz * dz > 11000) return 0; const w = (noise(x * .035 + 11, z * .035 + 3) - .5) * 16, X = dx * cS - dz * cC + w, Z = dx * cC + dz * cS + w * .6; return Math.min(1, Math.exp(-((X / 31) ** 2) - ((Z + 25) / (Z < -25 ? 33 : 25)) ** 2) + .50 * Math.exp(-(((X - 33) / 19) ** 2) - ((Z + 14) / 21) ** 2)) * ss(17, -5, Z); }
 /** 1 where the floor of the cave and the yard in front of it are level */
 function court(x, z) { const dx = x - CAVE.x, dz = z - CAVE.z; if (dx * dx + dz * dz > 2500) return 0; const s = CAVE.s, X = Math.abs(dx * cS - dz * cC), Z = dx * cC + dz * cS, d = Math.min((Math.hypot(X / (5.1 * s), (Z + .9 * s) / (6.7 * s)) - 1) * 5.1 * s, Math.max(X - 3 * s - .55 * Math.max(0, Z - 8 * s), Z - 23, 1.5 * s - Z)); return ss(5.4 + 9 * ss(9, 20, Z), 2.2, d); }
-let mesh = null;
+let mesh = null, meshI = null;
 /** once the ground mesh exists, everything stands on that exact surface: feet never hover over or sink into a rib of rock */
-export const standOn = m => { mesh = m; };
-function onMesh(x, z, r, R, a) { const { P, A, n, k0, K } = mesh, u = (a + Math.PI) / 6.283185307 * A, i = Math.min(A - 1, Math.floor(u)), f = u - i, q = (1 - r / (R - 2)) * K, k = Math.min(K - 1, Math.floor(q)), g = q - k, at = (I, k) => P[(I * n + k0 + k) * 3 + 1], h00 = at(i, k), h01 = at(i, k + 1), h10 = at(i + 1, k), h11 = at(i + 1, k + 1); return f + g < 1 ? h00 + (h10 - h00) * f + (h01 - h00) * g : h11 + (h01 - h11) * (1 - f) + (h10 - h11) * (1 - g); }
+export const standOn = (m, islet) => { if (islet) meshI = m; else mesh = m; };
+function onMesh(mesh, r, R, a) { const { P, A, n, k0, K } = mesh, u = (a + Math.PI) / 6.283185307 * A, i = Math.min(A - 1, Math.floor(u)), f = u - i, q = (1 - r / (R - 2)) * K, k = Math.min(K - 1, Math.floor(q)), g = q - k, at = (I, k) => P[(I * n + k0 + k) * 3 + 1], h00 = at(i, k), h01 = at(i, k + 1), h10 = at(i + 1, k), h11 = at(i + 1, k + 1); return f + g < 1 ? h00 + (h10 - h00) * f + (h01 - h00) * g : h11 + (h01 - h11) * (1 - f) + (h10 - h11) * (1 - g); }
 // ---- the volcano -------------------------------------------------------------
 /** The volcano stands in the middle of the island. Three gullies carry its lava when it is angry; how far depends on its mood (0..1). */
 export const GULLY = [2.35, 3.95, 5.45], REACH = [1, .78, .9];
@@ -113,35 +118,41 @@ function cone(x, z, h) {
 }
 /** how much (0..1) a spot on his flanks belongs to the high woods: a wandering belt well under the bare top and well above the plain, in patches, never by a gully */
 export function pines(x, z) { const r = Math.hypot(x, z); if (r < 50 || r > 146) return 0; const w = r + (noise(x * .03 + 70, z * .03) - .5) * 30, k = ss(54, 70, w) * ss(136, 116, w); return k <= 0 ? 0 : k * ss(.36, .52, fbm(x * .021 + 61, z * .021 + 12)) * ss(1.5, 2.6, inGully(x, z, r)[0]); }
-export function isletHeight(x, z, sea) {
-  const dx = x - ISLET.x, dz = z - ISLET.z, d = Math.hypot(dx, dz);
-  if (d > 76) return sea;
-  const io = d - isletShoreR(Math.atan2(dz, dx));
-  if (io >= 0) {
-    const shelf = Math.max(-5.8, -.105 * io);
-    return Math.max(sea, shelf * ss(28, 0, io) + sea * (1 - ss(28, 0, io)));
-  }
-  const inl = -io;
-  let h = inl < 13 ? .095 * inl : 1.235 + .045 * Math.min(inl - 13, 30);
-  h += ss(8, 22, inl) * (fbm(x * .065 + 13, z * .065 + 7) * 1.65 - .35);
-  // scenic coral-limestone crag on the west/southwest crest with a flat shrine dais at the top
-  const cx = dx - ISLET.crag.dx, cz = dz - ISLET.crag.dz, cd = Math.hypot(cx, cz);
-  const crag = Math.exp(-((cd / 15.5) ** 2)) * 8.4 + Math.exp(-((cd / 8.5) ** 2)) * 1.4;
-  h += crag * ss(2, 12, inl);
-  if (cd < 7.2) h += (9.6 - h) * ss(7.2, 4.4, cd);
-  // sheltered fresh spring pool on the east terrace
-  const px = dx - ISLET.pool.dx, pz = dz - ISLET.pool.dz, pd = Math.hypot(px, pz);
-  if (pd < ISLET.pool.r + 5) {
-    const w = ss(ISLET.pool.r + 5, ISLET.pool.r - 1.5, pd);
-    const basin = ISLET.pool.y + .18 - ss(ISLET.pool.r, 1.5, pd) * 1.05;
-    h = h * (1 - w) + basin * w;
-  }
+// ---- the islet ---------------------------------------------------------------
+const gauss = (d, w) => Math.exp(-((d / w) ** 2)), oval = (u, v, U, V, a, b) => Math.hypot((u - U) / a, (v - V) / b);
+/** how deep the sea is round it: a shelf, and off the lagoon a flat of sand and coral before it falls away */
+const isleBed = (io, p) => { const l = gauss(wrap(p + 1.52), .62), d = Math.max(0, io), a = .088 * d, b = Math.min(.075 * d, .95 + .012 * d) + .22 * Math.max(0, d - 34); return -Math.min(6.6, a + (b - a) * l); };
+/** the way up: u, v, height. From the spring to the shrine, round the back of the crag, and out on top */
+export const ISLE_WAY = [[-9, 9, 2.9], [-3, 15.5, 4.7], [1, 20, 6.4], [-10, 32, 7.0], [-20, 43, 8.0], [-22, 56, 9.2], [-15, 67, 11.0], [-3, 69, 13.4], [7, 63, 15.8], [10, 57, 16.6]];
+const SHELF = 2.7, lump = (u, v, U, V, a, b, w) => 1.02 - Math.hypot((u - U) / a, (v - V) / b) + w;
+/** the crag, 0..1: a peak over the shrine, a shoulder on the side of the strait, and a spur that runs out to the headland */
+const crags = (u, v) => { const w = (fbm(u * .055 + 31, v * .055 + 7) - .5) * .46 + (noise(u * .17 + 5, v * .17) - .5) * .12; return [lump(u, v, 11, 55, 25, v > 55 ? 22 : 25, w), lump(u, v, -17, 60, 22, 22, w), lump(u, v, 17, 77, 14, 14.5, w * .7)]; };
+export const isleCrag = (u, v) => u < -46 || u > 44 || v < 22 || v > 104 ? 0 : Math.max(0, ...crags(u, v));
+export function isleLand(x, z, io = isletOffshore(x, z)) {
+  const [u, v] = isletUV(x, z), inl = -io, n1 = fbm(x * .05 + 13, z * .05 + 7); let h = inl < 24 ? .056 * inl : 1.344 + .026 * Math.min(inl - 24, 60);
+  h += ss(15, 40, inl) * (n1 * 3.2 - 1.0) + ss(12, 26, inl) * ss(60, 30, inl) * .7 * noise(x * .08, z * .08);
+  { const w = ss(26, 62, u) * ss(9, 24, inl) * ss(52, 20, v); if (w > 0) h += w * (.5 + 2.1 * noise(x * .075 + 3, z * .075) * (.5 + noise(x * .19, z * .19 + 6))); } // hummocks where the wind comes from
+  h += 3.4 * gauss(oval(u, v, -46, -62, 1, 1), 19) * ss(6, 20, inl); // a knoll with palms on the hook
+  const [m1, m2, m3] = u < -46 || u > 44 || v < 22 || v > 104 ? [0, 0, 0] : crags(u, v), c = Math.max(15.8 * ss(0, .50, m1) + 1.6 * ss(.4, .9, m1) * n1, 8.6 * ss(0, .46, m2), 9.4 * ss(0, .5, m3)) - 2.2 * ss(.60, .80, noise(u * .11 + 60, v * .11 + 4)) * ss(0, .3, m1);
+  if (c > .05) { const t = c / SHELF + (noise(x * .06 + 3, z * .06) - .5) * .7, i = Math.floor(t), f = t - i, k = ss(.6, 2.4, c); h += (c + ((i + ss(.52, .90, f)) * SHELF - t * SHELF) * .82 * k - h * .55 * ss(0, 6, c)) * ss(2, 12, inl); } // laid down in beds, so it wears away in steps
+  { const q = oval(u, v, 3, 26, 1, 1); if (q < 15) h += (ISLET.crag.y - h) * ss(14.5, 8.8, q); } // the terrace of the shrine
+  { const W = ISLE_WAY; let b = 99, y = 0; for (let i = 1; i < W.length; i++) { const [a, c_, y0] = W[i - 1], [d, e, y1] = W[i], X = d - a, Z = e - c_, k = Math.min(1, Math.max(0, ((u - a) * X + (v - c_) * Z) / (X * X + Z * Z))), l = Math.hypot(u - a - X * k, v - c_ - Z * k); if (l < b) { b = l; y = y0 + (y1 - y0) * k; } } if (b < 6) h += (y - h) * ss(5.6, 1.5, b); }
+  { const q = oval(u, v, 10, 57, 1, 1); if (q < 8) h += (16.6 - h) * ss(8, 3.5, q); } // a flat place on top to look out from
+  if (v > 86 && u < 26 && u > -9) { const q = Math.min(oval(u, v, 15, 99.5, 5.9, 5.0), Math.max(Math.abs(v - 101.2 - .16 * (u - 6) + .5 * Math.sin(u * .5)) / 2.0, (u - 15) / 3, (-4 - u) / 4 + 1)); h += (.42 + .34 * ss(4, 14, u) - h) * ss(1.35, .95, q) * ss(-9, -3, u); } // the floor of the grotto and the way in
+  const d = bankOf(SPRING, x, z); if (d < 13) { const w = ss(1.5, 13, d); h = h * w + (POND_Y + .1 + Math.max(0, d) * .07) * (1 - w); if (d < 1.5) h = Math.min(h, POND_Y + .19 - ss(1.5, -7, d) * 1.45); }
   return h;
 }
+/** what grows and lies on a spot of it: jungle in the hollow, meadow on the heath, rock on the crag, the way the ground's shader counts them (jungle, meadow, high, marsh) */
+export function isleKind(x, z) { const [u, v] = isletUV(x, z), w = (noise(x * .07 + 4, z * .07) - .5) * .5, j = ss(1.15, .60, oval(u, v, -20, 1, 40, 33) + w), hi = ss(.03, .22, isleCrag(u, v)); return [Math.max(j, .75 * ss(1.1, .6, oval(u, v, -46, -60, 24, 22) + w)) * (1 - hi * .6), ss(1.2, .6, oval(u, v, 52, -8, 40, 46) + w) * (1 - j), hi, 0]; }
+function isletHeight(x, z, s, sea) {
+  if (!isleNear(x, z)) return sea; const dx = x - ISLET.x, dz = z - ISLET.z, r = Math.hypot(dx, dz), a = Math.atan2(dz, dx), R = isletShoreR(a), io = r - R; if (io > 72) return sea;
+  if (meshI && r < R - 2.01) return onMesh(meshI, r, R, a); if (io < 0) return isleLand(x, z, io);
+  return Math.max(sea, isleBed(io, a - ISLET.a)) - .9 * ss(9, 24, Math.min(s, io)) * ss(72, 50, io);
+}
 export function height(x, z) {
-  if (mesh) { const r = Math.hypot(x, z), a = Math.atan2(z, x), R = shoreR(a); if (r < SUM) { const s = summit(x, z); return r < SUM - 4 ? s : s + (onMesh(x, z, r, R, a) - s) * ss(SUM - 4, SUM, r); } if (r < R - 2.01) return onMesh(x, z, r, R, a); }
-  const s = offshore(x, z), inl = -s;
-  if (s > 0) return isletHeight(x, z, bowl(x, z, Math.max(-7, -.055 * s)));
+  if (mesh) { const r = Math.hypot(x, z), a = Math.atan2(z, x), R = shoreR(a); if (r < SUM) { const s = summit(x, z); return r < SUM - 4 ? s : s + (onMesh(mesh, r, R, a) - s) * ss(SUM - 4, SUM, r); } if (r < R - 2.01) return onMesh(mesh, r, R, a); }
+  const s = main(x, z), inl = -s;
+  if (s > 0) return isletHeight(x, z, s, bowl(x, z, Math.max(-7, -.055 * s)));
   let h = inl < 26 ? .055 * inl : 1.43 + .02 * Math.min(inl - 26, 90);
   const k = ss(24, 60, inl), far = ss(40, 95, inl), marsh = share('marsh', x, z);
   h += k * (1 - marsh * .8) * (fbm(x * .035 + 7, z * .035) * 3.4 - .6) + ss(18, 34, inl) * ss(60, 36, inl) * (.35 + .9 * noise(x * .06, z * .06));
@@ -169,23 +180,31 @@ export const wavePhase = (a, t) => t / T + wob(a);
 // open water, on top of the waves that run up the beach: two trains of chop and one long swell. A storm (uSea, 0..1) only makes them higher, never faster, so nothing jumps
 const peak = c => Math.exp(Math.sin(c) - 1) * 1.8 - .84;
 const chop = (x, z, s, t, S) => s < 14 ? 0 : ss(14, 60, s) * ((.09 + .36 * S) * peak(x * .31 + z * .17 + t * 1.5) + (.07 + .27 * S) * peak(x * -.14 + z * .36 + t * 1.3)) + ss(30, 120, s) * (.10 + .55 * S) * Math.sin(x * .078 - z * .055 + t * .78);
-export function waterY(x, z, t) {
-  const a = Math.atan2(z, x), s = Math.hypot(x, z) - shoreR(a), S = sky.uSea.value;
-  const p0 = wavePhase(a, t), n0 = Math.floor(p0), q = p0 - n0, A = .36 * setAmp(n0, a) * lobes(n0, a) * (1 + .25 * S);
+/** what the waves do at s metres from a shore, in direction a; e: how open to the sea that shore is */
+const swell = (s, a, t, S, e) => {
+  const p0 = wavePhase(a, t), n0 = Math.floor(p0), q = p0 - n0, A = .36 * setAmp(n0, a) * lobes(n0, a) * (1 + .25 * S) * (.55 + .45 * e);
   const L = -.05 + A * (q < .3 ? Math.sin(q / .3 * TAU / 4) : Math.cos((q - .3) / .7 * TAU / 4));
   let y = L * Math.exp(-Math.max(s, 0) / 10);
   if (s > 0) {
     const P = sig(s) + p0, n = Math.floor(P + .5), f = P - n, near = ss(34, 10, s);
     const w = f < 0 ? .17 - .10 * near : .19;
-    const amp = ss(-2, 24, s) * (.42 + .62 * Math.exp(-(((s - 25) / 20) ** 2))) * (1 + 1.15 * S);
-    y += amp * (setAmp(n, a) * Math.exp(-((f / w) ** 2)) - .25) + chop(x, z, s, t, S);
+    const amp = ss(-2, 24, s) * (.42 + .62 * Math.exp(-(((s - 25) / 20) ** 2))) * (1 + 1.15 * S) * e;
+    y += amp * (setAmp(n, a) * Math.exp(-((f / w) ** 2)) - .25);
   }
+  return y;
+};
+/** how much a place belongs to the islet's own surf, and how open its shore is there: the strait and the lagoon lie quiet */
+const isleSea = (s, io) => ss(-14, 14, s - io) * ss(66, 44, io), isleOpen = p => .38 + .62 * ss(-.25, .75, Math.cos(p - .1));
+export function waterY(x, z, t) {
+  const a = Math.atan2(z, x), s = Math.hypot(x, z) - shoreR(a), S = sky.uSea.value; let y = swell(s, a, t, S, 1) + (s > 0 ? chop(x, z, s, t, S) : 0);
+  if (s > 0 && isleNear(x, z)) { const dx = x - ISLET.x, dz = z - ISLET.z, b = Math.atan2(dz, dx), io = Math.hypot(dx, dz) - isletShoreR(b), k = isleSea(s, io); if (k > 0) { const e = isleOpen(b - ISLET.a); y += (swell(io, b, t, S, e) + (io > 0 ? chop(x, z, io, t, S) * (.4 + .6 * e) : 0) - y) * k; } }
   return y;
 }
 
+const nearShore = (x, z) => { const a = Math.atan2(z, x), s = Math.hypot(x, z) - shoreR(a); if (s > 0 && isleNear(x, z)) { const b = Math.atan2(z - ISLET.z, x - ISLET.x), io = isletOffshore(x, z); if (isleSea(s, io) > .5) return [io, b]; } return [s, a]; };
 /** which wave stands over a place: the whole number goes up by one the moment a crest gets there. Close to the beach it is the moment the water arrives */
-export const crestAt = (x, z, t) => { const a = Math.atan2(z, x), s = Math.hypot(x, z) - shoreR(a), p = wavePhase(a, t); return s > 1 ? sig(s) + p : p - .22; };
-export const crestSize = (x, z, t) => { const a = Math.atan2(z, x); return setAmp(Math.floor(crestAt(x, z, t) + .5), a); };
+export const crestAt = (x, z, t) => { const [s, a] = nearShore(x, z), p = wavePhase(a, t); return s > 1 ? sig(s) + p : p - .22; };
+export const crestSize = (x, z, t) => setAmp(Math.floor(crestAt(x, z, t) + .5), nearShore(x, z)[1]);
 
 export const GLSL_WAVES = /* glsl */`
 #define TAU 6.2831853
@@ -193,7 +212,12 @@ uniform float uSea;
 float capeR(float a){float d=atan(sin(a-${CAPE.a}),cos(a-${CAPE.a}))/${CAPE.w};return ${CAPE.A.toFixed(1)}*exp(-d*d);}
 float shoreR(float a){return ${(290 * WIDE).toFixed(2)}${R.map(([k, n, p]) => `+${(k * WIDE).toFixed(3)}*sin(${n.toFixed(1)}*a+${p.toFixed(2)})`).join('')}+capeR(a);}
 float bedY(float s){return max(-7.,-.055*s);}
-float isletBed(vec2 p){vec2 d=p-vec2(${ISLET.x.toFixed(1)},${ISLET.z.toFixed(1)});float l=length(d);if(l>76.)return -9.;float a=atan(d.y,d.x),io=l-(${ISLET.rad.toFixed(1)}+4.8*sin(2.*a+.4)+3.0*sin(3.*a+2.1)+1.6*sin(5.*a+.9));return io<0.?-.095*io:max(-6.5,-.105*io);}
+const vec4 ISLE=vec4(${ISLET.x}.,${ISLET.z}.,${ISLET.c.toFixed(5)},${ISLET.s.toFixed(5)});
+float isleG(float p,float w){float d=atan(sin(p),cos(p))/w;return exp(-d*d);}
+float isleR(float a){float p=a-(${ISLET.a.toFixed(3)});return ${ISLET.rad.toFixed(1)}${IC.map(([k, n, q]) => `+${k.toFixed(2)}*sin(${n.toFixed(1)}*p+${q.toFixed(2)})`).join('')}${IG.map(([k, c, w]) => `+(${k.toFixed(1)})*isleG(p-(${c.toFixed(3)}),${w.toFixed(3)})`).join('')};}
+float isleBed(float io,float a){if(io<0.)return -.056*io;float l=isleG(a-(${(ISLET.a - 1.52).toFixed(3)}),.62),d=max(0.,io);return -min(6.6,mix(.088*d,min(.075*d,.95+.012*d)+.22*max(0.,d-34.),l));}
+float isleSea(float s,float io){return smoothstep(-14.,14.,s-io)*(1.-smoothstep(44.,66.,io));}
+float isleOpen(float a){return .38+.62*smoothstep(-.25,.75,cos(a-(${(ISLET.a + .1).toFixed(3)})));}
 float wob(float a){return .32*sin(3.*a)+.2*sin(7.*a+1.)+.1*sin(13.*a+2.);}
 float sig(float s){return s/34.+1.2*(1.-exp(-s/24.));}
 float setAmp(float n,float a){return .72+.28*sin(n*2.4+2.*a)*cos(n*1.1+5.*a);}
@@ -205,21 +229,22 @@ float soaked(float a,float t){float p=t/${T.toFixed(1)}+wob(a),n=floor(p),q=p-n;
   float cur=.36*setAmp(n,a)*lobes(n,a)*(q<.3?0.:1.-.5*(q-.3)),prev=.36*setAmp(n-1.,a)*lobes(n-1.,a)*(.65-.5*q);return max(cur,prev)*(1.+.25*uSea);}
 // returns y, x = position in wave cycle (-.5 front .. .5 back), z = wave strength
 float phaseOf(float s,float a,float t){return sig(max(s,0.))+t/${T.toFixed(1)}+wob(a);}
-vec3 wave(float s,float a,float t){
-  float y=runup(a,t)*exp(-max(s,0.)/10.);
+vec3 waveE(float s,float a,float t,float E){
+  float y=(runup(a,t)+.05)*(.55+.45*E)*exp(-max(s,0.)/10.)-.05*exp(-max(s,0.)/10.);
   float P=sig(max(s,0.))+t/${T.toFixed(1)}+wob(a),n=floor(P+.5),f=P-n,near=smoothstep(34.,10.,s);
   float w=f<0.?.17-.10*near:.19;
-  float amp=smoothstep(-2.,24.,s)*(.42+.62*exp(-(s-25.)*(s-25.)/400.))*(1.+1.15*uSea);
+  float amp=smoothstep(-2.,24.,s)*(.42+.62*exp(-(s-25.)*(s-25.)/400.))*(1.+1.15*uSea)*E;
   float g=setAmp(n,a),e=exp(-f*f/(w*w));
   if(s>0.)y+=amp*(g*e-.25);
   return vec3(f,y,g);
 }
+vec3 wave(float s,float a,float t){return waveE(s,a,t,1.);}
 // open water: x how high it adds up, y how much of a crest this is (0..1)
 float peak(float c){return exp(sin(c)-1.);}
 vec2 chop(vec2 p,float s,float t){float c1=peak(dot(p,vec2(.31,.17))+t*1.5),c2=peak(dot(p,vec2(-.14,.36))+t*1.3),A=.09+.36*uSea,B=.07+.27*uSea;
   return vec2(smoothstep(14.,60.,s)*(A*(c1*1.8-.84)+B*(c2*1.8-.84))+smoothstep(30.,120.,s)*(.10+.55*uSea)*sin(dot(p,vec2(.078,-.055))+t*.78),(c1*A+c2*B)/(A+B));}
 /* the level of the sea at a place: the very sum that waterY adds up for the game */
-float seaY(vec2 p,float t){float a=atan(p.y,p.x),s=length(p)-shoreR(a);return wave(s,a,t).y+chop(p,s,t).x;}`;
+float seaY(vec2 p,float t){float a=atan(p.y,p.x),s=length(p)-shoreR(a),y=wave(s,a,t).y+chop(p,s,t).x;vec2 q=p-ISLE.xy;if(s>0.&&dot(q,q)<36100.){float b=atan(q.y,q.x),io=length(q)-isleR(b),k=isleSea(s,io),E=isleOpen(b);if(k>0.)y=mix(y,waveE(io,b,t,E).y+chop(p,io,t).x*(.4+.6*E),k);}return y;}`;
 
 // ---- shared sky ------------------------------------------------------------
 export const sky = {

@@ -73,12 +73,12 @@ export const WEAPON_ITEMS = {
 };
 
 export const WEAPON_RECIPES = [
-  { id: 'bandage', name: 'Bandages', g: 'Camp', n: 2, need: { cloth: 1 }, note: 'Stops bleeding and mends wounds' },
+  { id: 'bandage', name: 'Bandages', g: 'Camp', n: 2, need: { cloth: 1 }, note: 'Sailcloth, boiled and rolled' },
   { id: 'bandage2', name: 'Leaf bandages', out: 'bandage', g: 'Camp', n: 1, need: { fronds: 2, fur: 1 }, note: 'Rough, but it binds a wound' },
-  { id: 'buckler', g: 'Tools', n: 1, need: { wood: 2, hide: 2, hair: 2 }, once: 1, note: 'A round shield for the left arm. Good for turning a blade.' },
-  { id: 'warclub', g: 'Tools', n: 1, need: { wood: 2, stone: 2, hide: 1 }, once: 1, note: 'Hardwood studded with flint. Knocks raiders out cold.' },
-  { id: 'hornbow', g: 'Tools', n: 1, need: { wood: 2, hide: 2, hair: 4, fur: 1 }, once: 1, tool: 'axe', note: 'Compact laminated recurve. Faster draw, great from the saddle.' },
-  { id: 'bolts', g: 'Tools', n: 6, need: { wood: 1, stone: 1 }, when: s => s.items.crossbow > 0 || s.items.arbalest > 0 || s.items.bolts > 0, note: 'Heavy stone-tipped crossbow bolts' },
+  { id: 'buckler', g: 'Tools', n: 1, need: { wood: 2, hide: 2, hair: 2 }, once: 1, note: 'Driftwood, for the left arm' },
+  { id: 'warclub', g: 'Tools', n: 1, need: { wood: 2, stone: 2, hide: 1 }, once: 1, note: 'Hard wood, flint teeth' },
+  { id: 'hornbow', g: 'Tools', n: 1, need: { wood: 2, hide: 2, hair: 4, fur: 1 }, once: 1, tool: 'axe', note: 'Short and quick, for the saddle' },
+  { id: 'bolts', g: 'Tools', n: 6, need: { wood: 1, stone: 1 }, when: s => s.items.crossbow > 0 || s.items.arbalest > 0 || s.items.bolts > 0, note: 'Short, heavy, tipped with stone' },
 ];
 
 export const WEAPON_TOOLS = ['cutlass', 'scimitar', 'machete', 'kukri', 'longsword', 'rapier', 'excalibur', 'pike', 'trident', 'boardaxe', 'pickaxe', 'mattock', 'warclub', 'crossbow', 'arbalest', 'hornbow', 'lavabow'];

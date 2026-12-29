@@ -3,6 +3,9 @@
 import * as THREE from 'three';
 import { Kit, kitMat, strawMat } from './dress.js';
 import { tint, soften } from './dye.js';
+import { lame, strap, clasp, hide, along, upright, near, BRASS } from './armour.js';
+import { knighthelm, hidehelm, plume } from './helms.js';
+import { JUTE, WOVEN, GLOSS } from './stuffs.js';
 const { PI, sin, cos, abs, max, min, hypot, sqrt, sign } = Math, V = THREE.Vector3, v = (x = 0, y = 0, z = 0) => new V(x, y, z), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, RAD = PI / 180;
 /** kinds of stuff, see KINDS in dress.js */
 const CLOTH = .02, LEATHER = 1, PALM = 6, WOOD = 8, COCO = 9, PLAIN = 10;
@@ -78,7 +81,7 @@ export const HEADS = {
   eyepatch: kept('eyepatch', (K, F, R) => {
     const wt = onHead(K), dark = [...lin('#1c120c'), LEATHER], el = a => 12 - 14 * sin((a + 9) * RAD), n = 56, L = loop(R, el, n, .0030); tube(K, Array.from({ length: n + 1 }, (_, i) => { const q = L[i % n]; return C.clone().addScaledVector(q.d, q.r); }), .0019, dark, wt, 6);
     const A = 16.5, E = 4.8, o = spot(R, A, E), f = frame(out(A * .55, 0)), edge = g => { const c = cos(g), s_ = sin(g); return [c * .0215, s_ * (s_ > 0 ? .0165 : .0195) * (1 - .10 * c)]; }, lay = (x, y, z) => { const d = o.clone().addScaledVector(f.x, x).addScaledVector(f.y, y).sub(C).normalize(); return C.clone().addScaledVector(d, reach(skull(R), C, d) + z); };
-    K.sheet(24, 6, (u, t) => { const [x, y] = edge(u * 2 * PI), k = 1 - t, r = lay(x, y, .0016); return lay(x * k, y * k, 0).lerp(o.clone().addScaledVector(f.x, x * k).addScaledVector(f.y, y * k).addScaledVector(f.z, .0075), ss(0, .35, t)).lerp(r, t === 0 ? 1 : 0).toArray(); }, (u, t) => t < .1 ? [...lin('#0d0806'), LEATHER] : dark, wt, true);
+    K.sheet(24, 6, (u, t) => { const [x, y] = edge(u * 2 * PI), k = 1 - t, r = lay(x, y, .0016); return lay(x * k, y * k, 0).lerp(o.clone().addScaledVector(f.x, x * k).addScaledVector(f.y, y * k).addScaledVector(f.z, .0042), ss(0, .35, t)).lerp(r, t === 0 ? 1 : 0).toArray(); }, (u, t) => t < .1 ? [...lin('#0d0806'), LEATHER] : dark, wt, true);
   }),
   /** two gold rings, one in each ear */
   earring: kept('earring', (K, F, R) => {
@@ -128,16 +131,14 @@ export const BANDS = {
     const { ax, wt, at } = wrist(K, F, R), n = 19, c = ['#f6efe6', '#efe2dc', '#e9ebe6'].map(h => [...lin(h), PEARL]); tube(K, Array.from({ length: 29 }, (_, i) => at(i / 28 * 2 * PI, .0026)[0]), .0008, [...lin('#cfc3ae'), PLAIN], wt, 4);
     for (let i = 0; i < n; i++) { const [p, d] = at(i / n * 2 * PI, .0032), r = .0040 + .0005 * sin(i * 2.4), x = v().crossVectors(d, ax).normalize(); K.sheet(9, 6, (u, w) => { const g = u * PI * 2, e = w * PI; return p.clone().addScaledVector(x, cos(g) * sin(e) * r).addScaledVector(ax, sin(g) * sin(e) * r).addScaledVector(d, cos(e) * r).toArray(); }, c[i % 3], wt, true); }
   }),
+  /** two rows of coral, set close, with a pearl now and then */
   coralcuffs: kept('coralcuffs', (K, F, R) => {
-    const { ax, wt, at } = wrist(K, F, R), c = [...lin('#e26a58'), PEARL], cream = [...lin('#f4e2cf'), PEARL];
-    for (const off of [-.012, .004]) {
-      tube(K, Array.from({ length: 37 }, (_, i) => at(i / 36 * 2 * PI, .0028, off)[0]), .0022, [...lin('#b89b72'), CLOTH], wt, 4);
-      for (let i = 0; i < 12; i++) { const [p, d] = at(i / 12 * 2 * PI, .0040, off), x = v().crossVectors(d, ax).normalize(), r = .0042; K.sheet(8, 5, (u, w) => { const g = u * PI * 2, e = w * PI; return p.clone().addScaledVector(x, cos(g) * sin(e) * r).addScaledVector(ax, sin(g) * sin(e) * r * .85).addScaledVector(d, cos(e) * r * .9).toArray(); }, i % 3 === 0 ? cream : c, wt, true); }
-    }
+    const { ax, wt, at } = wrist(K, F, R), c = ['#c9402f', '#dd6a50', '#b83526'].map(h => [...lin(h), GLOSS]), pale = [...lin('#f1e2d2'), GLOSS]; for (const [k, off] of [-.020, -.0085, .003].entries()) for (let i = 0; i < 21; i++) { const [p, d] = at((i + k * .5) / 21 * 2 * PI, .0030, off + .0008 * sin(i * 2.7 + k)), x = v().crossVectors(d, ax).normalize(), q = (i + k * 3) % 7 === 0, r = .0050 + .0006 * sin(i * 3.1 + k); K.sheet(8, 5, (u, w) => { const g = u * PI * 2, e = w * PI, l = q ? 1 : 1 + .10 * sin(g * 3 + i); return p.clone().addScaledVector(x, cos(g) * sin(e) * r * l).addScaledVector(ax, sin(g) * sin(e) * r * 1.15 * l).addScaledVector(d, cos(e) * r * .9).toArray(); }, q ? pale : c[(i + k) % 3], wt, true); }
   }),
+  /** two bands from a small loom and a plait between them, the ends tied */
   wovenbands: kept('wovenbands', (K, F, R) => {
-    const { wt, at } = wrist(K, F, R), cols = ['#d99e42', '#388688', '#c95246'].map(h => [...lin(h), CLOTH]);
-    for (let k = 0; k < 3; k++) tube(K, Array.from({ length: 49 }, (_, i) => { const g = i / 48 * 2 * PI; return at(g, .0028 + .0010 * cos(g * 7 + k * 2.1), (k - 1) * .0075 + .0016 * sin(g * 7 + k * 2.1))[0]; }), .0022, cols[k], wt, 5);
+    const { wt, at } = wrist(K, F, R), fr = along(R, 'LeftForeArm', 'LeftHand', v(0, 1, 0)), T = near(F, p => p.x > .40 && p.x < .56 && p.y > 1), c = [...lin('#b8792f'), WOVEN + .6], cols = ['#b8792f', '#2f7476', '#a83e30'].map(h => [...lin(h), 11]), s = fr.len * .93; for (const [q, h] of [[-.0235, .0080], [.0045, .0080]]) lame(K, T, fr, { a0: 0, a1: 2 * PI, s0: s + q - h, s1: s + q + h, nu: 26, nv: 2, off: .0024, col: c, wt, closed: 1, soft: 2, thick: .0018 });
+    for (let k = 0; k < 3; k++) tube(K, Array.from({ length: 61 }, (_, i) => { const g = i / 60 * 2 * PI, q = g * 8 + k * 2.094; return at(g, .0028 + .0013 * cos(q * 2), -.0095 + .0034 * sin(q))[0]; }), .0019, cols[k], wt, 5); const [p, d] = at(.9, .0062, -.0095); knot(K, p, d, cols[2], .0040, [[.35, .034, .0045, .005], [-.45, .026, .0045, .004]], wt);
   }),
 };
 
@@ -168,40 +169,37 @@ export const SHOES = {
     return [p => abs(p.x) > .03 && p.y < .075 && p.z > .030, p => abs(p.x) > .03 && p.y < .012];
   }),
   /** strapped woven palm & leather sandals */
-  sandals: kept('sandals', (K, F) => {
+  sandals: kept('sandals', (K, F, R) => {
     const A = foot(F), H = []; for (const q of A.S) H.push([q.a, q.z], [q.b, q.z]); H.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const half = L => { const o = []; for (const p of L) { while (o.length > 1 && (o.at(-1)[0] - o.at(-2)[0]) * (p[1] - o.at(-2)[1]) - (o.at(-1)[1] - o.at(-2)[1]) * (p[0] - o.at(-2)[0]) <= 0) o.pop(); o.push(p); } return o; }, hull = [...half(H).slice(0, -1), ...half([...H].reverse()).slice(0, -1)], cx = .143, cz = .004;
     const N = 40, rim = Array.from({ length: N }, (_, i) => { const a = i / N * 2 * PI, d = [cos(a), sin(a)]; let r = 0; hull.forEach((p, k) => { const q = hull[(k + 1) % hull.length], ex = q[0] - p[0], ez = q[1] - p[1], D = d[0] * ez - d[1] * ex; if (abs(D) < 1e-9) return; const t = ((p[0] - cx) * ez - (p[1] - cz) * ex) / D, u = ((p[0] - cx) * d[1] - (p[1] - cz) * d[0]) / D; if (t > 0 && u >= -.001 && u <= 1.001) r = max(r, t); }); return r; }), soft = rim.map((r, i) => (rim[(i + N - 1) % N] + r * 2 + rim[(i + 1) % N]) / 4 + .0060);
     both(s => {
+      const S = s > 0 ? 'Left' : 'Right', c = hide('#6f452a'), up = v(0, 1, 0), o = v(s * .121, .020, -.060), d = v(s * .147, .020, .110).sub(o).normalize(), fr = { o, d, x: up, y: v().crossVectors(d, up) }, T = near(F, p => p.x * s > .03 && p.y < .17), low = near(T, p => p.y < .105), W = q => () => q, foot_ = [[K.bone(S + 'Foot'), 1]], toe = [[K.bone(S + 'Foot'), .25], [K.bone(S + 'ToeBase'), .75]], ankle = [[K.bone(S + 'Foot'), .6], [K.bone(S + 'Leg'), .4]], flat = { nu: 16, nv: 2, soft: 3, thick: .0018, col: c };
+      for (const k of [-1, 1]) lame(K, low, fr, { ...flat, a0: -1.62, a1: 1.62, s0: e => .112 + k * e * .024 - .0062, s1: e => .112 + k * e * .024 + .0062, off: .0030 + (k > 0 ? .0022 * 1 : 0), wt: W(toe) }); lame(K, low, fr, { ...flat, a0: -1.62, a1: 1.62, s0: e => .066 - .010 * e * e, s1: e => .080 - .010 * e * e, off: .0034, wt: W(foot_) });
+      const leg = along(R, S + 'Leg', S + 'Foot', v(0, 0, 1)); strap(K, near(F, p => p.x * s > .03 && p.y < .30), leg, .372, .0064, .0030, c, W(ankle), -s * 1.5); lame(K, T, upright(s * .121, -.050), { ...flat, a0: PI - .30, a1: PI + .30, s0: .012, s1: .124, nu: 4, nv: 7, off: .0032, wt: W(foot_) });
       const wt = onFoot(K, s), at = (i, k, y) => [s * (cx + cos(i / N * 2 * PI) * soft[i % N] * k), y, cz + sin(i / N * 2 * PI) * soft[i % N] * k], ROW = [[.30, .0095], [.92, .0098], [.98, .0112], [1, .0085], [1.01, .0030], [.985, -.0015], [.30, -.0015]];
       K.sheet(N, ROW.length - 1, (u, t) => at(Math.round(u * N) % N, ...ROW[Math.round(t * 6)]), (u, t) => [...lin(t < .35 ? '#c4a46a' : '#6d4728'), t < .35 ? PALM : LEATHER], wt, true);
-      const strapCol = [...lin('#7c4d29'), LEATHER];
-      // two crisscross leather straps across the instep + ankle tie
-      for (const [zA, zB] of [[.062, .012], [.018, .062]]) {
-        const g0 = A.by(zA), g1 = A.by(zB), L = [];
-        for (let i = 0; i <= 14; i++) { const t = i / 14, x = mix(g0.a - .003, g1.b + .003, t), z = mix(zA, zB, t), y = i === 0 || i === 14 ? .008 : max(.014, skin(F, x, z) + .0048); L.push(v(x * s, y, z)); }
-        tube(K, L, .0055, strapCol, wt, 5);
-      }
-      const anL = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * 2 * PI; anL.push(v(s * (.128 + cos(a) * .045), .105 + .006 * sin(a), -.048 + sin(a) * .046)); }
-      tube(K, anL, .0042, [...lin('#b89b66'), PALM], wt, 5);
     });
   }),
 };
 
 /** leather shoes are her riding boots, cut lower: height at the sides, how much more at the heel and on the instep, colour against that of the boots */
-export const CUT = { ankleboots: [.150, .012, .012, '#e9cdb4'], lowshoes: [.060, .022, .030, '#ffd9a8'], moccasins: [.088, .010, .016, '#ffe9c4'], espadrilles: [.056, .016, .022, '#e6dac0'] };
+export const CUT = { ankleboots: [.150, .012, .012, '#e9cdb4'], lowshoes: [.060, .022, .030, '#ffd9a8'], moccasins: [.088, .010, .016, '#ffe9c4'], espadrilles: [.056, .016, .022, '#ffffff'] };
 export const rim = ([A, H, I], z) => A + H * ss(-.075, -.115, z) + I * ss(-.015, .045, z);
 /** a rolled edge that closes the gap between shoe and leg, and laces */
-const laced = id => kept(id, (K, F, R) => {
-  const A = CUT[id][0], top = z => rim(CUT[id], z), low = id === 'lowshoes', boot = tris(R, ['boots'], p => p.x > .02 && p.y < .30), leg = pack(F.T.map(t => t.map(q => F.P[q])).filter(t => t[0].x > .03 && t[0].y < .30)), cz = low ? -.040 : -.052, N = 32, leather = q => [...lin(low ? '#6f4424' : '#643c25').map(c => c * q), LEATHER];
+/** nothing hangs down over her ankles */
+export const shins = w => w.top !== 'overall' && w.top !== 'dress' && (!w.legs || /skirt|short|kilt/.test(w.legs));
+const laced = id => kept(id, (K, F, R, w) => {
+  const A = CUT[id][0], top = z => rim(CUT[id], z), low = id === 'lowshoes' || id === 'espadrilles', canvas = id === 'espadrilles', boot = tris(R, ['boots'], p => p.x > .02 && p.y < .30), leg = pack(F.T.map(t => t.map(q => F.P[q])).filter(t => t[0].x > .03 && t[0].y < .30)), cz = low ? -.040 : -.052, N = 32, leather = q => canvas ? [...lin('#d8c8a2').map(c => c * q), 11] : [...lin(low ? '#6f4424' : '#643c25').map(c => c * q), LEATHER];
   const RIM = Array.from({ length: N }, (_, i) => { const a = i / N * 2 * PI, d = v(cos(a), 0, sin(a)); let y = A, r = .04; for (let k = 0; k < 6; k++) { r = reach(boot, v(.128, y, cz), d) || r; y = mix(y, top(cz + d.z * r), .7); } return { d, y, r, q: min(r - .001, reach(leg, v(.128, y, cz), d) || r - .012) }; });
   const ROW = [[1, .0008, -.0060], [1, .0016, -.0010], [1, .0004, .0014], [0, .0014, .0006], [0, .0004, -.0060], [0, -.0040, -.0180]];
   both(s => { const S = s > 0 ? 'Left' : 'Right', leg_ = K.bone(S + 'Leg'), ft = onFoot(K, s), wt = p => { const t = ss(.105, .165, p[1]); return t > 0 ? [[leg_, t], ...ft(p).map(([b, w]) => [b, w * (1 - t)])] : ft(p); };
     K.sheet(N, 5, (u, t) => { const e = RIM[Math.round(u * N) % N], [o, h, y] = ROW[Math.round(t * 5)], r = (o ? e.r : e.q) + h; return [s * (.128 + e.d.x * r), e.y + y, cz + e.d.z * r]; }, (u, t) => leather(t > .5 ? .55 : .9), wt, true);
+    if (canvas && !shins(w)) return; if (canvas) { /* ribbons, crossed over the instep and tied round the ankle */ const L = along(R, S + 'Leg', S + 'Foot', v(0, 0, 1)), T = near(F, p => p.x * s > .03 && p.y < .36), w = [[leg_, .55], [K.bone(S + 'Foot'), .45]], c = [...lin('#b8563f'), 11], f = { a0: 0, a1: 2 * PI, nu: 22, nv: 1, col: c, wt: () => w, closed: 1, soft: 2, thick: .0010 }; for (const k of [-1, 1]) lame(K, T, L, { ...f, s0: e => .330 + k * .026 * sin(e * PI) + .012 * cos(e * PI) - .0052, s1: e => .330 + k * .026 * sin(e * PI) + .012 * cos(e * PI) + .0052, off: .0044 + .0012 * k }); lame(K, T, L, { ...f, s0: .282, s1: .2925, off: .0046 }); const d = L.x, o = L.o.clone().addScaledVector(L.d, .287); knot(K, o.addScaledVector(d, reach(pack(T.T.map(t => t.map(q => T.P[q]))), o, d) + .006), d, c, .0052, [[.55, .050, .010, .006], [-.50, .042, .010, .004]], () => w); return; }
     const o = v(.139, .035, -.030), at = (x, e, h = .0024) => { const d = v(x, sin(e * RAD), cos(e * RAD)).normalize(); return o.clone().addScaledVector(d, reach(boot, o, d) + h); }, flip = L => L.map(p => v(p.x * s, p.y, p.z)), cord = [...lin(low ? '#a08a68' : '#7d6a50'), CLOTH], E = low ? [22, 30, 38] : [27, 36, 45, 54, 62], X = .20;
     E.forEach((e, i) => { tube(K, flip([-1, -.5, 0, .5, 1].map(k => at(k * X, e))), .0019, cord, wt, 4); if (i) for (const g of [-1, 1]) tube(K, flip([-1, -.4, .2, 1].map(k => at(g * k * X, mix(E[i - 1], e, (k + 1) / 2), .0030))), .0017, cord, wt, 4); for (const g of [-1, 1]) K.sheet(6, 1, (u, t) => { const c = at(g * X * 1.08, e, .0008 + .0010 * t), a = u * 2 * PI, r = .0036 * (1 - .5 * t); return [(c.x + cos(a) * r) * s, c.y + sin(a) * r * .8, c.z + sin(a) * r * -.5]; }, [...lin('#c69a4a'), 2], wt, true); });
     const e = E.at(-1) + 3, k0 = at(0, e, .0040); for (const g of [-1, 1]) { tube(K, flip([0, 1, 2, 3, 4, 5, 6].map(i => { const t = i / 6 * PI * 2, q = .5 - .5 * cos(t); return k0.clone().add(v(g * (.020 * q), -.006 * q + .0055 * sin(t), .006 * sin(q * PI) + .002)); })), .0016, cord, wt, 4); tube(K, flip([0, .33, .66, 1].map(q => k0.clone().add(v(g * .012 * q, -.021 * q, .006 * sin(q * 2) + .002)))), .0015, cord, wt, 4); }
   });
-});
+}, w => shins(w));
 export const LACED = { ankleboots: laced('ankleboots'), lowshoes: laced('lowshoes'), moccasins: laced('moccasins'), espadrilles: laced('espadrilles') };
 
 // ---- hats ----
@@ -251,54 +249,8 @@ const MAKE = {
     return felt((K, wt) => { const C_ = [[1, -.016], [1.01, .008], [.97, .036], [.87, .064], [.68, .086], [.38, .098], [.01, .102]]; round(K, 48, 6, (a, t) => { const [q, y] = C_[Math.round(t * 6)], r = 1 + .008 * sin(a * 5 + y * 60); return [cos(a) * q * .0965 * r, y, sin(a) * q * .1120 * r]; }, [...lin('#6a4527'), 9], wt); round(K, 48, 3, (a, t) => { const j = Math.round(t * 3), o = [.0005, .0030, -.0050, -.0060][j], y = [-.015, -.0185, -.0185, -.008][j]; return [cos(a) * (.0965 + o), y, sin(a) * (.1120 + o)]; }, [...lin('#d8c4a0'), 9], wt);
       const L = new THREE.CatmullRomCurve3([v(-.094, -.008, .004), v(-.084, -.050, .008), v(-.066, -.100, .024), v(-.034, -.140, .046), v(0, -.150, .054), v(.034, -.140, .046), v(.066, -.100, .024), v(.084, -.050, .008), v(.094, -.008, .004)]).getPoints(40); tube(K, L, .0030, [...lin('#4a2f1c'), LEATHER], wt, 5); });
   },
-  /** boiled hardened leather dome with riveted brow band, central crest, and cheek-guards */
-  hidehelm() {
-    return felt((K, wt) => {
-      const lea = [...lin('#653d21'), LEATHER], dark = [...lin('#3f2412'), LEATHER], brass = [...lin('#b89242'), 2];
-      const C_ = [[1.01, -.020], [1.02, .008], [.98, .040], [.88, .070], [.69, .092], [.40, .105], [.01, .109]];
-      round(K, 52, 6, (a, t) => { const [q, y] = C_[Math.round(t * 6)], neck = max(0, -sin(a)) ** 2 * ss(.02, -.02, y) * .022; return [cos(a) * q * .0975, y - neck, sin(a) * q * .1135]; }, (u, t) => { const k = .92 + .12 * sin(u * 25 + t * 5); return [lea[0] * k, lea[1] * k, lea[2] * k, LEATHER]; }, wt);
-      // reinforced brow & rim band
-      round(K, 52, 3, (a, t) => { const j = Math.round(t * 3), o = [.001, .0052, .0052, .001][j], y = [-.022, -.020, .007, .009][j] - max(0, -sin(a)) ** 2 * .018; return [cos(a) * (.0975 + o), y, sin(a) * (.1135 + o)]; }, dark, wt);
-      // central ridge crest front-to-back
-      K.sheet(24, 4, (u, t) => { const th = mix(-.22, PI + .22, u), e = t * 2 - 1, h = .0085 * (1 - e * e), y = .004 + sin(th) * (.106 + h), z = cos(th) * (.114 + h); return [e * .0145, y, z]; }, dark, wt);
-      // riveted cheek-guards on both sides
-      for (const s of [-1, 1]) {
-        K.sheet(8, 6, (u, t) => { const a = mix(-.35, .62, u), y = mix(-.014, -.092, t), r = .099 - .014 * t + .004 * sin(t * PI), z = sin(a) * .058 + .008 * t; return [s * (r - .008 * (u - .5) ** 2), y, z]; }, lea, wt);
-      }
-      // brow rivets
-      for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI, px = cos(a) * .1025, pz = sin(a) * .1185, py = -.006 - max(0, -sin(a)) ** 2 * .016, f = frame(v(cos(a), 0, sin(a))); round(K, 8, 2, (g, t) => { const r = .0038 * (1 - t); return v(px, py, pz).addScaledVector(f.x, cos(g) * r).addScaledVector(f.y, sin(g) * r).addScaledVector(f.z, .0025 * sin(t * PI)).toArray(); }, brass, wt); }
-      const L = new THREE.CatmullRomCurve3([v(-.088, -.086, .016), v(-.066, -.122, .032), v(-.032, -.144, .048), v(0, -.150, .054), v(.032, -.144, .048), v(.066, -.122, .032), v(.088, -.086, .016)]).getPoints(28); tube(K, L, .0028, dark, wt, 5);
-    });
-  },
-  /** weathered iron medieval great helm with dark eye-slit visor and brass cross trim */
-  knighthelm() {
-    return felt((K, wt) => {
-      const iron = lin('#7a8086'), rust = lin('#65432c'), brass = [...lin('#b89242'), 2], slit = [...lin('#101114'), LEATHER];
-      const prow = a => max(0, sin(a)) ** 3 * .016;
-      const col = (a, t) => {
-        const y = mix(-.132, .112, t), front = sin(a) > .55 && abs(cos(a)) < .55;
-        if (front && y > -.016 && y < .002 && abs(cos(a)) > .09) return slit; // visor eye-slits
-        const rw = ss(.42, .85, .5 + .5 * sin(a * 5 + y * 32) * cos(a * 3 - y * 19)) * (.30 + .35 * (1 - t));
-        return [mix(iron[0], rust[0], rw), mix(iron[1], rust[1], rw), mix(iron[2], rust[2], rw), 2];
-      };
-      // main iron barrel (first vertices set base iron colour for dye)
-      const ROW = [[1.04, -.132], [1.03, -.090], [1.02, -.045], [1.02, -.016], [1.01, .004], [1.00, .048], [.97, .092], [.93, .108], [.55, .114], [.01, .116]];
-      round(K, 56, ROW.length - 1, (a, t) => { const [q, y] = ROW[Math.round(t * (ROW.length - 1))], p = prow(a) * ss(.11, -.04, y), dip = max(0, sin(a)) ** 2 * ss(-.04, -.13, y) * .018; return [cos(a) * q * .104, y - dip, sin(a) * q * (.118 + p)]; }, (u, t) => col(u * 2 * PI, t), wt);
-      // dark inner lining at bottom rim
-      round(K, 40, 2, (a, t) => { const q = [1.04, .96, .94][Math.round(t * 2)], y = [-.132, -.133, -.110][Math.round(t * 2)] - max(0, sin(a)) ** 2 * .018; return [cos(a) * q * .104, y, sin(a) * q * (.118 + prow(a))]; }, slit, wt);
-      // brass crown band & lower brow bar
-      for (const [y0, y1, o] of [[.086, .100, .0045], [-.030, -.017, .0055]]) {
-        round(K, 56, 3, (a, t) => { const j = Math.round(t * 3), y = [y0, y0, y1, y1][j], r = [0, o, o, 0][j], p = prow(a) * ss(.11, -.04, y); return [cos(a) * (.104 + r), y, sin(a) * (.118 + p + r)]; }, brass, wt);
-      }
-      // vertical brass nasal cross-bar down the front
-      K.sheet(6, 12, (u, t) => { const e = u * 2 - 1, y = mix(-.138, .106, t), h = .006 * (1 - e * e * .7), z = .118 + prow(PI / 2) * ss(.11, -.04, y) + h; return [e * .011, y, z]; }, brass, wt);
-      // breathing holes on lower front cheeks
-      for (const s of [-1, 1]) for (const [ang, y] of [[.26, -.056], [.42, -.058], [.28, -.084], [.44, -.086]]) {
-        const a = PI / 2 - s * ang, p = prow(a), px = cos(a) * .106, pz = sin(a) * (.120 + p), f = frame(v(cos(a), 0, sin(a)));
-        round(K, 6, 1, (g, t) => { const r = .0046 * (1 - t); return v(px, y, pz).addScaledVector(f.x, cos(g) * r).addScaledVector(f.y, sin(g) * r).addScaledVector(f.z, .001).toArray(); }, slit, wt);
-      }
-    });
-  },
+  hidehelm: () => felt(K => hidehelm(K)),
+  knighthelm: () => felt(K => knighthelm(K)),
   tricorn() {
     return felt((K, wt) => { const dark = [...lin('#2b2320'), CLOTH], gold = [...lin('#b8902f'), .5], corner = a => max(0, cos(1.5 * (a - PI / 2))) ** 0 * ((1 + cos(3 * (a - PI / 2))) / 2) ** 1.35; /* corners: in front, and behind to both sides */
       const crown = [[.0900, .1050, -.002], [.0905, .1050, .030], [.0870, .1010, .062], [.0720, .0840, .085], [.0450, .0530, .096], [.001, .001, .099]]; round(K, 40, 5, (a, t) => { const [x, z, y] = crown[Math.round(t * 5)]; return [cos(a) * x, y, sin(a) * z]; }, dark, wt);
@@ -312,11 +264,8 @@ const MAKE = {
       const crown = [[.0900, .1050, -.002], [.0905, .1050, .030], [.0870, .1010, .062], [.0720, .0840, .085], [.0450, .0530, .096], [.001, .001, .099]]; round(K, 40, 5, (a, t) => { const [x, z, y] = crown[Math.round(t * 5)]; return [cos(a) * x, y, sin(a) * z]; }, dark, wt);
       const brim = (a, q, o) => { const c = corner(a), far = mix(.042, .134, c), high = mix(.084, .046, c), r = q * far + o * (1 - c * .6), y = mix(q ** 1.5, q ** 2.1, c) * high + (c > .5 ? 0 : -.004 * sin(PI * q)) - o * c * .8; return [cos(a) * (.0905 + r), y, sin(a) * (.1055 + r)]; }, ROW = [[0, 0], [.2, 0], [.45, 0], [.75, 0], [1, 0], [1, .004], [.75, .0045], [.45, .0045], [.2, .004], [0, .002]]; round(K, 72, 9, (a, t) => { const [q, o] = ROW[Math.round(t * 9)]; return brim(a, q, o); }, dark, wt);
       for (const o of [-.0012, .0052]) round(K, 72, 2, (a, t) => brim(a, .905 + t * .05, o), gold, wt); { const E = Array.from({ length: 73 }, (_, i) => v(...brim(i / 72 * 2 * PI, 1.0, .002))); tube(K, E, .0032, gold, wt, 5); }
-      const curve = new THREE.CatmullRomCurve3([v(.092, .040, .042), v(.122, .118, .020), v(.118, .172, -.045), v(.078, .176, -.120), v(.030, .140, -.180), v(.004, .098, -.205)]), N = 34, crim = [lin('#6a0f16'), lin('#b3262b'), lin('#d9564c')];
-      tube(K, curve.getPoints(20), t => mix(.0022, .0007, t), [...lin('#e9dcc0'), PLAIN], wt, 4);
-      for (let i = 0; i < N; i++) for (const s of [-1, 1]) for (const lay of [0, 1]) { /* single barbs, longest in the middle, each falling over by its own weight */ const t = mix(.10, .985, (i + lay * .5) / N), p = curve.getPoint(t), tg = curve.getTangent(t), side = v().crossVectors(v(0, 1, 0), tg).normalize().multiplyScalar(s), up = v().crossVectors(tg, side).multiplyScalar(s).normalize(), L = (.052 * sin(PI * (.10 + .86 * t)) ** .7 + .006) * (1 + .16 * sin(i * 5.3 + s + lay * 2)), w = .0062, k = .82 + .3 * abs(sin(i * 2.3 + lay));
-        K.sheet(1, 5, (u, q) => p.clone().addScaledVector(side, L * q * (1 - .22 * q)).addScaledVector(tg, L * (.42 * q + .30 * q * q) + (u - .5) * w * (1 - q ** 3)).addScaledVector(up, .010 * sin(q * PI) * (1 - lay * .6)).add(v(0, -L * .62 * q * q - lay * .003, 0)).toArray(), (u, q) => [0, 1, 2].map(c => mix(crim[0][c], q > .6 ? crim[2][c] : crim[1][c], .25 + .75 * q) * k).concat(PLAIN), wt); }
-      const clasp = v(.095, .046, .038), f = frame(v(.9, .2, .3)); round(K, 10, 2, (a, t) => clasp.clone().addScaledVector(f.x, cos(a) * .011 * (1 - t)).addScaledVector(f.y, sin(a) * .011 * (1 - t)).addScaledVector(f.z, .004 * sin(t * PI)).toArray(), gold, wt);
+      const curve = new THREE.CatmullRomCurve3([v(.088, .034, .050), v(.116, .108, .030), v(.116, .160, -.035), v(.082, .168, -.108), v(.036, .138, -.176), v(.006, .086, -.216)]); tube(K, curve.getPoints(24), t => mix(.0024, .0006, t), [...lin('#e9dcc0'), PLAIN], wt, 4); plume(K, curve, .050, ['#5a0c12', '#a51f26', '#d2564c'].map(lin));
+      const pin = v(.095, .046, .038), f = frame(v(.9, .2, .3)); round(K, 10, 2, (a, t) => pin.clone().addScaledVector(f.x, cos(a) * .011 * (1 - t)).addScaledVector(f.y, sin(a) * .011 * (1 - t)).addScaledVector(f.z, .004 * sin(t * PI)).toArray(), gold, wt);
     });
   },
 };

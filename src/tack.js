@@ -48,13 +48,13 @@ export function skins(src, geo, uCa, uCb, uWet, uTk, uBelly = { value: 0 }) {
         if(uTk.z>.5&&d<.0095&&b.y<2.150){on=true;ro=.96;float q=d/.0095,tw=sin(u*520.+(t+v)*260.)*.5+.5;c=vec3(.50,.36,.19)*(.62+.55*tw)*(.80+.35*cn(b*160.).r)*(1.-.45*q*q);hH=sqrt(max(0.,1.-q*q))*.0062+tw*.0011;} }
       else if(ly<2.5){vec2 r=vec2(b.z-1.08,b.y-2.12);float t=r.x*.62-r.y*.78,v=r.x*.78+r.y*.62,d=1.;d=min(d,abs(t-.515+v*.16)-.0135);if(v>-.03)d=min(d,abs(t-.100+v*.12)-.0095);if(t>.03&&t<.615&&ax>.02)d=min(d,abs(v+.012+t*.085)-.0085);if(v>-.02)d=min(d,abs(t-.045)-.0115);
         if(d<0.&&b.y<2.150){on=true;c=L*(1.25+.5*cn(b*40.).r);c*=1.-.5*smoothstep(-.0035,0.,d);hH=-smoothstep(-.004,0.,d)*.0016;ro=.42;float k=length(vec2(t-.515+v*.16,v+.012+t*.085));if(k<.010&&ax>.03){c=vec3(.52,.49,.44);ro=.28;} } }
-      else if(ly<3.5){vec2 p=b.zy;float d=1.;if(uTk.w>.5){d=sq(p,vec2(.30,1.50),vec2(.52,1.335),vec2(.76,1.235))-.0155;d=min(d,max(ax-.013,max(.98-b.y,b.y-1.235)));}if(uTk.x>.5||uTk.y>.5)d=min(d,max(abs(b.z-.235)-(uTk.y>.5?.030:.022),b.y-(uTk.y>.5?1.33:1.70)));
+      else if(ly<3.5){vec2 p=b.zy;float d=1.;if(uTk.w>.5){d=sq(p,vec2(.30,1.50),vec2(.52,1.335),vec2(.76,1.235))-.0155;d=min(d,max(ax-.013,max(.98-b.y,b.y-1.235)));}if(uTk.x>.2||uTk.y>.5)d=min(d,max(abs(b.z-.235)-(uTk.y>.5?.030:.022),b.y-(uTk.y>.5?1.33:1.70)));
         if(d<0.){on=true;c=L*(1.35+.6*cn(b*38.).r);c*=1.-.45*smoothstep(-.004,0.,d);float se=smoothstep(.0014,.0005,abs(d+.005))*step(0.,sin((b.y-b.z)*800.));c=mix(c,cream*.7,se*.7);hH=-smoothstep(-.005,0.,d)*.002;ro=.46;float k=length(vec2(b.z-.72,b.y-1.25));if(k<.016&&ax>.05){c=vec3(.52,.49,.44);ro=.28;} } }
       else if(ly<4.5){on=true;ro=.97;float n=cn(vec3(b.x*260.,b.y*9.,2.)).r;c=mix(uCb,cream,step(.5,fract(b.x*56.+b.y*2.)))*(.55+.5*n);hH=n*.002;}
       else{on=true;ro=.97;c=mix(cream,uCb,step(.72,b.z))*(.62+.4*b.z)*(1.-.25*b.y);}
       if(!on)discard;diffuseColor.rgb=c*mix(1.,.62,uWet.w*step(ro,.9)*.0+uWet.w*step(.9,ro));}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(ro,ro*.7,uWet.w);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=ro<.31?.85:0.;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);');
-  }; m.customProgramCacheKey = () => 'tack4'; const q = new THREE.SkinnedMesh(cut(geo), m); q.bind(src.skeleton, src.bindMatrix); q.castShadow = false; q.receiveShadow = true; return q;
+  }; m.customProgramCacheKey = () => 'tack5'; const q = new THREE.SkinnedMesh(cut(geo), m); q.bind(src.skeleton, src.bindMatrix); q.castShadow = false; q.receiveShadow = true; return q;
 }
 /** the same rope the halter is tied from, for anything with a round body. uv.x: once around, uv.y: metres along */
 export function ropeMat() {
@@ -98,46 +98,32 @@ export function saddle() {
 }
 let SEAT_MAT = null;
 
-const BRASS = [.58, .44, .16, 2];
+const BRASS = [.58, .44, .16, 2], CREAM = [.50, .42, .30, 0];
+/** half of the horse's round behind the saddle: from the spine down over the flank, and how much narrower it is further forward */
+const FLANK = [[0, 1.650], [.050, 1.648], [.100, 1.638], [.150, 1.612], [.205, 1.572], [.255, 1.528], [.292, 1.460], [.313, 1.400], [.328, 1.340], [.337, 1.280], [.339, 1.220], [.337, 1.160]], FAR = FLANK.reduce((a, p, i) => { a.push(i ? a[i - 1] + hypot(p[0] - FLANK[i - 1][0], p[1] - FLANK[i - 1][1]) : 0); return a; }, []), wide = z => .86 + .14 * ss(-.28, -.46, z) + .05 * ss(-.44, -.60, z);
+/** a spot m metres down from the spine, off metres above the coat */
+function flank(m, z, off) {
+  const sd = m < 0 ? -1 : 1, a = abs(m), at = q => { let i = 1; while (i < FAR.length - 1 && FAR[i] < q) i++; const t = (q - FAR[i - 1]) / (FAR[i] - FAR[i - 1]), A = FLANK[i - 1], B = FLANK[i]; return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]; }, k = wide(z), p = at(a), h = at(max(0, a - .05)), l = at(a + .05), dx = (l[0] - h[0]) * k, dy = l[1] - h[1], n = hypot(dx, dy) || 1; return [sd * (p[0] * k - dy / n * off), p[1] + dx / n * off - .022 * ss(-.47, -.30, z) * ss(.32, .16, a), z];
+}
 let BAG_GEO = null;
-/** twin stitched leather saddlebags with brass buckles draped cleanly behind the cantle (between saddle & camp pack) */
+/** two bags on a yoke over the loins, behind the saddle. They lie on the flank; the morph lets them lift and slap at speed */
 export function saddleBags() {
   if (!BAG_GEO) {
-    const S = new Sheets();
-    // Leather bridge strap across the back behind the cantle (z = -.315 .. -.385)
-    S.add(16, 4, (u, v) => {
-      const a = (u * 2 - 1) * 1.15, z = -.305 - v * .085, r = .195 + .045 * abs(sin(a));
-      return [sin(a) * r, 1.668 - (1 - cos(a)) * .165, z];
-    }, sh(DARK, 1.05));
-    // Left & right sculpted saddle pouches with rounded flaps & brass buckles
-    for (const side of [-1, 1]) {
-      const cx = side * .258, cy = 1.475, cz = -.342, tilt = side * .19;
-      const rot = (x, y, z) => [cx + x * cos(tilt) - y * sin(tilt), cy + x * sin(tilt) + y * cos(tilt), cz + z];
-      // Rounded rectangular pouch body
-      S.add(18, 12, (u, v) => {
-        const g = u * PI * 2, e = (v - .5) * 2;
-        const c = cos(g), sn = sin(g), k = (abs(c) ** 4 + abs(sn) ** 4) ** -.25;
-        const rx = .052 * (1 - .18 * e * e), rz = .112 * (1 + .08 * max(0, -e)), ry = .125;
-        const px = c * k * rx * Math.sqrt(max(.04, 1 - e * e * .75));
-        const pz = sn * k * rz * Math.sqrt(max(.04, 1 - e * e * .55));
-        return rot(px, e * ry, pz);
-      }, (u, v) => sh(v > .55 ? WORN : LEA, .88 + .22 * v));
-      // Overlapping top flap on the outer face
-      S.add(10, 6, (u, v) => {
-        const z = (u * 2 - 1) * .108, y = .115 - v * .135;
-        const out = side * (.056 + .009 * sin(v * PI) - .010 * (u * 2 - 1) ** 2);
-        return rot(out, y, z);
-      }, (u, v) => v > .84 ? sh(DARK, 1.2) : sh(WORN, 1.05 - .15 * v));
-      // Vertical cinch strap + gleaming brass buckle on the outer face
-      S.add(2, 6, (u, v) => rot(side * .066, .095 - v * .185, (u - .5) * .022), sh(DARK, 1.1));
-      S.add(8, 2, (u, v) => {
-        const a = u * PI * 2, r = .015 * (1 - v * .55);
-        return rot(side * (.070 + .004 * sin(v * PI)), -.042 + cos(a) * r, sin(a) * r);
-      }, BRASS, true);
+    const S = new Sheets(), ZC = -.452, HZ = .150, TOP = .300, LEN = .315, soft = q => max(0, 1 - abs(q) ** 5) ** .5;
+    const spot = (sd, a, b, up = 0) => { /* a: -1 back .. 1 front, b: 0 top .. 1 bottom */ const e = b * 2 - 1, r = 1 - .10 * max(0, e) ** 4 - .07 * max(0, -e) ** 2, fat = .024 + .088 * (.45 + .55 * ss(0, .62, b)) * soft(a) * soft(max(0, e)); return flank(sd * (TOP + b * LEN * (1 - .055 * a * a * ss(.5, 1, b))), ZC + a * HZ * r, fat + up); };
+    S.add(20, 9, (u, v) => { const m = (u * 2 - 1) * (TOP + .05), z = -.352 - v * (.150 - .030 * sin(abs(m) / TOP * PI * .5)); return flank(m, z, .024 + .003 * sin(v * PI)); }, (u, v) => sh(DARK, v < .12 || v > .88 ? .8 : 1.35));
+    for (const sd of [-1, 1]) {
+      const line = (n, at, w, col, up) => { for (let k = 0; k < n; k++) { const [a, b, da, db] = at((k + .5) / n), l = hypot(da * HZ, db * LEN) || 1, d = .0042 / l; S.add(1, 1, (u, v) => { const q = (u - .5) * d, p = spot(sd, a + da * q + (v - .5) * w * db * LEN / l / HZ, b + db * q - (v - .5) * w * da * HZ / l / LEN, up); return p; }, col); } };
+      S.add(22, 18, (u, v) => spot(sd, u * 2 - 1, v), (u, v) => sh(LEA, (abs(u * 2 - 1) > .90 || v > .94 ? .55 : 1.45 + .35 * ss(.4, .9, v)) * (.9 + .16 * sin(u * 9 + sd) * sin(v * 7))));
+      const edge = a => .60 - .10 * abs(a) ** 3; S.add(18, 12, (u, v) => { const a = (u * 2 - 1) * 1.035, b = -.03 + v * (edge(a) + .03); return spot(sd, a, max(0, b), .0085 - .006 * ss(.93, 1, v) + (b < 0 ? -.004 : 0)); }, (u, v) => sh(v > .93 || abs(u * 2 - 1) > .95 ? DARK : WORN, v > .93 ? 1.25 : 1.0 + .18 * sin(v * 5 + u * 4)));
+      line(30, t => { const a = (t * 2 - 1) * .90; return [a, edge(a) - .045, 1, -.30 * a * abs(a) * .9]; }, .0016, CREAM, .0105);
+      for (const q of [-.42, .42]) {
+        S.add(4, 14, (u, v) => { const b = .16 + v * .60, x = (u * 2 - 1); return spot(sd, q + x * .072 * (v > .92 ? 1 - .5 * ss(.92, 1, v) : 1), b, .0145 - .003 * x * x - (b > edge(q) ? .006 * ss(edge(q), edge(q) + .04, b) : 0)); }, (u, v) => sh(DARK, 1.5 - .4 * abs(u * 2 - 1)));
+        S.add(18, 5, (u, v) => { const w = u * 6.2832, c = cos(w), n = sin(w), k = (abs(c) ** 5 + abs(n) ** 5) ** -.2, r = v * 6.2832, o = 1 + cos(r) * .17; return spot(sd, q + c * k * .105 * o, .565 + n * k * .036 * o, .0195 + sin(r) * .0035); }, BRASS, true);
+        S.add(1, 3, (u, v) => spot(sd, q + (u - .5) * .018, .532 + v * .040, .0225), BRASS);
+      }
     }
-    BAG_GEO = S.geo();
+    const g = BAG_GEO = S.geo(), P = g.attributes.position, M = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), d = ss(1.56, 1.24, y); M[i * 3] = Math.sign(x) * .075 * d; M[i * 3 + 1] = .022 * d; } g.morphAttributes.position = [new THREE.Float32BufferAttribute(M, 3)]; g.morphTargetsRelative = true;
   }
-  const m = new THREE.Mesh(BAG_GEO, SEAT_MAT ??= kitMat());
-  m.castShadow = m.receiveShadow = true;
-  return m;
+  const m = new THREE.Mesh(BAG_GEO, SEAT_MAT ??= kitMat()); m.castShadow = m.receiveShadow = true; m.morphTargetInfluences = [0]; return m;
 }

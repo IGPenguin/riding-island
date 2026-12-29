@@ -1,5 +1,5 @@
 """Is anything left out that could be seen? At random places, on foot and on horseback, the picture is drawn once as the game does it and once with everything: all grass, and what stands behind hills.
-The two must be the same. python3 tools/test/seen.py [seed] [places]"""
+The two must be the same. python3 tools/test/seen.py [seed] [places]. ISLE=1: on Coral Islet"""
 import random
 from play import *
 import cv2, numpy as np
@@ -15,6 +15,7 @@ def s(g):
     ev("()=>{__game.pace.go(1);for(const h of __game.herd){h.act=null}}"); pic=lambda: cv2.imdecode(np.frombuffer(base64.b64decode(ev(GRAB).split(',')[1]),np.uint8),1).astype(int)
     for i in range(N):
         a,r,y=rnd.random()*6.283,(rnd.random()**.5)*430,rnd.random()*6.283; import math; x,z=math.cos(a)*r,math.sin(a)*r
+        if os.environ.get('ISLE'): x,z=446+math.cos(a)*r*.2,-459+math.sin(a)*r*.2
         if not ev("([x,z])=>__game.land.offshore(x,z)<-4",[x,z]): continue
         put(g,x,z,y); ev("y=>__game.camSet(y)",y); sim(g,.5); ev("()=>{const c=__game.camera;c.position.y+=%f;c.rotateX(%f);c.updateMatrixWorld()}"%(rnd.random()*3,rnd.random()*.3-.2))
         ev('()=>{const w=__game.weather;w.envT=9;for(let i=0;i<60&&w.job;i++)__game.render()}'); ev(ALL,False); A=pic(); A=pic(); tri[0]+=T(); ev(ALL,True); B=pic(); B=pic(); tri[1]+=T(); ev(ALL,False); d=np.abs(A-B).max(2); n=int((d>16).sum())
