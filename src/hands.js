@@ -11,7 +11,7 @@ import { WEAPON_TOOLS, isBow, isCrossbow } from './weapons.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, v = (x, y, z) => new V(x, y, z), UP = v(0, 1, 0), X = v(1, 0, 0), Z = v(0, 0, 1), { clamp, lerp } = THREE.MathUtils, hyp = Math.hypot;
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), rot = (ax, a) => new Q().setFromAxisAngle(ax, a), ID = new Q();
 /** seconds of a swing, and when it lands */
-export const CHOP = .92, CHOP_HIT = .42, PUNCH = .50, PUNCH_HIT = .28, DIG = 1.30, DIG_HIT = .84;
+export const CHOP = .92, CHOP_HIT = .42, PUNCH = .50, PUNCH_HIT = .28, SHAKE = 1.10, DIG = 1.30, DIG_HIT = .84;
 /** the bow on her back: flat against it, over the right shoulder, clear of hat, hair and saddle */
 const BK = [.03, .075, -.172, .66, -1.45], QV = [-.050, .070, -.178, -.50];
 const HEAD = .30, EDGE = .112; // the axe: where its head sits above the chopping grip, and how far the edge stands out
@@ -104,7 +104,7 @@ export class Hands {
     if (this.jotT > 0) this.jot(dt, !fight && walk && !action && !this.reach && !lead && !torch && !s.tiny.busy && this.eatT <= 0 && !(s.busy > .6) && !s.aiming && s.panel !== 'page' && R.speed < .25 && R.root.visible);
     if (this.reach && walk && !action) this.stoop(); if (s.panel === 'page' && walk && !action) this.read(torch || bowL);
     if (s.petting && !s.aiming) this.stroke(ride, torch); if (s.care.g) this.groom(s.care.g);
-    if (s.swing > 0) s.how === 'axe' ? this.chop(torch) : s.how === 'dig' ? this.spade(torch) : this.punch(torch || bowL); else { if (this.slide > 0) R.settle = .40; this.slide = Math.max(0, this.slide - dt * 2.4); }
+    if (s.swing > 0) s.how === 'axe' ? this.chop(torch) : s.how === 'dig' ? this.spade(torch) : s.how === 'shake' ? this.rattle() : this.punch(torch || bowL); else { if (this.slide > 0) R.settle = .40; this.slide = Math.max(0, this.slide - dt * 2.4); }
     if (s.fish.on) { s.fish.pose(R, torch); this.on.rod = 1; } if (s.toss.on || s.toss.go || s.toss.arm > 0) s.toss.pose(torch); if (rope) this.roping(co, ride, torch); if ((s.aiming || this.loose > 0) && !isCrossbow(s.tool)) this.aim(walk, dt); else this.aimT = 0;
     s.weapons?.pose?.(R, torch);
     if ((s.combat?.carrying || s.combat?.blocking) && walk) { this.busyHand(0); if (s.combat.blocking) this.busyHand(1); s.combat.pose(R, v, palm); }
@@ -188,6 +188,11 @@ export class Hands {
     this.stand([[-.15, -.12, -.35], [.14, .16, .12]], t, ss(0, hit, t), true); R.hold(0, g, frame(v(1, -.10, .10), v(-.05, -.60, .75)), 'axe', v(-.9, -.35, -.5), true); if (!torch) R.hold(1, g.clone().addScaledVector(D, .35), frame(D.clone().negate(), v(-.35, -.35, .80)), 'axe', v(.8, -.5, -.3), true); this.on.spade = 1; this.on.dig = { g, D, E }; this.on.axe = this.on.rod = this.on.coil = this.on.nut = 0; this.stow = false;
   }
   /** a straight right, or both palms against a palm trunk */
+  /** both hands on the trunk, one above the other, and her whole weight to and fro */
+  rattle() {
+    const s = this.s, R = this.R, o = s.target; if (!o) return; const t = SHAKE - s.swing, k = ss(0, .22, t) * (1 - ss(SHAKE - .20, SHAKE, t)), w = Math.sin(t * 17) * ss(.16, .34, t) * (1 - ss(SHAKE - .30, SHAKE - .12, t)), r = clamp(o.r || .13, .07, .24), c = R.own(v(o.x, R.root.position.y + 1.25, o.z)), l = hyp(c.x, c.z) || 1, m = Math.min(1, .54 / l); c.x *= m; c.z *= m; this.busyHand(0); this.busyHand(1); R.act += '|shake';
+    R.torso.rotation.x += k * (.16 + w * .20); R.head.rotation.x -= k * (.34 + w * .12); R.crouch(k * .05, k * .09, 0); for (const i of [0, 1]) { const g = i ? 1 : -1, p = v(c.x + g * (r + .012), 1.25 + g * .075, c.z - r * .10 + w * .045); R.hold(i, R.cmd[i].p.clone().lerp(p, k), palm(i, v(-g, 0, .25), v(-g * .15, .30, 1)), k > .5 ? 'rope' : 'flat', v(g * .85, -.55, -.35), true); } R.settle = .24;
+  }
   punch(torch) {
     const s = this.s, R = this.R, q = s.target, t = PUNCH - s.swing, hit = PUNCH - PUNCH_HIT, back = ss(0, .10, t) * (1 - ss(.11, hit, t)), out = t < hit ? ss(.10, hit, t) : 1 - ss(hit + .06, PUNCH, t); R.calm = 1; this.busyHand(0); R.settle = .2; R.act += '|punch' + this.n;
     if (q) { const y = 1.24, z = .30 + .06 * out, r = q.r || .2; R.hips.position.z += .10 * out - .05 * back; R.crouch(.05, .06 * out); R.torso.rotation.set(-.06 * back + .24 * out, 0, 0); for (const i of torch ? [0] : [0, 1]) { const g = i ? 1 : -1; R.hold(i, v(g * .125, y, (q.d ?? .62) - Math.sqrt(Math.max(0, r * r - .0156)) - .03 * (1 - out) - .10 * back), palm(i, v(-g * .45, 0, 1), v(-g * .1, 1, .12)), 'flat', v(g * .8, -.7, -.2), true); } return; }

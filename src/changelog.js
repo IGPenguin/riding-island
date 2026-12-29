@@ -1,6 +1,9 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.21.3', '29 Dec 2026', 'IGPenguin', 'Palms can be shaken again', [
+    'With empty hands I shake a palm for its coconuts, both hands on the trunk, also when I own an axe. The axe in hand chops',
+  ]],
   ['v0.21.2', '29 Dec 2026', 'IGPenguin', 'Empty hands nudge, the rope leads', [
     'Beside an animal: with empty hands the big button nudges, with the rope in hand it leads',
   ]],

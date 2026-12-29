@@ -19,7 +19,7 @@ SUITES = {
     'herds': ('oxen, goats and the plains, mice', ['WHAT="tame breed" cattle', 'WHAT="kick mice" cattle', 'WHAT=dog cattle', 'WHAT="map run bull" plains', 'WHAT="pen rope hunt save" plains']),
     'combat': ('weapons, blows, wounds, the bow', ['combat blows feel guard', 'combat dodge lock stun wounds fall carry far', 'combat ride pad mine beasts brawl', 'combat hud round saddle bull first', 'target', 'bow', 'start_range range']),
     'raids': ('pirates: how they come, fight, drop, are saved', ['WHAT=sims SEEDS="3 11" pirates', 'WHAT=manners pirates', 'WHAT="rule treasure" pirates', 'WHAT="save blades" pirates', 'raid_dogs', 'combat guard brawl']),
-    'camp': ('building, cooking, garden, stable, wood', ['pack_camp', 'beds', 'wildfood', 'roast', 'stable_day', 'stable_night', 'stable_ride', 'bucket', 'trees', 'timber', 'drink', 'cave_fire', 'craft']),
+    'camp': ('building, cooking, garden, stable, wood', ['pack_camp', 'beds', 'wildfood', 'roast', 'stable_day', 'stable_night', 'stable_ride', 'bucket', 'trees', 'timber', 'shake', 'drink', 'cave_fire', 'craft']),
     'world': ('ground, plants, weather, light, and what is left out of the picture', ['seen', 'ISLE=1 seen 5 10', 'skies', 'roofs', 'cave_rain', 'trees', 'impact']),
     'islet': ('Coral Islet from end to end', ['WHAT="swim play" islet', 'WHAT="finds rpg" islet', 'WHAT="save old" islet', 'WHAT=solved islet']),
     'places': ('landmarks and finds, the reef, the far shores', ['WHAT="climb light" shores', 'WHAT="boat page" shores', 'reef', 'landmarks', 'painted_wall', 'temple_play', 'hunt', 'WHAT=film courier', 'apple', 'spyglass']),
