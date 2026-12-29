@@ -50,6 +50,8 @@ const I = {
   espadrille: P('M3 15c0-2 .5-4 1.500-5.500 2.500 2.500 5 2.500 7.500 1.500 3 2 9 1.500 9.500 5H3zM3 16h18.500v3H3zM6 16l1.500 3M10 16l1.500 3M14 16l1.500 3M18 16l1.500 3'),
   beadcuff: [8, 12.500, 17].map(y => [5, 9.700, 14.300, 19].map((x, i) => `<circle cx="${x}" cy="${y + (i % 3 ? 1.200 : 0)}" r="2.200"/>`).join('')).join(''),
   pouchbelt: P('M2 9h20v5H2zM9.500 8h5v7h-5zM4 14v5h4.500v-5M15.500 14v5H20v-5'),
+  coinbelt: P('M2 7h20v3.500H2z') + '<circle cx="5.500" cy="14" r="2.600"/><circle cx="12" cy="14.600" r="3"/><circle cx="18.500" cy="14" r="2.600"/>',
+  coinneck: P('M4 4c.5 6 3.500 9.500 8 9.500S19.500 10 20 4') + '<circle cx="12" cy="17" r="3.200"/><circle cx="5.800" cy="13.200" r="2.300"/><circle cx="18.200" cy="13.200" r="2.300"/>',
   coralbelt: P('M2 9.500h20v5H2z') + '<circle cx="7" cy="12" r="1.800"/><circle cx="12" cy="12" r="2.200"/><circle cx="17" cy="12" r="1.800"/>',
   sashbelt: P('M2 8.500h20v5.500H2zM14 14l2 7M17 14l2.500 5.500M5 11.200h14'),
   rashguard: P('M8 4 4 6 2 14l3.500 1L7 11v6h10v-6l1.500 4 3.500-1-2-8-4-2c-1 2-7 2-8 0zM6.500 18h11l-4 3.500h-3z'),
@@ -134,6 +136,7 @@ export const WEAR = {
   knightgreaves: ['legs', 'Plate greaves', 'greaves', '#a29c91', 'Sitting down takes planning.', { def: .09, sting: .10, foot: -.04, jump: -.03, swim: -.10 }],
   sabatons: ['feet', 'Knight’s sabatons', 'sabatons', '#a29c91', 'Nobody will say I sneaked up.', { def: .07, sting: .12, foot: -.04, jump: -.04, swim: -.12 }],
   corsaircoat: ['over', 'Corsair longcoat', 'corsaircoat', '#26364e', 'Its last owner was taller, and wetter.', { def: .06, wind: .12, seat: .05, swim: -.12 }],
+  coinbelt: ['belt', 'Coin belt', 'coinbelt', '#dba93a', 'All my money. The shops are far.', { seat: .05, farm: .04, swim: -.03 }, { gold: 8, hide: 1 }],
   coralbelt: ['belt', 'Coral shell belt', 'coralbelt', '#d8573f', 'It clicks when I walk. Crabs look up.', { swim: .06, air: .05 }],
   palmbelt: ['belt', 'Woven palm belt', 'palmbelt', '#a98d58', 'Good for one season. So am I.', { food: .05, swim: .03 }, { fronds: 3, hair: 1 }],
   pouchbelt: ['belt', 'Forager’s pouch belt', 'pouchbelt', '#7a4c2a', 'One for berries, one for things I meant to sort.', { farm: .15, food: .05, swim: -.03 }, { hide: 2, cloth: 1 }],
@@ -147,6 +150,7 @@ export const WEAR = {
   espadrilles: ['feet', 'Seagrass espadrilles', 'espadrille', '#d8c8a2', 'Grass below, canvas above, me in between.', { foot: .09, jump: .04, sting: -.04 }, { grass: 6, cloth: 1 }],
   furboots: ['feet', 'Fur-lined boots', 'furboots', '#8a5a38', 'My ankles are on holiday.', { def: .04, wind: .11, sting: .08, foot: -.03, swim: -.10 }, { hide: 2, fur: 3 }],
   pirateboots: ['feet', 'Cuffed sea boots', 'pirateboots', '#5a3f2e', 'I walk as if I owned a ship.', { def: .05, seat: .08, rope: .04, swim: -.07 }, { hide: 3, cloth: 1 }],
+  coinneck: ['neck', 'Coin necklace', 'coinneck', '#dba93a', 'Seven kings. None of them can cook.', { shy: .04, food: .04 }, { gold: 7, hair: 1 }],
   seaglass: ['neck', 'Sea-glass pendant', 'pendant', '#349c90', 'The sea took years over it.', { swim: .06, air: .08 }],
   coralneck: ['neck', 'Reef coral necklace', 'pearls', '#c9402f', 'Little branches. They scratch a bit.', { swim: .04, shy: .03 }, { clam: 3, bugloss: 2, hair: 1 }],
   linenchoker: ['neck', 'Braided linen choker', 'choker', '#d3c39f', 'Three strands, no loose ends.', { rope: .05, bow: .04 }, { cloth: 1, hair: 2 }],
@@ -155,7 +159,7 @@ export const WEAR = {
   wovenbands: ['arms', 'Woven bands', 'armband', '#b8792f', 'My first loom was two sticks. It shows.', { shy: .05, rope: .04 }, { cloth: 1, daisy: 2 }],
   archerguard: ['arms', 'Hunter’s armguard', 'bracer', '#7a4d2c', 'The string stings the leather now.', { def: .04, bow: .14, wind: .04, swim: -.03 }, { hide: 2, fur: 1, hair: 1 }],
   eyepatch: ['head', 'Eyepatch', 'eyepatch', '#2a1d15', 'I keep bumping into things on the left.', { def: .02, rope: .05, bow: .06 }],
-  earring: ['head', 'Gold earrings', 'earring', '#e5b942', 'For the ferryman. He is late.', { swim: .05, seat: .05, shy: .03 }],
+  earring: ['head', 'Gold earrings', 'earring', '#e5b942', 'For the ferryman. He is late.', { swim: .05, seat: .05, shy: .03 }, { gold: 2 }],
   plume_tricorn: ['head', 'Plumed hat', 'plume_tricorn', '#231e21', 'Some bird is colder than I am.', { def: .04, seat: .07, rope: .06, wind: -.12 }],
   bandolier: ['neck', 'Bandolier', 'bandolier', '#5a3620', 'The bullets are for show. I hope.', { def: .05, bow: .08, rope: .06 }],
   sailorshirt: ['top', 'Sailor’s jersey', 'sailorshirt', '#28456c', 'It smells of tar and rum.', { swim: .06, foot: .04, wind: .04 }],
@@ -171,7 +175,7 @@ const BARE = { top: .02, legs: .04, feet: .04 };
 /** chests that others left: near which place, what lies in them, what she says */
 const FIND = [['light', ['jeans', 'denimjacket'], 'The keeper’s work clothes. He was tall.'], ['boat', ['dress', 'sunhat'], 'Somebody’s good dress. I’ll take it for a walk.'], ['home', ['overall', 'clogs'], 'Garden clothes. The garden won.'], ['arch', ['tricorn', 'shirt'], 'A captain’s hat, and no captain.'], ['temple', ['skirt', 'bandana'], 'Somebody packed for a holiday.'], ['bones', ['leathervest', 'headband'], 'It smells of whale. It fits, though.']];
 /** flowers and pearls keep their own colour */
-const PURE = new Set(['crown', 'thorncrown', 'hairrose', 'hairsun', 'flowerband', 'pearls', 'pearlband', 'earring', 'seaglass', 'coralneck', 'coralcuffs']);
+const PURE = new Set(['crown', 'thorncrown', 'hairrose', 'hairsun', 'flowerband', 'pearls', 'pearlband', 'earring', 'coinneck', 'seaglass', 'coralneck', 'coralcuffs']);
 export const FLOWERS = { apple: ['Apples', P('M12 7.500C9 5.500 4.500 7 4.500 12c0 4.500 3 9 5.500 9 1 0 1.200-.6 2-.6s1 .6 2 .6c2.500 0 5.500-4.500 5.500-9 0-5-4.500-6.500-7.500-4.500zM12 7.500c0-2 .5-3.500 2-4.500M13 5c1.500-1.500 3-2 4.500-1.500-.5 1.500-2 2.300-4.500 1.500')], rose: ['Roses', I.rose], sunflower: ['Sunflowers', I.sun], daisy: ['Daisies', P(Array.from({ length: 10 }, (_, i) => { const a = i * PI / 5, q = (r, b) => `${(12 + cos(a + b) * r).toFixed(1)} ${(10 + sin(a + b) * r).toFixed(1)}`; return `M${q(2.8, -.2)}Q${q(7.6, -.42)} ${q(7.6, 0)}Q${q(7.6, .42)} ${q(2.8, .2)}`; }).join('') + 'M12 17.500V22') + '<circle cx="12" cy="10" r="2.600"/>'], bluebell: ['Purple bells', P('M6 21C6 12 8 5 15 4M9 9c-3 0-4.500 2-4.500 5.500h1l1-1 1.200 1 1.200-1 1 1h1c0-3 0-5-.9-5.500zM15 4c-2.500 1-3.500 3-3 6.500l1-.700 1.300.900 1.300-1.200 1.200.500c1-2.500.500-5-1.800-6z')], blueberry: ['Blueberries', '<circle cx="8" cy="14" r="4"/><circle cx="16" cy="15" r="4"/><circle cx="12" cy="8.500" r="4"/>' + P('M10.500 7.500l1.500 1 1.500-1M6.500 13l1.500 1 1.500-1M14.500 14l1.500 1 1.500-1')], lily: ['Water lilies', P('M3 16c3 3 15 3 18 0M12 5c2.200 3.500 2.500 7 0 10.500C9.500 12 9.800 8.500 12 5zM7 8.500c3.200 1.800 4.500 4.200 5 7C8.200 15.200 6.200 12.800 7 8.500zM17 8.500c-3.200 1.800-4.500 4.200-5 7 3.800-.3 5.800-2.700 5-7zM4.500 13c2.500.4 4.500 1.400 6.500 2.800M19.500 13c-2.500.4-4.500 1.400-6.500 2.800')], bugloss: ['Red bugloss', P('M12 21V4M12 4 9.500 7.500 12 9l2.500-1.500zM12 9 8.500 12 12 13.800 15.500 12zM12 13.800 7.500 16.500 12 18.200 16.500 16.500zM8 19.500c2-1 6-1 8 0')], mushroom: ['Glowcaps', P('M4 13c0-4.500 3.500-7.500 8-7.500s8 3 8 7.500zM9.500 13v6.500c0 1 1 1.500 2.500 1.500s2.500-.5 2.500-1.500V13M8.500 9.500h.01M12 8h.01M15.500 10h.01')] };
 export const wearItems = () => Object.fromEntries(Object.entries(WEAR).map(([k, w]) => [k, [w[1], I[w[2]]]]));
 export const wearMake = () => Object.entries(WEAR).filter(([k, w]) => w[6]).map(([id, w]) => ({ id, g: 'Wear', n: 1, need: w[6], once: 1, note: w[4], when: () => LOOKS.has(id) }));

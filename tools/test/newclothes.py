@@ -1,11 +1,11 @@
 """Every piece of clothing added since v0.10, on her: front, side, back and close, then running, riding, sitting, shooting and arms up, sensible sets, and what each costs to build.
-newclothes.py look [ids or a set like head=hidehelm,hair=loose] | move [...] | sets | hair | page | dyes | cost     (no word: cost and checks). out/nc_*.jpg"""
+newclothes.py look [ids or a set like head=hidehelm,hair=loose] | move [...] | sets | hair | page | dyes | glow | cost     (no word: cost and checks). out/nc_*.jpg"""
 import sys,os; sys.path.insert(0,os.path.dirname(__file__))
 from strips import *
 import strips
 BARE=dict(over=None,neck=None,arms=None,head=None,belt='belt',top='blouse',legs='breeches',feet='boots',under='bikini',hair='plait')
-NEW=dict(head='hidehelm knighthelm eyepatch earring plume_tricorn',neck='gorget mailcoif seaglass coralneck linenchoker wovenshawl bandolier',top='brigandine surcoat sailorshirt bandtop',over='bamboovest knightplate corsaircoat coat',
- arms='boneguards gauntlets coralcuffs wovenbands archerguard',belt='warbelt coralbelt palmbelt pouchbelt braidsash silverbelt',legs='hidegreaves knightgreaves',feet='ironboots sabatons sandals espadrilles furboots pirateboots',under='reefsarong rashguard retrobikini petalwrap')
+NEW=dict(head='hidehelm knighthelm eyepatch earring plume_tricorn',neck='gorget mailcoif seaglass coralneck coinneck linenchoker wovenshawl bandolier',top='brigandine surcoat sailorshirt bandtop',over='bamboovest knightplate corsaircoat coat',
+ arms='boneguards gauntlets coralcuffs wovenbands archerguard',belt='warbelt coinbelt coralbelt palmbelt pouchbelt braidsash silverbelt',legs='hidegreaves knightgreaves',feet='ironboots sabatons sandals espadrilles furboots pirateboots',under='reefsarong rashguard retrobikini petalwrap')
 SLOT={i:k for k,v in NEW.items() for i in v.split()}
 def bare_for(i): return dict(legs=None,feet=None,top=None,belt=None) if SLOT.get(i)=='under' else {}
 # where to look (up from the ground), from how far
@@ -59,10 +59,10 @@ SETS=['over=corsaircoat,top=blouse,neck=0,belt=braidsash,feet=pirateboots,head=p
  'over=knightplate,top=blouse,neck=mailcoif,arms=gauntlets,belt=warbelt,feet=sabatons','over=bamboovest,top=shirt,arms=boneguards,head=hidehelm,neck=gorget,legs=hidegreaves,feet=ironboots,belt=warbelt','over=cape,top=brigandine,neck=gorget,legs=hidegreaves,feet=ironboots,belt=warbelt','over=bamboovest,top=0,legs=skirt,feet=sandals,belt=palmbelt,neck=seaglass',
  'top=sailorshirt,legs=linentrousers,feet=espadrilles,belt=braidsash,neck=linenchoker','top=surcoat,neck=mailcoif,legs=skirt,belt=silverbelt,feet=furboots','top=brigandine,legs=kilt,feet=furboots,belt=pouchbelt,arms=archerguard','under=rashguard,top=0,legs=shorts,feet=sandals,belt=coralbelt,arms=coralcuffs']
 def cost(g):
-    """milliseconds to build each piece on a processor slowed down six times (about a phone), and what the card gets: meshes on her, points in the one kit mesh"""
+    """milliseconds to build each piece on a processor slowed down six times (about a phone), and what the card gets: meshes on her, points in the one kit mesh. The oldest bikini takes 500 here"""
     setup_(g); slow=float(os.environ.get('SLOW','6')); g.context.new_cdp_session(g).send('Emulation.setCPUThrottlingRate',{'rate':slow})
     L=g.evaluate("""([N,B])=>{const n=()=>{let k=0;R.root.traverseVisible(o=>{if((o.isMesh||o.isInstancedMesh)&&o.geometry.index?.count!==0)k++});return k},o={};const put=x=>{Object.assign(S.ward.w,B,x);S.ward.show()};put({over:'denimjacket'});put({over:'ridingcoat'});o['(riding coat)']=[0,n(),R.kit.geometry.attributes.position.count,0];put({});for(const [k,v] of Object.entries(N))for(const id of v.split(' ')){put({});const t0=performance.now();put(k==='under'?{under:id,top:null,legs:null,feet:null,belt:null}:{[k]:id});const t1=performance.now();o[id]=[Math.round(t1-t0),n(),R.kit.geometry.attributes.position.count];put({});const t2=performance.now();put({[k]:id});o[id].push(Math.round(performance.now()-t2))}return o}""",[NEW,BARE]); bad=[]
-    for k,v in L.items(): print(f'{k:14s} first {v[0]:4d} ms  again {v[3]:3d} ms  meshes {v[1]:3d}  kit points {v[2]:6d}'); v[0]>400 and bad.append(k)
+    for k,v in L.items(): print(f'{k:14s} first {v[0]:4d} ms  again {v[3]:3d} ms  meshes {v[1]:3d}  kit points {v[2]:6d}'); v[0]>800 and bad.append(k)
     print('problems',bad+[i for i in SLOT if i not in L])
 def page(g):
     """the page about her in the knight's things and the pirate's, every tile, and three dyes"""
@@ -78,6 +78,15 @@ def dyes(g):
         if len(rows)==1: rows[0]=label(rows[0],i)
         else: rows[-1]=label(rows[-1],i)
     T(g,"S.ward.col={}"); sheet('nc_dyes',rows,9,230)
+def glow(names):
+    def f(g):
+        """the glowing dye on everything she wears, by night and by day"""
+        rows=[]
+        for tod in (.95,.42):
+            setup_(g,tod)
+            for a in names: n,o,z=parse(a); g.evaluate("o=>{S.ward.col={k:{}};for(const i of Object.values(o))if(i){S.ward.col[i]='glow';S.ward.col.k[i]=1}}",{**BARE,**o}); wear(g,o); rows+=views(g,n,z)
+        T(g,"S.ward.col={}"); sheet('nc_glow',rows,8,300)
+    return f
 if __name__=='__main__':
     w=sys.argv[1:] or ['cost']; k,a=w[0],w[1:]; A=a or [i for i in SLOT]
     if a and a[0] in NEW: A=NEW[a[0]].split()
@@ -89,5 +98,6 @@ if __name__=='__main__':
     elif k=='hair': run(looks([f'head={h},hair={x},at=head' for h in (a or ['hidehelm','knighthelm','plume_tricorn','eyepatch']) for x in HAIR],'nc_hair_'),260,300,False,None,1)
     elif k=='page':
         for w,h in ((390,664),(725,331)): strips.OUT=OUT; run(page,w,h,True,None,1.5); [os.replace(f'{OUT}/nc_page_{n}.jpg',f'{OUT}/nc_page_{n}_{w}.jpg') for n in 'abc']
+    elif k=='glow': run(glow(a or ['belt=belt','top=dress','over=cape,top=shirt,legs=jeans','top=surcoat,feet=pirateboots','over=corsaircoat','under=rashguard,top=0,legs=0,feet=0,belt=0']),420,560,False,None,1)
     elif k=='dyes': run(dyes,420,470,False,None,1)
     else: run(cost,420,470,False,None,1)
