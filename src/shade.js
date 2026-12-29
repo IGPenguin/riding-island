@@ -1,7 +1,7 @@
 // One small picture of the whole island from above. Red: how much is overhead (tree crowns, rocks). Green: worn paths.
 // The ground and the grass read it, so far trees stand in their own shade and trails show without extra geometry.
 import * as THREE from 'three';
-import { wide, noise, PLACES, share } from './island.js';
+import { wide, noise, PLACES, share, onIslet, isletOffshore, isleKind, ISLE_WAY } from './island.js';
 /** metres from edge to edge of every picture of the island, and where its middle lies: the cape has to fit */
 export const SPAN = 1346, MIDX = -78, N = 1536, onMap = p => `((${p}-vec2(${MIDX}.,0.))/${SPAN}.+.5)`;
 const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d', { willReadFrequently: true }), px = v => ((v - MIDX) / SPAN + .5) * N, pz = v => (v / SPAN + .5) * N, K = N / SPAN;
@@ -28,10 +28,12 @@ export const TRAILS = [
 TRAILS[8] = [[405, 168], [386, 173], [364, 175], [345, 172], [329, 168]]; // from the wreck up to the cave, as the island is now
 /** switchbacks up the sunny side of the volcano, between two gullies: direction, metres from the middle */
 TRAILS.push([[.62, 194], [.95, 168], [.25, 138], [1.15, 112], [.30, 88], [1.25, 66], [.30, 46], [1.60, 33.5], [.26, 24.5], [.70, 15.8]].map(([a, r]) => [Math.cos(a) * r, Math.sin(a) * r]));
+/** on the islet: from the landing beach to the spring, on to the lagoon, across to the windy side, and up to the shrine and the top */
+export const ISLE_TRAILS = [[[-88, 8], [-70, 10], [-52, 4], [-36, 6], [-24, 11], [-9, 9]].map(q => onIslet(...q)), [[-30, -2], [-28, -20], [-18, -34], [-8, -50]].map(q => onIslet(...q)), [[-9, 9], [8, 4], [24, -4], [46, -2], [70, 2]].map(q => onIslet(...q)), ISLE_WAY.map(q => onIslet(q[0], q[1]))];
 const discs = []; let data = null;
 function trails() {
   c.globalCompositeOperation = 'screen'; c.lineCap = c.lineJoin = 'round';
-  for (const T of TRAILS) { const L = new THREE.CatmullRomCurve3(T.map(q => new THREE.Vector3(q[0], 0, q[1]))), n = Math.ceil(L.getLength() / 2.5); for (const [w, a] of [[5.2, .20], [3.4, .34], [2.0, .55]]) { c.strokeStyle = `rgba(0,255,0,${a})`; c.lineWidth = w * K; c.beginPath(); for (let i = 0; i <= n; i++) { const q = L.getPointAt(i / n), x = q.x + (noise(q.x * .09, q.z * .09) - .5) * 7, z = q.z + (noise(q.x * .09 + 40, q.z * .09) - .5) * 7; c.lineTo(px(x), pz(z)); } c.stroke(); } }
+  for (const T of [...TRAILS, ...ISLE_TRAILS]) { const wob = ISLE_TRAILS.includes(T) ? 1.4 : 7, L = new THREE.CatmullRomCurve3(T.map(q => new THREE.Vector3(q[0], 0, q[1]))), n = Math.ceil(L.getLength() / 2.5); for (const [w, a] of [[5.2, .20], [3.4, .34], [2.0, .55]]) { c.strokeStyle = `rgba(0,255,0,${a})`; c.lineWidth = w * K; c.beginPath(); for (let i = 0; i <= n; i++) { const q = L.getPointAt(i / n), x = q.x + (noise(q.x * .09, q.z * .09) - .5) * wob, z = q.z + (noise(q.x * .09 + 40, q.z * .09) - .5) * wob; c.lineTo(px(x), pz(z)); } c.stroke(); } }
 }
 function disc(d) { const g = c.createRadialGradient(px(d.x), pz(d.z), 0, px(d.x), pz(d.z), d.r * K); g.addColorStop(0, `rgba(255,0,0,${d.k})`); g.addColorStop(.55, `rgba(255,0,0,${d.k * .72})`); g.addColorStop(1, 'rgba(255,0,0,0)'); c.fillStyle = g; const q = d.r * K; c.fillRect(px(d.x) - q, pz(d.z) - q, q * 2, q * 2); }
 c.fillStyle = '#000'; c.fillRect(0, 0, N, N); trails(); data = c.getImageData(0, 0, N, N).data;
@@ -63,7 +65,7 @@ export function groundTile() {
 /** random numbers in a picture: smooth noise costs one look instead of four hashes, and the ground asks for it dozens of times per pixel */
 let noT; export const noiseTex = () => { if (noT) return noT; const n = 256, d = new Uint8Array(n * n); let s = 1234567; for (let i = 0; i < d.length; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = (s >> 15) & 255; } noT = new THREE.DataTexture(d, n, n, THREE.RedFormat); noT.wrapS = noT.wrapT = THREE.RepeatWrapping; noT.minFilter = noT.magFilter = THREE.LinearFilter; noT.needsUpdate = true; return noT; };
 /** which country a spot belongs to (jungle, meadow, highland, marsh), as a small picture for plants that grow on the graphics card */
-let bioT; export const uBio = { get value() { if (bioT) return bioT; const n = 224, d = new Uint8Array(n * n * 4), id = ['jungle', 'meadow', 'high', 'marsh']; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) d[(j * n + i) * 4 + k] = 255 * share(id[k], ((i + .5) / n - .5) * SPAN + MIDX, ((j + .5) / n - .5) * SPAN); bioT = new THREE.DataTexture(d, n, n); bioT.minFilter = bioT.magFilter = THREE.LinearFilter; bioT.needsUpdate = true; return bioT; } };
+let bioT; export const uBio = { get value() { if (bioT) return bioT; const n = 224, d = new Uint8Array(n * n * 4), id = ['jungle', 'meadow', 'high', 'marsh']; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const x = ((i + .5) / n - .5) * SPAN + MIDX, z = ((j + .5) / n - .5) * SPAN; d[(j * n + i) * 4 + k] = 255 * (x > 300 && z < -300 && isletOffshore(x, z) < 6 ? isleKind(x, z)[k] : share(id[k], x, z)); } bioT = new THREE.DataTexture(d, n, n); bioT.minFilter = bioT.magFilter = THREE.LinearFilter; bioT.needsUpdate = true; return bioT; } };
 /** smooth noise from that picture, and the colour of the turf: the soil, the blades and the herbs all ask here, so near grass runs into far ground without a line. w: how dry */
 export const GLSL_TURF = /* glsl */`uniform sampler2D uNo;
 float vn(vec2 p){vec2 i=floor(p),f=p-i;return textureLod(uNo,(i+f*f*(3.-2.*f)+.5)/256.,0.).r;}

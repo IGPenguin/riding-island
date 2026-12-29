@@ -66,8 +66,9 @@ export class Vitals {
   spend(amt) {
     this.stam = Math.max(0, this.stam - amt);
     this.regDelay = .75;
+    const had = !this.exhausted;
     if (this.stam <= .01) this.exhausted = true;
-    return true;
+    return had;
   }
 
   canSprint() { return !this.exhausted && this.stam > .005; }
@@ -178,7 +179,10 @@ export class Vitals {
   }
 
   hurt(dmg, from, opt = {}) {
-    const s = this.s, c = this.c;
+    const s = this.s, c = this.c, K = s.combat;
+    if ((opt.arrow || opt.bolt) && K?.blocking && (s.items.buckler || 0) > 0 && K.faces(from)) { // it sticks in the wood, not in her
+      K.shove = 1; this.spend(.06); c.sound.thud?.(); c.sound.burst?.(620, .08, .22, 'bandpass', 1.6, 300); c.jolt?.(.08); c.input.rumble?.(.3, 70); return;
+    }
     if (this.dying || this.invuln > 0 || s.combat?.iframes > 0 || s.rest) return;
     if (dmg > 2) dmg /= 100;
     if (!opt.raw) {
@@ -187,9 +191,11 @@ export class Vitals {
       dmg *= (1 - def);
     }
     this.hp = Math.max(0, this.hp - dmg);
+    if (!opt.raw) this.invuln = opt.blocked ? .15 : .40; // three men may stand round her, they do not land three blows in one
+    if (!opt.blocked) { const me = c.me(); c.rider.knock?.(from ? me.x - from.x : 0, from ? me.z - from.z : -1, clamp(.45 + dmg * 3.2, .5, 1.2)); this.healing = this.pulling = null; s.weapons?.uncharge?.(); }
     this.hurtFlash = opt.blocked ? .22 : .6;
     this.hurtT = 5;
-    c.jolt?.(opt.blocked ? .12 : .32);
+    c.jolt?.(opt.blocked ? .08 : .22);
     c.input.rumble?.(opt.blocked ? .3 : .6, opt.blocked ? 80 : 140);
     if (!opt.blocked) c.sound.thud?.();
 
@@ -212,7 +218,7 @@ export class Vitals {
       this.stuck.push({ m, bolt: !!opt.bolt, slot, base: m.position.clone(), inDir, p });
       if (!this.arrowWarned) {
         this.arrowWarned = true;
-        c.toast('An arrow! I need to pull it out.', 3400);
+        c.toast('That is an arrow. In me. It has to come out.', 3400);
       }
     }
 
@@ -257,7 +263,7 @@ export class Vitals {
     if (s.leads?.active?.length) s.leads.freeAll?.();
     if (c.mode() === 'ride') c.throwOff?.();
 
-    const items = {};
+    const tool = s.tool, items = {};
     if (this.deathBag?.items) {
       for (const k in this.deathBag.items) {
         if (this.deathBag.items[k] > 0) items[k] = (items[k] || 0) + this.deathBag.items[k];
@@ -275,20 +281,17 @@ export class Vitals {
 
     this.removeSatchel();
     if (Object.keys(items).length > 0 || meals.length > 0) {
-      const bx = me.x, bz = me.z;
-      this.deathBag = { x: bx, z: bz, items, meals, G: this.makeSatchel(bx, bz) };
+      const yw = c.rider.yaw, bx = me.x - Math.sin(yw) * .55 - Math.cos(yw) * .75, bz = me.z - Math.cos(yw) * .55 + Math.sin(yw) * .75; // it has slipped off her shoulder
+      this.deathBag = { x: bx, z: bz, items, meals, tool, G: this.makeSatchel(bx, bz) };
     } else {
       this.deathBag = null;
     }
 
     s.busy = 99;
     s.dirty = true;
-    const fk = $('fKick'), ft = $('fTitle'), fn = $('fNote'), f = $('fade');
-    if (fk) fk.textContent = '';
-    if (ft) ft.textContent = 'You fell';
-    if (fn) fn.textContent = 'Waking back where it is safe…';
-    if (f) f.classList.add('on');
-    this.dying = { t: 0, dur: 2.4, hadBag: !!this.deathBag };
+    s.weapons?.drop?.(); s.combat?.quit?.();
+    this.dying = { t: 0, dur: 3.1, hadBag: !!this.deathBag };
+    this.lying = { t: 0, up: 0, side: Math.random() < .5 ? -1 : 1 };
   }
 
   respawn() {
@@ -314,8 +317,9 @@ export class Vitals {
     this.bleedT = 0;
     this.hurtFlash = 0;
     this.hurtT = 0;
-    this.invuln = 3;
-    s.busy = 0;
+    this.invuln = 5;
+    s.busy = 1.9;
+    this.lying = { t: 0, up: 1, side: this.lying?.side || 1 };
     const hadBag = this.dying?.hadBag;
     this.dying = null;
     s.dirty = true;
@@ -332,12 +336,13 @@ export class Vitals {
       if (b.items[k] > 0) s.items[k] = (s.items[k] || 0) + b.items[k];
     }
     if (Array.isArray(b.meals) && b.meals.length) s.meals.push(...b.meals);
+    if (b.tool && s.items[b.tool] > 0 && (!s.tool || s.tool === 'hands')) s.tool = b.tool;
     this.removeSatchel();
     this.deathBag = null;
     s.busy = Math.max(s.busy || 0, .45);
     c.sound.rustle?.();
     c.sound.chime?.(.1);
-    c.toast('Got my gear back!', 2600);
+    c.toast('All of it still here.', 2600);
     s.dirty = true;
     s.save?.();
   }
@@ -358,16 +363,17 @@ export class Vitals {
 
     if (this.dying) {
       this.dying.t += dt;
+      if (this.dying.t > 1.45 && !this.dying.dark) { this.dying.dark = 1; for (const [k, x] of [['fKick', ''], ['fTitle', 'You fell'], ['fNote', 'Waking back where it is safe…']]) { const e = $(k); if (e) e.textContent = x; } $('fade')?.classList.add('on'); }
       if (this.dying.t >= this.dying.dur) this.respawn();
       this.updateHUD(maxS);
       return;
     }
 
-    const activeCombat = !!(s.combat?.active || s.combat?.locked || s.combat?.inCombat?.());
+    const activeCombat = !!(s.combat?.locked || s.combat?.inCombat?.());
     const nearFire = !s.rest && !!s.builds?.some(b => b.id === 'fire' && b.fuel > 0 && Math.hypot(b.x - R.pos.x, b.z - R.pos.z) < 4.5);
     const fireWarm = nearFire && !activeCombat;
 
-    const sprint = c.mode() === 'walk' && R.speed > 4.6 && !s.agility?.active && !s.combat?.rolling && !s.rest;
+    const sprint = c.mode() === 'walk' && R.speed > 4.6 && !s.agility?.active && !s.combat?.dodgeMove && !s.weapons?.atk && !s.rest;
     if (sprint) {
       const drain = s.has_('swift') ? .10 : .155;
       this.stam = Math.max(0, this.stam - drain * dt);
@@ -445,7 +451,7 @@ export class Vitals {
           s.dirty = true;
           s.save?.();
           c.sound.rustle?.();
-          c.toast('Bandaged up. That feels much better.', 2400);
+          c.toast('That will hold.', 2000);
         }
       }
     }
@@ -487,7 +493,7 @@ export class Vitals {
 
   updateHUD(maxS) {
     const s = this.s, c = this.c;
-    const inCombat = !!(s.combat?.active || s.combat?.locked || s.combat?.inCombat?.() || this.hurtT > 0 || this.stuck.length > 0);
+    const inCombat = !!(s.combat?.locked || s.combat?.inCombat?.() || this.hurtT > 0 || this.stuck.length > 0);
     const gHp = $('gHp');
     if (gHp) {
       gHp.style.setProperty('--v', Math.round(this.hp * 100) + '%');
@@ -517,6 +523,15 @@ export class Vitals {
     }
   }
 
+  /** on the ground after the last blow, and later the way up from it. combat.js calls this in place of her steps */
+  lie(dt, t, floor) {
+    const L = this.lying, R = this.c.rider; L.t += dt; R.speed = 0; R.vy = 0; R.pos.y = Math.max(R.ground ? R.ground(R.pos.x, R.pos.z) : height(R.pos.x, R.pos.z), floor ?? -9);
+    R.root.position.copy(R.pos); R.root.rotation.set(0, R.yaw, 0);
+    if (!L.up) { R.fall(clamp(L.t / 1.35, 0, 1), L.side); if (L.t > .55 && !L.thud) { L.thud = 1; this.c.sound.thud?.(); this.c.fx?.dust?.(R.pos.x, R.pos.y + .06, R.pos.z, { x: 0, z: 0 }, 1); } return; }
+    R.asleep = 0; const k = clamp((L.t - .35) / 1.5, 0, 1); (this._at ??= new V()).copy(R.pos); (this._seat ??= new V()).copy(R.pos).setY(R.pos.y + 1);
+    R.thrown(.70 + .30 * k, { side: L.side, at: this._at, yaw: R.yaw, seat: this._seat }); if (k >= 1) this.lying = null; void t;
+  }
+
   pose(R, v, palm) {
     if (this.healing) {
       const u = clamp(this.healing.t / this.healing.dur, 0, 1);
@@ -527,10 +542,10 @@ export class Vitals {
       R.torso.rotation.x += .08 * k;
       R.frown = Math.max(R.frown || 0, .40 * k);
       R.smile = 0;
-      R.hold(1, v(.095, .175, .215), palm(1, v(-.35, .25, -.90), v(-.85, .35, .35)), 'relax', v(.85, -.75, -.15));
+      R.hold(1, v(.095, .175, .255), palm(1, v(-.35, .25, -.90), v(-.85, .35, .35)), 'relax', v(.85, -.75, -.15));
       const rx = .145 + Math.cos(ang) * .060;
       const ry = .225 + Math.sin(ang) * .028;
-      const rz = .155 + Math.max(-.02, Math.sin(ang) * .065);
+      const rz = .200 + Math.max(-.02, Math.sin(ang) * .065);
       R.hold(0, v(rx, ry, rz), palm(0, v(-.75, -.25, -.60), v(.45, .35, .80)), 'pinch', v(-.85, -.65, .15));
       return;
     }
@@ -557,9 +572,10 @@ export class Vitals {
   actions(near, R) {
     if (this.dying) return;
     if (this.deathBag) {
-      near(this.deathBag.x, this.deathBag.z, 2.3, 'Pick up my gear', () => this.recoverBag());
+      const b = this.deathBag, p = R?.pos || R || this.c.rider.pos, on = Math.hypot(b.x - p.x, b.z - p.z) < 1.7; // before the flowers it lies in
+      near(on ? p.x : b.x, on ? p.z : b.z, 2.3, 'Pick up my gear', () => this.recoverBag());
     }
-    if (this.stuck.length > 0 && !this.pulling && !this.healing && (this.c.rider?.speed || 0) < .4) {
+    if (this.stuck.length > 0 && !this.s.combat?.inCombat?.() && !this.pulling && !this.healing && (this.c.rider?.speed || 0) < .4) {
       const p = R?.pos || R || this.c.rider.pos;
       near(p.x, p.z, 1.5, 'Pull arrow out', () => this.pullArrow());
     }
@@ -574,7 +590,7 @@ export class Vitals {
   }
 
   night() {
-    this.bandaged = 0;
+    this.bandaged = 0; this.clearStuck(); this.healing = this.pulling = null;
     this.hp = 1;
     this.stam = this.maxStam();
     this.exhausted = false;
@@ -592,13 +608,14 @@ export class Vitals {
       deathBag: b ? {
         x: +b.x.toFixed(2),
         z: +b.z.toFixed(2),
-        items: { ...b.items },
+        items: { ...b.items }, tool: b.tool || undefined,
         meals: (b.meals || []).map(m => ({ ...m })),
       } : null,
     };
   }
 
   load(d) {
+    this.lying = this.dying = this.healing = this.pulling = null; this.clearStuck(); if (this.c.rider) this.c.rider.asleep = 0;
     this.removeSatchel();
     this.deathBag = null;
     if (!d || typeof d !== 'object') return;
@@ -617,7 +634,7 @@ export class Vitals {
       }
       const meals = Array.isArray(b.meals) ? b.meals.filter(m => m && m.name).slice(0, 40) : [];
       if (Object.keys(items).length > 0 || meals.length > 0) {
-        this.deathBag = { x: +b.x, z: +b.z, items, meals, G: this.makeSatchel(+b.x, +b.z) };
+        this.deathBag = { x: +b.x, z: +b.z, items, meals, tool: typeof b.tool === 'string' ? b.tool : null, G: this.makeSatchel(+b.x, +b.z) };
       }
     }
   }

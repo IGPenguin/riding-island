@@ -19,7 +19,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `old_ending.py` | saves that had reached one of the two old endings go on into the last chapter; round pen and lessons after a reload |
 | `monkey.py SEED MINUTES` | presses random things for that many game minutes and reports errors, falls through the ground, stuck states |
 | `perf.py` | draw calls, triangles and script time at nine places |
-| `seen.py [seed] [places]` | is anything left out that could be seen: random places drawn normally and with everything; and does the light of the sky follow the clock |
+| `seen.py [seed] [places]` | (`ISLE=1` on Coral Islet) is anything left out that could be seen: random places drawn normally and with everything; and does the light of the sky follow the clock |
 | `layout.py` | phone screen, upright and sideways: play, diary, bag |
 | `map.py` | the notebook map: empty, half known, everything found |
 | `trees.py`, `axe.py`, `hold_to_gather.py` | felling every kind of tree; the swing frame by frame; holding the button |
@@ -44,6 +44,7 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `spyglass.py`, `parrot.py`, `flow.py` | finding and raising the glass, far views, map and diary; the macaw's visits, its seat in every gait, scouting; wild logs, surf, turns, the sliding stop |
 | `auto_ride.py` | R, and what she does while waiting |
 | `tour.py`, `places.py` | the island in all weathers |
+| `WHAT="swim play finds rpg save old solved map look night" islet.py` | Coral Islet: the strait on foot and on horseback, the shrine played like a stranger, every find there and the three great ones on the big island, a reload, a save from the little islet, the map, pictures by day and night. Ends with `problems []` |
 | `finds.py`, `hat.py` | everything the sea left, near and far, with distances |
 | `from_above.py`, `wide_tour.py` | the island from the air; eighteen places on foot |
 | `curious_horse.py`, `stick_speeds.py`, `storm.py`, `cards.py` | running at a wild horse and waiting for it to come back; how fast each stick position is; a storm coming up; every kind of card at the size of a phone |
@@ -109,6 +110,12 @@ Pictures land in `tools/test/out/` (not in git), or where `OUT` says. `python3 g
 | `WHAT="text page keys send replay" report.py` | reports: the words and the Google script (`report_text.mjs`, node only), the button and its page (`SIZE=725x331`), keyboard and gamepad, a stand-in server that is slow, broken or offline, and a moment opened again from its link without touching the save |
 | `RING=1 DOGS=1 STABLE=1 monkey.py 91 7` | random play with everything built |
 | `drawing_work.py new` | calls and triangles at seven places |
+| `combat.py [part ...]` | fighting on touch, keys and pad, on foot and mounted, with numbers: when a blow lands, guard, parry, dodge, lock, stun, wounds, falling, buttons on both sizes. Run it in two halves side by side |
+| `arms.py models\|hand\|stow\|ride\|rides\|moves\|acts\|joints [id ...]` | pictures of every weapon and film strips of every blow and guard; `joints` lists arms bent too far (`fight.py` holds the pirates that stand still) |
+| `WHAT="sneak prone slide dive vault rock trunk" agility.py` | sneaking, crawling, the leap over a rail, climbing a rock, walking a trunk, as films from the side |
+| `SIZE=390x664 DARK=1 horsemenu.py` | the horse's Tack page: every slot at both phone sizes, light and dark, measured and used by touch |
+| `WHAT="gallop lie foal wet night" TIER=3 barding_motion.py` | armour, saddlebags and camp pack on a moving horse |
+| `roofs.py`, `raid_dogs.py` | heavy rain under every kind of roof; her own dog and the pirates |
 
 ## How a script works
 

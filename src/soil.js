@@ -1,7 +1,7 @@
 // What the ground looks like: sand, turf, jungle floor, trodden paths, red sandstone, mud, and the volcano's ash and old lava.
 // Every surface is a picture from bake.js with real bumps; here they are only coloured, mixed and wetted.
 import * as THREE from 'three';
-import { sky, GLSL_WAVES, GLSL_NEAR0, POND_Y, LAGOON, OASIS, LIFT, RUN } from './island.js';
+import { sky, GLSL_WAVES, GLSL_NEAR0, POND_Y, LAGOON, OASIS, SPRING, onIslet, LIFT, RUN } from './island.js';
 import { uShade, uMid, uRing, onMap, noiseTex, GLSL_TURF, GLSL_WRACK, GLSL_SHADE } from './shade.js';
 import { SCREE, CRUST, SLAB, DIRT, HERB, LITTER, SAND, FOAM, VSPAN } from './bake.js';
 import { roofUniforms, GLSL_ROOF_GROUND } from './roofs.js';
@@ -98,15 +98,25 @@ wetK=max(wetK,vK.z*.8);
 if(uWet>.01){float rw=uWet*(1.-roofGround(p));if(rw>.01){float soak=sk*(1.-pk),pn=vn(p*.55+3.)*.50+vn(p*1.7+8.)*.24+n1*.14+t2.r*.12+clamp(vH,-.4,.5)*.34+pk*.10,lev=1.-smoothstep(.05,.15,slope),keep=(1.-vK.y)*(1.-soak)*lev,rim=smoothstep(.46,.60,pn)*keep,pud=smoothstep(.605,.635,pn)*keep*smoothstep(.35,.9,rw);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.72,.62),rim*rw*.5);wetK=max(wetK,rw*max(mix(.34,.50,rim),pud));pudK=pud;if(pud>.02&&near>0.)pudN=(vec2(vn(p*8.+uTime*4.),vn(p.yx*8.-uTime*4.6))-.5)*(.05+.32*uRain)*pud*near;}}
 diffuseColor.rgb*=mix(1.,.50,wetK*(1.-gk*.6));`;
+/** the islet's ground: the same but for its own coast and spring, no volcano, white coral sand, and pale limestone instead of red sandstone */
+const pale = src => { let t = src; const put = (a, b) => { if (!t.includes(a)) throw new Error('soil: ' + a.slice(0, 60)); t = t.replace(a, () => b); };
+  put('*.92*sub*', '*.42*sub*');
+  { const a = t.indexOf('// ---- the volcano'), b = t.indexOf('// ---- the banks and beds'); t = t.slice(0, a) + t.slice(b); } put('vo=vr<200.?smoothstep(184.,142.,vr+(n1-.5)*44.+(n2-.5)*8.)*(1.-gk*.85):0.', 'vo=0.');
+  put(`min(distance(p,vec2(${f1(OASIS.x)},${f1(OASIS.z)})),distance(p,vec2(${f1(LAGOON.x)},${f1(LAGOON.z)})))<58.`, `distance(p,vec2(${f1(SPRING.x)},${f1(SPRING.z)}))<24.`); put('*step(vr,367.)', '');
+  put('mix(vec3(.585,.435,.280),vec3(.735,.590,.415),', 'mix(vec3(.665,.560,.420),vec3(.800,.700,.555),');
+  put('if(vr>287.){float a=atan(p.y,p.x);', 'vec2 iq=p-ISLE.xy;{float a=atan(iq.y,iq.x),sE=.55+.45*isleOpen(a);'); put('sh=runup(a,uTime);', 'sh=(runup(a,uTime)+.05)*sE-.05;lv*=sE;'); put('float il=shoreR(a)-vr,', 'float il=isleR(a)-length(iq),');
+  put('vec3 h=mix(vec3(.420,.205,.118),vec3(.640,.395,.240),id*.55+bed*.45);h=mix(h,vec3(.725,.560,.400),smoothstep(.66,.80,bed)*.65);h=mix(h,vec3(.300,.135,.088),smoothstep(.30,.16,bed)*.60);h=mix(vec3(.55,.325,.200),h,.40+.60*st);', 'vec3 h=mix(vec3(.345,.315,.255),vec3(.610,.565,.465),id*.5+bed*.5);h=mix(h,vec3(.735,.690,.580),smoothstep(.64,.80,bed)*.6);h=mix(h,vec3(.205,.190,.150),smoothstep(.30,.16,bed)*.60);h=mix(vec3(.50,.46,.365),h,.40+.60*st);h=mix(h,mix(vec3(.105,.125,.045),vec3(.215,.225,.090),a.a),smoothstep(.50,.68,vn(p*.23+11.)*.6+a.a*.25+n2*.2)*(1.-.75*st)*.8);');
+  put('h+=vec3(.105,.070,.045)*lip', 'h+=vec3(.095,.088,.070)*lip'); put('sc=vec3(.690,.500,.320)', 'sc=vec3(.640,.560,.420)'); { const [gx, gz] = onIslet(15, 99.5); put('wetK=0.;\n', `wetK=0.;diffuseColor.rgb*=1.-.30*smoothstep(6.6,3.6,distance(p,vec2(${f1(gx)},${f1(gz)})));\n`); } return t; };
 /** turns a plain material into the island's ground; `pics` come from bake() */
-export function soil(mat, pics, tile, wind, GLSL_WIND) {
+export function soil(mat, pics, tile, wind, GLSL_WIND, isle) {
+  const code = isle ? pale(COLOUR) : COLOUR;
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, wind, roofUniforms, { uWet: sky.uWet, uRain: sky.uRain, uSun: sky.uSun, uSunC: sky.uSunC, uTop: sky.uTop, uHor: sky.uHor, uAnger: sky.uAnger, uNight: sky.uNight, uShade, uMid, uRing, uTile: { value: tile }, uNo: { value: noiseTex() }, uMat: { value: pics.tiles }, uCone: { value: pics.cone }, uStain: { value: pics.stain } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mixk;attribute vec4 biome;attribute float hollow;varying vec3 vK,vW;varying vec4 vB;varying float vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK=mixk;vW=position;vB=biome;vH=hollow;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_WIND + GLSL_ROOF_GROUND + HEAD).replace('#include <color_fragment>', COLOUR)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_WIND + GLSL_ROOF_GROUND + HEAD).replace('#include <color_fragment>', code)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=lavaE*mix(1.,.62,uNight);')
       .replace('#include <roughnessmap_fragment>', 'float glaze=max(mirror,pudK),roughnessFactor=mix(mix(1.,.16,wetK*wetK),.032,glaze);')
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(normalize(gN+vec3(nd.x,0.,nd.y)*(1.-max(wetK*.90,glaze*.97))+vec3(pudN.x,0.,pudN.y)),0.)).xyz);')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif(glaze>.01){vec3 gV=normalize(cameraPosition-vW),gNw=normalize(gN+vec3(pudN.x,0.,pudN.y));float gF=pow(clamp(1.-max(dot(gNw,gV),0.),0.,1.),4.2)*glaze;reflectedLight.directDiffuse*=1.-gF*.45;reflectedLight.indirectDiffuse*=1.-gF*.45;reflectedLight.indirectSpecular*=1.+glaze*.55;reflectedLight.indirectSpecular+=mix(uHor,uTop,.28)*gF*.34*(1.-uNight*.45);}');
-  }; mat.customProgramCacheKey = () => 'soil'; return mat;
+  }; mat.customProgramCacheKey = () => isle ? 'soilisle' : 'soil'; return mat;
 }

@@ -233,6 +233,9 @@ export class Dogs {
         }
         return;
       }
+      // strangers she has not noticed, and who have not noticed her: it stiffens and growls, low enough for nobody but her
+      if (!(D.heard > c.time())) { D.heard = c.time() + 1; const q = s.pirates.all().find(p => p?.state === 'alive' && !p.carried && hyp(p.pos.x - D.pos.x, p.pos.z - D.pos.z) < 52); if (q) { D.heard = c.time() + 34; D.hear = { t: 3.4, p: q }; const [v, p] = this.ear(D.pos); c.sound.growl(v * .6, p); if (d < 40 && !(this.toldP > c.time())) { this.toldP = c.time() + 240; c.toast(`${D.name} growls, very low. We’re not alone out here.`, 3800); } } }
+      if (D.hear) { const h = D.hear; if ((h.t -= dt) < 0 || d > 14 && walk) D.hear = null; else { D.st = 'idle'; D.wt = 1; D.do = {}; D.hack = 1; D.earW = 1; D.tailW = .8; D.wagW = 0; D.at = { x: h.p.pos.x, y: h.p.pos.y + 1, z: h.p.pos.z }; this.face(D, h.p.pos.x, h.p.pos.z); return; } }
     }
     if (D.st === 'fight') { D.st = 'idle'; D.wt = 1; D.do = {}; D.hack = 0; }
     if (D.trick) { if (D.st !== 'trick') { D.trick = null; D.tum = 0; } else return s.tricks.dog(D, dt, me, d); }

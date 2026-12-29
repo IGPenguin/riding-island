@@ -2,7 +2,7 @@
 // straw that fills the gaps. The graphics card reads the ground from a small map, so thousands of clumps cost two draw calls.
 // Tufts gather, thin out and change kind from place to place; all of it bends with the wind and parts around the horse.
 import * as THREE from 'three';
-import { height, offshore, sky } from './island.js';
+import { height, anyOffshore, sky } from './island.js';
 import { uShade, uMid, uClear, uPaws, uDrag, uBio, SPAN, MIDX, onMap, noiseTex, GLSL_TURF, GLSL_SHADE } from './shade.js';
 import { grassAt, wind, GLSL_WIND, glow } from './world.js';
 import { leafTex, soft } from './leaf.js';
@@ -25,7 +25,7 @@ float pressed(vec2 w,vec4 q){vec2 d=q.zw-q.xy;return length(w-q.xy-d*clamp(dot(w
 // less light under the horse she rides: uMe.zw points the way it looks, as long as the shade is deep
 float shadeAt(vec2 w){vec2 d=w-uMe.xy;float k=dot(uMe.zw,uMe.zw),a=dot(d,uMe.zw);a*=a/max(k,1e-4);return (1.-.30*texture2D(uShade,${onMap('w')}).r)*(1.-.48*crownShade(w,uSun,uMid,clamp(uSunC.g*1.4,0.,1.)))*(1.-sqrt(k)*exp(-(dot(d,d)-a)*2.1-a*.62));}`;
 export function makeGrass(n) {
-  const N = 1008, W = SPAN, d = new Uint16Array(N * N * 2), hf = THREE.DataUtils.toHalfFloat, H = new Float32Array(N * N), GR = new Float32Array(N * N) /* the same numbers for the processor */, at = i => ((i + .5) / N - .5) * W, ax = i => at(i) + MIDX; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = offshore(ax(i), at(j)) < 6 ? height(ax(i), at(j)) : -5;
+  const N = 1008, W = SPAN, d = new Uint16Array(N * N * 2), hf = THREE.DataUtils.toHalfFloat, H = new Float32Array(N * N), GR = new Float32Array(N * N) /* the same numbers for the processor */, at = i => ((i + .5) / N - .5) * W, ax = i => at(i) + MIDX; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = anyOffshore(ax(i), at(j)) < 6 ? height(ax(i), at(j)) : -5;
   for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i, e = 2 * W / N; d[o * 2] = hf(H[o]); d[o * 2 + 1] = hf(GR[o] = H[o] < .8 ? 0 : grassAt(ax(i), at(j), Math.hypot(H[o + 1] - H[o - 1], H[o + N] - H[o - N]) / e)); }
   const map = new THREE.DataTexture(d, N, N, THREE.RGFormat, THREE.HalfFloatType); map.minFilter = map.magFilter = THREE.LinearFilter; map.needsUpdate = true; hills(H, N);
   // a clump: seven blades and two stalks. uv: which blade, how far up; z of the normal: 1 on stalks
