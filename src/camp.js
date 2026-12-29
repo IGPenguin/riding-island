@@ -45,7 +45,7 @@ export class Camp {
   hasPotFire(l = this.packed) { return !!this.s.taken?.('pot') && l.some(p => p.id === 'fire'); }
   labelOf(id) { return id === 'fire' && this.s.taken?.('pot') ? 'campfire and pot' : NAME[id]; }
   update(dt, tap, down) {
-    const pf = this.hasPotFire(); if (this.s.c.friend?.() !== this.on || this.packed.length !== this.m || pf !== this.pf || this.on?.pack && !!this.on.saddleBagG?.visible !== this.sbg) this.saddle(); const b = this.b = this.near(), K = this.K; K.hidden = !b; if (!b) { this.t = -1; return; } if (tap) this.t = 0; if (this.t < 0) return;
+    const pf = this.hasPotFire(); if (this.s.c.friend?.() !== this.on || this.packed.length !== this.m || pf !== this.pf || this.on?.pack && !!this.on.saddleBagG?.visible !== this.sbg) this.saddle(); if (this.on?.pack) this.on.pack.position.y = this.on.stowed ? .13 : 0; /* on top of whoever lies there */ const b = this.b = this.near(), K = this.K; K.hidden = !b; if (!b) { this.t = -1; return; } if (tap) this.t = 0; if (this.t < 0) return;
     if (down) { this.t += dt; const many = this.all(b).length > 1; K.style.setProperty('--p', many ? Math.min(1, Math.max(0, this.t - .18) / .62) : 0); if (many && this.t > .8) { this.t = -1; K.style.setProperty('--p', 0); this.take(this.all(b)); } } else { this.t = -1; K.style.setProperty('--p', 0); this.take([b]); }
   }
   take(l) {
