@@ -1,5 +1,15 @@
 # To do, simplest first
 
+**Next, wished for on 29 Dec**
+
+- **A cabin** for the ranch, in stages like the stable: hearth and chimney of mined stone, walls, roof, door. One room, her bed, a fire no rain can reach, cooking, the best sleep, smoke to find home by
+- **Palisade and stone wall**, with gates - in the fence tool, drawn by walking. Sharpened logs hold dogs and pirates up for a while, stone for good
+- **Watchtower** - four tall posts, a ladder, a platform with a roof. From up there sails are seen earlier, the spyglass reaches further, the bow shoots down, and a bell can hang there
+- **Trough and hay rack** - horses in a pen or on a pasture drink and eat by themselves; rain fills the trough
+- **Chest** - wood, stone and food stay at home
+- **Dog house** - its name over the door; the dog sleeps there and guards the hens and goats around it
+- **Goat shed** - a low roof against rain and wild dogs
+
 1. **Raid music** - quiet drums when a sail appears, silence when it leaves
 2. **A nudge by character** - a shy horse jumps aside, a stubborn one leans back first, a trusting one moves at a touch
 3. **Stirrup kinds** - footpegs, hooded, carved wood, on the horse's page

@@ -86,5 +86,9 @@ tools/publish.sh "what changed"        # check, stamp version, commit, push, wai
 
 - **Default rule**: after a change run `python3 tools/test/run.py` without names. It picks suites from the changed files (`PATHS` in `run.py`), always with `smoke`, and needs no server. Exit code 1 and `BAD` lines mean trouble.
 - Name another suite only if the change really reaches there: clothes never need `story`.
+- **One boot, many tests**: a boot costs 7-13 s, a reload just as much. `chain.py` runs tests one after another in one game and resets the island in between (`RESET`). A test that fails there runs again in its own game, and only that counts.
+- So a test must set up what it needs itself and never rely on a fresh island. State that leaks into the next test: add it to `RESET`. Tests with `reload`, `storage=` or their own page get their own boot by themselves.
+- Passed tests are skipped until a file behind them changes; `--all` runs them anyway.
+- Browsers side by side follow the machine (5 on ten cores, 3 on an M1 Air, 2 with 8 GB); `BROWSERS=n` overrides. Do not start more by hand, and do not edit `src/` while tests run.
 - New `src/` file: add it to `PATHS`. New check: end it with `done()` and put it into one suite in `run.py`, pictures into `BY_HAND`; keep a suite near 90 s.
 - `run.py release` only before big releases.

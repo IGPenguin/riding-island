@@ -1,6 +1,13 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.23.0', '29 Dec 2026', 'IGPenguin', 'Rain puts fires out, and stones help', [
+    'A campfire burns about ten minutes on three logs, and longer with more wood. In the morning it is cold',
+    'Heavy rain puts out a fire in the open, in about a minute. Under a roof or in the cave it stays, and in the rain no new one catches',
+    'Ring of stones: five stones around a fire. It burns half as long again and holds out twice as long in the rain',
+    'A horse with a sore belly, a hot leg or something in the hoof: its button is grey and says Walk. A tap tells me why',
+    'Holding the journal button opens the map. And the buttons above no longer vanish while I read',
+  ]],
   ['v0.22.0', '29 Dec 2026', 'IGPenguin', 'I see where a thing will stand before I build it', [
     'Whatever I build stands in front of me first, pale. It goes and turns with me, and Jump turns it a bit further. Put here builds it, Cancel puts it away',
     'The tent opens towards me, and nothing grows through a fire, a bed or a tent any more',

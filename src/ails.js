@@ -26,9 +26,15 @@ export class Ails {
   tip(H, k) { const a = this.of(H); return this.fill({ belly: a.tea ? 'Tea is in. Now we walk, on the rope or in the saddle, slowly.' : 'Fennel in a bucket of water. Then walking, slowly, until HE feels better.', leg: a.w ? a.k ? 'Tomorrow the bandage can come off.' : 'The bandage has done its work.' : a.cold ? 'Now a wrap: a bandage, or eucalyptus or a poultice tied on.' : 'First something cold, then a wrap. Eucalyptus does for both.', toes: this.s.items.rasp > 0 ? 'A rasp, four hooves, and no hurry.' : 'Rough lava on a stick would file them: bag, Make.' }[k], H); }
   /** limping: the leg, 1 or 2, for the horse's own walk */
   lame(H) { const a = this.A.get(H.id); H.hurt = a?.l && a.k > .05 ? .15 + .35 * a.k : 0; return H.hurt ? a.l : 0; }
-  cap(H, want) { const a = this.A.get(H.id); if (!a) return want; if (a.c) { if (want > 3) this.why(H, a.tea ? 'NAME only walks today. The tea has to do its work first.' : this.s.items.fennel > 0 ? 'NAME only walks. HIS belly hurts. Fennel in a bucket of water, and slowly on.' : 'NAME only walks. HIS belly hurts. A slow walk helps, and fennel helps faster.'); return min(want, 1.9); } if (a.l && a.k > .05) { if (want > 4) this.why(H, a.w ? 'NAME won’t run on that leg. The bandage needs until tomorrow.' : 'NAME won’t run. That front leg is still hot.'); return min(want, 2.8); } if (want > 2) want *= a.sure > 0 ? 1.03 : 1 - .06 * ss(LONG, 1.1, a.n); return want; }
+  cap(H, want) { const a = this.A.get(H.id); if (!a) return want; if (a.c || a.l && a.k > .05) { if (want > (a.c ? 3 : 4)) this.why(H); return min(want, a.c ? 1.9 : 2.8); } if (want > 2) want *= a.sure > 0 ? 1.03 : 1 - .06 * ss(LONG, 1.1, a.n); return want; }
   /** she asks for more than it has today: the reason, and again after a while */
-  why(H, t) { const now = this.c.time(); if (now < (this.told || 0) || this.s.panel || this.s.open) return; this.told = now + 40; this.say(t, H, 4800); }
+  why(H, asked) { const now = this.c.time(); if (!asked && now < (this.told || 0) || this.s.panel || this.s.open) return; this.told = now + 40; this.say(this.slow(H), H, 4800); }
+  /** why it only walks today, or nothing */
+  slow(H) {
+    const a = this.A.get(H.id); if (bodyOf(H).st) return 'NAME won’t run, there is something in HIS hoof. I should get down and look.'; if (!a) return '';
+    if (a.c) return a.tea ? 'NAME only walks today. The tea has to do its work first.' : this.s.items.fennel > 0 ? 'NAME only walks, HIS belly hurts. Fennel in a bucket of water, and slowly on.' : 'NAME only walks, HIS belly hurts. A slow walk helps, and fennel helps faster.';
+    return a.l && a.k > .05 ? a.w ? 'NAME won’t run on that leg. The bandage needs until tomorrow.' : 'NAME won’t run. That front leg is still hot.' : '';
+  }
   /** for the page of the horse: only what is the matter today */
   tiles(H, C, w, up) {
     const a = this.of(H), I = this.s.items, B = this.s.bucket, not = f => up ? this.c.note('From down here, please.', 1800) : f(); return [

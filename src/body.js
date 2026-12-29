@@ -35,7 +35,7 @@ export class Body {
   // ---- what riding does to it ----
   /** how fast it can go like this */
   cap(H, want, dt) {
-    const b = bodyOf(H); want = this.s.family.cap(H, want); if (this.halt > 0) { this.halt -= dt; return 0; } if (this.drop > 0) { this.drop -= dt; want = min(want, 3.6); } want = this.s.healer.ails.cap(H, want); if (b.st) { if (want > 4) this.s.healer.ails.why(H, 'NAME won’t run. There is something in HIS hoof. I should get down and look.'); want = min(want, 2.7); } if (want > 5) want *= 1 - .20 * b.s - (b.d > .75 ? .06 : 0); if (H.spurt > 0 && H.salted > this.c.time()) want *= 1.06; return want;
+    const b = bodyOf(H); want = this.s.family.cap(H, want); if (this.halt > 0) { this.halt -= dt; return 0; } if (this.drop > 0) { this.drop -= dt; want = min(want, 3.6); } want = this.s.healer.ails.cap(H, want); if (b.st) { if (want > 4) this.s.healer.ails.why(H); want = min(want, 2.7); } if (want > 5) want *= 1 - .20 * b.s - (b.d > .75 ? .06 : 0); if (H.spurt > 0 && H.salted > this.c.time()) want *= 1.06; return want;
   }
   /** breath comes back slower when it is dry or hot, and sooner after a bit of salt */
   breath(H) { const b = bodyOf(H); return (H.salted > this.c.time() ? 1.6 : 1) * (b.d > .7 ? .65 : 1) * (b.hot > .7 ? .75 : 1); }

@@ -8,7 +8,7 @@ python3 tools/test/run.py --list         # what is in each suite, and which file
 python3 tools/test/run.py release        # everything, only before a big release
 ```
 
-`run.py` starts its own server for the checkout it lives in, runs up to five browsers side by side, starts a browser that hangs once more, and prints one line per test. Logs and pictures: `tools/test/out/<test>/`.
+`run.py` starts its own server for the checkout it lives in, runs as many browsers side by side as the machine carries, lets tests share a running game (`chain.py`), gives one that fails there a game of its own, starts a browser that hangs once more, skips what has passed since its files changed (`--all` does not), and prints one line per test. Logs and pictures: `tools/test/out/<test>/`.
 
 | Suite | Seconds | |
 |---|---|---|
@@ -51,6 +51,9 @@ The installed Chrome is used (`CHROME=/path` picks another). `SOFT=1` or `SOFT=0
 | `horsecare.py`, `ails.py`, `healer.py [wild] [young]` | hooves, thirst, heat, temper; illness; the hurt wild horse |
 | `ground.py`, `school.py`, `haul.py` | groundwork; schooling; the working horse (`WHAT` picks parts) |
 | `cattle.py`, `plains.py`, `dogs.py`, `cats.py`, `knacks.py`, `tricks.py` | oxen and mice; wild herds; dogs; cats; what breeds are good at; tricks (`WHAT`) |
+| `hearth.py` | how long a fire lasts, in rain, under a roof and overnight |
+| `journal.py` | what stays visible while the journal is open, hold for the map |
+| `issues.py` | small things people have reported, so that they stay fixed: add yours here |
 | `plan.py`, `clean_hoof.py`, `saddle_feet.py` | the pale picture before something is built; the pick on the sole; boots in the stirrups (each with pictures) |
 | `coop.py`, `hens.py [body]`, `fence.py`, `pals.py`, `small_game.py`, `snakes.py`, `tiny.py`, `odds.py` | hens; dogs and fences; the page of an animal; hunting; the smallest ones; odds and ends |
 | `combat.py [part ...]` | every weapon, guard, dodge, stun, wounds, saddle, on touch, keys and pad |

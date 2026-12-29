@@ -3,34 +3,46 @@
 run.py                looks at what git says has changed and picks the suites, smoke is always there
 run.py clothes hair   these suites and smoke; the name of a script picks its lines
 run.py release        everything, before a big release
-run.py --list         the suites, what is in them and which files lead to them"""
-import fnmatch, os, re, shlex, signal, socket, subprocess, sys, threading, time
+run.py --list         the suites, what is in them and which files lead to them
+Without names it leaves out what has passed since the files behind it were last touched; --all runs it again all the same.
+Most tests share a running game (chain.py). One that fails there gets a game of its own, and only that counts."""
+import fnmatch, glob, json, os, re, shlex, signal, socket, subprocess, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.environ.get('OUT', HERE + '/out')
-BROWSERS = 5; HUNG = 45; LIMIT = 200
+HUNG = 45; LIMIT = 200; LAST = OUT + '/last.json'
+def browsers():
+    """as many as this machine carries: five on ten cores, three on an M1 Air, two with little memory. BROWSERS=n decides otherwise"""
+    try: gb = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 2 ** 30
+    except (ValueError, OSError): gb = 8
+    n = os.cpu_count() or 4; return int(os.environ.get('BROWSERS') or max(1, min(5, n // 2 - (n < 10), 2 if gb < 12 else 5)))
+
+
+BROWSERS = browsers()
+# these start the page themselves, or measure it: never in a shared game (nor any script with a reload or a save of its own)
+ALONE = {'real_loop', 'perf', 'frames', 'seen', 'webapp', 'title', 'monkey'}
 # To add a test: put its line into one suite: settings, script, arguments. Pictures and helpers go into BY_HAND.
 SUITES = {
     'smoke': ('always: the syntax of every module, and the page as a player gets it', ['real_loop']),
     'clothes': ('what she wears: her page, every new piece, capes, the mirror', ['wardrobe', 'newclothes', 'cape', 'mirror', 'TALL=1 mirror']),
     'hair': ('her hair, hats and helmets (hats and newclothes make pictures to look at)', ['hats', 'newclothes hair', 'mirror']),
     'horse': ('how it moves, what it does by itself, hearts, mane and tail', ['hearts', 'saddle_feet', 'WHAT="speed jump" trust', 'stick_speeds', 'bond', 'horses', 'tails', 'moments', 'rides round', 'N=2 home', 'zebra']),
-    'care': ('tack, its page, hooves, health and illness', ['tack', 'horsemenu', 'WHAT="hooves stone water" horsecare', 'clean_hoof', 'WHAT="salt home" horsecare', 'ails', 'healer', 'remedies', 'salt_place']),
+    'care': ('tack, its page, hooves, health and illness', ['tack', 'horsemenu', 'WHAT="hooves stone water" horsecare', 'clean_hoof', 'issues', 'WHAT="salt home" horsecare', 'ails', 'healer', 'remedies', 'salt_place']),
     'lessons': ('groundwork, schooling, the working horse', ['WHAT="tent goat" ground', 'WHAT="saddle ridden" ground', 'school', 'WHAT="pull save" haul']),
     'animals': ('dogs, cats, hens and small game', ['knacks', 'coop', 'hens', 'WHAT="kittens save" cats', 'WHAT="feed guard" dogs', 'fence', 'pals', 'small_game', 'flamingo', 'nudge', 'WHAT="learn button save fetch" tricks']),
     'herds': ('oxen, goats and the plains, mice', ['WHAT="tame breed" cattle', 'WHAT="kick mice" cattle', 'WHAT=dog cattle', 'WHAT="map run bull" plains', 'WHAT="pen rope hunt save" plains']),
     'combat': ('weapons, blows, wounds, the bow', ['combat breath blows feel guard', 'combat dodge lock stun wounds fall carry far', 'combat ride pad mine beasts brawl', 'combat hud round saddle bull first', 'target', 'bow', 'start_range range']),
     'raids': ('pirates: how they come, fight, drop, are saved', ['WHAT=sims SEEDS="3 11" pirates', 'WHAT=manners pirates', 'WHAT="rule treasure" pirates', 'WHAT="save blades" pirates', 'raid_dogs', 'combat guard brawl']),
-    'camp': ('building, cooking, garden, stable, wood', ['plan', 'pack_camp', 'beds', 'wildfood', 'roast', 'stable_day', 'stable_night', 'stable_ride', 'bucket', 'trees', 'timber', 'shake', 'drink', 'cave_fire', 'craft']),
+    'camp': ('building, cooking, garden, stable, wood', ['plan', 'hearth', 'pack_camp', 'beds', 'wildfood', 'roast', 'stable_day', 'stable_night', 'stable_ride', 'bucket', 'trees', 'timber', 'shake', 'drink', 'cave_fire', 'craft']),
     'world': ('ground, plants, weather, light, and what is left out of the picture', ['seen', 'ISLE=1 seen 5 10', 'skies', 'roofs', 'cave_rain', 'trees', 'impact']),
     'islet': ('Coral Islet from end to end', ['WHAT="swim play" islet', 'WHAT="finds rpg" islet', 'WHAT="save old" islet', 'WHAT=solved islet']),
     'places': ('landmarks and finds, the reef, the far shores', ['WHAT="climb light" shores', 'WHAT="boat page" shores', 'reef', 'landmarks', 'painted_wall', 'temple_play', 'hunt', 'WHAT=film courier', 'apple', 'spyglass']),
-    'ui': ('every screen upright and sideways, texts, buttons', ['any_screen up 393x671 main', 'any_screen side 725x331 main', 'texts', 'pad', 'TALL=1 pad', 'lure', 'call', 'tidy', 'SIDE=1 tidy']),
+    'ui': ('every screen upright and sideways, texts, buttons', ['any_screen up 393x671 main', 'any_screen side 725x331 main', 'texts', 'pad', 'TALL=1 pad', 'lure', 'call', 'tidy', 'journal', 'SIDE=1 journal', 'SIDE=1 tidy']),
     'title': ('title, settings, reports, frames, the home screen of an iPhone', ['title 0', 'title 1', 'title flow', 'webapp', 'frames', 'WHAT="text page keys" report']),
     'saves': ('old, damaged and moved saves', ['broken', 'save_from_smaller_island look', 'WHAT=saves courier', 'WHAT="save old" islet', 'WHAT=save pirates']),
     'story': ('the chapters played through, and who Eva is', ['story_1_6', 'story_7_8', 'free_days', 'first_night', 'eva', 'start_range start']),
     'perf': ('draw calls and triangles at thirteen places', ['perf']),
 }
 RELEASE = ['RING=1 DOGS=1 STABLE=1 monkey 91 7', 'HORSE=1 monkey 7 5', 'FAMILY=1 monkey 23 5', 'haul', 'home', 'parrot', 'flow', 'curious_horse', 'odds', 'tiny', 'snakes', 'WHAT="send replay" report']
-BY_HAND = '''stroke layout play strips grid fight player joints arms poses horse_poses agility gaits run_angles body mouth hair hoof living family barding barding_motion
+BY_HAND = '''chain stroke layout play strips grid fight player joints arms poses horse_poses agility gaits run_angles body mouth hair hoof living family barding barding_motion
     horsebook roundpen bond_pace dogbody dogmoves stable_views stable_life tour from_above effects first_days'''.split()
 # the first pattern that fits decides
 src = lambda names: ' '.join(f'src/{n}.js' for n in names.split())
@@ -44,7 +56,7 @@ PATHS = [
     (src('ground school roundpen whip haul hitch leads'), 'lessons'),
     (src('animals goat* ox* plains cattle mice ranch'), 'herds'),
     (src('dog* cat catbody cats hen* coop knack pals smalls smallgame tiny snake birds flocks parrot wildlife tricks nudge'), 'animals'),
-    (src('plan'), 'camp ui'), (src('camp landcamp tent stable* bucket cook roast farm wildfood herbs forage flint timber roots yard sticks drink fishing roofs lights craft shack'), 'camp'),
+    (src('plan'), 'camp ui'), (src('hearth'), 'camp'), (src('camp landcamp tent stable* bucket cook roast farm wildfood herbs forage flint timber roots yard sticks drink fishing roofs lights craft shack'), 'camp'),
     (src('islet isle*'), 'islet'),
     (src('finds_rpg'), 'places islet'),
     (src('reef* oldlight idasboat courier temple cave puzzles boons hunt spyglass apple sights rockhorse volcano crater remains coffer boxes tide wreckage props odds'), 'places'),
@@ -108,27 +120,84 @@ def stop(p):
     p.wait()
 
 
-def one(line, port, gate, bad):
+def source(name):
+    try: return open(f'{HERE}/{name}.py').read()
+    except OSError: return ''
+
+
+def alone(line): t = source(script(line)); return script(line) in ALONE or bool(re.search(r'\.reload\(|storage=|sync_playwright|\.goto\(', t))
+
+
+def behind(line, suites):
+    """every file that can change what this test says: its suite's, its own, and the helpers it imports"""
+    pats = [q for p, to in PATHS for q in p.split() if suites & {*to.split(), *(['smoke'] if q.startswith(('src/', 'index', 'assets/')) else [])}]
+    files = {f for q in pats for f in glob.glob(f'{ROOT}/{q}')}; todo, seen = [script(line)], set()
+    while todo:
+        n = todo.pop()
+        if n in seen: continue
+        seen.add(n); files.add(f'{HERE}/{n}.py'); todo += [m for m in re.findall(r'^from (\w+) import', source(n), re.M) if os.path.exists(f'{HERE}/{m}.py')]
+    return [f for f in files if os.path.exists(f)]
+
+
+def remembered():
+    try: return json.load(open(LAST))
+    except (OSError, ValueError): return {}
+
+
+def tell(line, secs, wrong, last, bad, note=''):
+    with LOCK:
+        print(f"{'BAD' if wrong else 'ok ':4}{line:60}{secs:4.0f} s{note}", *('      ' + l[:300] for l in wrong), sep='\n' if wrong else '', flush=True)
+        last[line] = {'ok': not wrong, 'secs': round(secs), 'at': time.time() - secs}; json.dump(last, open(LAST, 'w'), indent=0)
+        if wrong: bad.append(line)
+
+
+LOCK = threading.Lock()
+
+
+def one(line, port, last, bad, note=''):
     words = shlex.split(line); env = dict(w.split('=', 1) for w in words if '=' in w); args = [w for w in words if '=' not in w]
     tag = re.sub(r'\W+', '_', line).strip('_')[:60]; out = f'{OUT}/{tag}'; log = f'{out}/log.txt'; os.makedirs(out, exist_ok=True)
     env = {**os.environ, 'OUT': out, 'PORT': str(port), 'BROWSERS': str(BROWSERS), 'PYTHONUNBUFFERED': '1', 'RUNNER': '1', **env}
-    with gate:
-        for go in range(3):
-            t = seen = time.time(); starts = 0; why = ''
-            with open(log, 'w') as f: p = subprocess.Popen([sys.executable, f'{HERE}/{args[0]}.py', *args[1:]], cwd=HERE, stdout=f, stderr=subprocess.STDOUT, env=env); RUNNING.add(p)
-            while p.poll() is None:
-                time.sleep(.3); s = open(log, errors='replace').read(); n = len(re.findall('^slot', s, re.M)); now = time.time()
-                if n != starts: t = t if starts else now; starts, seen = n, now
-                if starts > len(re.findall('^load ', s, re.M)) and now - seen > HUNG: why = 'hung'
-                elif now - t > (LIMIT if starts else 900): why = f'stopped after {LIMIT} s'
-                if why: stop(p); break
-            RUNNING.discard(p)
-            if why != 'hung': break
+    for go in range(3):
+        t = seen = time.time(); starts = 0; why = ''
+        with open(log, 'w') as f: p = subprocess.Popen([sys.executable, f'{HERE}/{args[0]}.py', *args[1:]], cwd=HERE, stdout=f, stderr=subprocess.STDOUT, env=env); RUNNING.add(p)
+        while p.poll() is None:
+            time.sleep(.3); s = open(log, errors='replace').read(); n = len(re.findall('^slot', s, re.M)); now = time.time()
+            if n != starts: t = t if starts else now; starts, seen = n, now
+            if starts > len(re.findall('^load ', s, re.M)) and now - seen > HUNG: why = 'hung'
+            elif now - t > (LIMIT if starts else 900): why = f'stopped after {LIMIT} s'
+            if why: stop(p); break
+        RUNNING.discard(p)
+        if why != 'hung': break
     s = open(log, errors='replace').read(); wrong = [l for l in s.splitlines() if WRONG.search(l)]
     if why: wrong.append('the browser never started' if why == 'hung' else why)
     elif p.returncode and not wrong: wrong = s.splitlines()[-3:]
-    print(f"{'BAD' if wrong else 'ok ':4}{line:60}{time.time() - t:4.0f} s{f'  (browser started {go + 1} times)' if go else ''}", *('      ' + l[:300] for l in wrong), sep='\n' if wrong else '', flush=True)
-    if wrong: bad.append(line)
+    tell(line, time.time() - t, wrong, last, bad, note + (f'  (browser started {go + 1} times)' if go else ''))
+
+
+def worker(together, apart, port, last, bad):
+    """one browser: first what can share a game, then what cannot"""
+    p = None; env = {**os.environ, 'PORT': str(port), 'BROWSERS': str(BROWSERS), 'PYTHONUNBUFFERED': '1'}; again = []
+    while together:
+        try: line = together.pop(0)
+        except IndexError: break
+        if p is None: p = subprocess.Popen([sys.executable, f'{HERE}/chain.py', OUT], cwd=HERE, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env); RUNNING.add(p)
+        t = time.time(); clock = threading.Timer(LIMIT, stop, (p,)); clock.start()
+        try: p.stdin.write(line + '\n'); p.stdin.flush(); s = p.stdout.readline()
+        except OSError: s = ''
+        clock.cancel()
+        if s.startswith('ok '): tell(line, time.time() - t, [], last, bad)
+        else: again.append(line)
+        if not s: stop(p); RUNNING.discard(p); p = None
+    if p:
+        try: p.stdin.close(); p.wait(20)
+        except (OSError, subprocess.TimeoutExpired): pass
+        stop(p); RUNNING.discard(p)
+    for line in again: one(line, port, last, bad, '  (in a game of its own)')
+    while apart:
+        try: line = apart.pop(0)
+        except IndexError: break
+        one(line, port, last, bad)
 
 
 def check(bad):
@@ -147,22 +216,28 @@ def server():
 
 
 def main():
-    names = [a.lstrip('-') for a in sys.argv[1:]]
+    names = [a.lstrip('-') for a in sys.argv[1:]]; again = 'all' in names; names = [n for n in names if n != 'all']
     homeless()
     if 'list' in names:
         for n, (what, lines) in SUITES.items(): print(f'{n:9}{what}', *('           ' + l for l in lines), sep='\n')
         print('release  all of these and', *('           ' + l for l in RELEASE), sep='\n'); print('\nfiles'); [print(f'  {s or "nothing":18}{p}') for p, s in PATHS]; return
     more = []
+    guess = not names
     if not names: files = changed(); names, more = choose(files); print(f'{len(files)} changed files:', ' '.join(['smoke', *names]))
     single = [n for n in names if n not in SUITES and lines_of(n)]; names = [n for n in names if n not in single]
     for n in single: more += lines_of(n)
-    everything = 'release' in names or 'all' in names
+    everything = 'release' in names
     if everything: names = list(SUITES)
     if wrong := [n for n in names if n not in SUITES]: sys.exit(f"no suite {', '.join(wrong)}. There are: {', '.join(SUITES)}, release, and every script in them")
     lines = list(dict.fromkeys(l for n in ['smoke', *names] for l in SUITES[n][1]) | dict.fromkeys(more + (RELEASE if everything else [])))
-    t = time.time(); bad = []; signal.signal(signal.SIGTERM, lambda *_: sys.exit(1)); gate = threading.Semaphore(BROWSERS); p, port = server()
+    t = time.time(); bad = []; os.makedirs(OUT, exist_ok=True); last = remembered()
+    if guess and not again:
+        suites = {l: {n for n in ['smoke', *names] if l in SUITES[n][1]} for l in lines}; done = [l for l in lines if last.get(l, {}).get('ok') and max(map(os.path.getmtime, behind(l, suites[l]))) < last[l]['at']]
+        lines = [l for l in lines if l not in done]; done and print(f'{len(done)} have passed since their files were touched (--all runs them too)', flush=True)
+    lines.sort(key=lambda l: -last.get(l, {}).get('secs', 25)); together = [l for l in lines if not alone(l)]; apart = [l for l in lines if alone(l)]; print(f'{len(lines)} tests, {BROWSERS} browsers', flush=True)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1)); p, port = server()
     try:
-        T = [threading.Thread(target=check, args=(bad,), daemon=True)] + [threading.Thread(target=one, args=(l, port, gate, bad), daemon=True) for l in lines]
+        T = [threading.Thread(target=check, args=(bad,), daemon=True)] + [threading.Thread(target=worker, args=(together, apart, port, last, bad), daemon=True) for _ in range(min(BROWSERS, len(lines)))]
         for x in T: x.start(); time.sleep(.7)
         for x in T: x.join()
     finally: [stop(q) for q in [*RUNNING, p]]
