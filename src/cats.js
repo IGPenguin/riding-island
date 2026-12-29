@@ -121,7 +121,7 @@ export class Cats {
   }
   think(D, dt, me, sp, walk, d, night, wet) {
     const s = this.s, c = this.c; D.lashW = 0; D.earW = 0; D.leanW = 0; D.wig = 0; D.purr = 0; D.do.arch = 0; if (D.st !== 'greet' && !(D.stare > 0)) D.at = null; D.tailW = 0; D.upW = .35;
-    if (D.jp) return; if (D.st === 'held') return this.held(D, me);
+    if (D.jp) return; if (D.over) { D.st = 'idle'; D.do = {}; D.nap = 0; this.go(D, D.over.x, D.over.z, 1.2, .25); return; } if (D.st === 'held') return this.held(D, me);
     // running away: a few fast metres, then something high, then an insulted look
     if (D.flee > 0) { D.flee -= dt; D.nap = 0; D.do.low = 0; if (D.on) { if (d > 2.2 || D.on.y - me.y > 1) { D.flee = 0; D.st = 'idle'; D.wt = 9; D.do = { sit: 1 }; } else this.down(D, true); return; } const p = (D.tame ? [...this.seenB.values()].flat() : this.homeP || []).find(p => hyp(p.x - D.pos.x, p.z - D.pos.z) < 2.4 && hyp(p.x - D.fx, p.z - D.fz) > 2.5); if (p && rnd() < dt * 3 && this.open(D, p)) { D.leap(p.x, p.y, p.z, p); return; } D.dir = atan2(D.pos.x - D.fx, D.pos.z - D.fz) + sin(D.t * 2 + D.id) * .4; if (D.hitWall > 0 || D.stuck) D.dir += 1.5; D.want = 6.2; D.earW = .6; if (D.flee <= 0) { D.st = 'idle'; D.wt = 6; D.do = { sit: 1 }; D.stare = 5; D.at = { x: me.x, y: me.y + 1.4, z: me.z }; } return; }
     // dogs

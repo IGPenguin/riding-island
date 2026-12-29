@@ -1,6 +1,13 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.21.0', '29 Dec 2026', 'IGPenguin', 'A nudge for whoever stands in the way', [
+    'With empty hands I can nudge a horse, ox, goat, dog, cat or hen, and it steps aside',
+    'Wear and Tools have small tabs under Make: head, hands, belt, bow and so on',
+    'From an empty place on the Me page, Make opens right at what fits there',
+    'Tack is the second tab on the horse’s page',
+    'The parrot sits on my shoulder or on things around us, never on the horse',
+  ]],
   ['v0.20.1', '29 Dec 2026', 'IGPenguin', 'Clearer hints for a sore leg, and small repairs', [
     'A hurt leg: the hint names the simplest thing I have on me, and a bucket of water is enough to cool it',
     'With a horse on the rope I can get off again while riding: two buttons lay on top of each other',

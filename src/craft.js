@@ -27,7 +27,7 @@ export class Craft {
   lack(r) { for (const k in LACK) { const L = LACK[k]; if (!L.who.includes(r.id)) continue; if (k === 'needle') { if (!(this.s.items.needle > 0)) return { k, no: L.no, say: L.say }; } else if (!this.by(k)) return this.stand(k).length ? { k, no: L.far, say: L.off } : { k, no: L.no, say: L.say }; } return null; }
   /** which of them a recipe asks for, for the small pictures under it */
   asks(r) { return Object.keys(LACK).filter(k => LACK[k].who.includes(r.id)).map(k => [k, k === 'needle' ? this.s.items.needle > 0 : this.by(k)]); }
-  open(tab) { const s = this.s; s.toggle(true); s.page('Make'); s.mk = tab; s.sig = ''; s.ui(true); }
+  open(tab) { const s = this.s; s.toggle(true); s.page('Make'); s.mk = tab; s.part = ''; s.sig = ''; s.ui(true); }
   actions(near) { for (const b of this.s.builds) if (b.id === 'rack') near(b.x, b.z, 1.9, 'Work leather', () => this.open('Wear')); else if (b.id === 'bench') near(b.x, b.z, 1.9, 'Use the workbench', () => this.open('Tools')); }
   /** the first time she carries what she cannot use yet */
   update(dt) { if ((this.t -= dt) > 0) return; this.t = 2; const s = this.s, I = s.items, D = s.diary; if (!D || D.page.n < 3 || s.panel || s.open || s.rest || s.busy > 0 || !this.c.playing() || s.combat?.inCombat?.()) return; const say = (k, ok) => { if (!ok || s.flags['lack_' + k]) return false; s.flag('lack_' + k); this.c.toast(LACK[k].say, 5200); return true; }; say('rack', I.hide > 1 && !this.stand('rack').length) || say('needle', I.cloth > 1 && s.taken('cloth') && !(I.needle > 0) && s.done.tent); }
