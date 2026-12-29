@@ -1,6 +1,10 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.19.2', '29 Dec 2026', 'IGPenguin', 'Overalls are trousers now', [
+    'Overalls go where the trousers go, so any top fits under the bib and the straps',
+    'The flower garland has moved to the tack of the horse, in a place of its own',
+  ]],
   ['v0.19.1', '29 Dec 2026', 'IGPenguin', 'Everything she wears means something now', [
     'Clothes were all weighed anew: three attributes at most, no two alike, shared evenly between combat, survival, horses and charisma',
     'New attributes: blows, stealth, charm, presence, luck, the breath of her horse and how high it jumps',

@@ -222,7 +222,7 @@ export class HorseMenu {
       if (H.garland) return;
       if (!s.ward?.all && !(s.items.flower >= 6)) return this.c.note(`Six flowers make a garland. I have ${s.items.flower || 0}.`, 2600);
       if (!s.ward?.all) s.items.flower -= 6;
-      H.wearGarland(this.c.bloom); this.c.sound.rustle(); s.hearts(H); s.nature.kind(H, .6); s.bond.add(H, 2, 'mane', 120); s.dirty = true; s.save();
+      H.wearGarland(this.c.bloom); this.c.sound.rustle(); s.hearts(H); s.nature.kind(H, .6); s.bond.add(H, 9, 'garland', 60); s.flag('garland'); s.log('garland', H.name); this.c.sound.chime(); this.c.toast(`${H.name}, you look wonderful.`); s.dirty = true; s.save();
     } else {
       if (!H.garland) return;
       H.wearGarland(0); this.c.sound.rustle(); s.dirty = true; s.save();
