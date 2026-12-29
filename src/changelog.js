@@ -1,6 +1,11 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.17.1', '29 Dec 2026', 'IGPenguin', 'A beetle under the eye: report what is wrong, and the moment goes along', [
+    'The beetle button (key O) keeps the moment before anything changes: place, horse, weather, what is near, the last events',
+    'Every report carries a link that opens the same moment, without touching anybody’s own island',
+    'Six kinds, from Bug to Idea. The save code goes along only if you tick it, and you can see all that is sent',
+  ]],
   ['v0.17.0', '29 Dec 2026', 'IGPenguin', 'Horse armour, saddlebags, pirate clothes and a way to report bugs', [
     'Horse armour of boiled hide, reef shells or pirate iron: face, chest and croup, strapped on and moving with the horse',
     'Saddlebags: a second blade and a bow ride along, at hand in the saddle or beside the horse',
