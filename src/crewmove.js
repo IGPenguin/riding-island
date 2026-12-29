@@ -18,6 +18,7 @@ const W = (g, D, E, t, c = 0, f = 0) => ({ g, D, E, t, c, f }), MOVES = {
   chop: { two: -.20, rest: W([-.258, -.095, .095], [.05, .12, .99], [.02, -.99, .12], [0, 0, 0]), guard: W([-.155, .10, .300], [-.24, .84, .48], [.06, -.48, .86], [.08, -.16, 0], .05), wind: W([-.080, .57, .020], [-.10, .42, -.90], [.02, .92, .40], [-.20, -.24, 0], .02, -.05), hit: W([-.020, .25, .500], [.03, .22, .97], [0, -.97, .22], [.24, .10, 0], .12, .15), end: W([.000, -.04, .440], [.05, -.52, .85], [0, -.85, -.52], [.48, .16, 0], .19, .12) },
   thrust: { two: .40, rest: W([-.255, .10, .190], [-.06, .97, .20], [.08, -.20, .97], [0, 0, 0]), guard: W([-.235, .04, .060], [.20, .16, .96], [.10, -.96, .14], [.06, -.40, 0], .07), wind: W([-.270, .09, -.170], [.14, .06, .98], [.10, -.98, .05], [.02, -.72, 0], .10, -.12), hit: W([-.170, .00, .290], [.05, .02, 1], [.10, -.98, .02], [.26, .10, 0], .13, .34), end: W([-.215, .02, .120], [.12, .06, .98], [.10, -.98, .08], [.14, -.24, 0], .09, .10) },
 }, G0 = v(), D0 = v(), E0 = v(), T0 = [0, 0, 0], KEY = { g: G0, D: D0, E: E0, t: T0, c: 0, f: 0 };
+const UNDER = frame(v(0, 1, 0), v(0, 0, 1)).invert().multiply(palm(1, v(-.15, 1, 0), v(0, 0, 1)));
 const blendTo = (a, b, k) => { G0.set(...a.g).lerp(p0.set(...b.g), k); D0.set(...a.D).lerp(p0.set(...b.D), k).normalize(); E0.set(...a.E).lerp(p0.set(...b.E), k); for (let i = 0; i < 3; i++) T0[i] = lerp(a.t[i], b.t[i], k); KEY.c = lerp(a.c, b.c, k); KEY.f = lerp(a.f, b.f, k); return KEY; };
 export const moveOf = id => /pike|trident/.test(id) ? 'thrust' : /axe|mattock|club/.test(id) ? 'chop' : 'slash';
 
@@ -78,7 +79,7 @@ export class Mate {
   /** alarm: 0 at ease, 1 ready to fight */
   carryWeapon(p, alarm) {
     const id = this.wep, r = this.ranged, bob = cos(this.phase * 12.566) * min(1, this.speed / 2) * .012; if (r === 'arrow') { const g = alarm > .5; this.hold(1, v(.225, g ? .10 : -.02, g ? .30 : .20), frame(v(.12, .86, .50 * (g ? .4 : 1)), v(-.12, -.35, .90)), 'bow', v(.70, -.75, -.50)); if (g) this.hold(0, v(-.12, .10, .24), palm(0, v(.6, -.2, .7), v(.45, .25, .85)), 'loose', v(-.85, -.65, -.30)); this.act += '|bow' + g; return; }
-    if (r === 'bolt') { this.hold(0, v(-.150, .06 + bob, .220), frame(v(.12, .93, .34), v(.42, -.32, .85)), 'axe', v(-.78, -.80, -.42)); this.hold(1, v(.130, .10 + bob, .345), palm(1, v(-.12, 1, -.15), v(.32, .10, .94)), 'loose', v(.76, -.84, -.34)); this.act += '|bolt'; return; }
+    if (r === 'bolt') { this.hold(0, v(-.150, .06 + bob, .220), frame(v(.12, .93, .34), v(.42, -.32, .85)), 'axe', v(-.78, -.80, -.42)); this.join(1, v(0, -.035, .27), UNDER, 'loose', v(.76, -.84, -.34)); this.act += '|bolt'; return; }
     const m = moveOf(id), M = MOVES[m], k = blendTo(M.rest, M.guard, alarm); k.g.y += bob; if (alarm < .5 && m !== 'slash') { this.hold(0, k.g, frame(k.D, k.E), 'axe', v(-.68, -.76, -.62)); } else { this.way(k, m); if (m === 'slash' && alarm > .5) this.free(); } this.act += '|w' + (alarm > .5 ? 1 : 0);
   }
   /** u: -1..0 winding up, 0..1 the blow and what follows. alt: from the other side */
