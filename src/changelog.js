@@ -1,6 +1,9 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.19.3', '29 Dec 2026', 'IGPenguin', 'Bug reports go straight from the game', [
+    'The bug button sends a report by itself now: no login, no copying',
+  ]],
   ['v0.19.2', '29 Dec 2026', 'IGPenguin', 'Overalls are trousers now', [
     'Overalls go where the trousers go, so any top fits under the bib and the straps',
     'The flower garland has moved to the tack of the horse, in a place of its own',

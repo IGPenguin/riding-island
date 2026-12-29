@@ -5,7 +5,7 @@ import { TYPES, MOST, oneLine, wordsIn, wrong, accept, titleOf, bodyOf } from '.
 import { recordGameEvent, recentEvents, stateOf, nearbyOf, envInfo, glance } from './telemetry.js';
 import { encode } from './replay.js';
 /** the address of the web app made from tools/report/Code.gs. Empty: a report is copied and opened on GitHub instead */
-const SEND_TO = '';
+const SEND_TO = 'https://script.google.com/macros/s/AKfycbx0IWoYiz36dtVMKD6n97dwZYOo17GU34wpPhTzkZa9sCixwyZQjIZTXSGvloUD0BbPoQ/exec';
 const NEW = 'https://github.com/IGPenguin/riding-island/issues/new', ISSUE = /^https:\/\/github\.com\/IGPenguin\/riding-island\/issues\/\d+$/, LONG = 7400 /* a longer address is refused by GitHub */, PAUSE = 30000, PATIENCE = 25000, $ = id => document.getElementById(id);
 const ASK = { bug: 'What did I do, and what happened instead?', physics: 'What fell, floated, got stuck or went through?', visual: 'What looks wrong, and where?', performance: 'What was going on when it got slow?', idea: 'What should be on the island?', other: 'What do you like, and what not?' };
 const NO = { words: 'Two words at least, please.', rude: 'Please say it without swear words.', long: 'That is too long. A thousand letters will do.', type: 'Pick what it is about.', busy: 'Too many reports at once.' };
