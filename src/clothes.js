@@ -400,9 +400,9 @@ LEGS.leathershorts = (K, F, R, w) => { const c = stuff('#6b4326', 1); return leg
 LEGS.kneeshorts = (K, F, R, w) => { const c = stuff('#7f8358', LINEN + .3); return legsOf(K, F, R, w, () => c, { to: .555, thigh: .013, hem: .018 }); };
 LEGS.linentrousers = (K, F, R, w) => { const c = stuff('#e4dcc8', LINEN + .3), g = straight(R, w, .088, .0080); return legsOf(K, F, R, w, () => c, { to: end(w), thigh: .013, hem: .016, fit: g }); };
 LEGS.snaketrousers = (K, F, R, w) => { const c = stuff('#8a7f55', SNAKE), g = straight(R, w, .058, .0046); return legsOf(K, F, R, w, () => c, { to: end(w), thigh: .007, hem: .007, fit: g }); };
-LEGS.hidegreaves = (K, F, R, w) => { const c = stuff('#5f5238', LINEN + .3), g = straight(R, w, .064, .0056), o = legsOf(K, F, R, w, () => c, { to: end(w), thigh: .007, hem: .009, fit: g }); legPlates(K, F, R, { col: hide('#623d24', .6), belt: hide('#3f2716'), low: end(w) < .3 }); return o; };
+LEGS.hidegreaves = (K, F, R, w) => { const c = stuff('#5f5238', LINEN + .3), g = straight(R, w, .064, .0056), o = legsOf(K, F, R, w, () => c, { to: end(w), thigh: .007, hem: .009, fit: g }); legPlates(K, F, R, { col: hide('#623d24', .6), belt: hide('#3f2716'), low: end(w) < .3, wide: g }); return o; };
 /** iron over quilted hose */
-LEGS.knightgreaves = (K, F, R, w) => { const c = [...lin('#6d5a45'), QUILT + .3], g = straight(R, w, .062, .0058), o = legsOf(K, F, R, w, () => c, { to: end(w), thigh: .007, hem: .008, fit: g }); legPlates(K, F, R, { col: IRON, rim: [...IRON.slice(0, 3), PLATE + .3], belt: hide('#3f2716'), low: end(w) < .3, off: .0132 }); return o; };
+LEGS.knightgreaves = (K, F, R, w) => { const c = [...lin('#6d5a45'), QUILT + .3], g = straight(R, w, .062, .0058), o = legsOf(K, F, R, w, () => c, { to: end(w), thigh: .007, hem: .008, fit: g }); legPlates(K, F, R, { col: IRON, rim: [...IRON.slice(0, 3), PLATE + .3], belt: hide('#3f2716'), low: end(w) < .3, wide: g, off: .0132 }); return o; };
 LEGS.furtrousers = (K, F, R, w) => { const c = stuff('#8a7358', FUR), g = straight(R, w, .080, .0100); return legsOf(K, F, R, w, () => c, { to: end(w), thigh: .014, hem: .014, fit: g }); };
 LEGS.skirt = (K, F, R) => { band(K, R, .986, .016, .0125, stuff(HANG.skirt.col, LINEN, .92)); return []; };
 LEGS.palmskirt = (K, F, R) => { band(K, R, .984, .012, .0135, stuff('#b7a25e', PALM, .85)); return []; };

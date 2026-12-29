@@ -123,16 +123,17 @@ export function archerguard(K, F, R, cord) {
 }
 
 // ---- on her legs ----
-/** plates for thigh, knee and shin over trousers that are there already. low: nothing else covers the shin */
-export function legPlates(K, F, R, { col, rim = col, belt, low, off = .0125, knob = BRASS }) {
-  for (const [s, S] of SIDES) { const T = near(F, p => p.x * s > .004 && p.y < .96 && p.y > .06), Z = new V(0, 0, 1), th = along(R, S + 'UpLeg', S + 'Leg', Z), sh = along(R, S + 'Leg', S + 'Foot', Z), up = bones(K, [[S + 'UpLeg', 1]]), dn = bones(K, [[S + 'Leg', 1]]), mid = bones(K, [[S + 'UpLeg', .5], [S + 'Leg', .5]]), o = -s /* outside is the way of -y on her left */, c = o * .30;
+/** plates for thigh, knee and shin over trousers that are there already. low: nothing else covers the shin. wide: how far off the skin the trousers hang there */
+export function legPlates(K, F, R, { col, rim = col, belt, low, wide: loose, off = .0125, knob = BRASS }) {
+  const L = low && loose ? { ...F, P: F.P.map((p, i) => p.y < .56 && abs(p.x) < .24 ? p.clone().addScaledVector(F.N[i], max(0, loose(p) - .0056) + .0010) : p) } : F;
+  for (const [s, S] of SIDES) { const T = near(F, p => p.x * s > .004 && p.y < .96 && p.y > .06), T2 = near(L, p => p.x * s > .004 && p.y < .60 && p.y > .06), Z = new V(0, 0, 1), th = along(R, S + 'UpLeg', S + 'Leg', Z), sh = along(R, S + 'Leg', S + 'Foot', Z), up = bones(K, [[S + 'UpLeg', 1]]), dn = bones(K, [[S + 'Leg', 1]]), mid = bones(K, [[S + 'UpLeg', .5], [S + 'Leg', .5]]), o = -s /* outside is the way of -y on her left */, c = o * .30;
     for (const at of [.200, .312]) strap(K, T, th, at, .0085, off * .78, belt, up);
     const cu = lame(K, T, th, { a0: c - 1.22, a1: c + 1.22, s0: e => .150 - .034 * e * o + .012 * e * e, s1: .352, nu: 14, nv: 6, off: (e, v) => off + .0050 * (1 - abs(e)) ** 1.5, col: rim, wt: up, soft: 5 }); for (const i of [1, 13]) for (const j of [2, 5]) { const a = c + mix(-1.22, 1.22, i / 14); stud(K, cu(i, j), th.x.clone().multiplyScalar(cos(a)).addScaledVector(th.y, sin(a)), .0046, knob, up()); }
     lame(K, T, th, { a0: c * .4 - 1.18, a1: c * .4 + 1.18, s0: .338, s1: .386, nu: 12, nv: 2, off: off + .0042, col, wt: bones(K, [[S + 'UpLeg', .82], [S + 'Leg', .18]]), soft: 4 });
-    lame(K, T, sh, { a0: c * .4 - 1.15, a1: c * .4 + 1.15, s0: .012, s1: .060, nu: 12, nv: 2, off: off + .0036, col, wt: bones(K, [[S + 'UpLeg', .15], [S + 'Leg', .85]]), soft: 4 });
+    lame(K, T2, sh, { a0: c * .4 - 1.15, a1: c * .4 + 1.15, s0: .012, s1: .060, nu: 12, nv: 2, off: off + .0036, col, wt: bones(K, [[S + 'UpLeg', .15], [S + 'Leg', .85]]), soft: 4 });
     const k = R.J[S + 'Leg'].bp.clone().add(new V(0, -.002, -.004)), N = near(T, p => abs(p.y - k.y) < .16), dir = (a, e) => new V(-sin(a) * cos(e), sin(e), cos(a) * cos(e)); lame(K, N, null, { ray: (u, v) => [k, dir(mix(-1.12, 1.12, u) + c * .3, mix(-.80, .80, v) * (1 - .25 * (u * 2 - 1) ** 2))], nu: 12, nv: 8, off: (e, v) => off + .0085 + .0060 * (1 - abs(e)) ** 2 * sin(v * PI), col: rim, wt: mid, soft: 5, thick: .0044 });
     { const a = o * 1.42, wing = lame(K, N, { ...sh, o: k }, { a0: a - .52, a1: a + .52, s0: e => -.040 * Math.sqrt(1.02 - e * e), s1: e => .040 * Math.sqrt(1.02 - e * e), nu: 10, nv: 5, off: off + .0070, col: rim, wt: mid, soft: 3 }); stud(K, wing(5, 2), sh.x.clone().multiplyScalar(cos(a)).addScaledVector(sh.y, sin(a)), .0062, knob, mid()); }
-    if (low) { for (const at of [.130, .250]) strap(K, T, sh, at, .0080, off * .78, belt, dn); const g = lame(K, T, sh, { a0: -1.30, a1: 1.30, s0: .048, s1: e => .322 + .022 * e * e, nu: 14, nv: 8, off: (e, v) => off + .0060 * (1 - abs(e)) ** 1.6, col: rim, wt: dn, soft: 5 }); for (const i of [1, 13]) for (const j of [2, 6]) { const a = mix(-1.30, 1.30, i / 14); stud(K, g(i, j), sh.x.clone().multiplyScalar(cos(a)).addScaledVector(sh.y, sin(a)), .0044, knob, dn()); } } }
+    if (low) { for (const at of [.130, .250]) strap(K, T2, sh, at, .0080, off * .78, belt, dn); const g = lame(K, T2, sh, { a0: -1.30, a1: 1.30, s0: .048, s1: e => .322 + .022 * e * e, nu: 14, nv: 8, off: (e, v) => off + .0060 * (1 - abs(e)) ** 1.6, col: rim, wt: dn, soft: 5 }); for (const i of [1, 13]) for (const j of [2, 6]) { const a = mix(-1.30, 1.30, i / 14); stud(K, g(i, j), sh.x.clone().multiplyScalar(cos(a)).addScaledVector(sh.y, sin(a)), .0044, knob, dn()); } } }
 }
 
 // ---- on her boots ----
