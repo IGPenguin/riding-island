@@ -11,8 +11,8 @@ let IRON; export const rust = () => IRON ??= matter('rust', { color: '#8a8078', 
 let GOLD; export const oldGold = () => GOLD ??= matter('oldgold', { color: '#d9a944', metalness: .82, roughness: .38 }, 'q*=.72+.36*c;q=mix(q,q*vec3(.42,.34,.24),smoothstep(.55,.80,b*.6+c*.4)*.75);', .25, 30);
 const wood = new Map(), woodOf = c => wood.get(c) || wood.set(c, oldWood(c, .9, true)).get(c);
 /** one plank along x: its grain runs with it, its edges are worn, no two are the same brown */
-export function plank(L, w, t, q, tone = 1) {
-  const g = new THREE.BoxGeometry(L, w, t, Math.max(2, Math.round(L / .16)), 2, 1), p = g.attributes.position, u = g.attributes.uv, C = [], o = q() * 9, k = tone * q.r(.78, 1.10), warm = q.r(.94, 1.04);
+export function plank(L, w, t, q, tone = 1, cell = .16) {
+  const g = new THREE.BoxGeometry(L, w, t, Math.max(2, Math.round(L / cell)), cell > .2 ? 1 : 2, 1), p = g.attributes.position, u = g.attributes.uv, C = [], o = q() * 9, k = tone * q.r(.78, 1.10), warm = q.r(.94, 1.04);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = noise(x * 9 + o, y * 9 + o) - .5, e = Math.abs(y) > w * .4 ? .0030 : 0, end = Math.abs(x) > L * .49; p.setXYZ(i, x + (end ? n * .012 : 0), y - Math.sign(y) * (e + Math.max(0, n) * .008), z - Math.sign(z) * (e + Math.max(0, -n) * .004)); u.setXY(i, x * .9 + o, (Math.abs(z) > t * .49 ? y : z) * 1.5 + o * .7); const s = k * (.86 + .28 * noise(x * 6 + o, y * 30)) * (end ? .72 : 1); C.push(s * warm, s, s * .97); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g.toNonIndexed();
 }
