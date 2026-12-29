@@ -113,7 +113,7 @@ export class Mate {
   seat(y, t, row, n) {
     this.begin(row === null ? 'sit' : 'row', 'seat'); this.plant = null; this.lk = 0; let lean = .10 + .02 * sin(t * .9 + n), a = 0; if (row !== null) { a = sin(row * PI * 2); lean = .10 + .42 * ss(-1, 1, a); } this.hips.position.set(0, y + .075, 0); this.hips.rotation.set(-.12 + lean * .4, 0, 0); this.torso.rotation.set(lean * .7, row === null ? sin(t * .5 + n * 2) * .10 : 0, 0); this.head.rotation.set(-lean * .5, row === null ? sin(t * .37 + n * 1.9) * .45 : 0, 0);
     for (const i of [0, 1]) { const s = i ? 1 : -1; this.foot(i, v(s * .14, .10, .40 + (i ? .05 : 0)), v(s * .35, .8, 1), 0, s * .15); if (row === null) this.hold(i, v(s * .13, y + .14, .33 + (i ? .04 : 0)), palm(i, v(0, -1, .1), v(-s * .25, -.1, 1)), 'relax', v(s * .9, -.2, -.5), true); }
-    if (row !== null) { const z = lerp(.52, .20, ss(-1, 1, -a)), h = y + .45 - .10 * cos(row * PI * 2); this.oar = [z, h]; for (const i of [0, 1]) { const s = i ? 1 : -1; this.hold(i, v(s * .16, h, z), frame(v(-s, .05, 0), v(0, -.35, 1)), 'axe', v(s * .8, -.6, -.6), true); } } this.shown.wep = row === null ? 0 : 0; this.settle = .3;
+    if (row !== null) { const z = lerp(.52, .20, ss(-1, 1, -a)), h = y + .40 - .09 * cos(row * PI * 2); this.oar = [z, h]; for (const i of [0, 1]) { const s = i ? 1 : -1; this.hold(i, v(s * .16, h, z), frame(v(-s, .05, 0), v(0, -.35, 1)), 'axe', v(s * .8, -.6, -.6), true); } } this.shown.wep = row === null ? 0 : 0; this.settle = .3;
   }
 
   // ---- being hurt ----
