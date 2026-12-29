@@ -13,7 +13,7 @@ def s(g):
     # single tap on the fire
     ev("()=>{__game.rider.pos.set(200,0,7.6)}"); sim(g,.3); print('near',ev(st)); shot(g,'p2',True)
     ev("()=>{__game.input.tap.pack=1}"); sim(g,.5); print('one',ev(st)); print(ev("()=>document.getElementById('toast').textContent"))
-    ev("()=>{const s=__game.surv;__game.rider.pos.set(201.4,0,8.4)}"); sim(g,.8); print('near2',ev(st))
+    ev("()=>{const s=__game.surv;__game.rider.pos.set(201.6,0,7.8)}"); sim(g,.8); print('near2',ev(st))
     # hold for the lot
     ev("()=>{__game.input.tap.pack=1;document.getElementById('bPack').classList.add('hit')}"); sim(g,.5); shot(g,'p3',True); sim(g,.6); ev("()=>document.getElementById('bPack').classList.remove('hit')"); sim(g,.5); print('all',ev(st)); print(ev("()=>document.getElementById('toast').textContent"))
     ev("()=>{const G=__game;G.surv.save();window.SV=localStorage}"); print(ev("()=>{for(const k in localStorage){const v=localStorage.getItem(k);if(v&&v.includes('packed'))return JSON.stringify(JSON.parse(v).packed)}}"))

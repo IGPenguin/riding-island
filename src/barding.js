@@ -6,9 +6,9 @@ import { BELLY } from './tack.js';
 const { abs, max, min } = Math;
 
 export const BARDING = {
-  1: { id: 'hbard_leather', name: 'Boiled hide barding', def: .14, charge: 1.20, deflect: .55, swim: 1, tags: ['Protects us both', 'Harder charge', 'Turns arrows'] },
-  2: { id: 'hbard_coral', name: 'Reef shell barding', def: .12, charge: 1.15, deflect: .50, swim: 1.18, tags: ['Protects us both', 'Faster in water', 'Turns arrows'] },
-  3: { id: 'hbard_iron', name: 'Corsair iron barding', def: .24, charge: 1.35, deflect: .80, swim: .95, tags: ['Protects us both best', 'Hardest charge', 'Heavy in water'] },
+  1: { id: 'hbard_leather', name: 'Boiled hide armour', def: .14, charge: 1.20, deflect: .55, swim: 1, tags: ['Protects us both', 'Harder charge', 'Turns arrows'] },
+  2: { id: 'hbard_coral', name: 'Reef shell armour', def: .12, charge: 1.15, deflect: .50, swim: 1.18, tags: ['Protects us both', 'Faster in water', 'Turns arrows'] },
+  3: { id: 'hbard_iron', name: 'Corsair iron armour', def: .24, charge: 1.35, deflect: .80, swim: .95, tags: ['Protects us both best', 'Hardest charge', 'Heavy in water'] },
 };
 
 let SHELL = null;

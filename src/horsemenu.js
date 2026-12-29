@@ -16,6 +16,7 @@ const P = d => `<path d="${d}"/>`;
 const svg = (d, c) => `<svg viewBox="0 0 24 24" aria-hidden="true"${c ? ` style="--c:${c}"` : ''}>${d}</svg>`;
 
 const I = {
+  none: '<circle cx="12" cy="12" r="8.500"/>' + P('M6 18 18 6'),
   halter: P('M5 6c6-4 12 0 12 5s-5 8-9 6-3-8 2-8 5 6 2 8M10 17l-2 4'),
   bridle: GEAR.bridle[1],
   saddle: GEAR.saddle[1],
@@ -35,8 +36,8 @@ const I = {
   t3: P('M10 2c-4 5-5 12-4 18M12 2c-1 5-2 12 0 18M14 2c3 5 4 12 3.500 18M10 2h4M3 22h18'),
 };
 const SLOTS = [
-  ['head', 'Headstall'], ['mane', 'Mane'], ['garland', 'Garland'], ['barding', 'Barding'], ['collar', 'Breast collar'],
-  ['saddle', 'Saddle'], ['bag', 'Saddlebags'], ['cloth', 'Blanket'], ['bloom', 'Flowers'], ['tail', 'Tail'],
+  ['head', 'Head'], ['mane', 'Mane'], ['garland', 'Garland'], ['barding', 'Armour'], ['collar', 'Breast collar'],
+  ['saddle', 'Saddle'], ['bag', 'Saddlebags'], ['cloth', 'Blanket'], ['bloom', 'Mane flowers'], ['tail', 'Tail'],
 ];
 
 export class HorseMenu {
@@ -50,18 +51,18 @@ export class HorseMenu {
     st.textContent = `body.hm-open #hud,body.hm-open #think,body.hm-open #card{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 #horseMenu{position:fixed;inset:0;z-index:4;touch-action:none}#horseMenu[hidden]{display:none}#horseMenu svg{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
 #horseMenu .top{position:absolute;top:calc(10px + var(--et,var(--t)));left:calc(10px + var(--l,0px));display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 24px - var(--l,0px) - var(--r,0px));pointer-events:none}
-#horseMenu .who{display:flex;gap:6px;align-items:center;pointer-events:auto;overflow-x:auto;max-width:100%}
+#horseMenu .who{display:flex;gap:6px;align-items:center;pointer-events:auto;overflow-x:auto;max-width:calc(100% + 8px);margin:-4px;padding:4px;touch-action:pan-x;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}#horseMenu .who::-webkit-scrollbar{display:none}#horseMenu .who::after{content:"";flex:none;width:14px;height:1px}
 #horseMenu .who button{position:relative;flex:none;min-height:36px;padding:0 13px;border-radius:18px;font:600 15px/1 var(--serif);background:var(--card,#f7ecd2);box-shadow:0 0 0 1px var(--line,rgba(94,64,32,.28)),0 3px 10px rgba(20,12,4,.32);color:var(--ink);touch-action:manipulation;display:inline-flex;align-items:center;gap:6px}
-#horseMenu .who button.on{background:var(--sel,#fbd98d);box-shadow:0 0 0 2px var(--sel-ring,#d99a2a),0 3px 10px rgba(20,12,4,.32)}
+#horseMenu .who button.on{background:linear-gradient(var(--sel,#fbd98d),var(--sel,#fbd98d)),var(--card,#f7ecd2);box-shadow:0 0 0 2px var(--sel-ring,#d99a2a),0 3px 10px rgba(20,12,4,.32)}
 #horseMenu .who .hts{margin:0;display:inline-flex;gap:1px}#horseMenu .who .hts svg{width:13px;height:13px}
 #horseMenu .col{position:absolute;top:calc(52px + var(--et,var(--t)));bottom:calc(10px + var(--b));display:flex;flex-direction:column;justify-content:center;gap:6px;pointer-events:none}#horseMenu .col.l{left:calc(10px + var(--l,0px))}
 #horseMenu .slot{pointer-events:auto;position:relative;width:52px;height:52px;flex:0 1 52px;min-height:38px;border-radius:13px;background:var(--card,#f7ecd2);box-shadow:0 0 0 1px var(--line,rgba(94,64,32,.28)),0 3px 10px rgba(20,12,4,.32);color:var(--icon,#5d3d20);display:grid;place-items:center;touch-action:manipulation}
-#horseMenu .slot svg{width:34px;height:34px}#horseMenu .slot.empty svg{opacity:.28}#horseMenu .slot.sel{box-shadow:0 0 0 2.5px var(--sel-ring,#d99a2a),0 3px 10px rgba(20,12,4,.32);background:var(--sel,#fbe3a8)}
+#horseMenu .slot svg{width:34px;height:34px}#horseMenu .slot.empty svg{opacity:.28}#horseMenu .slot.sel{box-shadow:0 0 0 2.5px var(--sel-ring,#d99a2a),0 3px 10px rgba(20,12,4,.32);background:linear-gradient(var(--sel,#fbe3a8),var(--sel,#fbe3a8)),var(--card,#f7ecd2)}
 #horseMenu .slot .sw{width:30px;height:26px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(60,36,14,.35)}
 #horseMenu .pick{position:absolute;display:flex;flex-direction:column;background:var(--card,#f7ecd2);border-radius:20px;box-shadow:0 0 0 1px var(--line,rgba(94,64,32,.25)),0 10px 34px rgba(20,12,4,.45);overflow:hidden;color:var(--ink)}
 #horseMenu .pick header{display:flex;align-items:center;gap:4px;padding:6px 6px 2px 12px;flex:none}#horseMenu .pick h2{font:700 18.5px/1.15 var(--slab);margin:0;flex:1;min-width:0;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#horseMenu .dip,#horseMenu .x{flex:none;white-space:nowrap}#horseMenu .pick .x{width:36px;height:36px}#horseMenu .pick .x svg{width:17px;height:17px}
-#horseMenu .dip{min-height:34px;padding:0 10px;border-radius:17px;font:600 13px/1 var(--serif);background:var(--soft,rgba(94,64,32,.12));color:var(--ink);touch-action:manipulation;position:relative}#horseMenu .dip::before{content:"";position:absolute;inset:-4px 0}#horseMenu .dip.on{background:var(--leaf);color:#fff}
+#horseMenu .dip,#horseMenu .x{flex:none;white-space:nowrap}#horseMenu .x,#horseMenu .vat{position:relative}#horseMenu .x::before,#horseMenu .vat::before{content:"";position:absolute;inset:-5px -3px}#horseMenu .pick .x{width:36px;height:36px}#horseMenu .pick .x svg{width:17px;height:17px}
+#horseMenu .dip{min-height:36px;padding:0 11px;border-radius:18px;font:600 13px/1 var(--serif);background:var(--soft,rgba(94,64,32,.12));color:var(--ink);touch-action:manipulation;position:relative}#horseMenu .dip::before{content:"";position:absolute;inset:-4px 0}#horseMenu .dip.on{background:var(--leaf);color:#fff}
 #horseMenu .vat{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--soft,rgba(94,64,32,.12));color:var(--icon,#5d3d20);touch-action:manipulation;flex:none}#horseMenu .vat svg{width:20px;height:20px}#horseMenu .vat.on{background:#d99a2a;color:#24180c}#horseMenu [hidden]{display:none!important}
 #horseMenu .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 10px 10px;touch-action:pan-y}
 #horseMenu .row{display:grid;grid-template-columns:42px 1fr;gap:1px 10px;align-items:center;width:100%;min-height:56px;padding:6px 10px 7px 7px;margin-bottom:6px;border-radius:12px;background:var(--surf,rgba(255,253,246,.62));box-shadow:0 0 0 1px var(--line);text-align:left;color:var(--ink);touch-action:pan-y}
@@ -107,16 +108,16 @@ export class HorseMenu {
     else if (H.age < 3 && !['mane', 'tail'].includes(this.at)) this.at = 'mane';
     s.panel = 'horsemenu'; c.input.frozen = true; this.on = true; this.vat = false;
     this.spin = this.slotSpin(this.at); this.lift = 0; this.zoom = 1; this.fresh_ = true;
-    this.el.hidden = false; document.body.classList.add('hm-open'); c.sound.rustle(); this.draw();
+    this.el.hidden = false; this.her = c.rider.root.visible; c.rider.root.visible = false; if (c.mode() === 'walk' && !H.act) s.nature.give(H, this.stay = { k: 'stay', T: 1e6, still: 1 }); document.body.classList.add('hm-open'); c.sound.rustle(); this.draw();
   }
   shut() {
     this.on = this.vat = false; this.el.hidden = true; document.body.classList.remove('hm-open');
-    this.s.panel = null; this.c.input.frozen = false; this.H = null; this.s.save();
+    this.c.rider.root.visible = this.her !== false; for (const h of this.c.herd()) if (this.stay && h.act === this.stay) this.s.nature.end(h); this.stay = null; this.s.panel = null; this.c.input.frozen = false; this.H = null; this.s.save();
   }
   slotSpin(k) {
     if (k === 'tail') return -2.25;
     if (k === 'collar' || k === 'barding') return .62;
-    if (k === 'bag') return 2.08;
+    if (k === 'bag') return 2.02;
     if (k === 'head' || k === 'mane' || k === 'bloom' || k === 'garland') return 1.02;
     return 1.38; // full left-side profile (mane side)
   }
@@ -239,7 +240,7 @@ export class HorseMenu {
       const b = this.E('button', h === H ? 'on' : '');
       b.append(h.name);
       const q = this.E('span', 'hts'); q.innerHTML = hearts(h); b.append(q);
-      b.onclick = () => { if (h === H) return; this.H = h; s.touchHorse?.(h); this.vat = false; this.fresh_ = true; this.c.sound.tick(); this.draw(); };
+      b.onclick = () => { if (h === H) return; this.H = h; s.touchHorse?.(h); this.vat = false; this.fresh_ = true; this.c.sound.tick(); this.draw(); if (this.c.mode() === 'walk' && !h.act) this.s.nature.give(h, { ...this.stay, k: 'stay', T: 30, still: 1 }); };
       return b;
     }));
 
@@ -272,7 +273,7 @@ export class HorseMenu {
 
     // header controls
     const [, slotName] = SLOTS.find(q => q[0] === this.at);
-    M.querySelector('h2').textContent = this.vat ? 'Mane & tail colour' : slotName;
+    M.querySelector('h2').textContent = this.vat ? 'Colour' : slotName;
     const D = M.querySelector('.dip');
     D.hidden = H.age < 3 || this.vat;
     const has = this.hasTack(H);
@@ -305,7 +306,7 @@ export class HorseMenu {
   rows(H, slot, T, hr, all) {
     const s = this.s, c = this.c, ic = d => svg(d).replace('<svg', '<svg class="i"');
     if (['head', 'saddle', 'cloth', 'collar', 'garland', 'barding', 'bag'].includes(slot) && H.age < 3) {
-      return [this.E('p', 'hint', `${H.name} is still too young to carry adult tack.`)];
+      return [this.E('p', 'hint', `${H.name} is too young for tack. We both pretend to be patient.`)];
     }
     if (['mane', 'tail', 'bloom'].includes(slot) && H.age < 2) {
       return [this.E('p', 'hint', 'All foal fluff. Ask again once a proper mane grows in.')];
@@ -313,22 +314,22 @@ export class HorseMenu {
     if (slot === 'head') {
       const have = all || s.items.bridle > 0;
       return [
-        this.row(ic(I.halter), 'Rope halter', 'Tied from my lasso. Light and simple.', !T.b, false, () => { if (T.b) this.putPiece(H, 'b', 'bridle', false); this.draw(); }),
-        this.row(ic(I.bridle), 'Leather bridle', T.b || have ? this.fx(['Agility', 'Braking', 'Sliding stops']) : 'Needs 1 bridle (4 horsehair).', !!T.b, !T.b && !have, () => { if (T.b) this.putPiece(H, 'b', 'bridle', false); else if (have) this.putPiece(H, 'b', 'bridle', true); else s.care.lack('bridle'); this.draw(); }),
+        this.row(ic(I.halter), 'Rope halter', 'My lasso, tied. Good enough to begin with.', !T.b, false, () => { if (T.b) this.putPiece(H, 'b', 'bridle', false); this.draw(); }),
+        this.row(ic(I.bridle), 'Leather bridle', T.b || have ? this.fx(['Agility', 'Braking', 'Sliding stops']) : 'I have none. Horsehair makes one.', !!T.b, !T.b && !have, () => { if (T.b) this.putPiece(H, 'b', 'bridle', false); else if (have) this.putPiece(H, 'b', 'bridle', true); else s.care.lack('bridle'); this.draw(); }),
         this.more('bridle'),
       ];
     }
     if (slot === 'saddle') {
       const have = all || s.items.saddle > 0;
       return [
-        this.row(ic(I.halter), 'Bareback', 'Just the coat and my knees.', !T.s, false, () => { if (T.s) this.putPiece(H, 's', 'saddle', false); this.draw(); }),
-        this.row(ic(I.saddle), 'Western saddle', T.s || have ? this.fx(['Gallop speed', 'Camp pack']) : s.items.oldsaddle ? 'Mend Eva’s old saddle first.' : s.done.mended ? 'Needs 1 saddle (wood, hide, hair).' : 'Look in the old house inland.', !!T.s, !T.s && !have, () => { if (T.s) this.putPiece(H, 's', 'saddle', false); else if (have) this.putPiece(H, 's', 'saddle', true); else s.care.lack('saddle'); this.draw(); }),
+        this.row(ic(I.none), 'Bareback', 'Just the coat and my knees.', !T.s, false, () => { if (T.s) this.putPiece(H, 's', 'saddle', false); this.draw(); }),
+        this.row(ic(I.saddle), 'Western saddle', T.s || have ? this.fx(['Gallop speed', 'Camp pack']) : s.items.oldsaddle ? 'Eva’s old one needs mending first.' : s.done.mended ? 'I have none. Wood, hide and horsehair.' : 'None yet. There may be one in that old house inland.', !!T.s, !T.s && !have, () => { if (T.s) this.putPiece(H, 's', 'saddle', false); else if (have) this.putPiece(H, 's', 'saddle', true); else s.care.lack('saddle'); this.draw(); }),
         this.more(s.items.oldsaddle ? 'mend' : 'saddle'),
       ];
     }
     if (slot === 'barding') {
       const out = [
-        this.row(ic(I.barding), 'No armour', 'Just the coat.', !T.ar, false, () => { if (T.ar) this.putBarding(H, 0); this.draw(); }),
+        this.row(ic(I.none), 'None', 'Just the coat.', !T.ar, false, () => { if (T.ar) this.putBarding(H, 0); this.draw(); }),
       ];
       for (const tier of [1, 2, 3]) {
         const B = BARDING[tier], have = all || s.items[B.id] > 0, sel = T.ar === tier;
@@ -346,7 +347,7 @@ export class HorseMenu {
     if (slot === 'bag') {
       const have = all || s.items.saddlebag > 0, on = !!(T.s && T.sb);
       const out = [
-        this.row(ic(I.bag), 'No saddlebags', 'Only the saddle.', !on, false, () => { if (on) this.putSaddlebag(H, false); this.draw(); }),
+        this.row(ic(I.none), 'None', 'Only the saddle.', !on, false, () => { if (on) this.putSaddlebag(H, false); this.draw(); }),
         this.row(ic(I.bag), 'Leather saddlebags', !T.s && !on ? 'They strap on behind a saddle.' : on || have ? this.fx(['Holds a blade', 'Holds a bow']) : 'Hide, cloth and horsehair', on, !on && (!have || !T.s), () => {
           if (on) this.putSaddlebag(H, false);
           else if (have) this.putSaddlebag(H, true);
@@ -359,12 +360,12 @@ export class HorseMenu {
         const eqW = s.ward?.equipped?.('weapon'), eqR = s.ward?.equipped?.('ranged');
         const altW = MELEE_EQ.filter(k => k !== 'stick' && k !== eqW && s.items[k] > 0);
         const altR = RANGED_EQ.filter(k => k !== eqR && s.items[k] > 0);
-        out.push(this.E('p', 'hint', 'What is in here is at hand whenever I ride or stand beside this horse.'));
+        out.push(this.E('p', 'hint', `I can reach these from the saddle, or standing beside ${H.name}.`));
         if (altW.length) {
           out.push(this.E('p', 'hint', 'Blade'));
           for (const id of altW) {
             const sel = H.bagWep.weapon === id;
-            out.push(this.row(ic(ICON[id] || ICON.cutlass), EQUIP_INFO[id][1], sel ? 'In the bag. Tap: into my hand' : 'Tap: into the bag', sel, false, () => {
+            out.push(this.row(ic(ICON[id] || ICON.cutlass), EQUIP_INFO[id][1], sel ? 'In the saddlebag. Into my hand?' : 'With me. Into the saddlebag?', sel, false, () => {
               if (sel) this.swapLoadout(H, 'weapon');
               else { H.bagWep.weapon = id; c.sound.tick(); s.save(); }
               this.draw();
@@ -375,7 +376,7 @@ export class HorseMenu {
           out.push(this.E('p', 'hint', 'Bow'));
           for (const id of altR) {
             const sel = H.bagWep.ranged === id;
-            out.push(this.row(ic(ICON[id] || ICON.bow), EQUIP_INFO[id][1], sel ? 'In the bag. Tap: into my hand' : 'Tap: into the bag', sel, false, () => {
+            out.push(this.row(ic(ICON[id] || ICON.bow), EQUIP_INFO[id][1], sel ? 'In the saddlebag. Into my hand?' : 'With me. Into the saddlebag?', sel, false, () => {
               if (sel) this.swapLoadout(H, 'ranged');
               else { H.bagWep.ranged = id; c.sound.tick(); s.save(); }
               this.draw();
@@ -391,14 +392,14 @@ export class HorseMenu {
     if (slot === 'collar') {
       const have = all || s.items.collar > 0;
       return [
-        this.row(ic(I.collar), 'None', 'Free chest.', !T.k, false, () => { if (T.k) this.putPiece(H, 'k', 'collar', false); this.draw(); }),
-        this.row(ic(I.collar), 'Breast collar', !T.s && !T.k ? 'Buckles to a saddle — put a saddle on first.' : T.k || have ? this.fx(['Jump height', 'Log hauling']) : 'Needs 1 breast collar (hide, hair).', !!T.k, !T.k && (!have || !T.s), () => { if (T.k) this.putPiece(H, 'k', 'collar', false); else if (have) this.putPiece(H, 'k', 'collar', true); else s.care.lack('collar'); this.draw(); }),
+        this.row(ic(I.none), 'None', 'Free chest.', !T.k, false, () => { if (T.k) this.putPiece(H, 'k', 'collar', false); this.draw(); }),
+        this.row(ic(I.collar), 'Breast collar', !T.s && !T.k ? 'It buckles to a saddle. That comes first.' : T.k || have ? this.fx(['Jump height', 'Log hauling']) : 'I have none. Hide and horsehair.', !!T.k, !T.k && (!have || !T.s), () => { if (T.k) this.putPiece(H, 'k', 'collar', false); else if (have) this.putPiece(H, 'k', 'collar', true); else s.care.lack('collar'); this.draw(); }),
         this.more('collar'),
       ];
     }
     if (slot === 'cloth') {
       const own = CLOTHS.map((_, i) => i).filter(i => all || s.cloths[i]);
-      const out = [this.row(ic(I.rug), 'No blanket', 'Bare back under the saddle.', T.c < 0, false, () => { H.setCloth(-1); c.sound.rustle(); s.dirty = true; s.save(); this.draw(); })];
+      const out = [this.row(ic(I.none), 'None', 'The saddle on the bare coat.', T.c < 0, false, () => { H.setCloth(-1); c.sound.rustle(); s.dirty = true; s.save(); this.draw(); })];
       for (const i of own) {
         const [nm, a, b] = CLOTHS[i];
         const sw = `<span class="sw" style="background:linear-gradient(90deg,${a} 22%,${b} 22% 32%,${a} 32% 68%,${b} 68% 78%,${a} 78%)"></span>`;
@@ -410,22 +411,22 @@ export class HorseMenu {
     if (slot === 'garland') {
       const fl = s.items.flower || 0, can = all || fl >= 6;
       return [
-        this.row(ic(I.garland), 'None', 'Plain neck.', !H.garland, false, () => { this.toggleGarland(H, false); this.draw(); }),
+        this.row(ic(I.none), 'None', 'Plain neck.', !H.garland, false, () => { this.toggleGarland(H, false); this.draw(); }),
         this.row(ic(I.garland), 'Flower garland', H.garland ? 'Woven fresh round the neck.' : all ? 'Woven flower ring.' : `${min(6, fl)} of 6 flowers.`, !!H.garland, !H.garland && !can, () => { this.toggleGarland(H, !H.garland); this.draw(); }),
       ];
     }
     if (slot === 'bloom') {
       const fl = s.items.flower || 0, can = all || fl >= 3;
       return [
-        this.row(ic(I.bloom), 'None', 'Nothing tucked in.', !H.mf, false, () => { if (H.mf) s.care.bloom(H); this.draw(); }),
-        this.row(ic(I.bloom), 'Mane flowers', H.mf ? 'Tucked along the crest (and tail plait).' : all ? 'Fresh blooms along the mane.' : `${min(3, fl)} of 3 flowers.`, !!H.mf, !H.mf && !can, () => { if (all && !H.mf) { H.mf = 1; H.bloomG = c.bloom; H.wearMane(c.bloom); wearHair(H); c.sound.rustle(); s.dirty = true; } else s.care.bloom(H); this.draw(); }),
+        this.row(ic(I.none), 'None', 'Nothing tucked in.', !H.mf, false, () => { if (H.mf) s.care.bloom(H); this.draw(); }),
+        this.row(ic(I.bloom), 'Mane flowers', H.mf ? 'Tucked in along the crest.' : all ? 'Along the crest, one by one.' : `${min(3, fl)} of 3 flowers.`, !!H.mf, !H.mf && !can, () => { if (all && !H.mf) { H.mf = 1; H.bloomG = c.bloom; H.wearMane(c.bloom); wearHair(H); c.sound.rustle(); s.dirty = true; } else s.care.bloom(H); this.draw(); }),
       ];
     }
     if (slot === 'mane') {
       const stub = hr.ml < .72;
       return MANES.map(([t, d], i) => {
         const sel = hr.m === i, lock = i === 1 && stub || H.g.Z === 'ZZ' && i !== 3;
-        return this.row(ic(I['m' + i]), t, i === 1 && stub ? 'Too short to plait — still growing.' : H.g.Z === 'ZZ' && i !== 3 ? 'Zebra mane stands upright.' : sel ? 'Wearing now.' : d, sel, lock, () => {
+        return this.row(ic(I['m' + i]), t, i === 1 && stub ? 'Too short to plait. It grows.' : H.g.Z === 'ZZ' && i !== 3 ? 'A zebra’s mane does what it likes.' : sel ? 'Like this now.' : d, sel, lock, () => {
           if (i === 1 && stub) return c.note('Too short to plait. It grows a little every hour.', 2600);
           s.care.dress(H, { m: i }); setTimeout(() => this.on && this.draw(), 700);
         });
@@ -435,7 +436,7 @@ export class HorseMenu {
     const stubT = hr.tl < .8 * tailEnd(H, 0), longer = hr.t !== 1 && hr.tl < tailEnd(H) - .01;
     return [2, 0, 3, 1].map(i => {
       const [t, d] = TAILS[i], sel = hr.t === i, lock = i === 1 && stubT;
-      return this.row(ic(I['t' + i]), t, lock ? 'Too short to plait — still growing.' : sel ? (longer ? 'Still growing in.' : 'Wearing now.') : d, sel, lock, () => {
+      return this.row(ic(I['t' + i]), t, lock ? 'Too short to plait. It grows.' : sel ? (longer ? 'Still growing in.' : 'Like this now.') : d, sel, lock, () => {
         if (lock) return c.note('Too short to plait. It grows a little every hour.', 2600);
         s.care.dress(H, { t: i }); setTimeout(() => this.on && this.draw(), 700);
       });
@@ -454,7 +455,7 @@ export class HorseMenu {
       pot('', 'Natural', 'wash it out', '#b89468', false),
       ...Object.entries(DYES).map(([k, [t, r, p, it, n]]) => {
         const have = gift ? n : s.items[it] || 0, lock = k === 'rainbow' && !all || k === 'glow' && !gift && !(s.items.glowbrush > 0);
-        return pot(k, t, gift ? '' : k === 'glow' && lock ? 'islet shrine' : lock ? 'secret' : `${s.ICONS[it][0].toLowerCase()} ${min(have, n)}/${n}`, k === 'rainbow' ? 'conic-gradient(#e2574a,#efb544,#6aa84f,#3a8fb7,#7a4fb0,#e27aa0,#e2574a)' : k === 'glow' ? 'radial-gradient(circle at 38% 34%,#94fff0,#2fd6c2 52%,#0c5e66)' : `linear-gradient(160deg,${hx(r)},${hx(p)})`, now !== k && (lock || have < n));
+        return pot(k, t, gift ? '' : k === 'glow' && lock ? 'no brush' : lock ? 'secret' : `${s.ICONS[it][0].toLowerCase()} ${min(have, n)}/${n}`, k === 'rainbow' ? 'conic-gradient(#e2574a,#efb544,#6aa84f,#3a8fb7,#7a4fb0,#e27aa0,#e2574a)' : k === 'glow' ? 'radial-gradient(circle at 38% 34%,#94fff0,#2fd6c2 52%,#0c5e66)' : `linear-gradient(160deg,${hx(r)},${hx(p)})`, now !== k && (lock || have < n));
       })
     );
     const L = [G];
@@ -476,7 +477,7 @@ export class HorseMenu {
     const S = H.size || 1, yaw = H.yaw + this.spin, tall = cam.aspect < 1, half = Math.tan(15 * PI / 180), fov = 30;
     const focus = {
       head: [.92, 1.56, 1.75], mane: [.55, 1.55, 1.95], bloom: [.55, 1.55, 1.95], garland: [.62, 1.44, 1.85],
-      collar: [.52, 1.24, 1.95], saddle: [.0, 1.28, 2.75], cloth: [-.05, 1.28, 2.75], tail: [-.85, 1.15, 2.10],
+      collar: [.52, 1.24, 1.95], saddle: [.0, 1.28, 2.75], cloth: [-.05, 1.28, 2.75], bag: [-.34, 1.34, 2.05], tail: [-.85, 1.15, 2.10],
     }[this.at] || [0, 1.26, 2.80];
     const [fz, fy, baseRoom] = focus;
     const mid0 = fy * S, mid = mid0 + (this.lift = max(.45 * S - mid0, min(2.25 * S - mid0, this.lift)));

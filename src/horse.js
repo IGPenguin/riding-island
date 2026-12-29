@@ -168,6 +168,8 @@ export class Horse {
     if (!this.bard) { this.coat.parent.add(this.bard = barding(this.coat, this.lods[0][1], this.uWet, this.uBelly)); this.bard.userData.ball = this.ball; this.bard.frustumCulled = true; }
     this.bard.visible = !!tier; if (tier) this.bard.tier.value = tier;
   }
+  /** a horse in tack or armour does not roll, rub or lie flat */
+  get dressed() { return !!this.saddle || !!this.tk?.ar; }
   /** built once, shown as she earns it: all she has at first is her lasso, tied into a halter */
   gear() {
     if (this.skins) return; const src = this.coat; this.uTk = { value: new THREE.Vector4() }; src.parent.add(this.skins = skins(src, this.lods[0][1], this.uCa, this.uCb, this.uWet, this.uTk, this.uBelly)); this.skins.userData.ball = this.ball; this.leather = new THREE.MeshStandardMaterial({ color: '#4a2413', roughness: .55, side: THREE.DoubleSide }); this.hemp = ropeMat();

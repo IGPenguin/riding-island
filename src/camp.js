@@ -19,8 +19,8 @@ export class Camp {
     return out;
   }
   nearRanch(b, r = 26) { return this.ranchAnchors().some(a => hyp(a.x - b.x, a.z - b.z) < r); }
-  /** clear distinction between portable Camp and permanent Ranch (requires a bed/tent/shelter by ranch buildings).
-   * Default home is Camp while pitched; once Camp is packed, home falls back to My ranch. */
+  /** a bed near stable, pen or coop is the ranch, any other the camp.
+   * The camp is home while it stands, then the ranch again */
   places() {
     const s = this.s, beds = s.builds.filter(b => b.id === 'tent' || b.id === 'bed' || b.id === 'shelter');
     let ranch = null, camp = null;
@@ -51,9 +51,9 @@ export class Camp {
   take(l) {
     const s = this.s, c = s.c, R = c.rider, tied = l.find(b => this.tied(b)); if (tied) return c.toast('I should untie the animals first.'); const hadCamp = !!this.places().camp, withPot = this.hasPotFire(l); let mx = 0, mz = 0; for (const b of l) { mx += b.x / l.length; mz += b.z / l.length; } const f = l.length > 1 ? Math.atan2(mx - R.pos.x, mz - R.pos.z) : R.yaw; s.busy = .55; s.hands.take(l[0].x, height(l[0].x, l[0].z) + .3, l[0].z, () => {}, 'open'); s.hands.face = Math.atan2(l[0].x - R.pos.x, l[0].z - R.pos.z);
     for (const b of l) { if (b.id === 'target') s.archery.pull(b, true); this.packed.push({ id: b.id, x: b.x, z: b.z, yaw: b.yaw, f, fuel: b.id === 'fire' ? Math.max(0, b.fuel) : 0 }); if (b.id === 'fire' && b.fuel > 0) { for (let i = 0; i < 10; i++) c.fx.emit(b.x + (Math.random() - .5) * .5, b.G.position.y + .3, b.z + (Math.random() - .5) * .5, 0, .7 + Math.random() * .5, 0, .18, 1.8, [.72, .72, .74], .30, -.1, .5); c.sound.hiss_?.(false, .5); } this.remove(b); }
-    c.sound.rustle(); c.sound.thud(); s.log('pack', l.length); s.dirty = true; this.saddle(); s.save(); const first = !s.flags.packed; s.flag('packed'); const n = l.length, more = n === 1 && s.builds.some(q => canPack(q.id) && hyp(q.x - l[0].x, q.z - l[0].z) < 18), now = this.places(), potNote = withPot ? ' (including campfire and pot)' : '';
-    if (hadCamp && !now.camp && now.ranch) c.toast(`Camp packed${potNote}. Home is back at the ranch until I pitch it again.`, 4200);
-    else c.toast(n > 1 ? `All packed${potNote}. I can set it up anywhere: bag, Make.` : `Packed the ${this.labelOf(l[0].id)}.${first ? ' It goes in the bag, under Make.' : ''}${more && first ? ' Holding the button would pack everything.' : ''}`, first || n > 1 ? 4800 : 2000);
+    c.sound.rustle(); c.sound.thud(); s.log('pack', l.length); s.dirty = true; this.saddle(); s.save(); const first = !s.flags.packed; s.flag('packed'); const n = l.length, more = n === 1 && s.builds.some(q => canPack(q.id) && hyp(q.x - l[0].x, q.z - l[0].z) < 18), now = this.places(), pot = withPot ? ' The pot rattles.' : '';
+    if (hadCamp && !now.camp && now.ranch) c.toast(`All packed.${pot} Until I pitch it again, home is the ranch.`, 4200);
+    else c.toast(n > 1 ? first ? 'All packed. It goes up again anywhere: bag, Make.' : `All packed.${pot}` : `Packed the ${this.labelOf(l[0].id)}.${first ? ' It goes in the bag, under Make.' : ''}${more && first ? ' Holding the button would pack everything.' : ''}`, first ? 4800 : 2400);
   }
   remove(b) { const s = this.s, S = s.c.solids; for (const o of b.solids || []) { const i = S.indexOf(o); if (i >= 0) S.splice(i, 1); } const L = s.c.logs(), j = L.indexOf(b.G); if (j >= 0) L.splice(j, 1); s.builds.splice(s.builds.indexOf(b), 1); s.shrink(b.G, .32); }
   /** can this stand here? the reason if not */
@@ -62,9 +62,9 @@ export class Camp {
   recipes(R) {
     const P = this.packed, ids = [...new Set(P.map(p => p.id))], me = this.s.c.me(), b = this.s.c.mode() === 'walk' && this.s.builds.filter(q => canPack(q.id) && hyp(q.x - me.x, q.z - me.z) < 10)[0], nearAll = b ? this.all(b) : null;
     return [
-      ...(b ? [{ id: 'camp', name: 'Pack up this camp', need: {}, note: this.hasPotFire(nearAll) ? `${nearAll.length} things, incl. campfire & pot` : nearAll.length > 1 ? `${nearAll.length} things — set up anywhere` : 'Set it up somewhere else', run: () => { this.s.toggle(false); this.take(nearAll); }, verb: 'Pack' }] : []),
-      ...(P.length > 1 ? [{ id: 'camp', name: 'Set up the whole camp', need: {}, note: this.hasPotFire(P) ? `${P.length} things (with campfire & pot), the way they stood` : `${P.length} things, the way they stood`, run: () => this.setup(), verb: 'Set up' }] : []),
-      ...ids.map(id => { const r = R.find(q => q.id === id), n = P.filter(p => p.id === id).length, wp = id === 'fire' && this.s.taken?.('pot'); return { ...r, need: {}, n: 0, name: (wp ? 'Campfire & pot' : r.name) + (n > 1 ? ` (${n})` : ''), note: wp ? 'Packed with the pot — costs nothing' : 'Packed, so it costs nothing', packed: 1, verb: 'Put up' }; })
+      ...(b ? [{ id: 'camp', name: 'Pack up this camp', need: {}, note: nearAll.length > 1 ? `${nearAll.length} things${this.hasPotFire(nearAll) ? ', the pot too' : ''}. For somewhere else` : 'Set it up somewhere else', run: () => { this.s.toggle(false); this.take(nearAll); }, verb: 'Pack' }] : []),
+      ...(P.length > 1 ? [{ id: 'camp', name: 'Set up the whole camp', need: {}, note: `${P.length} things, the way they stood`, run: () => this.setup(), verb: 'Set up' }] : []),
+      ...ids.map(id => { const r = R.find(q => q.id === id), n = P.filter(p => p.id === id).length, wp = id === 'fire' && this.s.taken?.('pot'); return { ...r, need: {}, n: 0, name: (wp ? 'Campfire and pot' : r.name) + (n > 1 ? ` (${n})` : ''), note: 'Packed, so it costs nothing', packed: 1, verb: 'Put up' }; })
     ];
   }
   used(id) { const i = this.packed.findIndex(p => p.id === id), p = i >= 0 ? this.packed.splice(i, 1)[0] : null; if (p) this.s.flag('moved'); this.saddle(); return p; }
