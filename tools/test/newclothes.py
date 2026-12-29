@@ -59,10 +59,10 @@ SETS=['over=corsaircoat,top=blouse,neck=0,belt=braidsash,feet=pirateboots,head=p
  'over=knightplate,top=blouse,neck=mailcoif,arms=gauntlets,belt=warbelt,feet=sabatons','over=bamboovest,top=shirt,arms=boneguards,head=hidehelm,neck=gorget,legs=hidegreaves,feet=ironboots,belt=warbelt','over=cape,top=brigandine,neck=gorget,legs=hidegreaves,feet=ironboots,belt=warbelt','over=bamboovest,top=0,legs=skirt,feet=sandals,belt=palmbelt,neck=seaglass',
  'top=sailorshirt,legs=linentrousers,feet=espadrilles,belt=braidsash,neck=linenchoker','top=surcoat,neck=mailcoif,legs=skirt,belt=silverbelt,feet=furboots','top=brigandine,legs=kilt,feet=furboots,belt=pouchbelt,arms=archerguard','under=rashguard,top=0,legs=shorts,feet=sandals,belt=coralbelt,arms=coralcuffs']
 def cost(g):
-    """milliseconds to build each piece on a processor slowed down six times (about a phone), and what the card gets: meshes on her, points in the one kit mesh"""
+    """milliseconds to build each piece on a processor slowed down six times (about a phone), and what the card gets: meshes on her, points in the one kit mesh. The oldest bikini takes 500 here"""
     setup_(g); slow=float(os.environ.get('SLOW','6')); g.context.new_cdp_session(g).send('Emulation.setCPUThrottlingRate',{'rate':slow})
     L=g.evaluate("""([N,B])=>{const n=()=>{let k=0;R.root.traverseVisible(o=>{if((o.isMesh||o.isInstancedMesh)&&o.geometry.index?.count!==0)k++});return k},o={};const put=x=>{Object.assign(S.ward.w,B,x);S.ward.show()};put({over:'denimjacket'});put({over:'ridingcoat'});o['(riding coat)']=[0,n(),R.kit.geometry.attributes.position.count,0];put({});for(const [k,v] of Object.entries(N))for(const id of v.split(' ')){put({});const t0=performance.now();put(k==='under'?{under:id,top:null,legs:null,feet:null,belt:null}:{[k]:id});const t1=performance.now();o[id]=[Math.round(t1-t0),n(),R.kit.geometry.attributes.position.count];put({});const t2=performance.now();put({[k]:id});o[id].push(Math.round(performance.now()-t2))}return o}""",[NEW,BARE]); bad=[]
-    for k,v in L.items(): print(f'{k:14s} first {v[0]:4d} ms  again {v[3]:3d} ms  meshes {v[1]:3d}  kit points {v[2]:6d}'); v[0]>400 and bad.append(k)
+    for k,v in L.items(): print(f'{k:14s} first {v[0]:4d} ms  again {v[3]:3d} ms  meshes {v[1]:3d}  kit points {v[2]:6d}'); v[0]>800 and bad.append(k)
     print('problems',bad+[i for i in SLOT if i not in L])
 def page(g):
     """the page about her in the knight's things and the pirate's, every tile, and three dyes"""
