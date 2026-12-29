@@ -684,3 +684,5 @@ export function dress(R, w, s, col) {
 }
 /** the look she has while the game loads */
 export function first(R, sk, bind) { const K = new Kit(R); kit(K, R, { rolled: 1, neck: 'scarf', belt: 'belt' }); R.kit = K.mesh(kitMat(true), sk, bind); R.kit.name = 'Kit'; R.fore.parent.add(R.kit); }
+/** the cutting table, lent out: other people on the island wear the same clothes, see crew.js */
+export const shop = { TOP, LEGS, OVER, BELTS, SMALL, OPEN, KERCHIEF, METAL, LINEN, JERSEY, STRIPES, stuff, cut, pare, piece: (R, build) => { const K = new Kit(R), cuts = build(K) || []; return { K, cuts }; }, parts, wide, joined, outer, reach, jacket, collarOf, buttons, bandolier, neckbandana, bootCuffs, girdle, buckle, hang, round, legsOf, straight, sleeve, along, arm, neck, calm, inside, undone, openNeck, cord, curve };

@@ -25,3 +25,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+
+---- assets/pirate.glb ----
+Six heads and their pictures, altered by tools/make_pirate.py, come from the same library and the same repackaging
+(avatar-studio: ryan_smart, noah_smart, andre_casual, marcus_formal, aisha_formal, sophia_formal). The same MIT
+licence as above applies to them.
