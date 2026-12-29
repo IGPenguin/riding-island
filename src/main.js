@@ -27,6 +27,8 @@ import { Volcano } from './volcano.js';
 import { Hud } from './hud.js';
 import { Think } from './think.js';
 import { safely, crashed, fine, errors } from './safe.js';
+import { recordGameEvent } from './telemetry.js';
+import { borrowed, arrive } from './replay.js';
 import { Pace } from './pace.js';
 import { Lamp } from './lamp.js';
 import { grounded } from './footing.js';
@@ -57,7 +59,7 @@ import { Stage } from './fxstage.js';
 
 const V = THREE.Vector3, $ = id => document.getElementById(id), clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp, lerp = THREE.MathUtils.lerp;
 const angle = (a, b) => { let d = (b - a) % 6.28318; return d > Math.PI ? d - 6.28318 : d < -Math.PI ? d + 6.28318 : d; };
-const store = { get(k, d) { try { return localStorage.getItem('riding-island.' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('riding-island.' + k, v); } catch { } } };
+const store = borrowed({ get(k, d) { try { return localStorage.getItem('riding-island.' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('riding-island.' + k, v); } catch (e) { recordGameEvent('save_failed', { key: k, why: e.name }); } } });
 const TEST = /[?&]test/.test(location.search), TEST_CAM = /[?&]still/.test(location.search);
 const touch = matchMedia('(pointer:coarse)').matches;
 
@@ -547,7 +549,7 @@ async function boot() {
   prog(.98, 'Sweeping the beach'); await yield_();
   idle(scene); quiet(renderer, scene); rounds(scene); for (const o of [...scene.children.filter(c => ['ground', 'ocean'].includes(c.name)), surv.forage.group]) rooted(o);
   shadeLive(renderer); prog(1, 'Ready'); store.set('bootMs', String(Math.round(performance.now() - tBoot)));
-  $('go').disabled = false; $('go').textContent = surv.fresh ? 'New game' : 'Continue'; G.friend = () => friend; G.pool = pool; document.body.classList.add('ready'); G.step = step; G.wide = wide; G.land = { height, offshore, shoreR }; G.camSet = a => { camYaw = a; }; G.begin = begin; G.weather = weather; G.post = post; G.render = draw; G.throwLasso = throwLasso; G.ready = true; if (!TEST) requestAnimationFrame(loop); try { if (sessionStorage.getItem('ri.go')) { sessionStorage.removeItem('ri.go'); if (surv.fresh && !TEST) begin(); } } catch { } // she has already said: a new game
+  $('go').disabled = false; $('go').textContent = surv.fresh ? 'New game' : 'Continue'; G.friend = () => friend; G.pool = pool; document.body.classList.add('ready'); G.step = step; G.wide = wide; G.land = { height, offshore, shoreR }; G.camSet = a => { camYaw = a; }; G.begin = begin; G.weather = weather; G.post = post; G.render = draw; G.throwLasso = throwLasso; G.ready = true; arrive(G); if (!TEST) requestAnimationFrame(loop); try { if (sessionStorage.getItem('ri.go')) { sessionStorage.removeItem('ri.go'); if (surv.fresh && !TEST) begin(); } } catch { } // she has already said: a new game
   } finally { clearInterval(loadTick); }
 }
 /** settings: 0 adapts to the phone, 1 the same but starts one step sharper, 2 always the lightest. A step: sharpness, light effects, share of the grass. The canvas keeps its size, only the scene inside is drawn with fewer dots: no flicker, and no shader is built again */
@@ -564,7 +566,7 @@ let last = 0; const spf = []; edges();
 function loop(now) {
   requestAnimationFrame(loop); const cool = !!surv?.opts.half; if (cool && now - last < 26) return; // thirty frames only when the options say so, menus included
   const raw = (now - last) / 1000; last = now; if (document.hidden || G.bench) return; if (raw > 0 && surv?.opts.q !== 2 && playing && !surv?.panel && !surv?.open && pace.frame(raw)) return;
-  const t0 = performance.now(); try { step(Math.min(.05, raw || .016)); fine(); } catch (e) { crashed(e, () => surv?.save()); } const t1 = performance.now();
+  const t0 = performance.now(); try { step(surv?.report.on && playing ? 5e-4 : Math.min(.05, raw || .016)); /* the island waits while she writes a report */ fine(); } catch (e) { crashed(e, () => surv?.save()); } const t1 = performance.now();
   draw();
   if (surv?.opts.fps) readout(now, raw * 1000, t1 - t0, performance.now() - t1);
 }
