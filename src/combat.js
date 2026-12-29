@@ -67,6 +67,7 @@ export class Combat {
     this._biasYaw = 0;
     this._biasPitch = .18;
     this._biasOut = { yaw: 0, pitch: .18 };
+    this.aimT = 0;
     this.parryT = 0;
     this.tiredT = 0;
     this._tickT = -1;
@@ -149,6 +150,8 @@ export class Combat {
     return false;
   }
 
+  get homing() { return !!this.locked && this.aimT < .7; }
+
   cameraBias(dt = .016) {
     const e = this.locked;
     if (!e) return null;
@@ -157,6 +160,13 @@ export class Combat {
     if (e.state !== 'alive' || e === this.carrying || dh > 32) {
       this.unlock();
       return null;
+    }
+    if (this.s.aiming) { // the first moment of taking aim: the ring goes onto him, seen from where the camera is. After that it is her hand
+      const cam = this.c.camera, f = cam.getWorldDirection(_v0), q = _v1.set(e.pos.x, e.pos.y + 1.12, e.pos.z).sub(cam.position), k = 1 - exp(-11 * max(dt, .001));
+      this._biasYaw = wrap((this.c.camYaw?.() ?? 0) + wrap(atan2(q.x, q.z) - atan2(f.x, f.z)) * k);
+      this._biasPitch = clamp((this.c.pitch?.() ?? 0) + (atan2(f.y, hypot(f.x, f.z)) - atan2(q.y, hypot(q.x, q.z))) * k, -1.1, 1.1);
+      this._biasOut.yaw = this._biasYaw; this._biasOut.pitch = this._biasPitch;
+      return this._biasOut;
     }
     const wantYaw = atan2(dx, dz);
     const dy = (e.pos.y + 1.15) - (me.y + 1.35);
@@ -189,6 +199,7 @@ export class Combat {
     if (t !== undefined && t === this._tickT) return;
     if (t !== undefined) this._tickT = t;
     this.iframes = max(0, this.iframes - dt);
+    this.aimT = this.s.aiming ? (this.aimT || 0) + dt : 0;
     if (this.exhaustT > 0) this.exhaustT = max(0, this.exhaustT - dt);
     if (this.locked) {
       const e = this.locked, me = this.c.me();
@@ -447,7 +458,7 @@ export class Combat {
       _v0.set(sg * .115, lerp(-.86, -.30, tuck), lerp(.02, .30 + sg * .05, tuck)).applyQuaternion(R.hips.quaternion).add(R.hips.position);
       _v0.y = max(.09, _v0.y);
       const g = u < .5 ? 1 - ss(.08, .24, u) : ss(.64, .80, u); // the boots leave the ground late and are back on it early
-      _v0.lerp(_v4.set(sg * .11, .0997 + R.lay(sg * .11, u < .5 ? -.12 : .06), u < .5 ? -.12 - u : .08 + sg * .06), g);
+      _v0.lerp(_v4.set(sg * .11, .0997 + R.lay(sg * .11, u < .5 ? -.12 : .06) + (u < .5 ? ss(0, .1, u) * .13 : 0), u < .5 ? -.12 - u : .08 + sg * .06), g);
       _v1.set(sg * .22, .35, 1).applyQuaternion(R.hips.quaternion).lerp(_v4.set(sg * .2, .1, 1), g);
       R.foot(i, _v0, _v1, u < .5 ? lerp(.7 * tuck, .9 * ss(0, .1, u), g) : .7 * tuck * (1 - g), sg * .10, u < .5 ? g * .7 * ss(0, .1, u) : 0);
       const down = ss(.02, .16, u) * (1 - ss(.24, .36, u));

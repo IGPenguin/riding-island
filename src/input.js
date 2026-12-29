@@ -46,6 +46,7 @@ export class Input {
     el.addEventListener('click', e => { if (e.detail === 0) { dn(e); up(); } }); // keyboard / switch control
   }
   poll(dt) {
+    this.now = (this.now || 1) + dt;
     const k = (...c) => c.some(q => this.keys.has(q)) ? 1 : 0; let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (this.take('slow')) this.slow = !this.slow; if (this.slow) { x *= .6; y *= .6; } // keys know no halfway: Z switches between walking and running
     let gal = !!k('ShiftLeft', 'ShiftRight'), pull = !!k('KeyF', 'KeyE') || this.lasso, legs = !!k('Space') || this.legB, crouchPad = false, blockPad = false;
     if (this.take('cruise')) { this.cruise = !this.cruise; this.onCruise?.(this.cruise); } if (this.cruise && (x || y)) this.stop(); if (this.cruise) { x = 0; y = .7; } if (this.stick) { x = this.stick.dx; y = -this.stick.dy; } if (this.mode === 'touch') gal ||= this.toggleGallop; // stays on until it is tapped again
@@ -56,7 +57,7 @@ export class Input {
       if (gx || gy) { if (this.cruise) this.stop(); x = gx; y = -gy; this.set('pad'); } if (rx || ry) { this.lx += rx * Math.abs(rx) * 2.9 * dt; this.ly += ry * Math.abs(ry) * 2 * dt; this.set('pad'); }
       const M = { 0: 'jump', 2: 'act', 3: 'whistle', 1: 'mount', 5: 'act', 11: 'camera', 9: 'start', 8: 'menu', 12: 'pet', 13: 'bag', 14: 'diary', 4: 'swap', 10: 'light', 15: 'lure' };
       if (this.frozen) { for (const [i, d] of [[12, -1], [13, 1], [14, -1], [15, 1], [0, 0]]) { const p = b(i); if (p && !this.pad[i]) this.onNav?.(d); this.pad[i] = p; } for (const i of [1, 9, 8]) { const p = b(i); if (p && !this.pad[i]) this.tap.close = 1; this.pad[i] = p; } break; }
-      for (const i in M) { const p = b(i); if (i === '4' && (this.guard || this.lbT)) { /* in a fight LB is her guard; a short press still changes what she holds */ if (p && !this.pad[i]) { this.lbT = performance.now(); this.set('pad'); } else if (!p && this.pad[i]) { if (performance.now() - this.lbT < 170) this.tap.swap = 1; this.lbT = 0; } } else if (p && !this.pad[i]) { this.tap[M[i]] = 1; this.set('pad'); } this.pad[i] = p; }
+      for (const i in M) { const p = b(i); if (i === '4' && (this.guard || this.lbT)) { /* in a fight LB is her guard; a short press still changes what she holds */ if (p && !this.pad[i]) { this.lbT = this.now; this.set('pad'); } else if (!p && this.pad[i]) { if (this.now - this.lbT < .18) this.tap.swap = 1; this.lbT = 0; } } else if (p && !this.pad[i]) { this.tap[M[i]] = 1; this.set('pad'); } this.pad[i] = p; }
       if (b(7) || b(6)) { gal = true; this.set('pad'); } if (b(2) || b(5)) pull = true; if (b(0)) legs = true; if (b(1)) crouchPad = true; if (b(4)) blockPad = true; this.gp = g; break;
     }
     if (this.photo) { x = y = 0; gal = pull = crouchPad = blockPad = false; const c = this.tap.close; this.tap = {}; if (c) document.getElementById('pX').click(); }

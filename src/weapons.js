@@ -21,9 +21,9 @@ const rot = (ax, a, q = new Q()) => q.setFromAxisAngle(ax, a);
 /* len: how far the point is from her hand. reach: how near the middle of somebody has to be, once she has stepped in (step: how far she will).
    guard: what is left of a blow she blocks with it. ride, riposte: what it does better than the others */
 export const WEAPONS = {
-  stick: { name: 'Wooden stick', short: 'Stick', dmg: 12, stun: 34, poise: 20, dur: .62, hit: .28, len: .34, reach: 1.34, step: .45, arc: 1.05, stam: .07, move: 'club', armor: .7, combo: 2, guard: .45 },
-  warclub: { name: 'Ironwood club', short: 'Club', dmg: 22, stun: 46, poise: 38, dur: .74, hit: .35, len: .56, reach: 1.50, step: .50, arc: 1.10, stam: .12, move: 'club', armor: .95, knock: 3.1, combo: 2, guard: .34 },
-  shovel: { name: 'Spade', short: 'Spade', dmg: 24, stun: 32, poise: 28, dur: .80, hit: .38, len: .54, reach: 1.52, step: .45, arc: 1.10, stam: .13, move: 'club', armor: .85, knock: 2.6, combo: 2, guard: .36 },
+  stick: { name: 'Wooden stick', short: 'Stick', dmg: 12, stun: 20, poise: 20, dur: .62, hit: .28, len: .34, reach: 1.34, step: .45, arc: 1.05, stam: .07, move: 'club', armor: .7, combo: 2, guard: .45 },
+  warclub: { name: 'Ironwood club', short: 'Club', dmg: 22, stun: 26, poise: 38, dur: .74, hit: .35, len: .56, reach: 1.50, step: .50, arc: 1.10, stam: .12, move: 'club', armor: .95, knock: 3.1, combo: 2, guard: .34 },
+  shovel: { name: 'Spade', short: 'Spade', dmg: 24, stun: 24, poise: 28, dur: .80, hit: .38, len: .54, reach: 1.52, step: .45, arc: 1.10, stam: .13, move: 'club', armor: .85, knock: 2.6, combo: 2, guard: .36 },
   machete: { name: 'Machete', short: 'Machete', dmg: 25, stun: 10, poise: 12, dur: .54, hit: .235, len: .55, reach: 1.52, step: .50, arc: 1.20, stam: .08, move: 'slash', armor: .9, chop: 1, combo: 2, bladed: 1, stow: 'hip', guard: .38 },
   kukri: { name: 'Jungle kukri', short: 'Kukri', dmg: 33, stun: 16, poise: 24, dur: .58, hit: .26, len: .49, reach: 1.46, step: .55, arc: 1.10, stam: .10, move: 'slash', armor: 1.15, chop: 1, combo: 2, bladed: 1, stow: 'hip', guard: .42 },
   cutlass: { name: 'Cutlass', short: 'Cutlass', dmg: 34, stun: 14, poise: 19, dur: .62, hit: .28, len: .76, reach: 1.72, step: .50, arc: 1.20, stam: .11, move: 'slash', armor: 1.05, combo: 2, bladed: 1, stow: 'hip', guard: .20 },
@@ -380,11 +380,14 @@ export class Weapons {
       const inv = 1 / (d || 1);
       const kw = (W.knock || (W.move === 'chop' || W.move === 'pick' || W.move === 'greatsword' ? 2.6 : 1.7)) * atk.knockMul;
       const knock = v(dx * inv * kw, heavy ? .55 : .35, dz * inv * kw);
+      const raised = e.windup;
       s.pirates?.hitByPlayer?.(e, dmg, stun, knock, {
         weapon: id, armor: W.armor, poiseDmg,
         venom: coated === 'venom', fire: coated === 'fire',
         heavy, kind,
       });
+      // a man who has already raised his arm is not stopped by a cut: only weight does that
+      if (raised > 0 && !heavy && (W.poise || 0) < 30 && e.state === 'alive' && !(e.staggerT > 0)) { e.windup = raised; e.flinch = 0; }
       landed++;
       const armored = (e.armor > .35 && e.armor < 1) || !!e.cuirass || !!e.armored;
       if (armored) hitArmored = true;
@@ -652,7 +655,7 @@ export class Weapons {
       aim.copy(T.p);
       const dist = from.distanceTo(aim);
       if (T.v) aim.addScaledVector(T.v, dist / sp);
-      else if (T.g && T.g.v) aim.addScaledVector(_v1.set(sin(T.g.yaw), 0, cos(T.g.yaw)), T.g.v * dist / sp);
+      else if (T.g) aim.addScaledVector(_v1.set(sin(T.g.yaw), 0, cos(T.g.yaw)), (T.g.v ?? T.g.speed ?? 0) * dist / sp);
     }
 
     const d = aim.sub(from), flyT = max(.04, d.length() / sp);

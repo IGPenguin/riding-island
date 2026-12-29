@@ -572,7 +572,8 @@ export class Vitals {
   actions(near, R) {
     if (this.dying) return;
     if (this.deathBag) {
-      near(this.deathBag.x, this.deathBag.z, 2.3, 'Pick up my gear', () => this.recoverBag());
+      const b = this.deathBag, p = R?.pos || R || this.c.rider.pos, on = Math.hypot(b.x - p.x, b.z - p.z) < 1.7; // before the flowers it lies in
+      near(on ? p.x : b.x, on ? p.z : b.z, 2.3, 'Pick up my gear', () => this.recoverBag());
     }
     if (this.stuck.length > 0 && !this.pulling && !this.healing && (this.c.rider?.speed || 0) < .4) {
       const p = R?.pos || R || this.c.rider.pos;
