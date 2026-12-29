@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { GLSL_WAVES, GLSL_SKY, sky, shoreR, POND_Y, pondEdge, LAGOON, OASIS, REEF } from './island.js';
+import { GLSL_WAVES, GLSL_SKY, sky, shoreR, POND_Y, pondEdge, LAGOON, OASIS, SPRING, ISLET, isletShoreR, REEF } from './island.js';
 import { bake } from './bake.js';
 import { uShade, onMap } from './shade.js';
-import { thin, addLOD, wind } from './world.js';
+import { thin, addLOD, wind, near as eachStep } from './world.js';
 import { slabs } from './see.js';
 wind.uSea = sky.uSea; // the ground draws the wet edge of the same waves, and takes its numbers from here
 
@@ -28,13 +28,22 @@ export function makeOcean(normals) {
   // A polar grid whose rings follow the shoreline: dense where waves break, coarse at the horizon.
   const rings = []; for (let s = -13; s < 1900; s += s < 42 ? .42 : (s - 42) * .055 + .5) rings.push(s);
   const SEG = 16, PER = 32, group = new THREE.Group();
-  const mat = new THREE.ShaderMaterial({
-    transparent: true,
-    uniforms: { ...sky, uN: { value: normals }, uRocks: { value: seaRocks }, uReef: { value: new THREE.Vector3(REEF.x, REEF.z, REEF.r) }, uHeads: { value: reefHeads }, uMat: { value: bake().tiles } },
+  const uIsle = { value: 0 }, paint = isle => new THREE.ShaderMaterial({
+    transparent: true, defines: isle ? { ISLE_SEA: '' } : {},
+    uniforms: { ...sky, uIsle, uN: { value: normals }, uRocks: { value: isle ? isleRocks : seaRocks }, uReef: { value: new THREE.Vector3(REEF.x, REEF.z, REEF.r) }, uHeads: { value: reefHeads }, uMat: { value: bake().tiles } },
     vertexShader: /* glsl */`
       attribute vec2 sa;uniform float uTime;varying vec3 vP,vN;varying vec4 vW;varying float vS;
       ${GLSL_WAVES}
-      void main(){float s=sa.x,a=sa.y,r=shoreR(a)+s;vec3 w=wave(s,a,uTime);
+      void main(){
+        #ifdef ISLE_SEA
+        vec2 d=vec2(cos(sa.y),sin(sa.y)),p=ISLE.xy+d*(isleR(sa.y)+sa.x);float a=atan(p.y,p.x),s=length(p)-shoreR(a),k=isleSea(s,sa.x),E=isleOpen(sa.y);
+        vec3 w=k>.5?waveE(sa.x,sa.y,uTime,E):wave(s,a,uTime);float y=seaY(p,uTime);vec2 g=vec2(seaY(p+vec2(.6,0.),uTime),seaY(p+vec2(0.,.6),uTime))-y;
+        vN=normalize(vec3(-g.x/.6,1.,-g.y/.6));vS=mix(s,sa.x,k)+16.*(1.-abs(2.*k-1.))*step(0.,sa.x);float ww=k>.5?sa.x:s;
+        p-=d*smoothstep(34.,18.,sa.x)*smoothstep(3.,14.,sa.x)*max(0.,w.y)*.7*k;
+        vW=vec4(k>.5?phaseOf(sa.x,sa.y,uTime):phaseOf(s,a,uTime),w.z*mix(.4,1.,E),k>.5?sa.y:a,chop(p,ww,uTime).y*smoothstep(14.,50.,ww)*mix(.5,1.,E));vP=vec3(p.x,y+.05*smoothstep(4.,0.,sa.x),p.y);
+        gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
+        #else
+        float s=sa.x,a=sa.y,r=shoreR(a)+s;vec3 w=wave(s,a,uTime);
         float far=1.-smoothstep(220.,560.,s);
         vec2 d=vec2(cos(a),sin(a));
         float e=.35,h1=wave(s+e,a,uTime).y,h2=wave(s,a+.006,uTime).y;
@@ -46,15 +55,24 @@ export function makeOcean(normals) {
         p-=d*lean;
         vN=normalize(vec3(-(d.x*dr-d.y*dt)-g.x,1.,-(d.y*dr+d.x*dt)-g.y));
         vS=s;vW=vec4(phaseOf(s,a,uTime),w.z,a,c.y*smoothstep(14.,50.,s));vP=vec3(p.x,y+.05*smoothstep(4.,0.,s),p.y);
-        gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+        // round the islet the sea is the islet's
+        {vec2 q=p-ISLE.xy;float l=dot(q,q);if(s>0.&&l<36100.){float b=atan(q.y,q.x),io=sqrt(l)-isleR(b),k=isleSea(s,io);if(k>0.){float h=seaY(p,uTime);vec2 e=vec2(seaY(p+vec2(.7,0.),uTime),seaY(p+vec2(0.,.7),uTime))-h;vP.y=h;vN=normalize(vec3(-e.x/.7,1.,-e.y/.7));vS=mix(s,io,k)+16.*(1.-abs(2.*k-1.));}}}
+        gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
+        #endif
+        }`,
     fragmentShader: /* glsl */`
-      varying vec3 vP,vN;varying vec4 vW;varying float vS;uniform vec3 uRocks[12];uniform vec3 uReef;uniform vec3 uHeads[16];uniform sampler2DArray uMat;uniform float uPlank;
+      varying vec3 vP,vN;varying vec4 vW;varying float vS;uniform float uIsle;uniform vec3 uRocks[12];uniform vec3 uReef;uniform vec3 uHeads[16];uniform sampler2DArray uMat;uniform float uPlank;
       ${FRAG_COMMON}${RINGS}
       vec4 foamAt(vec2 p){return texture(uMat,vec3(p,7.));}
       ${GLSL_WAVES}
       void main(){
-        float iBed=isletBed(vP.xz);float bed=max(bedY(vS),iBed);
-        float depth=mix(runup(vW.z,uTime),vP.y,smoothstep(.5,5.,vS))-bed;if(depth<.002)discard;
+        #ifdef ISLE_SEA
+        vec2 iq=vP.xz-ISLE.xy;float ib=atan(iq.y,iq.x),io=length(iq)-isleR(ib),ms=length(vP.xz)-shoreR(atan(vP.z,vP.x)),bed=max(max(-7.,-.055*ms),isleBed(io,ib))-.9*smoothstep(9.,24.,min(ms,io));
+        float depth=mix((runup(vW.z,uTime)+.05)*(.55+.45*isleOpen(ib))-.05,vP.y,smoothstep(.5,5.,io))-bed;if(depth<.002)discard;
+        #else
+        if(uIsle>.5){vec2 iq=vP.xz-ISLE.xy;if(dot(iq,iq)<32400.&&length(iq)-isleR(atan(iq.y,iq.x))<30.)discard;}
+        float bed=bedY(vS),depth=mix(runup(vW.z,uTime),vP.y,smoothstep(.5,5.,vS))-bed;if(depth<.002)discard;
+        #endif
         vec3 V=cameraPosition-vP;float D=length(V);V/=D;roughSea=.42*uSea; // a rough sea mirrors the dark sky higher up, not the pale edge of it
         vec3 rp=ripple(vP.xz,mix(.42,.10,smoothstep(20.,500.,D))*(1.+.7*uSea)*mix(.35,1.,smoothstep(0.,1.2,depth)));
         if(uRain>.02&&D<16.){vec2 rg=(ringsAt(vP.xz,.55,1.7,.8,.30)+ringsAt(vP.xz+7.3,.83,1.3,.8,.42))*.32*uRain*smoothstep(16.,7.,D);rp=vec3(rp.x+rg.x,rp.y,rp.z+rg.y);}
@@ -69,8 +87,10 @@ export function makeOcean(normals) {
         body*=.80+.42*foamAt(q*.0045+.37).b;
         // seagrass and coral heads seen through the lagoon
         if(vS>10.&&vS<122.){float reef=smoothstep(.50,.66,foamAt(q*.021+.6).b*.62+t1.a*.38)*smoothstep(12.,26.,vS)*smoothstep(120.,60.,vS);body=mix(body,body*vec3(.42,.52,.50)+vec3(.012,.018,.004),reef*.75);}
+        #ifndef ISLE_SEA
         // the bowl she dives in (reef.js): deeper blue, and the coral heads as dark shapes that waver with the swell
         {vec2 rq=vP.xz-uReef.xy;float rd=length(rq);if(rd<uReef.z){float rk=smoothstep(uReef.z,uReef.z*.55,rd);vec2 w=rq+N.xz*2.6;float h=0.;for(int i=0;i<16;i++)h=max(h,smoothstep(1.25,.55,length(w-uHeads[i].xy)/max(uHeads[i].z,.1)));body=mix(body,vec3(.030,.205,.262),rk*.55);body=mix(body,vec3(.046,.088,.082),h*rk*.72);}}
+        #endif
         // light shining through thin crests
         float back=pow(max(dot(-V,normalize(uSun+vec3(0.,-.25,0.))),0.),2.);
         float thin=max(smoothstep(.15,1.,vP.y)*smoothstep(-.3,0.,f)*smoothstep(60.,30.,vS),smoothstep(.55,.95,cap)*smoothstep(.2,1.3,vP.y));
@@ -86,9 +106,8 @@ export function makeOcean(normals) {
         float front=smoothstep(-.150,-.080,f+(t1.a-.5)*.09)*smoothstep(.07,-.01,f)*brk*smoothstep(.40,.72,g)*mix(smoothstep(.30,.56,sect+.25*uSea+.35*smoothstep(16.,8.,vS)),1.,smoothstep(10.,5.,vS)); // tumbling lip
         float trail=smoothstep(-.02,.03,f)*pow(max(0.,1.-f*2.),1.5)*brk;      // carpet left behind
         float edge=smoothstep(.075,.0,depth)*step(vS,6.);                      // swash line
-        float iEdge=smoothstep(.26,.0,depth)*step(12.,vS)*step(-5.5,iBed);     // Coral Islet shore foam
         float cov=max(front*1.35,trail*(.42+.62*g));
-        cov=max(cov,smoothstep(8.,-3.,vS)*(.36+.30*big));cov=max(cov,edge*1.05);cov=max(cov,iEdge*1.12);
+        cov=max(cov,smoothstep(8.,-3.,vS)*(.36+.30*big));cov=max(cov,edge*1.05);
         cov=max(cov,smoothstep(12.,22.,vS)*smoothstep(60.,32.,vS)*.26*smoothstep(.45,.75,big)); // yesterday's foam, still drifting outside the surf
         // whitecaps, and in a storm long streaks drawn out by the wind
         {float fr_=1.-smoothstep(500.,1400.,D);float w=smoothstep(.97-.62*uSea,1.02-.22*uSea,cap+(big-.5)*.30)*(.35+.95*uSea);cov=max(cov,w*fr_);
@@ -105,7 +124,12 @@ export function makeOcean(normals) {
         col=mix(col,foam,fo);
         // plankton: what the water does to it, it answers with light
         if(uPlank>.01){float gw=max(front*(.35+.65*lace),max(edge*.45,trail*trail*.22))*(.15+.85*fo)+.8*smoothstep(.80,.97,t2.g*t1.r)*max(front,smoothstep(14.,2.,vS)*.30);col+=vec3(.006,.170,.210)*gw*uPlank*smoothstep(150.,20.,D);}
-        float alpha=1.-exp(-depth*2.1);alpha=max(alpha,.16*smoothstep(0.,.03,depth));
+        #ifdef ISLE_SEA
+        float alpha=1.-exp(-depth*mix(.95,2.1,smoothstep(1.3,2.8,depth)));
+        #else
+        float alpha=1.-exp(-depth*2.1);
+        #endif
+        alpha=max(alpha,.16*smoothstep(0.,.03,depth));
         alpha=max(alpha,fo);alpha=max(alpha,smoothstep(.55,.95,1.-max(dot(N,V),0.))*.7*smoothstep(0.,.08,depth));
         vec3 vd=-V;vd.y=max(vd.y,0.);
         col=mix(col,skyCol(normalize(vec3(vd.x,.012,vd.z))),1.-exp(-pow(D/900.,1.6)));col=fogMix(col,D);alpha=max(alpha,smoothstep(.5,1.,uFogD*D));alpha*=mix(1.,smoothstep(.0,.022,depth),smoothstep(60.,20.,D)*step(vS,8.));
@@ -113,7 +137,8 @@ export function makeOcean(normals) {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-  });
+  }), mat = paint(false);
+  group.add(isleSea(paint(true), uIsle));
   for (let g = 0; g < SEG; g++) {
     const sa = [], pos = [], idx = [];
     for (let i = 0; i <= PER; i++) for (const s of rings) {
@@ -131,6 +156,19 @@ export function makeOcean(normals) {
   return group;
 }
 
+/** what stands in the islet's surf */
+export const isleRocks = Array.from({ length: 12 }, () => new THREE.Vector3(9999, 9999, 0)); let isleN = 0; export const inIsleSurf = (x, z, r) => { if (isleN < 12) isleRocks[isleN++].set(x, z, r); };
+/** the water round the islet: rings that follow its own shore, only there when she is near. Meanwhile the big sea has a hole in it */
+function isleSea(mat, uIsle) {
+  const G = new THREE.Group(), R = []; for (let s = -13; s < 37; s += s < 14 ? .42 : .75) R.push(s); const n = R.length, SEG = 6, PER = 44, lod = [];
+  for (let g = 0; g < SEG; g++) {
+    const sa = [], pos = [], I = [], J = [], K = R.map((_, k) => k).filter(k => k % 3 === 0 || k === n - 1); for (let i = 0; i <= PER; i++) for (const s of R) { const a = -Math.PI + (g + i / PER) / SEG * Math.PI * 2, r = isletShoreR(a) + s; sa.push(s, a); pos.push(ISLET.x + Math.cos(a) * r, 0, ISLET.z + Math.sin(a) * r); }
+    for (let i = 0; i < PER; i++) for (let k = 0; k < n - 1; k++) { const a = i * n + k; I.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); } for (let i = 0; i < PER; i += 2) for (let q = 0; q < K.length - 1; q++) { const a = i * n + K[q], b = i * n + K[q + 1], c = a + 2 * n, d = b + 2 * n; J.push(a, c, b, b, c, d); }
+    const P = new THREE.Float32BufferAttribute(pos, 3), S = new THREE.Float32BufferAttribute(sa, 2), ms = [I, J].map(q => { const o = new THREE.BufferGeometry(); o.setAttribute('position', P); o.setAttribute('sa', S); o.setIndex(q); const m = new THREE.Mesh(o, mat); m.renderOrder = 3; G.add(m); return m; }), a = -Math.PI + (g + .5) / SEG * Math.PI * 2, r = isletShoreR(a); ms[1].visible = false; lod.push({ x: ISLET.x + Math.cos(a) * r, z: ISLET.z + Math.sin(a) * r, m: ms });
+  }
+  eachStep.push((x, z) => { const on = Math.hypot(x - ISLET.x, z - ISLET.z) < 330; uIsle.value = on ? 1 : 0; G.visible = on; if (on) for (const c of lod) { const f = Math.hypot(x - c.x, z - c.z) > 105; c.m[0].visible = !f; c.m[1].visible = f; } }); return G;
+}
+
 /** what stands around a pond, seen from the middle of the water: painted face by face while you ride up to it, in plain light, and lit in the water by whatever the sky does now */
 class Bank {
   constructor(x, z) { this.rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cube = new THREE.CubeCamera(7, 420, this.rt); this.cube.position.set(x, POND_Y + .35, z); this.at = 0; this.uOn = { value: 0 }; this.busy = false; }
@@ -144,7 +182,7 @@ class Bank {
     thin(cam.position); for (const o of hid) o.visible = true; for (const [l, k] of lamps) l.intensity = k; [sun.intensity, hemi.intensity] = keep; hemi.color.copy(keep[2]); hemi.groundColor.copy(keep[3]); scene.fog.density = keep[4]; sky.uSunC.value.copy(keep[5]); sky.uNight.value = keep[6]; r.setClearColor(clear, ca); r.shadowMap.autoUpdate = auto; r.setRenderTarget(had, f0, m0); if (cam.viewport) r.state.viewport(cam.viewport); if (this.at > 4) this.uOn.value = 1; this.busy = false;
   }
 }
-export function makePonds(normals) { const G = new THREE.Group(); G.add(makePond(normals, OASIS, 0), makePond(normals, LAGOON, 1)); return G; }
+export function makePonds(normals) { const G = new THREE.Group(); const spring = makePond(normals, SPRING, 0); G.add(makePond(normals, OASIS, 0), makePond(normals, LAGOON, 1), spring); addLOD({ x: SPRING.x, z: SPRING.z, r: 0, near: [spring], d: 230 }); return G; }
 function makePond(normals, { x, z, k, turn }, marsh) {
   const pts = [], idx = [], N = 72; pts.push(0, 0, 0);
   for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, r = k * pondEdge(a + turn) + 2.5; pts.push(Math.cos(a) * r, 0, Math.sin(a) * r); idx.push(0, 1 + (i + 1) % N, 1 + i); }

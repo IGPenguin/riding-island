@@ -2,7 +2,7 @@
 // abundant glowcaps/lilies/bugloss, a Hermit's Sea Chest, and the Tidebell Shrine (which awards the Luminous brush).
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
-import { ISLET, isletOffshore, height, noise, smooth as ss, sky } from './island.js';
+import { twoIslands, ISLET, isletOffshore, height, noise, smooth as ss, sky } from './island.js';
 import { addLOD, frondTexture, palmGeometry } from './world.js';
 import { fieldstone, oldWood } from './matter.js';
 import { bellPiece } from './reef.js';
@@ -27,9 +27,6 @@ export class Islet {
     this.pool = { x: ISLET.x + ISLET.pool.dx, z: ISLET.z + ISLET.pool.dz, r: ISLET.pool.r, y: ISLET.pool.y };
     this.chest = { x: ISLET.x + 15.5, z: ISLET.z + 16.5 };
     this.tridentAt = { x: this.pool.x - 8.6, z: this.pool.z + 6.8 };
-    this.buildTerrain();
-    this.buildPool();
-    this.buildPalmsAndRocks();
     this.buildShrine();
     this.buildChest();
     this.buildTridentRelic();
@@ -380,6 +377,7 @@ export class Islet {
     return this.s.seen.islet ? [{ x: this.shrine.x, z: this.shrine.z, k: 'shrine', name: 'Tidebell Shrine', col: this.solved ? '#1e8d84' : '#c68d2e' }] : [];
   }
   update(dt, t) {
+    if (!this.open) { this.open = true; twoIslands(); }
     const s = this.s, me = this.c.me();
     const d = hypot(me.x - ISLET.x, me.z - ISLET.z);
     if (!s.seen.islet && isletOffshore(me.x, me.z) < 0) {
