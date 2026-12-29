@@ -68,5 +68,10 @@
 - [ ] **Pirate Captain Raid, Sea Bounties & Merchant Castaway** — every 3rd–4th raid brings a flagged flagship sloop with a named **Pirate Captain** boss (feathered hat, cape, multi-stage parryable duel, rare hoard & Deed), plus a shipwrecked **Merchant Castaway** / pirate bounty trade where gold coins buy exotic dyes, rare tack, treasure maps, and spices
 - [ ] **Outrigger Canoe / Build-a-Raft & Deep-Sea Fishing** — craft a sail-and-paddle outrigger canoe from logs, boards, rope & sailcloth for fast crossings to Coral Islet, deep offshore fishing (swordfish, tuna), and close-up whale watching
 
+## Left from v0.18.0
+- [ ] Climbing a boulder: on some flanks her feet float or sink up to half a metre (`groundAt` in `src/main.js` takes every rock for the same dome)
+- [ ] Puddles show as pale films on distant grassy hills after rain
+- [ ] Volcano bow: only from the tribute, nothing in the world hints at it
+
 ## To check
 - Speed on the iPhone 14 with the new hair and clothes: needs a screenshot of Cog, Speed
