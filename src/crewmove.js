@@ -71,6 +71,8 @@ export class Mate {
   // ---- arms ----
   /** right hand (and left, if the thing wants two) to a way of holding */
   way(k, move) { this.torso.rotation.x += k.t[0]; this.torso.rotation.y += k.t[1]; this.torso.rotation.z += k.t[2]; this.head.rotation.y -= k.t[1] * .72; this.head.rotation.x -= k.t[0] * .55; this.hips.position.y -= k.c; this.hips.position.z += k.f * .55; this.hips.rotation.x += k.c * .9; this.hold(0, k.g, frame(k.D, k.E), 'axe', v(-.80, -.66, -.46)); const two = MOVES[move].two; if (two !== undefined) this.join(1, v(0, two, 0), rot(Y, -.14), 'axe', v(.76, -.62, .30)); }
+  /** a blade across his chest */
+  blockFrame() { return frame(v(.80, .52, .30), v(-.25, -.35, .90)); }
   /** left arm bent before the ribs, for balance */
   free(up = 0) { this.hold(1, v(.250, .13 + up * .16, .230 + up * .06), palm(1, v(-.55, -.25, .60), v(-.25, .60, .70)), 'loose', v(.85, -.70, -.35)); }
   /** alarm: 0 at ease, 1 ready to fight */
