@@ -24,7 +24,9 @@ export class Leads {
   tieTo(p) { for (const l of this.active) l.tie = { x: p.x, z: p.z, y: p.y }; this.c.sound.rustle(); this.c.toast(this.list.length > 1 ? 'Wait here, you lot.' : `${this.list[0].A.tame ? this.list[0].A.name + ', wait' : 'Wait'} for me here.`); }
   untie(l) { if (this.active.length >= MAX) return; l.tie = null; this.trail = []; this.c.sound.rustle(); }
   /** 0..1: how much the rope holds you back */
-  drag() { let k = 1; for (const l of this.active) { const d = l.gap || 0; if (d > 5.5) k = Math.min(k, Math.max(.25, 1 - (d - 5.5) * .16)); } return k; }
+  drag() { let k = 1; for (const l of this.active) { const d = l.gap || 0; if (d > 5.5) k = Math.min(k, Math.max(.25, 1 - (d - 5.5) * .16)); if (l.cart && d > 7) k = this.back(l.A) ? 1 : Math.min(k, .10); } return k; }
+  /** is she on her way back to it */
+  back(A) { const m = this.c.me(), w = this.c.walker(); return Math.sin(w.yaw) * (A.pos.x - m.x) + Math.cos(w.yaw) * (A.pos.z - m.z) > 0; }
   update(dt, t) {
     if (!this.list.length) return; const c = this.c, me = c.me(), riding = c.mode() === 'ride', T = this.trail; if (!T.length || hyp(T.at(-1).x - me.x, T.at(-1).z - me.z) > .45) { T.push({ x: me.x, z: me.z }); if (T.length > 90) T.shift(); }
     c.hand(this.hand); let back = riding ? 2.7 : 1.1; const lead = riding ? c.ridden().speed : c.walker().speed;
@@ -36,7 +38,7 @@ export class Leads {
         // the point in your tracks where this one should be
         let need = back, px = me.x, pz = me.z, i = T.length - 1; for (; i >= 0 && need > 0; i--) { const s = hyp(T[i].x - px, T[i].z - pz); if (s >= need) { const k = need / s; px += (T[i].x - px) * k; pz += (T[i].z - pz) * k; need = 0; break; } need -= s; px = T[i].x; pz = T[i].z; } if (need > 0) { const d = hyp(A.pos.x - px, A.pos.z - pz) || 1; px += (A.pos.x - px) / d * Math.min(need, d); pz += (A.pos.z - pz) / d * Math.min(need, d); }
         if (!riding && !c.gate(me, 4)) { const y = c.walker().yaw, k = (this.active.indexOf(l) % 2 ? -1 : 1) * (horse ? 1.25 : A.rig.ox ? 1.35 : .75); px += Math.cos(y) * k; pz -= Math.sin(y) * k; } const d = hyp(px - A.pos.x, pz - A.pos.z), top = horse ? 11.4 : A.rig.ox ? 5.6 : 6.4; l.gap = hyp(me.x - A.pos.x, me.z - A.pos.z) - back; if (d > .7 || lead > .5 && d > .35) { want = Math.min(top, lead * .8 + d * (horse ? 1.1 : 1.3)); dir = Math.atan2(px - A.pos.x, pz - A.pos.z); } if (A.balk === 2) { want = A.step || 0; dir = A.eye ?? A.yaw; } else if (A.balk) { want = 0; dir = Math.atan2(me.x - A.pos.x, me.z - A.pos.z); } back += horse ? 2.3 * size + .3 : A.rig.ox ? 1.45 * size : 1.35;
-        if (l.gap > 15) { this.free(l, true); c.toast('The rope slipped!'); continue; }
+        if (l.gap > (l.cart ? 24 : 15)) { this.free(l, true); c.toast('The rope slipped!'); continue; }
       }
       if (horse) { const eat = want < .1 && l.t > 3 && A.turf && (l.still = (l.still || 0) + dt) > 5 && (!A.tame || (A.fed ?? 1) <= .50); A.graze += ((eat ? 1 : 0) - A.graze) * Math.min(1, dt * 2); if (A.graze > .7) A.fed = Math.min(1, (A.fed ?? 1) + dt / 40); if (want > .1) l.still = 0; c.drive(A, dt, want, dir); } else A.hand = { want, dir };
           }

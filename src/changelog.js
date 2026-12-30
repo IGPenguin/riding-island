@@ -1,6 +1,14 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.26.0', '30 Dec 2026', 'IGPenguin', 'A cart, and a horse that pulls it', [
+    'The old cart by the trail can be mended. It takes boards, wood and palm leaves',
+    'A horse backs between the shafts, and then I lead it or ride. It turns wide and it rattles',
+    'A hundred and twenty pieces of wood, boards or stone fit on it, and whole logs with their ends sticking out',
+    'What I chop or break beside it goes straight onto the cart',
+    'One tap unloads it onto a tidy pile',
+    'Hills, deep water and nervous horses have their own opinion about carts',
+  ]],
   ['v0.25.1', '30 Dec 2026', 'IGPenguin', 'Trunks can be cut again, and horses keep out of fences', [
     'A felled trunk can be cut again, even after I have looked into my bag',
     'My horse steps away from the fence before I pick its hooves, and no horse stands in the rails any more',

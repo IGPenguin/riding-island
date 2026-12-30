@@ -23,6 +23,7 @@ function board(a, b, w, h, seed, roll = 0) {
 const rusty = (x, y, z) => { const k = noise(x * 9 + 3, y * 9 + z * 7), q = noise(x * 31, y * 27 + z * 23); return [.62 * (.55 + .7 * k) + .10 * q, .30 * (.5 + .7 * k) + .08 * q, .17 * (.5 + .6 * k) + .05 * q]; }, iron = g => raw(paint(g, rusty));
 const post = (H, r, seed, o = {}) => raw(snag(H, r, r * .82, { seed, top: 1, bend: .03, seg: 8, rows: 9, below: .4, ...o }));
 
+export { board, raw, iron };
 export class Remains {
   constructor(S) {
     this.S = S; this.group = new THREE.Group(); S.group.add(this.group); this.L = []; const W = greywood(), F = fieldstone(), R = ropeMat(), B = bone(), K = stoneMat(bake(), 'any', { vertexColors: true }); this.mats = { W, F, R, B, K };
@@ -48,7 +49,7 @@ export class Remains {
   cart(q) {
     const P = this.at('cart', this.by(0, .46, 11, 16, 3), .7, 2.6, 'One wheel short of a cart.'), l = [], T = new THREE.Matrix4().makeRotationZ(-.20).setPosition(0, .52, 0), body = [];
     for (let i = 0; i < 5; i++) if (i !== 3) body.push(board(v(-1.15, .10, -.42 + i * .21), v(1.1 - .2 * q(), .10, -.42 + i * .21), .19, .028, 10 + i)); for (const s of [-1, 1]) { body.push(board(v(-1.2, .03, s * .40), v(2.35, .02, s * .30), .075, .085, 20 + s)); for (const [h, e] of [[.24, 1.05], [.42, s > 0 ? .1 : 1.0]]) body.push(board(v(-1.12, h, s * .54), v(e, h, s * .54), .15, .024, 30 + h * 10 + s, PI / 2)); for (const x of [-1.05, 0, .98]) body.push(board(v(x, 0, s * .51), v(x, .56 - .1 * q(), s * .55), .055, .04, 40 + x + s)); } body.push(board(v(-1.14, .26, -.5), v(-1.14, .24, .5), .16, .024, 50, PI / 2)); body.push(iron(new THREE.CylinderGeometry(.032, .032, 1.5, 8).rotateX(PI / 2).translate(0, -.03, 0))); for (const g of body) l.push(g.applyMatrix4(T));
-    for (const g of this.wheel(.56, 3)) l.push(g.applyMatrix4(new THREE.Matrix4().makeRotationZ(-.2).setPosition(.0, .52, .72))); for (const g of this.wheel(.56, 7, 3)) l.push(g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-PI / 2 + .10, 0, .7)).setPosition(-.75, P.y(-.75, -1.75) + .07, -1.75))); P.put(l, this.mats.W); for (const x of [-.7, .2, 1.1]) P.solid(x, 0, .62); P.solid(-.75, -1.75, .3, { low: 1 }); addShade(P.x, P.z, 2.2, .5);
+    for (const g of this.wheel(.56, 3)) l.push(g.applyMatrix4(new THREE.Matrix4().makeRotationZ(-.2).setPosition(.0, .52, .72))); for (const g of this.wheel(.56, 7, 3)) l.push(g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-PI / 2 + .10, 0, .7)).setPosition(-.75, P.y(-.75, -1.75) + .07, -1.75))); P.put(l, this.mats.W); for (const x of [-.7, .2, 1.1]) P.solid(x, 0, .62); P.solid(-.75, -1.75, .3, { low: 1 }); P.shade = addShade(P.x, P.z, 2.2, .5);
   }
   fold(q) {
     const P = this.at('fold', this.by(7, .52, 26, 24, 5.4), 0, 6.4, 'A fold. Somebody kept sheep here. Or hoped to.'), l = [], R = 4.3; for (let row = 0; row < 6; row++) for (let i = 0; i < 46; i++) { const a = (i + (row % 2) * .5 + q() * .3) / 46 * 2 * PI; if (abs(atan2(sin(a), cos(a))) < .24) continue; const h = 1.08 * ss(.18, .62, noise(cos(a) * 1.4 + 3, sin(a) * 1.4 + 7)) + .24, y = row * .185; if (y > h - .1 * q()) continue; const r = R + q.r(-.09, .09) - row * .015; l.push([cos(a) * r, P.y(cos(a) * r, sin(a) * r) + y + .05, sin(a) * r, q.r(.24, .32), q.r(.42, .56), -a + PI / 2 + q.r(-.25, .25), q.r(.72, 1.05), q.r(-.1, .1)]); }

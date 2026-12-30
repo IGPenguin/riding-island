@@ -13,6 +13,7 @@ import { sample } from './trim.js';
 import { sample as cape } from './cape.js';
 import { sample as skirt } from './skirt.js';
 import { campWood, thatchMat, underLeaves, firewood } from './landcamp.js';
+import { cartMats } from './cartshape.js';
 const rest = (ms = 0) => new Promise(r => setTimeout(r, ms)), LAYER = 30;
 /** Plain casters share one depth material per way of being placed (alone, by the hundred, on bones). With three's single one the shadow pass switches it back and forth
  * between those ways, and every switch looks the program up again by a long text */
@@ -27,6 +28,7 @@ export function twins(root) { const met = new Set(); root.traverse(o => { if (!o
 /** samples of what is only made later: saddle and bridle for the first tame horse, fire, bed, tent. H: any horse */
 export function kit(H) {
   const G = new THREE.Group(), S = THREE.MeshStandardMaterial, ball = new THREE.SphereGeometry(.1, 4, 3), n = ball.attributes.position.count; ball.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3)); const put = (m, inst) => { const o = inst ? new THREE.InstancedMesh(ball, m, 1) : new THREE.Mesh(ball, m); o.castShadow = o.receiveShadow = true; o.userData.asIs = 1; G.add(o); return o; };
+  for (const m of cartMats()) put(m);
   for (const m of [cloth('#fff'), wool(), new S({ vertexColors: true }), new S({ vertexColors: true, side: 2 }), new S({ vertexColors: true, transparent: true, alphaMap: noiseTex() }), new S({ side: 2 }), new S({ map: noiseTex() })]) put(m); put(new S({ vertexColors: true }), 1);
   tentShape(); hearth(); firewood(); /* sculpted now, not when she puts them up */
   { const r = new THREE.PlaneGeometry(.1, .1); r.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(16).fill(1), 4)); const o = new THREE.Mesh(r, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: 2, forceSinglePass: true, depthWrite: false, fog: false })); o.userData.asIs = 1; G.add(o); } /* the ring that shows where a bed would go */

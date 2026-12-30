@@ -21,7 +21,7 @@ const ASK = {
 export class Buckoff {
   constructor(s) { this.s = s; this.c = s.c; this.w = null; this.cool = 0; this.fear = 0; this.look = 0; this.pain = null; }
   /** not in the first days, a race, a lesson or a chapter that has other worries */
-  ok(H) { const s = this.s, c = this.c; return !!H?.tame && H.age >= 3 && s.body.on && s.diary.page.n > 3 && c.mode() === 'ride' && !c.combo() && !s.ring.on && !s.haul.on && !s.panel && !H.air && !(H.swim > .3); }
+  ok(H) { const s = this.s, c = this.c; return !!H?.tame && H.age >= 3 && s.body.on && s.diary.page.n > 3 && c.mode() === 'ride' && !c.combo() && !s.ring.on && !s.haul.on && !s.cart?.on && !s.panel && !H.air && !(H.swim > .3); }
   /** [how bad, why]: 0 nothing, 1 as bad as it gets */
   bad(H) {
     const b = bodyOf(H), M = min(1.1, H.sour || 0) * .75, E = min(1, clamp((b.hot - .55) / .45, 0, 1) * .6 + (b.d > .8 ? .3 : 0) + (H.fed < .1 ? .3 : 0) + (b.s > .7 ? .3 : 0) + (b.st ? .5 : 0)) * .35, F = this.fear * .75 * (H.tr === 'brave' ? .4 : 1);

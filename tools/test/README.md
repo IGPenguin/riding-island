@@ -49,7 +49,7 @@ The installed Chrome is used (`CHROME=/path` picks another). `SOFT=1` or `SOFT=0
 | `stick_speeds.py`, `tails.py`, `zebra.py`, `curious_horse.py`, `flow.py` | stick to speed; tails; the zebra; running at a wild horse; surf and sliding stop |
 | `tack.py`, `horsemenu.py`, `salt_place.py` | halter to full tack and a reload; the Tack page at both sizes; the salt rock |
 | `horsecare.py`, `ails.py`, `healer.py [wild] [young]` | hooves, thirst, heat, temper; illness; the hurt wild horse |
-| `ground.py`, `school.py`, `haul.py` | groundwork; schooling; the working horse (`WHAT` picks parts) |
+| `ground.py`, `school.py`, `haul.py`, `cart.py` | groundwork; schooling; the working horse; the cart (`WHAT` picks parts) |
 | `cattle.py`, `plains.py`, `dogs.py`, `cats.py`, `knacks.py`, `tricks.py` | oxen and mice; wild herds; dogs; cats; what breeds are good at; tricks (`WHAT`) |
 | `hearth.py` | how long a fire lasts, in rain, under a roof and overnight |
 | `journal.py` | what stays visible while the journal is open, hold for the map |

@@ -26,7 +26,7 @@ SUITES = {
     'hair': ('her hair, hats and helmets (hats and newclothes make pictures to look at)', ['hats', 'newclothes hair', 'mirror']),
     'horse': ('how it moves, what it does by itself, hearts, mane and tail', ['hearts', 'saddle_feet', 'WHAT="speed jump" trust', 'stick_speeds', 'bond', 'horses', 'tails', 'moments', 'rides round', 'N=2 home', 'zebra', 'ridingwhip', 'ridingwhip buck']),
     'care': ('tack, its page, hooves, health and illness', ['tack', 'newtack', 'horsemenu', 'WHAT="hooves stone water" horsecare', 'clean_hoof', 'issues', 'WHAT="salt home" horsecare', 'ails', 'healer', 'remedies', 'salt_place']),
-    'lessons': ('groundwork, schooling, the working horse', ['WHAT="tent goat" ground', 'WHAT="saddle ridden" ground', 'school', 'WHAT="pull save" haul']),
+    'lessons': ('groundwork, schooling, the working horse', ['WHAT="tent goat" ground', 'WHAT="saddle ridden" ground', 'school', 'WHAT="pull save" haul', 'WHAT="hitch roll load goods" cart']),
     'animals': ('dogs, cats, hens and small game', ['knacks', 'coop', 'hens', 'WHAT="kittens save" cats', 'WHAT="feed guard" dogs', 'fence', 'pals', 'bandana', 'small_game', 'flamingo', 'nudge', 'WHAT="learn button save fetch" tricks']),
     'herds': ('oxen, goats and the plains, mice', ['WHAT="tame breed" cattle', 'WHAT="kick mice" cattle', 'WHAT=dog cattle', 'WHAT="map run bull" plains', 'WHAT="pen rope hunt save" plains']),
     'combat': ('weapons, blows, wounds, the bow', ['combat breath blows feel guard', 'combat dodge lock stun wounds fall carry far', 'combat ride pad mine beasts brawl', 'combat hud round saddle bull first', 'target', 'bow', 'start_range range']),
@@ -41,7 +41,7 @@ SUITES = {
     'story': ('the chapters played through, and who Eva is', ['story_1_6', 'story_7_8', 'free_days', 'first_night', 'eva', 'start_range start']),
     'perf': ('draw calls and triangles at thirteen places', ['perf']),
 }
-RELEASE = ['RING=1 DOGS=1 STABLE=1 monkey 91 7', 'HORSE=1 monkey 7 5', 'FAMILY=1 monkey 23 5', 'haul', 'home', 'parrot', 'flow', 'curious_horse', 'odds', 'tiny', 'snakes', 'WHAT="send replay" report']
+RELEASE = ['RING=1 DOGS=1 STABLE=1 monkey 91 7', 'HORSE=1 monkey 7 5', 'FAMILY=1 monkey 23 5', 'haul', 'cart', 'WHAT=save cart', 'home', 'parrot', 'flow', 'curious_horse', 'odds', 'tiny', 'snakes', 'WHAT="send replay" report']
 BY_HAND = '''chain stroke layout play strips grid fight player joints arms poses horse_poses agility gaits run_angles body mouth hair hoof living family barding barding_motion
     horsebook roundpen bond_pace dogbody dogmoves stable_views stable_life tour from_above effects first_days'''.split()
 # the first pattern that fits decides
@@ -53,7 +53,7 @@ PATHS = [
     (src('combat vitals weapons'), 'combat raids'), (src('blows arms archery range ragdoll bang'), 'combat'),
     (src('ridingwhip buckoff horse gait mane hair mouth hoof nature life trust bond rides moments flow sense way genes footing agility kick zebra family eyes') + ' assets/horse*', 'horse'),
     (src('care tack barding finery trophies togs rugs horsemenu horsebook body ails healer legwork salt potions greens'), 'care'),
-    (src('ground school roundpen whip haul hitch leads'), 'lessons'),
+    (src('ground school roundpen whip haul hitch leads cart cartshape'), 'lessons'),
     (src('animals goat* ox* plains cattle mice ranch'), 'herds'),
     (src('dog* cat catbody cats hen* coop knack pals bandana smalls smallgame tiny snake birds flocks parrot wildlife tricks nudge'), 'animals'),
     (src('plan built'), 'camp ui'), (src('hearth'), 'camp'), (src('camp landcamp tent stable* bucket cook roast farm wildfood herbs forage flint timber roots yard sticks drink fishing roofs lights craft shack'), 'camp'),
