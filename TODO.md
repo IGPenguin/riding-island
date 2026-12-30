@@ -2,17 +2,17 @@
 
 **Next, wished for on 30 Dec**
 
-- **Driving the cart** from a seat, with long reins. A horse in the shafts is led or driven, never ridden
 - **From logs to the cart** - a horse learns to pull step by step: first a log on a rope, then the empty cart, then a loaded one. Too early or too heavy, and it plants its feet and won't go. Then it needs a reason: a carrot, a kind word, a pause, a friend walking ahead, less on the cart. Pushing makes it worse, practice and trust make it better, and its diary shows how far it is
-- **Pirates, second part** - more exotic things, five saddles from far away, and crews that land to look for me when we are enemies
+- **Exotic plants from the pirates** - seeds and cuttings for the garden, like the chillies: vanilla on a pole, saffron or indigo for dye, lavender that calms horses, an orchid for my hair. To grow, use and trade on
+- **Exotic animals from the pirates** - small ones in a basket, each with a use: guinea fowl raise the alarm, a peacock or silkies for feathers, a long-haired goat for wool, a mongoose against snakes and mice, a tortoise in the garden. No explosives
+- **Enemies who come looking** - when the pirates hate me, crews land to search for me and my things: a warning first, torches in the hills at night, never horses, foals, cats or dogs
+- **Shade inside** all enclosed buildings, brightest at the door
 
 **Wished for on 29 Dec**
 
 - **A cabin** for the ranch, in stages like the stable: hearth and chimney of mined stone, walls, roof, door. One room, her bed, a fire no rain can reach, cooking, the best sleep, smoke to find home by
 - **Palisade and stone wall**, with gates - in the fence tool, drawn by walking. Sharpened logs hold dogs and pirates up for a while, stone for good
 - **Watchtower** - four tall posts, a ladder, a platform with a roof. From up there sails are seen earlier, the spyglass reaches further, the bow shoots down, and a bell can hang there
-- **Dog house** - its name over the door; the dog sleeps there and guards the hens and goats around it
-- **Goat shed** - a low roof against rain and wild dogs
 
 1. **Night raids see light** - fires and lamps draw pirates in; put them out, hide, sneak (stealth clothes count)
 2. **Archery on horseback** - ride past the three targets at the range, a score for hits and pace, a ribbon to win

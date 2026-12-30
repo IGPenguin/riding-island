@@ -3,6 +3,8 @@
 import { ICON } from './icons.js';
 import { POTIONS } from './potions.js';
 import { binding } from './greens.js';
+import { bodyOf } from './body.js';
+import { rub } from './chilli.js';
 const $ = id => document.getElementById(id), svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, HOLD = 280, RAW = ['cooked', 'apple', 'banana', 'pear', 'berry', 'blueberry', 'carrot', 'tomato', 'corn', 'coconut'];
 export class Remedy {
   constructor(s) {
@@ -26,6 +28,7 @@ export class Remedy {
     if (I.mushsalve > 0) add('mushsalve', 'Poultice', s.ICONS.mushsalve[1], I.mushsalve, fit(.55), () => this.salve());
     const H = s.potions.patient(); for (const k in POTIONS) { const p = POTIONS[k]; if (!(I[k] > 0) || p.horse && !H) continue; add(k, p.horse ? `For ${H.name || 'the horse'}` : p.name, s.ICONS[k][1], I[k], p.horse || !p.hp ? 0 : fit(p.hp) - (p.t || p.buff ? .3 : 0), () => s.potions.drink(k), 'cup'); }
     if (H && foot && !H.ridden) { const a = s.healer.ails, q = a.of(H); if (q.l && (!q.w && (binding(I) || !q.cold && a.cold()) || q.w && !q.k)) add('leg', `${H.name}’s leg`, ICON.wrap, 0, 0, () => a.leg(H)); if (s.body.state(H, 'scrape') && s.body.balm()) add('scrape', `${H.name}’s scrape`, s.ICONS.salve[1], 0, 0, () => s.body.salve(H)); }
+    if (H && foot && !H.ridden && I.chilli > 0 && bodyOf(H).s > .3) add('rub', `Warm ${H.name}’s back`, s.ICONS.chilli[1], I.chilli, 0, () => rub(s, H, bodyOf(H)));
     const room = 1 - s.food, low = V.hp < .6, eat = f => room > .35 && !low ? 2 + room - Math.abs(f - room) : 0, food = [...s.meals.map((d, i) => ({ k: 'm' + i, t: d.name, d: s.dishIcon(d), n: 0, f: d.food, run: () => s.eatMeal(i) })).filter((q, i, A) => A.findIndex(r => r.t === q.t) === i), ...RAW.filter(k => I[k] > 0).map(k => ({ k, t: s.ICONS[k][0], d: s.ICONS[k][1], n: I[k], f: k === 'cooked' ? .55 : .2, run: () => s.eat(k) }))];
     if (s.food <= .97) for (const q of food.map(q => ({ ...q, w: eat(q.f) })).sort((a, b) => b.w - a.w || b.f - a.f).slice(0, 7)) add(q.k, q.t, q.d, q.n, q.w, q.run);
     { const p = foot ? s.drink.spot_() : null, up = c.mode() === 'ride' ? c.horse() : null; /* water: hers only when nothing else presses */ if (p) add('water', 'Drink water', ICON.drop, 0, low ? 0 : .6, () => s.drink.sip(p)); else if (up && (up.fed < .97 || up.bo?.d > .3) && !s.drink.now && s.drink.ahead(up)) add('water', `${up.name || 'The horse'} drinks`, ICON.drop, 0, .6, () => { s.drink.now = .01; }); }

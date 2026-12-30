@@ -20,7 +20,7 @@ function pegs() {
   for (const e of [-1, 1]) bar(S, [[e * .0555, -.509, 0], [e * .0645, -.509, 0]], () => .0158, twist, 9); return S.geo();
 }
 /** the ring of the saddle with a hood of thick hide: thorns, rain and cold stay outside, and a boot can never slip through */
-function hood() {
+export function hood() {
   const S = ringOn(new Sheets()), Z = .150, W = q => .069 * (1 - .50 * q ** 3.2), UP = q => -.404 - .030 * q * q, LOW = q => -.519 + .012 * q ** 3, at = (a, q, o = 0) => { /* a: 0 inside edge, over the toes, 1 outside edge */ const w = W(q) + o, t = a * PI, c = cos(t), s = sin(t), k = (abs(c) ** 3 + abs(s) ** 3) ** (-1 / 3); return [.004 - c * k * w * (c > 0 ? INNER : 1), LOW(q) + (UP(q) + o - LOW(q)) * min(1, s * k * 1.0), -.012 + q * Z + o * q]; };
   const nose = (a, v, o) => { const e = at(a, 1, o), k = v; return [.004 + (e[0] - .004) * (1 - k), e[1] + (-.478 - e[1]) * k, e[2] + .016 * (1 - (1 - k) ** 2)]; };
   for (const o of [0, -.0042]) { const c = o ? sh(DARK, 1.1) : null; S.add(26, 14, (u, v) => at(u, v, o), (u, v) => c || sh(LEA, (v < .07 || u < .03 || u > .97 ? .55 : 1.30 + .35 * sin(u * PI)) * (.92 + .12 * sin(u * 17 + v * 9)))); S.add(26, 6, (u, v) => nose(u, v, o), (u, v) => c || sh(LEA, 1.45 - .35 * v)); }

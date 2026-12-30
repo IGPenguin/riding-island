@@ -50,7 +50,7 @@ const RUGPAINT = `float hH=0.;{vec3 b=vB.xyz,c=vec3(.1);float ax=abs(b.x),sd=1.;
       if(e<.019){float z=e/.019;c=leather(-.02,n)*(1.-.4*smoothstep(.8,1.,z));c=mix(c,vec3(.44,.36,.24),smoothstep(.0014,.0005,abs(e-.0145))*step(0.,sin((b.y-b.z)*640.))*.6);hH=sqrt(max(0.,1.-pow(z*2.-1.,2.)))*.0026;ro=.48;}
       float wet=uWet.w,bd=cn(b*vec3(260.,150.,260.)).r;c*=mix(1.,.74,wet);ro=mix(ro,.20,wet);hH+=wet*smoothstep(.66,.80,bd)*.0016*clamp(1.4-length(fwidth(b))*260.,0.,1.);
     }
-    { /* what buckles over it: girth, breast collar */ float d=1.;if(uTk.y>.5)d=max(abs(b.z-.235)-.030,b.y-1.34);if(uTk.w>.5&&fur)d=min(d,min(sq(b.zy,vec2(.215,1.564),vec2(.30,1.50),vec2(.52,1.335)),sq(b.zy,vec2(.30,1.50),vec2(.52,1.335),vec2(.76,1.235)))-.0165);if(d<0.){c=leather(d,n);c=mix(c,vec3(.44,.36,.24),smoothstep(.0014,.0005,abs(d+.005))*step(0.,sin((b.y-b.z)*800.))*.7);hH=.004-smoothstep(-.005,0.,d)*.004;ro=.46;}else c*=1.-.35*smoothstep(.012,.0,d); }
+    { /* what buckles over it: girth, breast collar */ float d=1.;if(uTk.y>.5)d=max(abs(b.z-.235)-.030,b.y-(uSd>4.5?1.56:1.34));if(uTk.w>.5&&fur)d=min(d,min(sq(b.zy,vec2(.215,1.564),vec2(.30,1.50),vec2(.52,1.335)),sq(b.zy,vec2(.30,1.50),vec2(.52,1.335),vec2(.76,1.235)))-.0165);if(d<0.){c=leather(d,n);c=mix(c,vec3(.44,.36,.24),smoothstep(.0014,.0005,abs(d+.005))*step(0.,sin((b.y-b.z)*800.))*.7);hH=.004-smoothstep(-.005,0.,d)*.004;ro=.46;}else c*=1.-.35*smoothstep(.012,.0,d); }
     if(fur)c*=mix(1.,.80,uWet.w);
   }
   if(!gl_FrontFacing)c*=.42;diffuseColor.rgb=c;}`;

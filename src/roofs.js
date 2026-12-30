@@ -34,6 +34,7 @@ export function updateRoofs(dt, me, sights, surv, sound) {
     for (const b of surv?.stable?.L || []) if (b.stage >= 2) put(b.x, b.z, b.yaw, 5.65, 2.93, b.y + 4.05, -.61, .18);
     for (const b of surv?.builds || []) {
       if (b.id === 'tent') put(b.x, b.z, b.yaw, 1.34, 1.60, b.G.position.y + 1.90, 1.42);
+      else if (b.dry) put(b.x, b.z, b.yaw, ...b.dry);
       else if (b.id === 'shelter') put(b.x, b.z, b.yaw, 1.36, 1.68, b.G.position.y + 1.97, 1.45);
     }
     if (pool.length > MAX) pool.sort((a, b) => a[0] - b[0]);

@@ -9,6 +9,7 @@ import { matter } from './matter.js';
 import { paint } from './props.js';
 import { SYM } from './hud.js';
 import { greens, shapeOf } from './wildfood.js';
+import { chilli, HOT } from './chilli.js';
 const V = THREE.Vector3, hyp = Math.hypot, rr = (a, b) => a + Math.random() * (b - a), ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, fr = x => x - Math.floor(x), N = 48, DAY = 1500;
 /** what can be sown. days: until it is ready, crop: what it gives, back: days until it gives again (without it the bed is empty afterwards) */
 export const SOW = {
@@ -20,6 +21,7 @@ export const SOW = {
   tomato: { days: 1.7, crop: 4, back: .9, plant: 'Plant tomatoes', pick: 'Pick the tomatoes', n: 2 },
   garlic: { days: 1.5, crop: 3, plant: 'Plant garlic', pick: 'Pull the garlic', n: 5 },
   berry: { days: 2.6, crop: 4, back: 1, plant: 'Plant a bramble', pick: 'Pick the berries', n: 1 }, // new ones at the end: a save knows them by number
+  chilli: { days: 2.2, crop: 4, back: 1.2, plant: 'Plant chillies', pick: 'Pick the chillies', n: 2 },
 };
 const KINDS = Object.keys(SOW), HUES = ['#ff5d73', '#ffd7e2', '#ffb03a', '#fff3d0', '#b58cf0', '#ff7fb0'];
 /** how many things she has put into the ground herself: what Eva left growing does not count */
@@ -54,6 +56,7 @@ export class Farm {
     // borrowed from the wild ones
     const K = KIT, f0 = this.s.forage.bunch; this.fl = inst(K.flower, K.flowerM, N * 5, false); this.bT = inst(K.banana.g.trunk, K.banana.t, N); this.bF = inst(K.banana.g.fronds, K.banana.m, N, true, leafDepth(K.banana.leaf)); this.bB = inst(f0[0], f0[1], N); const p = K.palm; this.yT = inst(p.kinds[4].trunk, p.M[4].t, N); this.yF = inst(p.kinds[4].fronds, p.M[4].f, N, true, p.M[4].d); this.nut = inst(new THREE.SphereGeometry(.115, 12, 9).scale(1, .9, 1.2), new THREE.MeshStandardMaterial({ color: '#7a5a36', roughness: .9 }), N, false); this.trees = new Map();
     for (const [k, c] of [['tomato', 'to'], ['garlic', 'ga'], ['berry', 'be']]) { const [b, f] = shapeOf(k), m = greens(); this[c] = inst(b, m.leaf, N * SOW[k].n); if (f) this[c + 'F'] = inst(f, m.fruit, N * SOW[k].n, false); }
+    { const [b, f] = chilli(), m = greens(); this.ch = inst(b, m.leaf, N * 2); this.chF = inst(f, m.fruit, N * 2, false); }
   }
   /** put every plant where it stands, as tall as it is by now */
   draw() {
@@ -64,9 +67,9 @@ export class Farm {
       for (let j = 0; j < S.n; j++) { const a = j / S.n * 6.283 + r(1) * 6, d = S.n > 1 ? .27 + .06 * r(j + 3) : 0, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, u = Math.min(1.08, g * (.92 + .16 * r(j + 9))), b = y + (S.n > 1 ? .065 : .10), w = r(j + 20) * 6.28;
         if (p.k === 'coconut') { if (g < .30) { put('nut', x, y + .10, z, 1, w, .2); if (g > .08) { const k = .10 + .16 * ss(.08, .30, g); put('yF', x, y + .02, z, k * 1.25, w, 0, 0, k * .9); } } else if (!ripe) { const k = .24 + .76 * ss(.25, 1, g); put('yT', x, y - .05, z, k, w); put('yF', x, y - .05, z, k, w); } continue; }
         if (u < .16) { if (g > .03) put('first', x, b, z, .5 + u * 4, w); continue; }
-        if (p.k === 'carrot') { put('top', x, b, z, .35 + .85 * u, w); if (u > .72) put('root', x, b + .012 * ss(.7, 1, u), z, .8 + .5 * ss(.7, 1, u), w); } else if (p.k === 'corn') { const k = .22 + .82 * u; put('corn', x, b - .03, z, .5 + .5 * k, w, 0, 0, k); if (ripe) put('cob', x + Math.cos(w) * .055, b + .80 * k, z - Math.sin(w) * .055, 1.15, w, 0, -.38); } else if (p.k === 'tomato') { put('to', x, b - .02, z, .30 + .62 * u, w); if (u > .85) put('toF', x, b - .02, z, .30 + .62 * u, w); } else if (p.k === 'garlic') put('ga', x, b - .01, z, .35 + .60 * u, w); else if (p.k === 'berry') { put('be', x, y, z, .25 + .60 * u, w); if (ripe) put('beF', x, y, z, .25 + .60 * u, w); } else if (p.k === 'banana') { const k = .24 + .74 * u; put('bT', x, y - .06, z, k, w); put('bF', x, y - .06, z, k, w); if (ripe) put('bB', x + Math.cos(w) * .2, y + 1.0, z - Math.sin(w) * .2, .95, w); } else if (p.k === 'flower') { const i = put('fl', x, b - .02, z, .45 + .75 * u, w); this.fl.setColorAt(i, col.set(ripe || u > .8 ? HUES[Math.floor(r(j + 40) * 5.99)] : '#9fb06a')); } }
+        if (p.k === 'carrot') { put('top', x, b, z, .35 + .85 * u, w); if (u > .72) put('root', x, b + .012 * ss(.7, 1, u), z, .8 + .5 * ss(.7, 1, u), w); } else if (p.k === 'corn') { const k = .22 + .82 * u; put('corn', x, b - .03, z, .5 + .5 * k, w, 0, 0, k); if (ripe) put('cob', x + Math.cos(w) * .055, b + .80 * k, z - Math.sin(w) * .055, 1.15, w, 0, -.38); } else if (p.k === 'tomato') { put('to', x, b - .02, z, .30 + .62 * u, w); if (u > .85) put('toF', x, b - .02, z, .30 + .62 * u, w); } else if (p.k === 'chilli') { const k = .42 + .78 * u; put('ch', x, b - .03, z, k, w); if (u > .85) put('chF', x, b - .03, z, k, w); } else if (p.k === 'garlic') put('ga', x, b - .01, z, .35 + .60 * u, w); else if (p.k === 'berry') { put('be', x, y, z, .25 + .60 * u, w); if (ripe) put('beF', x, y, z, .25 + .60 * u, w); } else if (p.k === 'banana') { const k = .24 + .74 * u; put('bT', x, y - .06, z, k, w); put('bF', x, y - .06, z, k, w); if (ripe) put('bB', x + Math.cos(w) * .2, y + 1.0, z - Math.sin(w) * .2, .95, w); } else if (p.k === 'flower') { const i = put('fl', x, b - .02, z, .45 + .75 * u, w); this.fl.setColorAt(i, col.set(ripe || u > .8 ? HUES[Math.floor(r(j + 40) * 5.99)] : '#9fb06a')); } }
     }
-    for (const d of this.D) put('heap', d.x, d.y, d.z, d.s || 1, d.x * 9); for (const m of ['bed', 'rich', 'heap', 'first', 'top', 'root', 'corn', 'cob', 'fl', 'bT', 'bF', 'bB', 'yT', 'yF', 'nut', 'to', 'toF', 'ga', 'be', 'beF']) { const q = this[m], n = M[m] || 0; q.count = n; q.visible = n > 0; if (n) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; q.computeBoundingSphere(); } }
+    for (const d of this.D) put('heap', d.x, d.y, d.z, d.s || 1, d.x * 9); for (const m of ['bed', 'rich', 'heap', 'first', 'top', 'root', 'corn', 'cob', 'fl', 'bT', 'bF', 'bB', 'yT', 'yF', 'nut', 'to', 'toF', 'ga', 'be', 'beF', 'ch', 'chF']) { const q = this[m], n = M[m] || 0; q.count = n; q.visible = n > 0; if (n) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; q.computeBoundingSphere(); } }
   }
   /** grown up: from now on it is a palm like any other, to shake and to chop */
   tree(p) {
@@ -147,10 +150,12 @@ export class Farm {
   /** a night goes by: roots work while everybody sleeps, and the paddock fills up */
   /** something with a beard was here: ripe or not, it eats what no fence keeps it from */
   nibble() {
-    const s = this.s, G = s.ranch.goats().filter(g => !g.pen && !g.lead), eat = this.P.filter(p => p.k && ['carrot', 'corn', 'flower', 'banana', 'tomato'].includes(p.k) && p.g > .25 && !s.ranch.pen({ x: p.x, z: p.z }) && !s.builds.some(b => ['tent', 'shelter', 'fire', 'post'].includes(b.id) && hyp(b.x - p.x, b.z - p.z) < 9) && G.some(g => hyp(g.pos.x - p.x, g.pos.z - p.z) < 85)); let n = 0; if (Math.random() < .55) for (const p of eat.sort(() => Math.random() - .5)) if (n < 2 && Math.random() < (n ? .15 : .4)) { n++; p.g = Math.min(p.g, .22); p.bit = 1; } this.ate = n;
+    const s = this.s, G = s.ranch.goats().filter(g => !g.pen && !g.lead), eat = this.P.filter(p => p.k && ['carrot', 'corn', 'flower', 'banana', 'tomato'].includes(p.k) && p.g > .25 && !s.ranch.pen({ x: p.x, z: p.z }) && !s.builds.some(b => ['tent', 'shelter', 'fire', 'post'].includes(b.id) && hyp(b.x - p.x, b.z - p.z) < 9) && G.some(g => hyp(g.pos.x - p.x, g.pos.z - p.z) < 85)), all = eat.length; let n = 0;
+    { const hot = this.P.filter(p => p.k === 'chilli' && p.g > .4), sore = p => hot.some(q => hyp(q.x - p.x, q.z - p.z) < HOT); for (let i = eat.length; i--;) if (sore(eat[i])) eat.splice(i, 1); this.sore = eat.length < all ? 1 : 0; }
+    if (Math.random() < .55) for (const p of eat.sort(() => Math.random() - .5)) if (n < 2 && Math.random() < (n ? .15 : .4)) { n++; p.g = Math.min(p.g, .22); p.bit = 1; } this.ate = n;
   }
   /** and in the morning she sees it */
-  nibbled() { const n = this.ate; this.ate = 0; if (!n) return; const s = this.s; s.log('nibble', n); setTimeout(() => this.c.toast(s.flags.nibbled ? `The goats had ${n > 1 ? 'two plants' : 'a plant'} last night.` : 'Something with a beard ate from my garden. A fence would stop that.', 5200), 3400); setTimeout(() => s.flag('nibbled'), 9000); }
+  nibbled() { const n = this.ate; this.ate = 0; if (!n && this.sore && !this.s.flags.sore) { this.s.flag('sore'); setTimeout(() => this.c.toast('Somebody with a beard tried the red ones last night. Once.', 5200), 3400); } this.sore = 0; if (!n) return; const s = this.s; s.log('nibble', n); setTimeout(() => this.c.toast(s.flags.nibbled ? `The goats had ${n > 1 ? 'two plants' : 'a plant'} last night.` : 'Something with a beard ate from my garden. A fence would stop that.', 5200), 3400); setTimeout(() => s.flag('nibbled'), 9000); }
   night(rain) { this.nibble(); for (const p of this.P) if (p.k && p.g < 1) { p.g = Math.min(1, p.g + .40 / SOW[p.k].days * (p.m ? 2 : 1) * (rain ? 1.6 : 1)); if (p.g >= 1 && p.k === 'coconut') { this.palms++; this.s.log('grown'); } } for (const H of this.c.herd()) if (H.tame && H.age >= 1) for (let i = 0; i < (H.pen ? 2 : 1); i++) { const a = rr(0, 6.28), r = rr(1, 3), x = H.pos.x + Math.cos(a) * r, z = H.pos.z + Math.sin(a) * r; if (offshore(x, z) < -4 && !this.c.sights.cave.inside(x, z) && (!H.pen || this.s.ranch.pen({ x, z }) === H.pen)) this.drop(x, z); } this.draw(); }
   // ---- Eva's garden, behind her house ----
   build() {

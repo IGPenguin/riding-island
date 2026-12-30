@@ -261,7 +261,7 @@ export class Vitals {
     if (s.panel) s.closePanel?.();
     if (s.fish?.on) s.fish.stop?.();
     if (s.leads?.active?.length) s.leads.freeAll?.();
-    const seat = c.mode() === 'ride'; if (seat) { c.rider.limp = true; c.throwOff?.(); }
+    const seat = c.mode() === 'ride' || c.mode() === 'drive'; if (seat) { c.rider.limp = true; c.throwOff?.(); }
 
     const tool = s.tool, items = {};
     if (this.deathBag?.items) {

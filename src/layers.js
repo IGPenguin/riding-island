@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 const { min, max, abs, hypot } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /** metres above the coat. gap: between a cloth and what lies on it */
-export const LIFT = { strap: .0075, chest: .017, croup: .018, plate: .031, blanket: .020, rain: .0205, fur: .0265, shabrack: .0265, gap: .0080, bare: .0130 };
+export const LIFT = { strap: .0090, chest: .017, croup: .018, plate: .031, blanket: .020, rain: .0205, fur: .0265, shabrack: .0265, gap: .0080, bare: .0130 };
 /** how far a lower piece reaches in under the upper one */
 const IN = '.014';
 /** per horse, shared by everything it wears: uSd which saddle (-1 none, 0 western, else SADDLES[].skirt), uLi how high the straps, the skirts and the strap of the armour lie */
@@ -25,22 +25,30 @@ export function cloth(G, bones, saddled = 1) {
 }
 /** for the vertex shader: the ribs lift whatever lies on them, as they lift the coat (horse.js) */
 export const BREATHE = 'uniform float uBreath;uniform vec3 uLi;vec3 breathe(vec3 b,vec3 n){return n*uBreath*smoothstep(-.62,-.30,b.z)*smoothstep(.35,.05,b.z)*smoothstep(.85,1.05,b.y)*smoothstep(1.50,1.30,b.y);}';
+/** the pieces that lie under the saddles from over the sea, each [middle, how much it leans forward on the way down, half as long, how far down, round corners]. 3 vaquera, 4 Moorish, 5 steppe, 6 stockman's, 7 cavalry */
+export const CUT = { 3: [[-.034, 0, .306, .395, .03], [.062, .06, .150, .335, .05]], 4: [[-.030, 0, .302, .385, .11], [.055, .05, .165, .300, .10]], 5: [[-.014, 0, .286, .245, .06], [.050, .05, .150, .455, .10]], 6: [[.055, .13, .172, .425, .09], [-.060, 0, .195, .165, .06]], 7: [[-.002, 0, .262, .170, .07], [.085, .04, .075, .400, .05]] };
+const RR = (k, i) => `rr(b,${CUT[k][i].map(q => q.toFixed(3)).join(',')})`;
+/** in a shader: piece i of saddle k, less than 0 inside */
+export const piece = RR;
+const round = (h, z, [m, l, w, d, r]) => { const a = abs(z - m - h * l) - w + r, b = h - d + r; return hypot(max(a, 0), max(b, 0)) + min(max(a, b), 0) - r; };
 /** where the skirts are closed and hide what is below: less than 0 inside. The same twice, for the shaders and for ropes and tests */
-export const COVER = `uniform float uSd;float cover(vec3 b){if(uSd<-.5)return 1.;float h=1.64-b.y;
+export const COVER = `uniform float uSd;float rr(vec3 b,float m,float l,float w,float d,float r){vec2 e=vec2(abs(b.z-m-(1.64-b.y)*l)-w,1.64-b.y-d)+r;return length(max(e,0.))+min(max(e.x,e.y),0.)-r;}
+  float cover(vec3 b){if(uSd<-.5)return 1.;float h=1.64-b.y;
   if(uSd<.5){vec2 e=vec2(abs(b.z+.05)-.205,h-.20)+.07;return max(min(max(abs(b.z-.10-h*.10)-.185+.10*smoothstep(.22,.42,h),h-.43),length(max(e,0.))+min(max(e.x,e.y),0.)-.07),.055-abs(b.x));}
   if(uSd<1.5)return max(max(b.z-.258,-.388-b.z),h-.385+.05*smoothstep(.06,.22,b.z));
+  if(uSd>2.5){float c=${Object.keys(CUT).map(k => `uSd<${k}.5?min(${RR(k, 0)},${RR(k, 1)}):`).join('')}1.;return uSd>5.5?max(c,.055-abs(b.x)):c;}
   return max(max(b.z-.272,-.300-b.z),h-.300-.075*(1.-smoothstep(-.27,.02,b.z)));}
   /* right under the seat there is nothing to see but trouble: her saddle is stiff, the back is not */
   bool seat(vec3 b){float t=(b.z+.25)/.485;return uSd>-.5&&t>.46&&t<1.&&abs(b.x)<.100-.046*smoothstep(.46,.92,t);}
   bool under(vec3 b){return cover(b)<-${IN}||seat(b);}`;
 export function cover(k, x, y, z) {
   if (k < 0) return 1; const h = 1.64 - y; if (k === 0) { const a = abs(z + .05) - .135, b = h - .13; return max(min(max(abs(z - .10 - h * .10) - .185 + .10 * ss(.22, .42, h), h - .43), hypot(max(a, 0), max(b, 0)) + min(max(a, b), 0) - .07), .055 - abs(x)); }
-  return k === 1 ? max(z - .258, -.388 - z, h - .385 + .05 * ss(.06, .22, z)) : max(z - .272, -.300 - z, h - .300 - .075 * (1 - ss(-.27, .02, z)));
+  if (k > 2) { const c = min(...CUT[k].map(q => round(h, z, q))); return k > 5 ? max(c, .055 - abs(x)) : c; } return k === 1 ? max(z - .258, -.388 - z, h - .385 + .05 * ss(.06, .22, z)) : max(z - .272, -.300 - z, h - .300 - .075 * (1 - ss(-.27, .02, z)));
 }
-/** the order for what this horse shows. K: H.seen, skirt: 0 for the western saddle, which lies on the blanket; the others bring a cloth of their own */
+/** the order for what this horse shows. K: H.seen, skirt: 0 for the western saddle, which lies on the blanket like 6 and 7; the others bring a cloth of their own */
 export function stack(H, K, skirt) {
-  const L = layers(H.uBelly), own = !!K.s && skirt > 0, blanket = K.c >= 0 && !K.rg && !K.fs && !own, low = K.rg === 2 ? LIFT.fur : K.rg ? LIFT.rain : K.fs ? LIFT.shabrack : blanket ? LIFT.blanket + .003 : K.ar ? LIFT.croup : 0;
-  L.uSd.value = K.s ? skirt : -1; L.uLi.value.set(LIFT.strap, low ? low + LIFT.gap : LIFT.bare, blanket ? .026 : .0125); return H.lay = { own, blanket, low, skirt: L.uLi.value.y, k: L.uSd.value };
+  const L = layers(H.uBelly), own = !!K.s && skirt > 0 && skirt < 6, blanket = K.c >= 0 && !K.rg && !K.fs && !own, low = K.rg === 2 ? LIFT.fur : K.rg ? LIFT.rain : K.fs ? LIFT.shabrack : blanket ? LIFT.blanket + .003 : K.ar ? LIFT.croup : 0;
+  L.uSd.value = K.s ? skirt : -1; L.uLi.value.set(LIFT.strap, low ? low + LIFT.gap : LIFT.bare, blanket ? .026 : .0190); return H.lay = { own, blanket, low, skirt: L.uLi.value.y, k: L.uSd.value };
 }
 /** how high the topmost piece lies above this spot of the coat: for ropes and bags that go over it */
 export function over(H, P, i) {

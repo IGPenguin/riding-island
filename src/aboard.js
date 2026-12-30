@@ -28,7 +28,7 @@ export class Aboard {
   way(i, a) { return CELL[i][0] > 0 ? a : -a; }
   /** it has arrived and turned: now it may sit or lie down */
   settled(q) { return q.st === 'on' && abs(wrap(q.yl - q.yt)) < .15; }
-  spot(q, o) { let [x, z] = CELL[q.i]; if (q.k === 'goat' && q.big && q.A.lieW) { x = x * .66 - q.jx; if (z > 0) z -= .12; } /* folded knees stick out */ return o.set(x * (q.big ? 1 : 1.1) + q.jx, BED + this.lit, z + (!q.big ? (q.h ? -HALF : HALF) + (z < 0 ? .06 : 0) : q.k === 'dog' && z < 0 ? .16 : 0) + q.jz); }
+  spot(q, o) { let [x, z] = CELL[q.i]; if (q.k === 'goat' && q.big && q.A.lieW) { x = x * .66 - q.jx; if (z > 0) z -= .12; } /* folded knees stick out */ else if (q.k === 'goat' && q.big && z > 0 && this.cart.driver.on) z -= .03; /* somebody sits where its head would be */ return o.set(x * (q.big ? 1 : 1.1) + q.jx, BED + this.lit, z + (!q.big ? (q.h ? -HALF : HALF) + (z < 0 ? .06 : 0) : q.k === 'dog' && z < 0 ? .16 : 0) + q.jz); }
   // ---- what she can do ----
   /** led or walking after her, close to the tail */
   herd(p) { return this.c.animals().goats.filter(g => !g.dead && !g.ride && !this.L.some(q => q.A === g) && (g.lead && !g.lead.tie || g.follow > 0) && hypot(g.pos.x - p.x, g.pos.z - p.z) < 5.5); }
@@ -99,7 +99,7 @@ export class Aboard {
   }
   /** where it wants to be on the boards: [speed, direction] as seen from the cart */
   step(q, dt) {
-    const p = q.st === 'out' ? this.q.set(q.x0, 0, BACK + .32) : this.spot(q, this.q), gx = p.x - q.X, gz = p.z - q.Z, g = hypot(gx, gz), yl = q.yl; if (g > .20) return [q.st === 'out' ? 1.0 : .75, atan2(gx, gz)]; if (g > .004) { const k = min(1, dt * .22 / g); q.X += gx * k; q.Z += gz * k; } const to = q.st === 'out' ? PI : q.yt; return [0, abs(wrap(to - yl)) > .10 ? to : null];
+    const p = q.st === 'out' ? this.q.set(q.x0, 0, BACK + .32) : this.spot(q, this.q), gx = p.x - q.X, gz = p.z - q.Z, g = hypot(gx, gz), yl = q.yl; if (g > .20) return [q.st === 'out' ? 1.0 : .75, atan2(gx, gz)]; if (g > .004) { const k = min(1, dt * .22 / g); q.X += gx * k; q.Z += gz * k; } const to = q.st === 'out' ? PI : q.yt + (q.big && q.k === 'goat' && q.i < 2 && !q.A.lieW && this.cart.driver.on ? this.way(q.i, .10) : 0); return [0, abs(wrap(to - yl)) > .10 ? to : null];
   }
   /** runs f with the boards for a ground and the animal's place seen from the cart */
   within(q, f) {

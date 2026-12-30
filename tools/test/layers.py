@@ -1,4 +1,4 @@
-"""Nothing a horse wears comes through what lies over it: every saddle with every blanket, rug, shabrack, armour and bags, at every pace, a slim horse and one in foal. How it measures: layers.js. OUT/layers_*.jpg   WHAT=look pictures only"""
+"""Nothing a horse wears comes through what lies over it: every shape of saddle with every blanket, rug, shabrack, armour and bags, at every pace, a slim horse and one in foal. How it measures: layers.js. OUT/layers_*.jpg   WHAT=look pictures only"""
 from strips import *
 TOL=2.0; FEW=12; ROPE=75 # millimetres, and how many spots of a centimetre may be worse than 1.5
 UNDER=[('nothing','c:-1'),('blanket','c:0'),('rain rug','c:-1,rg:1'),('fur','c:-1,rg:2')]+[(f'shabrack {k}',f'c:-1,fs:{k}') for k in range(1,8)]+[('armour',f'c:-1,ar:3'),('armour, blanket','c:0,ar:1')]
@@ -10,7 +10,8 @@ def ropes(g,ev,J,at): # what pulls a cart and a log, over all of it
     J("window.ROPE=undefined")
 def fn(g):
     setup(g); ev=g.evaluate; J=lambda js: T(g,js); w=ev("()=>G.wide(200,86)"); ev("async()=>{window.LM=await import('/tools/test/layers.js');window.SD=await import('/src/saddles.js')}"); J("S.save=()=>{};S.items.lasso=1;S.tool='lasso';S.ward.all=1;S.done.mended=1;LU.act=null;LU.tack({b:1,s:1,c:0})"); mounted(g,w[0],w[1],0)
-    kinds=[0,1,2]; C=combos(kinds); J("window.CO=["+','.join(t for _,t in C)+"];window.RES=CO.map(()=>[0,0,0,0,0].map(()=>({mm:0,n:0,at:null,p:''})));for(const t of CO)LU.tack(t);window.LY=new LM.Layers(LU,G.renderer);LU.skins.frustumCulled=false")
+    kinds=ev("()=>[0,...SD.SADDLES.filter(q=>q&&q.royal!=='blue'&&q.royal!=='green'&&q.royal!=='black').map(q=>q.k)]"); # the royal ones share one shape
+    C=combos(kinds); J("window.CO=["+','.join(t for _,t in C)+"];window.RES=CO.map(()=>[0,0,0,0,0].map(()=>({mm:0,n:0,at:null,p:''})));for(const t of CO)LU.tack(t);window.LY=new LM.Layers(LU,G.renderer);LU.skins.frustumCulled=false")
     MEAS="""p=>{LU.root.updateMatrixWorld(true);LY.aim();CO.forEach((t,i)=>{LU.tack(t);LU.saddleBagG.updateMatrixWorld(true);LY.rope=window.ROPE===undefined?null:PULL(ROPE);LY.zero();LY.take();LY.read().forEach((q,k)=>{const o=RES[i][k===3&&LY.rope?4:k];o.n=Math.max(o.n,q.n);if(q.mm>o.mm){o.mm=q.mm;o.at=q.at;o.p=p}})});LY.done()}"""
     HEAT=os.environ.get('HEAT','').split(); I=[] # numbers of combinations to draw at every pace
     def heat(name):
@@ -19,7 +20,7 @@ def fn(g):
     def which(name): # which piece through which, for the combinations in HEAT
         for k in HEAT:
             q=ev("k=>{LU.root.updateMatrixWorld(true);LU.tack(CO[k]);LU.saddleBagG.updateMatrixWorld(true);LY.aim();const O=LM.ORDER,r=[],u=LY.q.material.uniforms.pair.value;for(let a=1;a<8;a++)for(let b=0;b<a;b++){u.set(a,b);LY.zero();LY.take();const m=LY.read().reduce((x,y)=>y.mm>x.mm?y:x);if(m.mm>2)r.push(`${O[b]} through ${O[a]} ${m.mm} mm ${m.n} spots ${m.at}`)}u.set(-1,-1);LY.done();return r}",int(k)); q and pairs.append(f'      {name}: {C[int(k)][0]}: '+'; '.join(q))
-    def at(name): t=time.time(); ev(MEAS,name); heat(name); os.environ.get('PAIRS') and which(name); os.environ.get('TIME') and print(name,round(time.time()-t,1))
+    def at(name): t=time.time(); ev(MEAS,name); heat(name); os.environ.get('PAIRS') and which(name); HEAT and J('LU.tack(CO.at(-1))'); os.environ.get('TIME') and print(name,round(time.time()-t,1))
     def off(): T(g,"G.input.stick=null;G.input.toggleGallop=false")
     go(g,.5,0); at('stand'); stick(g,.45,False,0); go(g,1.5,0); at('walk'); go(g,.3,0); at('walk'); stick(g,.9,False,0); go(g,1.5,0); at('trot'); go(g,.17,0); at('trot'); stick(g,1,False,0); go(g,1.5,0); at('canter'); stick(g,1,True,0); go(g,2.5,0)
     for k in range(4): at('gallop'); go(g,.1,0)

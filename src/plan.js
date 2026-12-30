@@ -4,11 +4,11 @@ import { height } from './island.js';
 const $ = id => document.getElementById(id), { sin, cos, min, exp, hypot, PI } = Math;
 /** how far in front of her, and how much room it wants */
 const AWAY = { tent: 3.3, shelter: 3.2, jump: 2.8, poles: 4.2, pyre: 3.2, rail: 2.4 }, ROOM = { tent: 1.5, shelter: 1.5, jump: 1.2, rail: 1.2, pyre: 1.3, bench: 1.1, bed: .8, fire: .8, post: .4, bell: .5 };
-Object.assign(AWAY, { chest: 1.9, trough: 2.6, hayrack: 2.6 }); Object.assign(ROOM, { chest: .7, trough: 1.1, hayrack: 1.1 });
+Object.assign(AWAY, { chest: 1.9, trough: 2.6, hayrack: 2.6, doghouse: 2.3, goatshed: 3.6 }); Object.assign(ROOM, { chest: .7, trough: 1.1, hayrack: 1.1, doghouse: .9, goatshed: 2.0 });
 /** small things stand a little to the side, or she would hide them */
 const ASIDE = { fire: 1, bed: 1.1, post: .8, barrel: .9, target: .9, rack: .9, bell: .8, salt: .8 };
 /** what looks at her when it is put down, instead of away from her */
-const FACES = { tent: PI, chest: PI };
+const FACES = { tent: PI, chest: PI, doghouse: PI, goatshed: PI };
 const OK = '#f3c75f', NO = '#e2573f';
 export class Plan {
   constructor(s) { this.s = s; this.r = null; this.turn = this.to = 0; this.G = {}; this.m = new THREE.MeshStandardMaterial({ color: OK, transparent: true, opacity: .55, depthWrite: false }); this.leaves = new Map(); }

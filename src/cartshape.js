@@ -18,6 +18,8 @@ const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z), { sin, cos, min, max, 
 export const R = .638, W = .74, BED = .150, FRONT = .94, BACK = -1.02;
 /** L: axle to the loops that carry the shafts, UP: how high those are above the axle, TIP: the ends of the shafts, X: how far apart */
 export const L = 2.33, UP = .31, TIP = 2.92, X = .465;
+/** the board she sits on and the one for her boots: how high its top is, and where */
+export const SEAT = [.692, .815], STEP = [.158, 1.265];
 /** along the shafts: how high above the axle */
 /** wide enough for hips and boots, and drawn in towards the shoulder */
 export const shaftX = z => { const t = min(1, max(0, (z - 2.15) / .7)); return X - .038 * t * t * (3 - 2 * t); };
@@ -39,6 +41,7 @@ function body() {
     for (const [z, n] of [[-.78, 5], [.74, 5], [L, 6], [L + .54, 4], [L - .43, 4]]) l.push(...wound(s * shaftX(z), shaftY(z) - (z > 2.45 ? .035 * ((z - 2.45) / .47) ** 2 : 0), z, .040 - .008 * max(0, z / TIP), n));
   }
   for (const [y, w] of [[.26, .17], [.45, .15]]) l.push(board(v(-.55, y, FRONT + .012), v(.55, y, FRONT + .012), w, .024, 70 + y * 10, PI / 2));
+  l.push(pale(board(v(-.63, SEAT[0] - .015, SEAT[1]), v(.63, SEAT[0] - .015, SEAT[1]), .25, .030, 63), [1.35, 1.2, .95]), board(v(-.53, STEP[0] - .013, STEP[1]), v(.53, STEP[0] - .013, STEP[1]), .19, .026, 64)); for (const s of [-1, 1]) l.push(...wound(s * shaftX(STEP[1]), shaftY(STEP[1]) + .012, STEP[1] + .02, .048, 3));
   l.push(pale(board(v(-.545, .225, BACK - .012), v(.545, .235, BACK - .012), .13, .024, 81, PI / 2)));
   l.push(iron(new THREE.CylinderGeometry(.030, .030, W * 2 + .16, 9).rotateZ(PI / 2)), board(v(-W + .12, .012, 0), v(W - .12, .012, 0), .085, .075, 77));
   return mergeGeometries(l);
@@ -85,15 +88,15 @@ export function heapUp(group, G, ground, low) {
   const q = dice(907), from = BACK + .05, len = FRONT - BACK - .10, mid = from + len / 2, wood = [], put = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; group.add(o); }, count = (n, per, most) => min(most, Math.ceil((n | 0) / per)); let y = 0, tilt = 0;
   { const n = count(G.boards, 2, 60), l = 1.72, per = 5; for (let i = 0; i < n; i++) wood.push(tint(plankUv(new THREE.BoxGeometry(.168, .026, l * q.r(.93, 1)), .168, .026, l, i * 3.3), .92 + .16 * q()).rotateY(q.r(-.02, .02)).translate((i % per - (per - 1) / 2) * .180 + q.r(-.006, .006), y + .014 + (i / per | 0) * .030, mid + q.r(-.03, .03))); if (n) y += Math.ceil(n / per) * .030; }
   { const n = count(G.stone, 2, 60), nx = ground ? 4 : 6, nz = ground ? 5 : 9, S = []; for (let i = 0; i < n; i++) { const s = q.r(.078, .108), k = i % (nx * nz), up = i / (nx * nz) | 0; S.push(tint(boulder(300 + i % 5, { detail: 1, n: 7, flat: .8, rough: .08 }), .46 + .30 * q()).scale(s * 1.15, s * .82, s).rotateY(q() * 6).translate((k % nx - (nx - 1) / 2) * .143 + q.r(-.015, .015) + (ground ? .86 : 0), (ground ? 0 : y) + s * .62 + up * .13, from + (ground ? .5 : .16) + (k / nx | 0) * .195 + q.r(-.015, .015))); } if (n) { put(alike(S.map(g => { g.deleteAttribute('uv'); return g; })), MAT.stone); if (!ground) y += .15 + (n > nx * nz ? .12 : 0); } }
-  { const n = min(12, G.log | 0), r = .092, l = 2.62, y0 = y; if (n) tilt = atan2(max(0, .165 - y), 1.9); let k = 0, row = 0; while (k < n) { const c = min(5 - row, n - k); for (let i = 0; i < c; i++, k++) wood.push(round(r * q.r(.94, 1.04), l * q.r(.93, 1), 'z', .60 + .18 * q(), 20 + k).translate((i - (c - 1) / 2) * r * 2.1 + q.r(-.006, .006), r + row * r * 1.80, -l / 2 + q.r(-.05, .05)).rotateX(tilt).translate(0, y0, FRONT - .07)); row++; } if (n) y += r * 2 + (row - 1) * r * 1.80; }
+  { const n = min(12, G.log | 0), r = .092, l = 2.62, y0 = y; if (n) tilt = atan2(max(0, .165 - y), 1.9); let k = 0, row = 0; while (k < n) { const c = min(5 - row, n - k); for (let i = 0; i < c; i++, k++) wood.push(round(r * q.r(.94, 1.04), l * q.r(.93, 1), 'z', .60 + .18 * q(), 20 + k).translate((i - (c - 1) / 2) * r * 2.1 + q.r(-.006, .006), r + row * r * 1.80, -l / 2 + q.r(-.05, .05)).rotateX(tilt).translate(0, y0, FRONT - .27)); /* they end behind the seat */ row++; } if (n) y += r * 2 + (row - 1) * r * 1.80; }
   { const n = count(G.wood, 3, 40), r = .062, y0 = y; let k = 0, row = 0; while (k < n) { const c = min(max(1, 12 - row), n - k); for (let i = 0; i < c; i++, k++) wood.push(round(r * q.r(.82, 1.05), .92 * q.r(.86, 1), 'x', .66 + .22 * q(), 50 + k).translate(q.r(-.03, .03), r + row * r * 1.72, mid - FRONT + (i - (c - 1) / 2) * r * 2.1).rotateX(tilt).translate(0, y0, FRONT)); row++; } if (n) y += r * 2 + (row - 1) * r * 1.72; }
   if (wood.length) put(alike(wood), MAT.wood);
   { const n = G.grass | 0; if (n) { const k = min(1, .35 + n / 40), h = low ? .035 : .16 + .44 * min(1, n / 30); put(heap(.46, h, len * .48 * (low ? 1 : .6 + .4 * k), 700 + (900 * k | 0), 811, [.70, .60, .25], .25, .0085).translate(0, y, mid), MAT.straw); y += h * .8; } }
-  { const n = count(G.fronds, 2, 14), F = []; for (let i = 0; i < n; i++) { const g = new THREE.PlaneGeometry(.52, 1.9, 4, 6).rotateX(-PI / 2), p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) - .35 * p.getX(k) ** 2 - .05 * p.getZ(k) ** 2 + .012 * noise(p.getX(k) * 9 + i, p.getZ(k) * 6)); g.computeVertexNormals(); F.push(tint(g, .82 + .3 * q()).rotateY((i % 2) * PI + q.r(-.14, .14)).translate(q.r(-.17, .17), y + .045 + i * .017, mid + q.r(-.04, .04))); } if (n) put(alike(F), MAT.leaf); }
+  { const n = count(G.fronds, 2, 14), F = []; for (let i = 0; i < n; i++) { const g = new THREE.PlaneGeometry(.52, 1.9, 4, 6).rotateX(-PI / 2), p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) - .35 * p.getX(k) ** 2 - .05 * p.getZ(k) ** 2 + .012 * noise(p.getX(k) * 9 + i, p.getZ(k) * 6)); g.computeVertexNormals(); F.push(tint(g, .82 + .3 * q()).rotateY((i % 2) * PI + q.r(-.14, .14)).translate(q.r(-.17, .17), y + .045 + i * .017, mid - (y > .4 ? .36 : 0) + q.r(-.04, .04))); } if (n) put(alike(F), MAT.leaf); }
 }
 
 /** the places on the coat the ropes lie on, as [height, along]; and over the back, as angles from the top */
-const REAR = [[1.10, -.66], [1.13, -.80]], CHEST = [[1.215, .70], [1.20, .84]], OVER = [-1.35, -.9, -.45, 0, .45, .9, 1.35];
+const REAR = [[1.10, -.66], [1.13, -.80], [1.145, -.93]], CHEST = [[1.215, .70], [1.20, .84]], OVER = [-1.35, -.9, -.45, 0, .45, .9, 1.35];
 /** once for each horse: which points of its skin those are. They move with the breath and the haunches under them */
 function spots(H) {
   if (H.harness) return H.harness; const P = H.lods[0][1].attributes.position, N = H.lods[0][1].attributes.normal, find = f => { let b = 0, m = 1e9; for (let i = 0; i < P.count; i++) { const e = f(P.getX(i), P.getY(i), P.getZ(i)); if (e < m) { m = e; b = i; } } return b; };
@@ -107,6 +110,9 @@ class Kit {
   /** a point of the coat as it is now, o metres off the skin */
   skin(H, i, o, out) { const m = H.coat, T = H.harness, sx = cos(H.yaw), sz = -sin(H.yaw), k = o + over(H, T.P, i) + H.uBreath.value * 1.1, nx = T.N.getX(i) * k, ny = T.N.getY(i) * k, nz = T.N.getZ(i) * k; out.fromBufferAttribute(T.P, i); m.applyBoneTransform(i, out); out.applyMatrix4(m.matrixWorld); out.x += sx * nx - sz * nz; out.y += ny; out.z += sz * nx + sx * nz; return out; }
   hook(s, z, up) { return this.B.localToWorld(this.Q[this.m++].set(s * shaftX(z), shaftY(z) + up, z)); }
+  /** where a long rein runs through on its way back, and how high the back is under it */
+  ring(H, i, out) { const S = spots(H); return this.skin(H, S.pad[i ? 2 : 4], H.tk?.s ? .115 : .040, out); }
+  over(H, o) { const S = spots(H), Q = this.Q[11]; o.hip = this.skin(H, S.hip[3], .028, Q).y; o.hx = Q.x; o.hz = Q.z; }
   on_(i, o) { return this.skin(this.H, i, o, this.Q[this.m++]); }
   /** H stands in the shafts of `body` */
   draw(H, body) {
@@ -118,7 +124,7 @@ class Kit {
     if (H.tk?.k) { for (const k of [0, 1]) { this.m = 0; this.on_(S.chest[k][0], .016); this.m = 2; this.hook(k ? -1 : 1, F, 0); Q[1].lerpVectors(Q[0], Q[2], .5); Q[1].y -= .012; put(2 + k, .0115); } this.none(5); }
     else { this.none(2); this.none(3); this.m = 0; this.hook(1, F, 0); this.on_(S.chest[0][0], .014); this.on_(S.chest[0][1], .014); this.on_(S.breast, .016); this.on_(S.chest[1][1], .014); this.on_(S.chest[1][0], .014); this.hook(-1, F, 0); put(5, .0135); }
     // round the haunches: this holds the cart back downhill. The thin one over the croup carries it
-    this.m = 0; this.hook(1, B_, 0); this.on_(S.rear[0][0], .018); this.on_(S.rear[0][1], .018); this.on_(S.tail, .022); this.on_(S.rear[1][1], .018); this.on_(S.rear[1][0], .018); this.hook(-1, B_, 0); put(4, .0125);
+    this.m = 0; this.hook(1, B_, 0); this.on_(S.rear[0][0], .018); this.on_(S.rear[0][1], .018); this.on_(S.rear[0][2], .018); this.on_(S.tail, .022); this.on_(S.rear[1][2], .018); this.on_(S.rear[1][1], .018); this.on_(S.rear[1][0], .018); this.hook(-1, B_, 0); put(4, .0125);
     this.m = 0; this.on_(S.rear[0][0], .018); for (let i = 6; i >= 0; i--) this.on_(S.hip[i], .012); this.on_(S.rear[1][0], .018); put(6, .0095); this.R.done();
   }
 }

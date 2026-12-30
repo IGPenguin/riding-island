@@ -1,6 +1,15 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.35.0', '30 Dec 2026', 'IGPenguin', 'I sit on the cart now', [
+    'A plank, two reins, and the horse from behind: I can drive the cart',
+    'Nobody rides between the shafts any more. I walk, or I drive',
+    'A kind word from the seat helps a nervous horse. If it bolts, I jump',
+    'The pirates bring five foreign saddles, one at a time. Each is good at something, and none at everything',
+    'Chillies from the pirates grow in my garden. For the pot, for a cold horse’s back, and the parrot loves them',
+    'A dog house with a name over the door. He sleeps in it, and he is out before I hear a thing',
+    'A low shed for the goats. They go in by themselves at dusk and when it rains. I only close the gate',
+  ]],
   ['v0.34.1', '30 Dec 2026', 'IGPenguin', 'Coins in every chest', [
     'Every pirate chest holds gold on top of what else lies in it. Mostly a handful or two, and one in twelve is properly heavy',
   ]],
