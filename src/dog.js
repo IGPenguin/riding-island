@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { dots } from './see.js';
 import { J, LEG, NAMES, body, mat, dress, shape } from './dogbody.js';
-import { height, offshore, fresh, smooth as ss } from './island.js';
+import { smooth as ss } from './island.js';
+import { height, offshore, fresh } from './deck.js';
 const V = THREE.Vector3, rnd = Math.random, { sin, cos, abs, min, max, hypot, atan2, acos, asin, sqrt, floor, exp, PI } = Math, clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp, lerp = THREE.MathUtils.lerp, angle = (a, b) => atan2(sin(b - a), cos(b - a)), fr = x => x - floor(x), ry = (y, z, a) => y * cos(a) - z * sin(a), rz = (y, z, a) => y * sin(a) + z * cos(a);
 const WALK = [.75, .25, .5, 0], TROT = [0, .5, .5, 0], RUN = [.56, .46, 0, .10], P = new V(), T = new V(), SIZE = [.36, .56, .80, 1]; // born, two nights, nearly grown, grown
 /** poses a dog can be in, each fades in and out by itself */
@@ -45,8 +46,8 @@ export class Dog {
     // the nose goes to the ground: to sniff, to eat, to drink
     this.eat = damp(this.eat, this.eatW ? 1 : 0, 4.5, dt); const e = max(this.eat, K.sniff * (1 - .15 * m)) * (1 - lie) * (1 - sit * .8), er = run > .2 ? 0 : e;
     const bob = (walk * .005 * cos(F * 2) + trot * .016 * cos(F * 2 + .6)) + run * .030 * cos(F - 4.6) - (.008 + .012 * (W[1] + W[2])) * m, rock = run * .17 * cos(F - .75);
-    let bp = -rock + er * .11 + bow * .56 - sit * (.60 - .05 * sin(t * 1.7)) + low * .03 - bk * .06 + this.vy * -.05, by = bob - er * .040 - low * .070 - .276 * lie + .0026 * sin(t * (2 + 7 * this.heat)) * (1 - m) - bk * .010 - bow * .125 - (this.pup ? .042 * (1 - lie) : 0), bz = bk * .012; bz -= bow * .19; if (sit) { by -= sit * .036; bz += sit * .188; } if (hau) { bp -= hau * .58; by += hau * .262; bz += hau * .046; } if (two) { bp -= two * (1.12 + .03 * sin(t * 3.1)); by += two * (.415 + .010 * sin(t * 6.2)); bz += two * .255; }
-    const roll = walk * .035 * sin(F) + skr * .22 + lie * nap * side * .07 - sc * side * .16, byaw = wg * wide * .10 * (1 - lie) * (1 - sit * .6) + skr * .10; B.body.position.set(0, by, bz); B.body.rotation.set(bp, byaw, roll);
+    let bp = -rock + er * .11 + bow * .56 - sit * (.60 - .05 * sin(t * 1.7)) + low * .03 - bk * .06 + this.vy * -.05, by = bob - er * .040 - low * .070 - .276 * lie + .0026 * sin(t * (2 + 7 * this.heat)) * (1 - m) - bk * .010 - bow * .125 - (this.pup ? .042 * (1 - lie) : 0), bz = bk * .012 + (this.slip || 0); bz -= bow * .19; if (sit) { by -= sit * .036; bz += sit * .188; } if (hau) { bp -= hau * .58; by += hau * .262; bz += hau * .046; } if (two) { bp -= two * (1.12 + .03 * sin(t * 3.1)); by += two * (.415 + .010 * sin(t * 6.2)); bz += two * .255; }
+    const roll = walk * .035 * sin(F) + skr * .22 + lie * nap * side * .07 - sc * side * .16 + (this.sway || 0), byaw = wg * wide * .10 * (1 - lie) * (1 - sit * .6) + skr * .10; B.body.position.set(LEG[2].y0 * (this.sway || 0), by, bz); B.body.rotation.set(bp, byaw, roll);
     this.root.rotation.set(this.gp * (1 - lie * .2), this.yaw, 0); if (over > .001) { const r = side * (tum ? 2 * PI * tum : 2.55 * over); this.root.rotation.z = r; this.root.position.y += S * ((.50 - .25 * lie) * max(0, -cos(r)) + (.11 - .035 * lie) * abs(sin(r)) + .02 * over * (1 - lie)); /* folded up it is not as high to begin with */ } this.root.updateMatrix();
     // looking about
     if ((this.idleT -= dt) < 0) { this.idleT = .8 + rnd() * 3.5; this.idle = (rnd() - .5) * 1.5; this.idleP = (rnd() - .6) * .25; } let yw = this.idle * (1 - m * .8), pt = this.idleP || 0; if (this.at) { const dx = this.at.x - this.pos.x, dz = this.at.z - this.pos.z, d = hypot(dx, dz) || 1; yw = clamp(angle(this.yaw, atan2(dx, dz)), -1.5, 1.5); pt = clamp(-atan2((this.at.y ?? this.pos.y + .3) - (this.pos.y + (.58 + by) * S), d), -.8, .5); } const q0 = (1 - er) * (1 - nap) * (1 - run * .6); this.look = damp(this.look, yw * q0 + nap * side * .42 + sc * side * .5, this.at ? 7 : 3, dt); this.lookP = damp(this.lookP, pt * q0, 6, dt);

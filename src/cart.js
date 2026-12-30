@@ -9,6 +9,7 @@ import { level } from './bond.js';
 import { bodyOf } from './body.js';
 import { nature } from './nature.js';
 import { CartShape, heapUp, R, W, BED, FRONT, BACK, L, UP, TIP, X } from './cartshape.js';
+import { Aboard } from './aboard.js';
 import { SYM } from './hud.js';
 const V = THREE.Vector3, { sin, cos, min, max, abs, hypot, atan2, asin, tan, exp, sign, PI } = Math, R_ = Math.random, rr = (a, b) => a + R_() * (b - a), { clamp, lerp } = THREE.MathUtils, damp = (a, b, k, dt) => b + (a - b) * exp(-k * dt), wrap = a => atan2(sin(a), cos(a)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 /** where in the horse the shafts hang, how far it may stand askew between them, and how far it steps sideways to bring the cart round */
@@ -27,7 +28,7 @@ const PLAN = [[.58, BACK - .03, FRONT + .03], [W + .11, -R + .04, R - .04]], RAI
 
 export class Cart {
   constructor(s) {
-    this.s = s; this.c = s.c; this.is = 0; this.on = null; this.G = {}; this.x = this.z = this.a = 0; this.v = 0; this.y = 0; this.pitch = this.roll = 0; this.lift = 0; this.liftV = 0; this.wh = [0, 0]; this.hw = [0, 0]; this.fly = []; this.piles = []; this.quiet = 0; this.t = 0; this.km = 0;
+    this.s = s; this.c = s.c; this.is = 0; this.on = null; this.G = {}; this.x = this.z = this.a = 0; this.v = 0; this.y = 0; this.pitch = this.roll = 0; this.lift = 0; this.liftV = 0; this.wh = [0, 0]; this.hw = [0, 0]; this.fly = []; this.piles = []; this.quiet = 0; this.t = 0; this.km = 0; this.aboard = new Aboard(this);
     this.solid = [[.46, .55], [-.55, .55], [1.55, .16, X], [1.55, .16, -X], [2.4, .16, X], [2.4, .16, -X]].map(([z, r, x = 0]) => ({ x: 1e6, z: 1e6, r, cart: 1, at: [x, z] })); this.p = Array.from({ length: 5 }, () => new V()); this.near = []; this.nx = 1e9; this.lay = null; this.last = [null, null];
   }
   get haul() { return this.s.haul; }
@@ -36,10 +37,12 @@ export class Cart {
   once(k, t, H, ms) { return this.haul.once('cart_' + k, t, H, ms); }
   /** a place on the cart as it stands on the ground: x beside, z before the axle */
   at(x, z, o) { const s = sin(this.a), c = cos(this.a); return o.set(this.x + c * x + s * z, 0, this.z - s * x + c * z); }
-  get kilos() { let k = EMPTY; for (const g of GOODS) k += (this.G[g] || 0) * KG[g]; return k; }
+  get kilos() { let k = EMPTY; for (const g of GOODS) k += (this.G[g] || 0) * KG[g]; return k + this.aboard.kilos; }
   get goods() { let n = 0; for (const g of GOODS) n += this.G[g] || 0; return n; }
   get pieces() { let n = 0; for (const k in AS) n += (this.G[k] || 0) * AS[k]; return n; }
-  fits(k) { return max(0, min((ROOM[k] || 0) - (this.G[k] || 0), AS[k] ? Math.floor((PIECES - this.pieces) / AS[k]) : 1e9)); }
+  /** the animals it carries, for whoever trades in them: [{ k, A, name }] */
+  passengers() { return this.aboard.list(); }
+  fits(k) { if (k !== 'grass' && this.aboard.L.length) return 0; return max(0, min((ROOM[k] || 0) - (this.G[k] || 0), AS[k] ? Math.floor((PIECES - this.pieces) / AS[k]) : 1e9)); }
   // ---- a store like the chest ----
   holds(k) { return this.is ? this.G[k] || 0 : 0; }
   /** puts goods on it, { wood: 3 }, and gives back what did not fit */
@@ -67,7 +70,7 @@ export class Cart {
     this.is = 1; this.old = null; this.x = x; this.z = z; this.a = a; this.v = 0; this.S = new CartShape(this.s.group, c.sights.remains); this.S.group.visible = true; this.lay = new Furrow(300); this.s.group.add(this.lay.mesh); c.solids.push(...this.solid); this.load_(); this.lift = 0; this.place(0, 1); this.block(1);
   }
   /** what lies on it, and how that looks */
-  load_() { if (this.S) this.S.load(this.G); }
+  load_() { if (this.S) this.S.load(this.G, this.aboard.L.length > 0); }
 
   // ---- what there is to do ----
   actions(near, R0) {
@@ -75,7 +78,7 @@ export class Cart {
     const s = this.s, P = this.wreck, T = this.on, c = this.c; if (P) { near(P.x, P.z, P.r + .6, 'Mend the cart', () => this.mend()); return; } this.pileActions(near, R0); if (!this.is || abs(R0.x - this.x) > 14 || abs(R0.z - this.z) > 14) return; const p = this.p[0];
     if (T) { if (T.p === 'go' && abs(this.v) < .12) for (const e of [1, -1]) { this.at(e * .95, 1.25, p); near(p.x, p.z, 1.25, 'Unhitch the cart', () => this.off()); } }
     else if (!this.haul.on) { this.at(0, 1.9, p); const H = this.mate(); if (H) near(p.x, p.z, 2.3, 'Hitch the cart', () => this.hitch(H)); }
-    if (abs(this.v) > .1 || T && T.p !== 'go') return; this.at(0, BACK - .45, p); if (this.goods) near(p.x, p.z, 1.25, this.box ? 'Unload into the chest' : 'Unload the cart', () => this.unload());
+    if (abs(this.v) > .1 || T && T.p !== 'go') return; if (this.aboard.actions(near)) return; this.at(0, BACK - .45, p); if (this.goods) near(p.x, p.z, 1.25, this.box ? 'Unload into the chest' : 'Unload the cart', () => this.unload());
     { const k = this.most(); if (k) near(p.x, p.z, 1.45, `Load ${WORD[k]}`, () => this.put(k), 1); }
     if (this.fits('log') > this.fly.length && this.close) { const l = this.loose_(); if (l.length) for (const q of l) { const g = q.G.position; near(lerp(g.x, R0.x, .35), lerp(g.z, R0.z, .35), 1.6, l.length > 1 ? 'Load the logs' : 'Load the log', () => this.logs(q)); } }
   }
@@ -143,7 +146,7 @@ export class Cart {
   cancel(t) { const T = this.on; if (!T) return; this.on = null; const H = T.H; H.pivot = 0; H.sl = H.bk = 0; if (H.act?.cart) this.s.nature.end(H); this.S.kit.hide(); this.block(1); if (t) this.say(t, H); if (T.led && this.c.mode() === 'walk' && !H.lead) this.s.leads.take(H, true); }
   /** why: nothing: she undid it; 'slip': the pin let go by itself; 1: nobody saw it */
   off(why) {
-    const T = this.on; if (!T) return; const { H } = T, s = this.s, c = this.c, l = H.motion.life; this.on = null; this.haul.last = H; this.S.kit.hide(); l.towW = 0; l.at = null; l.alertW = 0; l.hark = -1; H.pin = 0; H.sl = 0; H.bk = 0; if (H.act?.cart) s.nature.end(H); s.dirty = true; this.hush(); this.block(1); if (why === 1) { this.lift = 0; this.v = 0; return; } if (why === 'slip') { H.pos.x += sin(H.yaw) * .1; return; } c.sound.leather?.(3); c.sound.creak?.();
+    const T = this.on; if (!T) return; const { H } = T, s = this.s, c = this.c, l = H.motion.life; this.on = null; this.haul.last = H; H.board = 0; this.S.kit.hide(); l.towW = 0; l.at = null; l.alertW = 0; l.hark = -1; H.pin = 0; H.sl = 0; H.bk = 0; if (H.act?.cart) s.nature.end(H); s.dirty = true; this.hush(); this.block(1); if (why === 1) { this.lift = 0; this.v = 0; return; } if (why === 'slip') { H.pos.x += sin(H.yaw) * .1; return; } c.sound.leather?.(3); c.sound.creak?.();
     if (c.mode() === 'walk') { const p = this.at(sign(cos(this.a) * (c.rider.pos.x - this.x) - sin(this.a) * (c.rider.pos.z - this.z)) * X, L, this.p[0]); s.busy = .4; s.hands.take(p.x, this.y + UP, p.z, null); }
     // and it walks out from between the poles
     if (H.lead) H.lead.cart = 0; if (!H.ridden) { if (H.lead) s.leads.free(H.lead, true); const x = H.pos.x + sin(this.a) * 3, z = H.pos.z + cos(this.a) * 3; if (this.free(this.a)) s.nature.give(H, { k: 'own', T: 7, thru: 1, f: h => s.nature.go(h, x, z, .3, 1.3) || (s.nature.end(h), h.arrived = 8, [0, null]) }); }
@@ -188,14 +191,14 @@ export class Cart {
   // ---- every frame ----
   update(dt) {
     if (!this.is) this.s.carry.piles();
-    this.t += dt; if (!this.late) { this.late = 1; this.settle(); this.s.chest?.more?.push(() => this.stores); } this.hint(dt); if (!this.is) return; const c = this.c, s = this.s, me = c.me(), d = hypot(this.x - me.x, this.z - me.z), S = this.S; if (this.lay) this.lay.update(); for (const q of this.piles) q.O.visible = hypot(q.x - me.x, q.z - me.z) < 120; if (!this.on && d > 170) { S.group.visible = false; return; } S.group.visible = true; const T = this.on;
+    this.t += dt; if (!this.late) { this.late = 1; this.settle(); this.s.chest?.more?.push(() => this.stores); } this.hint(dt); if (!this.is) return; this.aboard.update(dt); const c = this.c, s = this.s, me = c.me(), d = hypot(this.x - me.x, this.z - me.z), S = this.S; if (this.lay) this.lay.update(); for (const q of this.piles) q.O.visible = hypot(q.x - me.x, q.z - me.z) < 120; if (!this.on && d > 170) { S.group.visible = false; return; } S.group.visible = true; const T = this.on;
     if (T) { T.t += dt; const H = T.H; if (!c.herd().includes(H) || s.rest) return void this.off(1);
       if (T.p === 'come') { if (T.turn) { const o = wrap(T.to - this.a); this.a += clamp(o, -dt * .9, dt * .9); this.lift = damp(this.lift, .55, 4, dt); this.wh[0] += dt * W / R * sign(o); this.wh[1] -= dt * W / R * sign(o); if (abs(o) < .02) { T.turn = false; T.t = 0; } } else this.lift = max(0, this.lift - dt * 1.4); if (c.mode() !== 'walk' || !H.act?.cart || T.t > 40 || hypot(H.pos.x - this.x, H.pos.z - this.z) > 26) this.cancel(T.t > 40 ? 'NAME would rather stand somewhere else.' : ''); else this.block(1); }
       else if (T.p === 'tie') this.tie(dt); else this.pull(T, dt); } else this.loose(dt);
-    if (this.fly.length) this.land(dt); this.place(dt); if (this.on?.p === 'go' || this.on?.k) { if (this.on.H.root.visible) S.kit.draw(this.on.H, S.body); else S.kit.hide(); } this.noise(dt, d); this.feed(dt);
+    if (this.fly.length) this.land(dt); this.place(dt); this.aboard.frame(); if (this.on?.p === 'go' || this.on?.k) { if (this.on.H.root.visible) S.kit.draw(this.on.H, S.body); else S.kit.hide(); } this.noise(dt, d); this.feed(dt);
   }
   pull(T, dt) {
-    const { H } = T, s = this.s, c = this.c; if (!H.ridden && !H.lead && !H.act?.cart && !(H.flee > 0)) { if (H.act) s.nature.end(H); this.give(H); } if (H.lead) { H.lead.cart = 1; if (H.act?.cart) H.act.t = 0; }
+    const { H } = T, s = this.s, c = this.c; H.board = (FRONT - .10 - L + ZT) / H.size; if (!H.ridden && !H.lead && !H.act?.cart && !(H.flee > 0)) { if (H.act) s.nature.end(H); this.give(H); } if (H.lead) { H.lead.cart = 1; if (H.act?.cart) H.act.t = 0; }
     if (H.flee > 0 || H.scare > 1 || s.body.toss?.H === H || H.swim > .45 || H.air && H.vy > 1) { const w = H.swim > .45; this.off('slip'); s.nature.show(H, '!'); return this.say(w ? 'Too deep. I pulled the pin before it pulled us under.' : 'The pin let go, as it should. Somebody was in a hurry.', H); }
     if (H.comeT > 0) { H.comeT = 0; H.bell = null; c.sound.nicker?.(.7); H.motion.do('nod'); this.now('tied', 'NAME would love to. There is a cart behind HIM.', H, 20); }
     // the shafts go where the horse goes; the axle follows them and never slides
@@ -268,7 +271,7 @@ export class Cart {
   // ---- finding out ----
   /** things she notices, once, when they make sense */
   hint(dt) {
-    if ((this.ht = (this.ht ?? 9) - dt) > 0) return; this.ht = 2.5; const s = this.s, c = this.c; if (!c.playing() || s.rest || s.panel || s.open || s.busy > 0 || c.combo() || this.on) return; const me = c.me(), day = s.diary.page.n;
+    if ((this.ht = (this.ht ?? 9) - dt) > 0) return; this.ht = 2.5; const s = this.s, c = this.c; if (!c.playing() || s.rest || s.panel || s.open || s.busy > 0 || c.combo()) return; if (this.on) return this.aboard.hint(); const me = c.me(), day = s.diary.page.n;
     if (!this.is) { const P = this.wreck; if (!P || day < 3) return; if (s.flags.rm_cart && !s.flags.cartready && s.has(this.cost) && hypot(P.x - me.x, P.z - me.z) > 25) { s.flag('cartready'); c.toast('Boards, logs, leaves for rope. That’s everything the old cart by the trail is short of.', 5200); s.pointer?.at?.('cart', P.x, P.z, { up: 1.2, r: 4, T: 240 }); } else if (!s.flags.rm_cart && !s.flags.cartwish && day > 4 && (s.items.wood | 0) > 9) { s.flag('cartwish'); c.toast('All this wood, one log at a time. Somebody must have had a cart once.', 4800); } return; }
     if (s.flags.cart_h1 || s.flags.cart_look || hypot(me.x - this.x, me.z - this.z) > 6) return; const H = this.mate(); if (H) this.once('look', 'NAME looks at the poles. NAME has understood before I have.', H, 4000);
   }
@@ -276,7 +279,7 @@ export class Cart {
   /** a page of the horse's book */
   rows(H, dots) {
     const s = this.s, tr = this.haul.tow(H); if (!this.is) return s.flags.rm_cart || s.flags.cartlist ? [['cart', 0, 'There is one by the trail. It is a wheel short.', `${this.list()}. Then it rolls again, and NAME has something to pull.`]] : []; const T = this.on;
-    return [['cart', dots((tr + skill(H, 'pull')) / 2), T?.H === H && T.p === 'go' ? 'Stands in front of it right now.' : tr > .75 ? 'Walks in front of it as if it weren’t there.' : tr > .3 ? 'Puts up with it, one ear back.' : 'Does not trust anything that rattles and follows HIM.', 'I stand by the poles with NAME near, and HE backs in between them. Then I lead HIM, or ride. Slowly at first, with pauses and a hand on the neck. It turns wide, and it can go backwards. A breast collar makes it easier, a hill makes it heavier.']];
+    return [['cart', dots((tr + skill(H, 'pull')) / 2), T?.H === H && T.p === 'go' ? 'Stands in front of it right now.' : tr > .75 ? 'Walks in front of it as if it weren’t there.' : tr > .3 ? 'Puts up with it, one ear back.' : 'Does not trust anything that rattles and follows HIM.', 'I stand by the poles with NAME near, and HE backs in between them. Then I lead HIM, or ride. Slowly at first, with pauses and a hand on the neck. It turns wide, and it can go backwards. Goats, dogs, cats and hens ride along if nothing else lies on it. A breast collar makes it easier, a hill makes it heavier.']];
   }
   /** on the map, so that it can be found again */
   get mark() { return this.is ? { k: 'cart', x: this.x, z: this.z, name: this.on ? 'My cart, and somebody in front of it' : 'My cart' } : null; }
@@ -284,11 +287,12 @@ export class Cart {
   shade(contact) { if (!this.is || !this.S.group.visible) return; contact.put(this.x, this.z, height, this.a, 1.75, 2.5, .004); }
 
   // ---- saves ----
-  data() { if (!this.is) return undefined; const f = v => +v.toFixed(3), G = {}; for (const k of GOODS) if (this.G[k] > 0) G[k] = this.G[k]; if (this.fly.length) G.log = (G.log || 0) + this.fly.length; return { x: f(this.x), z: f(this.z), a: f(this.a), g: G, h: this.on?.p === 'go' ? this.on.H.id : undefined, k: Math.round(this.km), p: this.piles.length ? this.piles.map(q => [f(q.x), f(q.z), f(q.a), q.G]) : undefined }; }
+  data() { if (!this.is) return undefined; const f = v => +v.toFixed(3), G = {}; for (const k of GOODS) if (this.G[k] > 0) G[k] = this.G[k]; if (this.fly.length) G.log = (G.log || 0) + this.fly.length; return { x: f(this.x), z: f(this.z), a: f(this.a), g: G, h: this.on?.p === 'go' ? this.on.H.id : undefined, k: Math.round(this.km), p: this.piles.length ? this.piles.map(q => [f(q.x), f(q.z), f(q.a), q.G]) : undefined, b: this.aboard.data() }; }
   load(d) { this.saved = d && typeof d === 'object' && Number.isFinite(+d.x + +d.z + +d.a) ? d : null; }
   /** once everybody is there */
   settle() {
     const d = this.saved; this.saved = null; if (!d) return; for (const k of GOODS) { const n = d.g?.[k]; if (n > 0) this.G[k] = min(ROOM[k], Math.floor(n)); } this.km = +d.k || 0; this.build(+d.x, +d.z, +d.a); for (const q of Array.isArray(d.p) ? d.p.slice(0, 200) : []) { const G = {}; for (const k in WORD) if (q?.[3]?.[k] > 0) G[k] = Math.floor(q[3][k]); if (Number.isFinite(q?.[0] + q?.[1] + q?.[2]) && Object.keys(G).length) this.heap(q[0], q[1], q[2], G); } if (offshore(this.x, this.z) > -3 || fresh(this.x, this.z) < .4) { const P = this.c.sights.spots?.home; if (P) { this.x = P.x - 9; this.z = P.z + 6; } }
+    this.place(0, 1); this.aboard.load(d.b); this.load_();
     const H = d.h !== undefined && this.c.herd().find(q => q.id === d.h && q.tame && q.age >= 3); if (!H) return; const p = this.at(0, L - ZT, this.p[0]), rid = this.c.ridden() === H; H.pos.set(p.x, height(p.x, p.z), p.z); H.yaw = this.a; H.speed = 0; if (rid) this.c.rider.pos.copy(H.pos); this.on = { H, p: 'go', t: 0, led: false, air: 1, fret: 0, rest: 2, run: 0, met: 0, q: 0, up: 0, no: 0, rv: 0, st: 0, keep: 0 }; this.lift = 1; this.place(0, 1); this.block(); if (!rid) this.give(H);
   }
 }

@@ -2,9 +2,9 @@
 
 **Next, wished for on 30 Dec**
 
-- **Cart, second part** - goats, hens and dogs ride along, maybe a seat to drive from
+- **Driving the cart** from a seat, with long reins. A horse in the shafts is led or driven, never ridden
 - **From logs to the cart** - a horse learns to pull step by step: first a log on a rope, then the empty cart, then a loaded one. Too early or too heavy, and it plants its feet and won't go. Then it needs a reason: a carrot, a kind word, a pause, a friend walking ahead, less on the cart. Pushing makes it worse, practice and trust make it better, and its diary shows how far it is
-- **Pirates, second part** - goats, hens, horses and foals can be traded too, more exotic things, saddles, and crews that land to look for me when we are enemies
+- **Pirates, second part** - horses and foals can be traded too, more exotic things, saddles, and crews that land to look for me when we are enemies
 
 **Wished for on 29 Dec**
 

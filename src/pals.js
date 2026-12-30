@@ -19,7 +19,7 @@ export class Pals {
   near(was) {
     const s = this.s, c = this.c; if (c.mode() !== 'walk') return null; const me = c.me(), y = c.rider.yaw; let b = null, m = 1e9;
     const see = (k, o, p, r) => { const d = hyp(p.x - me.x, p.z - me.z); if (d > (was?.o === o ? r * 1.6 : r)) return; const e = d + (d > .5 ? ang(Math.atan2(p.x - me.x, p.z - me.z) - y) * .8 : 0) - (was?.o === o ? .5 : 0); if (e < m) { m = e; b = { k, o, p, pos: p, e }; } };
-    for (const D of s.dogs.mine) see('dog', D, D.pos, 2.8); for (const D of s.cats.mine) see('cat', D, D.pos, 2.4); for (const g of c.animals().goats) if (g.friend && !g.dead) see('goat', g, g.pos, 2.4); for (const o of s.plains.oxen) if (o.friend && !o.dead) see('ox', o, o.pos, 3.1); for (const q of s.hens.L) if (q.tame && q.k !== 4 && !q.dead && q !== s.hens.held) see('hen', q, q.p, 1.7); return b;
+    for (const D of s.dogs.mine) if (!D.ride) see('dog', D, D.pos, 2.8); for (const D of s.cats.mine) if (!D.ride) see('cat', D, D.pos, 2.4); for (const g of c.animals().goats) if (g.friend && !g.dead && !g.ride) see('goat', g, g.pos, 2.4); for (const o of s.plains.oxen) if (o.friend && !o.dead) see('ox', o, o.pos, 3.1); for (const q of s.hens.L) if (q.tame && q.k !== 4 && !q.dead && !q.ride && q !== s.hens.held) see('hen', q, q.p, 1.7); return b;
   }
   name(P) { return P.k === 'ox' ? this.s.cattle.who(P.o) : P.o.name || (P.k === 'goat' ? P.o.kid ? 'Kid' : P.o.sex === 'm' ? 'Billy goat' : 'Nanny goat' : P.k === 'hen' ? P.o.k === 3 ? 'Cock' : 'Hen' : cap(P.k)); }
   /** would like something from her */

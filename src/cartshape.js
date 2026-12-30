@@ -74,12 +74,12 @@ export class CartShape {
     this.goods = new THREE.Group(); this.goods.position.y = BED; this.body.add(this.goods); this.kit = new Kit(group); this.key = '';
   }
   /** what lies on it */
-  load(G) { const key = JSON.stringify(G); if (key === this.key) return; this.key = key; heapUp(this.goods, G); }
+  load(G, low) { const key = JSON.stringify(G) + !!low; if (key === this.key) return; this.key = key; heapUp(this.goods, G, 0, low); }
 }
 
 /** goods as they are stacked: { log, wood, boards, stone, grass, fronds }. What is flat below, then stones, then whole logs with their ends over the tailboard, and the light things on top.
- * ground: the same without a cart round it, a tidy pile */
-export function heapUp(group, G, ground) {
+ * ground: the same without a cart round it, a tidy pile. low: the grass is trodden flat, somebody stands on it */
+export function heapUp(group, G, ground, low) {
   for (const m of [...group.children]) { m.geometry.dispose(); m.removeFromParent(); }
   const q = dice(907), from = BACK + .05, len = FRONT - BACK - .10, mid = from + len / 2, wood = [], put = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; group.add(o); }, count = (n, per, most) => min(most, Math.ceil((n | 0) / per)); let y = 0, tilt = 0;
   { const n = count(G.boards, 2, 60), l = 1.72, per = 5; for (let i = 0; i < n; i++) wood.push(tint(plankUv(new THREE.BoxGeometry(.168, .026, l * q.r(.93, 1)), .168, .026, l, i * 3.3), .92 + .16 * q()).rotateY(q.r(-.02, .02)).translate((i % per - (per - 1) / 2) * .180 + q.r(-.006, .006), y + .014 + (i / per | 0) * .030, mid + q.r(-.03, .03))); if (n) y += Math.ceil(n / per) * .030; }
@@ -87,7 +87,7 @@ export function heapUp(group, G, ground) {
   { const n = min(12, G.log | 0), r = .092, l = 2.62, y0 = y; if (n) tilt = atan2(max(0, .165 - y), 1.9); let k = 0, row = 0; while (k < n) { const c = min(5 - row, n - k); for (let i = 0; i < c; i++, k++) wood.push(round(r * q.r(.94, 1.04), l * q.r(.93, 1), 'z', .60 + .18 * q(), 20 + k).translate((i - (c - 1) / 2) * r * 2.1 + q.r(-.006, .006), r + row * r * 1.80, -l / 2 + q.r(-.05, .05)).rotateX(tilt).translate(0, y0, FRONT - .07)); row++; } if (n) y += r * 2 + (row - 1) * r * 1.80; }
   { const n = count(G.wood, 3, 40), r = .062, y0 = y; let k = 0, row = 0; while (k < n) { const c = min(max(1, 12 - row), n - k); for (let i = 0; i < c; i++, k++) wood.push(round(r * q.r(.82, 1.05), .92 * q.r(.86, 1), 'x', .66 + .22 * q(), 50 + k).translate(q.r(-.03, .03), r + row * r * 1.72, mid - FRONT + (i - (c - 1) / 2) * r * 2.1).rotateX(tilt).translate(0, y0, FRONT)); row++; } if (n) y += r * 2 + (row - 1) * r * 1.72; }
   if (wood.length) put(alike(wood), MAT.wood);
-  { const n = G.grass | 0; if (n) { const k = min(1, .35 + n / 40), h = .16 + .44 * min(1, n / 30); put(heap(.46, h, len * .48 * (.6 + .4 * k), 700 + (900 * k | 0), 811, [.70, .60, .25], .25, .0085).translate(0, y, mid), MAT.straw); y += h * .8; } }
+  { const n = G.grass | 0; if (n) { const k = min(1, .35 + n / 40), h = low ? .035 : .16 + .44 * min(1, n / 30); put(heap(.46, h, len * .48 * (low ? 1 : .6 + .4 * k), 700 + (900 * k | 0), 811, [.70, .60, .25], .25, .0085).translate(0, y, mid), MAT.straw); y += h * .8; } }
   { const n = count(G.fronds, 2, 14), F = []; for (let i = 0; i < n; i++) { const g = new THREE.PlaneGeometry(.52, 1.9, 4, 6).rotateX(-PI / 2), p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) - .35 * p.getX(k) ** 2 - .05 * p.getZ(k) ** 2 + .012 * noise(p.getX(k) * 9 + i, p.getZ(k) * 6)); g.computeVertexNormals(); F.push(tint(g, .82 + .3 * q()).rotateY((i % 2) * PI + q.r(-.14, .14)).translate(q.r(-.17, .17), y + .045 + i * .017, mid + q.r(-.04, .04))); } if (n) put(alike(F), MAT.leaf); }
 }
 

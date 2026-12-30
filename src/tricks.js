@@ -58,6 +58,7 @@ export class Tricks {
   bite(X) { const s = this.s, L = this.list(X) === CAT ? ['fish', 'meat', 'cooked', 'crab'] : TREAT; return L.filter(k => s.items[k] > 0).sort((a, b) => s.items[b] - s.items[a])[0]; }
   /** the same for a dog or a cat */
   pal(D, id) {
+    if (D.ride) return D.ride.of.down(D.ride);
     const s = this.s, c = this.c, L = this.list(D), T = L[id], cat = L === CAT, G = cat ? s.cats : s.dogs; if (!T || D.trick || D.st === 'held' || D.st === 'fight') return; if (D.sulk > 0) return c.note(`${D.name} isn’t listening. Not to me.`, 2400); const known = sure(D, id); let got = false;
     if (!known) { if (this.full(D)) return c.note(this.say(D), 2800); const f = this.bite(D); if (!f) return c.note(cat ? 'Not without fish, or meat.' : `${D.name} looks at my empty hands.`, 2600); s.items[f]--; D.fed = min(1, D.fed + .12); c.sound.munch(); const first = !D.tl?.[id]; got = this.lesson(D, id, T); if (first && R() < (cat ? .7 : .4)) { if (cat) { D.slow = 0; D.lashW = 1; } else { D.tilt_ = 1.6; G.woof(D, 1); } return c.note(cat ? [`${D.name} ate the fish. That was all that happened.`, `${D.name} looked at my finger.`][(R() * 2) | 0] : [`${D.name} did everything else first.`, `Nearly. That was the other one, ${D.name}.`][(R() * 2) | 0], 2600); } }
     else if (cat && R() < [.30, .22, .5, .12][D.g.k | 0]) { D.slow = 0; D.at = null; D.idle = 1.4; return c.note([`${D.name} heard me. That’s all I’ll get.`, 'Not now, apparently.', `${D.name} has decided to look at the sea.`][(R() * 3) | 0], 2400); }
