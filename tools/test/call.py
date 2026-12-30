@@ -16,7 +16,7 @@ def fn(g):
     def menu(t,who=None):
         if ev("()=>LU.pos.distanceTo(G.rider.pos)<9||A[1].pos.distanceTo(G.rider.pos)<9"): ev("()=>{const w=G.rider.pos;for(const h of [LU,A[1]])if(h.pos.distanceTo(w)<9){S.nature.end(h);h.pos.set(w.x+(h===LU?6:-9),0,w.z+17)}}"); sim(g,.3)
         down(); sim(g,.5); g.mouse.up(); sim(g,.1)
-        if who: ev("w=>[...document.querySelectorAll('#call .who button')].find(b=>b.textContent===w).click()",who)
+        if who: ev("w=>[...document.querySelectorAll('#call .who button')].find(b=>b.textContent.replace(/ [♀♂].*/,'')===w).click()",who)
         r=ev("t=>{if(S.panel!=='call')return 'NO MENU';const b=[...document.querySelectorAll('#call .grid4 button')].find(b=>b.textContent===t);b?.click();return !!b}",t); sim(g,.1); return r
     print('bow',menu('Bow'),ev("()=>LU.act&&LU.act.n")); sim(g,3.4); shot(g,'w4'); sim(g,3); print('hug',menu('Hug'),ev("()=>[S.call.H.name,LU.act&&LU.act.k+LU.act.n,A[1].act&&A[1].act.k+A[1].act.n,LU.jel,LU.motion.life.lie,LU.motion.life.lieW]"),think()); d=[]
     for i in range(16): sim(g,.5); d.append(ev("()=>LU.pos.distanceTo(G.rider.pos).toFixed(1)+' '+(LU.act?LU.act.k+(LU.act.t|0):LU.task?.k||'-')"))

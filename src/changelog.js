@@ -1,6 +1,9 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.38.2', '30 Dec 2026', 'IGPenguin', 'He or she', [
+    '♀ or ♂ next to the name on every animal’s own page and in the call menu, not only in the diary',
+  ]],
   ['v0.38.1', '30 Dec 2026', 'IGPenguin', 'Loose feathers', [
     'A bird that is hit goes limp: a last flutter, a loose neck, a wing that lies where it fell',
     'I only notice that a puppy has grown up when I see it again',

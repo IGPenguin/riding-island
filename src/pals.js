@@ -1,4 +1,5 @@
 // The page about a dog, a cat, a goat, an ox or a hen: the same button as for the horses, with the animal on it that she is looking at.
+import { sign } from './genes.js';
 import { DO } from './call.js';
 import { ARROW, sure } from './tricks.js';
 const hyp = Math.hypot, P = d => `<path d="${d}"/>`, ang = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), cap = t => t[0].toUpperCase() + t.slice(1);
@@ -21,6 +22,8 @@ export class Pals {
     const see = (k, o, p, r) => { const d = hyp(p.x - me.x, p.z - me.z); if (d > (was?.o === o ? r * 1.6 : r)) return; const e = d + (d > .5 ? ang(Math.atan2(p.x - me.x, p.z - me.z) - y) * .8 : 0) - (was?.o === o ? .5 : 0); if (e < m) { m = e; b = { k, o, p, pos: p, e }; } };
     for (const D of s.dogs.mine) if (!D.ride) see('dog', D, D.pos, 2.8); for (const D of s.cats.mine) if (!D.ride) see('cat', D, D.pos, 2.4); for (const g of c.animals().goats) if (g.friend && !g.dead && !g.ride) see('goat', g, g.pos, 2.4); for (const o of s.plains.oxen) if (o.friend && !o.dead) see('ox', o, o.pos, 3.1); for (const q of s.hens.L) if (q.tame && q.k !== 4 && !q.dead && !q.ride && q !== s.hens.held) see('hen', q, q.p, 1.7); return b;
   }
+  /** ♀ or ♂. A hen's kind says it, a parrot keeps it to itself */
+  sign(P) { const D = P.o; return P.k === 'hen' ? D.k === 4 ? '' : sign({ sex: D.k === 3 ? 'm' : 'f' }) : D.sex ? sign(D) : ''; }
   name(P) { return P.k === 'ox' ? this.s.cattle.who(P.o) : P.o.name || (P.k === 'goat' ? P.o.kid ? 'Kid' : P.o.sex === 'm' ? 'Billy goat' : 'Nanny goat' : P.k === 'hen' ? P.o.k === 3 ? 'Cock' : 'Hen' : cap(P.k)); }
   /** would like something from her */
   want(P) { return (P.k === 'dog' || P.k === 'cat') && P.o.fed < .3 ? 'food' : P.k === 'goat' && !P.o.kid && !P.o.brushed ? 'brush' : P.k === 'ox' && !this.s.cattle.tame(P.o) && (!P.o.brushed || !(P.o.ate >= 2) && this.s.cattle.food()) ? 'brush' : ''; }

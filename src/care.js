@@ -1,5 +1,6 @@
 // Looking after a horse: what it wears, what it eats, a good brushing, and what the two of them learn together.
 // All she has at first is a lasso tied into a halter. Everything else is found or made, and it goes on and off every horse one by one.
+import { sign } from './genes.js';
 import { SADDLE_ID, saddleItem } from './saddles.js';
 import { FINE_ITEMS, FINERY } from './finery.js';
 import { addLOD } from './world.js';
@@ -84,9 +85,9 @@ body.grooming .pad,body.grooming .left,body.grooming .low,body.grooming .right,b
   open(H) { const s = this.s; this.due = null; this.P = null; if (H?.lead) s.leads.free(H.lead, true); if (!H || s.panel || s.open || s.rest || s.busy > 5 || this.g) return; s.touchHorse?.(H); this.H = H; s.panel = 'care'; this.c.input.frozen = true; this.el.hidden = false; document.body.classList.add('side-open'); this.c.sound.rustle(); this.draw(); this.el.querySelector('.scroll').scrollTop = 0; H.miss = 0; }
   shut() { this.el.hidden = true; document.body.classList.remove('side-open'); this.s.panel = null; this.c.input.frozen = false; this.H = this.P = null; }
   draw() {
-    const P = this.P; this.el.classList.toggle('pal', !!P); if (P) { this.psig = this.pals.sig(P); this.el.querySelector('h2').textContent = this.pals.name(P); this.el.querySelector('.hd .hts').innerHTML = svg(FACE[P.k]); this.el.querySelector('.scroll').replaceChildren(...this.pals.page(P, this)); return; }
-    const H = this.H, s = this.s, tab = this.tab_ ??= 'Care'; this.el.querySelector('h2').textContent = H.name; this.el.querySelector('.hd .hts').innerHTML = hearts(H); this.el.querySelectorAll('.tabbar button').forEach((q, i) => { q.classList.toggle('on', TABS[i] === tab); q.classList.toggle('news', TABS[i] === 'Diary' && tab !== 'Diary' && !!H.news); q.setAttribute('aria-selected', TABS[i] === tab); });
-    { const me = this.c.me(), L = this.c.herd().filter(h => h !== H && h.tame && !h.act?.hat && hyp(h.pos.x - me.x, h.pos.z - me.z) < 7).slice(0, 4); this.el.querySelector('.who').replaceChildren(...L.map(h => { const b = this.E('button', '', h.name); b.onclick = () => { this.H = h; s.touchHorse?.(h); h.miss = 0; this.c.sound.tick(); this.draw(); }; return b; })); }
+    const P = this.P; this.el.classList.toggle('pal', !!P); if (P) { this.psig = this.pals.sig(P); this.el.querySelector('h2').textContent = `${this.pals.name(P)} ${this.pals.sign(P)}`.trim(); this.el.querySelector('.hd .hts').innerHTML = svg(FACE[P.k]); this.el.querySelector('.scroll').replaceChildren(...this.pals.page(P, this)); return; }
+    const H = this.H, s = this.s, tab = this.tab_ ??= 'Care'; this.el.querySelector('h2').textContent = `${H.name} ${sign(H)}`; this.el.querySelector('.hd .hts').innerHTML = hearts(H); this.el.querySelectorAll('.tabbar button').forEach((q, i) => { q.classList.toggle('on', TABS[i] === tab); q.classList.toggle('news', TABS[i] === 'Diary' && tab !== 'Diary' && !!H.news); q.setAttribute('aria-selected', TABS[i] === tab); });
+    { const me = this.c.me(), L = this.c.herd().filter(h => h !== H && h.tame && !h.act?.hat && hyp(h.pos.x - me.x, h.pos.z - me.z) < 7).slice(0, 4); this.el.querySelector('.who').replaceChildren(...L.map(h => { const b = this.E('button', '', `${h.name} ${sign(h)}`); b.onclick = () => { this.H = h; s.touchHorse?.(h); h.miss = 0; this.c.sound.tick(); this.draw(); }; return b; })); }
     this.el.querySelector('.scroll').replaceChildren(...this['tab' + tab](H, nature(H), H.kn ??= {}, level(H)).filter(Boolean));
   }
   E(t, c, x) { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }
