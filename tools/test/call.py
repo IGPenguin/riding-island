@@ -2,7 +2,7 @@
 import sys,os,math; sys.path.insert(0,os.path.dirname(__file__))
 import horses; from play import *
 def fn(g):
-    ev=g.evaluate; tour(g,.40); ride(g); ev(horses.SET); ev("()=>{A.forEach((h,i)=>{if(i>1)h.pos.x+=400});const w=G.rider.pos;LU.pos.set(w.x+5,0,w.z+27);LU.yaw=1;LU.tl={yes:3,rear:3,bow:3,hug:3,smile:1};A[1].pos.set(w.x-9,0,w.z+18);A[1].tl={};document.body.dataset.input='touch';S.save=()=>{}}"); sim(g,.8)
+    ev=g.evaluate; tour(g,.40); ride(g); ev(horses.SET); ev("()=>{A.forEach((h,i)=>{if(i>1)h.pos.x+=400});const w=G.rider.pos;LU.pos.set(w.x+5,0,w.z+27);LU.yaw=1;LU.tl={wait:3,heel:3,yes:3,rear:3,bow:3,hug:3,smile:1};A[1].pos.set(w.x-9,0,w.z+18);A[1].tl={wait:3,heel:3};document.body.dataset.input='touch';S.save=()=>{}}"); sim(g,.8)
     def think(): return ev("()=>document.getElementById('think').firstElementChild.textContent+' | '+document.getElementById('toast').textContent")
     b=ev("()=>{const r=document.getElementById('bWhistle').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}"); print('dots on the button',ev("()=>document.getElementById('bWhistle').className")); shot(g,'w0')
     def down(): g.mouse.move(*b); g.mouse.down(); ev("()=>{G.input.mode='touch'}")

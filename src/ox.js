@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Goat } from './goat.js';
 import { J, LEG, NAMES, FOOT, body, skinMat, dress } from './oxbody.js';
 const { sin, cos, max, min, abs, hypot, atan2, PI } = Math, rnd = Math.random, damp = THREE.MathUtils.damp, wrap = a => atan2(sin(a), cos(a));
-const RIG = { J, LEG, NAMES, FOOT, body, skinMat, dress, neck: [.545, .270], n1: [.087, .165], n2: [.068, .117], muz: [-.143, .220], rest: [.04, .02, .30], crop: [1.35, 1.66, .92], lie: .285, touch: .80, size: [.95, 1.22, 1.52, 1.86, 2.06], near: [3.4, 7.5, 15, 33], dip: .012, chew: .4, sink: .055, pace: 1.38, turn: 1.25, girth: .62, ox: 1 };
+const RIG = { male: 'ox', J, LEG, NAMES, FOOT, body, skinMat, dress, neck: [.545, .270], n1: [.087, .165], n2: [.068, .117], muz: [-.143, .220], rest: [.04, .02, .30], crop: [1.35, 1.66, .92], lie: .285, touch: .80, size: [.95, 1.22, 1.52, 1.86, 2.06], near: [3.4, 7.5, 15, 33], dip: .012, chew: .4, sink: .055, pace: 1.38, turn: 1.25, girth: .62, ox: 1 };
 export class Ox extends Goat {
   get rig() { return RIG; }
   constructor(o) { super(o); this.hop = 1e9; this.swat = rnd() * 6; this.tp = rnd() * 6; this.spot = new THREE.Vector3(); this.mad = null; this.shy = 0; }

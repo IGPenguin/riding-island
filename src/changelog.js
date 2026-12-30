@@ -1,6 +1,12 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.36.0', '30 Dec 2026', 'IGPenguin', 'Stay. Good', [
+    'Waiting and following have to be taught first: three bites each, on the horse’s Tricks page. Whoever could do it before still can',
+    'A leather bridle, out of hide, horsehair and two coins. Turns tighter and stops shorter than the braided one',
+    'The first bridle is horsehair and now looks like it',
+    'Stallions, billy goats, bulls, dogs and tomcats can be told apart from behind',
+  ]],
   ['v0.35.1', '30 Dec 2026', 'IGPenguin', 'Out of the sun', [
     'It is shady inside every building with a roof and walls, brightest at the door',
     'Shadows begin right at the hooves',

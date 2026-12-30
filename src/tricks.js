@@ -12,6 +12,8 @@ export const TRICKS = {
   bow: ['Bow', 2, 'takes a bow. I curtsied back.'], lie: ['Lie down', 2, 'lies down beside me when I ask.'], rear: ['Rear up', 2, 'stands up on two legs, like on a coin.'], side: ['Side step', 2, 'goes sideways, like a crab with manners.'], march: ['High step', 2, 'marches. There should be a band.'], round: ['Circle me', 2, 'trots once round me, and nobody is holding a rope.'],
   sit: ['Sit', 3, 'sits. Like a dog. I had to sit down too.'], dance: ['Dance', 3, 'trots on the spot, for the fun of it.'], tall: ['Stand tall', 4, 'stands up and stays up, and looks at the view.'], dead: ['Play dead', 4, 'drops dead when I say so. Very sad. Very good.'], hug: ['Hug', 3, 'puts that whole heavy head on me, and stays.'],
 };
+/** the first two things any horse learns, and no hearts are needed for them. They are asked for, not shown off */
+export const FIRST = { wait: ['Wait', 1, 'stays where I leave it. Even when I walk off.'], heel: ['Follow', 1, 'walks with me now, and nobody holds a rope.'] };
 export const DOG = {
   sit: ['Sit', 1, 'sits. On purpose, this time.'], paw: ['Shake', 1, 'shakes hands. Firmly.'], down: ['Lie down', 1, 'lies down when I ask. Mostly.'], speak: ['Speak', 1, 'has a lot to say, and says it.'], spin: ['Spin', 1, 'turns round once and waits for the applause.'],
   roll: ['Roll over', 2, 'rolls right over. Half the grass comes along.'], beg: ['Sit up', 2, 'sits up like a small gentleman.'], dead: ['Play dead', 3, 'drops dead, with one eye open.'], dance: ['Two legs', 3, 'dances on two legs. I lead.'],
@@ -49,9 +51,9 @@ export class Tricks {
   note(m, ms) { this.s.care.P || this.s.care.H ? this.c.note(m, ms) : this.c.toast(m, ms); }
   /** it is told what to do, or shown how. For a horse */
   horse(H, id) {
-    const s = this.s, c = this.c, T = TRICKS[id]; s.touchHorse?.(H); if (H.act?.k === 'trick' || H.rearT >= 0) return; if (H.jel > .5) return c.note(`${H.name} pretends not to hear me.`, 2400); const known = sure(H, id); let got = false;
+    const s = this.s, c = this.c, T = TRICKS[id] || FIRST[id]; s.touchHorse?.(H); if (H.act?.k === 'trick' || H.rearT >= 0) return; if (H.jel > .5) return c.note(`${H.name} pretends not to hear me.`, 2400); const known = sure(H, id); let got = false;
     if (!known) { if (this.full(H)) return c.note(this.say(H), 2800); if (H.fed > SATED) return c.note(`${H.name} has just eaten. No hunger, no lesson.`, 2800); const f = s.care.bait(H); if (!f) return c.note(`Not without something to eat, says ${H.name}.`, 2600); s.items[f]--; H.fed = min(1, H.fed + .02); c.sound.munch(); const first = !H.tl?.[id]; got = this.lesson(H, id, T); if (first && R() < .55) { H.motion.do(['no', 'yawn', 'shake'][(R() * 3) | 0]); return c.note([`Close. That was something else, ${H.name}.`, `${H.name} ate it and thought about it.`, 'Very nice. Not what I asked for.'][(R() * 3) | 0], 2600); } }
-    s.nature.give(H, { k: 'trick', n: id, T: 30 }); if (!got) return s.nature.kind(H, .2);
+    if (FIRST[id]) { if (H.act) s.nature.end(H); s.nature.give(H, id === 'wait' ? { k: 'stay', T: got ? 20 : 3 + 4 * H.tl[id], still: 1 } : { k: 'heel', T: got ? 60 : 6 + 5 * H.tl[id] }); } else s.nature.give(H, { k: 'trick', n: id, T: 30 }); if (!got) return s.nature.kind(H, .2);
     setTimeout(() => { s.hearts(H); c.sound.tada(false); c.note(`${H.name} ${T[2]}`, 3600); s.bond.add(H, 4, 'trick'); s.hbook.write(H, `Learned something: ${T[0].toLowerCase()}.`); s.log('trick', H.name); s.deeds.hit('trick'); if (Object.keys(TRICKS).filter(k => sure(H, k)).length > 5) s.deeds.hit('circus'); if (s.care.H) s.care.draw(); if (!s.flags.called && !this.told) { this.told = 1; setTimeout(() => c.note(c.K('Hold H to ask for it from anywhere.', 'Hold D-pad up to ask for it from anywhere.', 'The Tricks button asks for it from anywhere.'), 5200), 3900); } }, 1700);
   }
   /** what a dog or a cat works for: whatever there is most of */

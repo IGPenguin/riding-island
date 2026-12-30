@@ -1,7 +1,7 @@
 """Fly mask, rain rug, fur blanket, saddle lantern, side-pull: made on the Make page, on and off on the horse's page, what cannot be worn together, every effect in numbers, saving."""
 import sys,os; sys.path.insert(0,os.path.dirname(__file__))
 from strips import *
-IDS=['flymask','rainrug','furrug','hlantern','sidepull']; AT=dict(flymask='fy',rainrug='rg',furrug='rg',hlantern='ln',sidepull='b')
+IDS=['flymask','rainrug','furrug','hlantern','sidepull','leatherbridle']; AT=dict(flymask='fy',rainrug='rg',furrug='rg',hlantern='ln',sidepull='b',leatherbridle='b')
 # SKY pins the weather the horses feel; RUN lets n seconds pass for the body and the gear alone
 GO="""async()=>{const M=await import('/src/togs.js');window.M=M;window.FAIR={tod:.5,cloud:.05,calm:0,night:0,rain:0,gale:0,wet:0,flash:0};window.SKY=o=>{const w={...FAIR,...o},c=Object.create(S.c0??=S.c,{weather:{value:w}});S.togs.c=c;S.body.c=c;return w};window.OFFSKY=()=>{S.togs.c=S.body.c=S.c0};
  window.BARE={c:-1,b:0,s:0,k:0,ar:0,sb:0,fm:0,fs:0,fb:0,fl:0,fy:0,rg:0,ln:0};window.WEAR=o=>{LU.act=null;LU.hid={};LU.tack({...BARE,...o})};
@@ -14,7 +14,7 @@ def fn(g):
     for k in IDS:
         q=ev("""k=>{WEAR({});S.busy=0;for(const id in S.items)if(typeof S.items[id]==='number')S.items[id]=0;const n=M.TOGS[k].need;Object.assign(S.items,n);S.toggle(true);S.page('Make',k);const b=document.querySelector('#recipes .want button');b?.click();S.toggle(false);return [IT(k),Object.keys(n).map(IT),S.taken_(k)]}""",k); ok(f'made: {k}',q[0]==1 and not any(q[1]) and q[2],q)
     # on, off, and never lost or doubled
-    J("for(const k in M.TOGS)S.items[k]=1;S.items.bridle=S.items.saddle=1;WEAR({});S.horseMenu.open(LU)"); slot=dict(flymask='head',sidepull='head',rainrug='cloth',furrug='cloth',hlantern='saddle')
+    J("for(const k in M.TOGS)S.items[k]=1;S.items.bridle=S.items.saddle=1;WEAR({});S.horseMenu.open(LU)"); slot=dict(flymask='head',sidepull='head',leatherbridle='head',rainrug='cloth',furrug='cloth',hlantern='saddle')
     click="""([k,s])=>{S.horseMenu.at=s;S.horseMenu.draw();const b=[...document.querySelectorAll('#horseMenu .row')].find(b=>b.querySelector('b').textContent===M.TOGS[k].name);b.click();return [LU.tk[M.TOGS[k].at],IT(k),b.querySelector('small').textContent.length]}"""
     q=ev(click,['hlantern','saddle']); ok('no lantern without a saddle',q[0]==0 and q[1]==1,q); J("S.togs.head(LU,1);S.horseMenu.putPiece(LU,'s','saddle',true)")
     for k in IDS:

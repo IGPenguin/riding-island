@@ -258,7 +258,7 @@ export class HorseMenu {
     // left & right slot columns
     const cols = [M.querySelector('.l'), M.querySelector('.r')];
     const slotState = k => {
-      if (k === 'head') return [true, svg(T.fy ? TOG_ITEMS.flymask[1] : T.b === 2 ? TOG_ITEMS.sidepull[1] : T.b ? I.bridle : I.halter), (T.b === 2 ? 'Side-pull bridle' : T.b ? 'Bridle' : 'Rope halter') + (T.fy ? ', fly mask' : '')];
+      if (k === 'head') return [true, svg(T.fy ? TOG_ITEMS.flymask[1] : T.b === 2 ? TOG_ITEMS.sidepull[1] : T.b === 3 ? TOG_ITEMS.leatherbridle[1] : T.b ? I.bridle : I.halter), (T.b === 2 ? 'Side-pull bridle' : T.b === 3 ? 'Leather bridle' : T.b ? 'Horsehair bridle' : 'Rope halter') + (T.fy ? ', fly mask' : '')];
       if (k === 'mane') return [H.age >= 2, svg(I['m' + (hr.m || 0)]), MANES[hr.m || 0][0]];
       if (k === 'garland') return [!!H.garland, svg(I.garland), H.garland ? 'Garland' : 'nothing'];
       if (k === 'barding') return [!!T.ar, svg(T.ar ? GEAR[BARDING[T.ar].id][1] : I.barding), T.ar ? BARDING[T.ar].name : 'nothing'];
@@ -355,8 +355,8 @@ export class HorseMenu {
       const have = all || s.items.bridle > 0;
       return [
         this.row(ic(I.halter), 'Rope halter', 'My lasso, tied. Good enough to begin with.', !T.b, false, () => { s.togs.head(H, 0); this.draw(); }),
-        this.row(ic(I.bridle), 'Leather bridle', T.b === 1 || have ? this.fx(['Agility', 'Braking', 'Sliding stops']) : 'I have none. Horsehair makes one.', T.b === 1, T.b !== 1 && !have, () => { s.togs.head(H, T.b === 1 ? 0 : 1); this.draw(); }),
-        this.tog(H, 'sidepull'), this.tog(H, 'flymask'),
+        this.row(ic(I.bridle), 'Horsehair bridle', T.b === 1 || have ? this.fx(['Agility', 'Braking', 'Sliding stops']) : 'I have none. Horsehair makes one.', T.b === 1, T.b !== 1 && !have, () => { s.togs.head(H, T.b === 1 ? 0 : 1); this.draw(); }),
+        this.tog(H, 'leatherbridle'), this.tog(H, 'sidepull'), this.tog(H, 'flymask'),
         this.more('bridle'),
       ];
     }
