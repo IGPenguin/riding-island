@@ -37,7 +37,7 @@ export class Hens {
   // ---- a night goes by, or simply another morning ----
   dawn() {
     const c = this.c, s = this.s, me = c.me(); this.crowT = rr(1, 3); this.crows = 3; for (const e of this.eggs) e.t++;
-    for (const b of [...this.L]) { b.age += 1; if (b.k === CHICK && b.age >= GROW) { b.k = this.L.some(q => q.k === COCK && hyp(q.home.x - b.home.x, q.home.z - b.home.z) < 45) || rnd() < .6 ? b.breed : COCK; b.s = b.k === COCK ? 1.18 : rr(.94, 1.04); b.mum = null; b.age = 9; if (b.tame) { b.name = this.christen(b.k); this.say(`${b.name} isn’t a chick any more.`, 3); } } }
+    for (const b of this.L) b.age += b.k === CHICK ? rr(.55, 1.25) : 1; /* no two of them are ready on the same day */
     // an egg nobody took, with a rooster about: something is knocking from the inside
     for (const e of [...this.eggs]) if (e.wild === undefined && e.t >= HATCH * 2 && this.L.length < MAX && rnd() < .75 && this.L.some(q => q.k === COCK && hyp(q.p.x - e.x, q.p.z - e.z) < 60)) { const mum = this.L.filter(b => b.k < 3).sort((a, b) => hyp(a.home.x - e.x, a.home.z - e.z) - hyp(b.home.x - e.x, b.home.z - e.z))[0], m = mum && hyp(mum.home.x - e.x, mum.home.z - e.z) < 12 ? mum : null; this.eggs.splice(this.eggs.indexOf(e), 1); for (let i = 0; i < e.n && this.L.length < MAX; i++) this.make(CHICK, (e.box === undefined || !m ? e.x : m.home.x) + rr(-.2, .2), (e.box === undefined || !m ? e.z : m.home.z) + rr(-.2, .2), { home: m ? m.home : { x: e.x, z: e.z }, mum: m, tame: m?.tame || 0, breed: (rnd() * 3) | 0 }); if (hyp(e.x - me.x, e.z - me.z) < 45 || m?.tame) { s.log('chicks', e.n); s.flag('hatched'); this.say(e.n > 1 ? 'Something in the nest is peeping. Several somethings!' : 'Something in the nest is peeping!', 4); } }
     for (const b of this.L) if (b.k < 3 && !b.dead && b.wn === undefined && !(b === this.held) && (b.tame || rnd() < .4)) this.lay(b); s.dirty = true;
@@ -101,7 +101,15 @@ export class Hens {
     b.t += dt; if ((b.at -= dt) < 0) { b.at = this.fond > .5 ? rr(2, 5) : rr(.7, 2.4); b.look = this.fond > .5 ? rr(-.3, .3) : rr(-1.2, 1.2); if (rnd() < .22) c.sound.cluck(.5, 1); } b.turn = damp(b.turn, b.look, 9, dt); b.nod = damp(b.nod, .05 + .05 * sin(b.t * 1.7) + .30 * (this.fond || 0), 6, dt); F.put(b.p, b.yaw, ride ? -.04 : .02, ride ? 0 : .06, b.ph, b.amp, b.fold, .22, b.nod, b.turn, 0, 0, b.s);
   }
   // ---- all day long ----
+  /** some time in the day, each on its own. She hears of it when she sees it */
+  growing(dt) {
+    const me = this.c.me(); if (this.toldT > 0) this.toldT -= dt; for (const b of this.L) {
+      if (b.dead) continue; if (b.k === CHICK && b.age >= GROW && b !== this.held && !b.ride && !b.snatch && (b.due = (b.due ?? rr(20, 1500)) - dt) < 0) { b.k = this.L.some(q => q.k === COCK && hyp(q.home.x - b.home.x, q.home.z - b.home.z) < 45) || rnd() < .6 ? b.breed : COCK; b.s = b.k === COCK ? 1.18 : rr(.94, 1.04); b.mum = null; b.age = 9; this.s.dirty = true; if (b.tame) { b.name = this.christen(b.k); b.news = 1; } }
+      if (b.news && !(this.toldT > 0) && hyp(b.p.x - me.x, b.p.z - me.z) < 9 && this.c.playing() && !this.s.panel) { b.news = 0; this.toldT = 25; this.say(`${b.name} isn’t a chick any more.`, .4); }
+    }
+  }
   update(dt, t) {
+    this.growing(dt);
     const yard = this.s.standing?.barter.yard; if (!this.L.length && yard) { for (const f of this.F) f.begin(); yard.hens(this, dt); for (const f of this.F) f.done(); }
     const s = this.s, c = this.c, W = c.weather; if (!this.L.length) return; const tod = W.tod, was = this.was; this.was = tod; if (was !== null && (was < .27 || was > .72) && tod >= .27 && tod < .5) this.dawn(); if (this.feast > 0) this.feast -= dt;
     const me = c.me(), cam = c.camera.position, mover = c.mode() === 'ride' ? c.horse() : c.rider, sp = abs(mover.speed || 0), ride = c.mode() === 'ride', night = W.night > .62, F = this.F; for (const f of F) f.begin();

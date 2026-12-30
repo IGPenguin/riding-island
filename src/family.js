@@ -41,7 +41,7 @@ export class Family {
   loose(H) { this.mine.delete(H); const L = H.motion.life; if (L.rise) { L.rise = null; L.lieW = 0; } if (L.flatW) L.lieW = 0; L.flatW = L.nurseW = L.swayW = L.sp = L.wagW = L.lapY = L.lickW = L.longW = L.alertW = L.sniff = L.nap = 0; H.sulk = 0; H.pivot = 0; if (L.act?.k === 'paw') L.act.end = 1; }
   // ---- in foal ----
   /** a night in one pen or one stable, both well fed */
-  expect(m, f) { m.exp = { n: 0, f: f.id, sex: R() < .5 ? 'f' : 'm', g: cross(m.g, f.g), tr: bornWith(m.tr, f.tr), ch: takesAfter(m, f), k: 0, d: this.s.diary.page.n + 1 }; }
+  expect(m, f) { const g = cross(m.g, f.g); m.exp = { n: 0, f: f.id, sex: R() < .5 ? 'f' : 'm', g, tr: g.Z === 'ZZ' ? 'zebra' : bornWith(m.tr, f.tr), ch: takesAfter(m, f), k: 0, d: this.s.diary.page.n + 1 }; }
   descent(M) { const e = M.exp; return { sex: e.sex, g: e.g, tr: e.tr, ch: e.ch, tame: true, dam: M.id, sire: e.f, name: LITTLE }; }
   /** those whose time came while she was asleep */
   night() {

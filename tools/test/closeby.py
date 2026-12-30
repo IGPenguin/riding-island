@@ -13,5 +13,11 @@ def learn(g):
     r=g.evaluate("""()=>{const G=__game,S=G.surv,Q=S.tricks;S.hushed=1;const know=()=>{S.call.H=LU;S.call.L=[LU];S.call.draw();return [...S.call.el.querySelectorAll('.cap')].map(e=>e.textContent)};LU.tl={};const a=know();S.items.apple=9;let n=0;for(;n<9&&!((LU.tl.wait||0)>2.99);n++){LU.fed=.4;LU.ln=null;LU.act=null;LU.jel=0;Q.horse(LU,'wait')}const b=know();S.call.shut();S.call.pick('wait',LU);return [a,n,S.items.apple,b,LU.act?.k]}""")
     ok('Wait and Follow are not there until they are taught','Wait' not in r[0] and 'Follow' not in r[0] and 'Come' in r[0],r[0]); ok('three bites, then it can be asked for',r[1]==3 and r[2]==6 and 'Wait' in r[3] and 'Follow' not in r[3] and r[4]=='stay',r[1:])
     r=g.evaluate("()=>{const S=__game.surv,L=q=>[...__game.herd,...S.dogs.L,...S.cats.L].filter(q);return [L(X=>X.male&&X.sex!=='m').length,L(X=>X.sex==='m'&&X.age>=3&&!X.male).length,L(X=>X.male).length]}"); ok('only grown males, and all of them',r[0]==0 and r[1]==0 and r[2]>0,r)
-def both(g): go(g); learn(g)
+def chicks(g):
+    r=g.evaluate("""()=>{const G=__game,H=G.surv.hens,me=G.rider.pos,S=G.surv,L=[],said=[],say=H.say;H.say=t=>said.push(t);for(let i=0;i<5;i++)L.push(H.make(4,me.x+200+i,me.z,{tame:1,home:{x:me.x+200,z:me.z}}));const when=[];let n=0;for(let d=0;d<7;d++){H.dawn();for(let i=0;i<180;i++){H.growing(10);n+=10;L.forEach((b,j)=>{if(b.k!==4&&!when[j])when[j]=n})}}const far=said.length;L.forEach(b=>b.p.set(me.x+2,me.y,me.z));for(let i=0;i<30;i++)H.growing(10);H.say=say;for(const b of L)H.L.splice(H.L.indexOf(b),1);return [when.sort((a,b)=>a-b),far,said.length]}""")
+    w=r[0]; ok('chicks grow up one by one',len(w)==5 and None not in w and len(set(w))>=4 and w[-1]-w[0]>600,w); ok('she hears of it when she sees them, not before',r[1]==0 and r[2]==5,r)
+def shovel(g):
+    r=g.evaluate("""()=>{const G=__game,S=G.surv,F=S.farm,R=G.rider,o=[],w=F.worms;let k=0;F.worms=()=>k++;const run=f=>{k=0;S.busy=0;f();for(let i=0;i<120;i++)G.step(1/30);return k};S.tool='shovel';S.items.shovel=1;const d={x:R.pos.x+1,z:R.pos.z};F.D.push(d);const a=S.items.dung|0;o.push(run(()=>F.scoop(d)),(S.items.dung|0)-a);o.push(run(()=>S.spade(R.pos.x+1,R.pos.z,()=>{})));F.worms=w;return o}""")
+    ok('worms come out of the ground, not out of the muck',r==[0,1,1],r)
+def both(g): go(g); learn(g); chicks(g); shovel(g)
 run(both,390,664); done()

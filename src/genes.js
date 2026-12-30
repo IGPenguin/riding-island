@@ -1,7 +1,7 @@
 // Coat colour inheritance. Each animal carries two copies of every gene; a foal gets one from each parent at random.
 // Horses use the real loci: Extension, Agouti, Cream, Dun, Grey and Tobiano.
 const ORDER = 'EADGCTWBSPZena'.split(''), sortPair = (a, b) => ORDER.indexOf(a) <= ORDER.indexOf(b) && !(a >= 'a' && b < 'a') ? a + b : b + a;
-export const cross = (m, f, r = Math.random) => { const g = Object.fromEntries([...new Set([...Object.keys(m), ...Object.keys(f)])].map(k => [k, sortPair((m[k] || 'nn')[r() < .5 ? 0 : 1], (f[k] || 'nn')[r() < .5 ? 0 : 1])])); if (g.Z === 'ZZ') g.Z = 'Zn'; /* there is only one zebra */ return g; };
+export const cross = (m, f, r = Math.random) => { const g = Object.fromEntries([...new Set([...Object.keys(m), ...Object.keys(f)])].map(k => [k, sortPair((m[k] || 'nn')[r() < .5 ? 0 : 1], (f[k] || 'nn')[r() < .5 ? 0 : 1])])); if (g.Z === 'ZZ' && !(m.Z === 'ZZ' && f.Z === 'ZZ')) g.Z = 'Zn'; /* only two zebras have a zebra */ return g; };
 const cnt = (g, k, a) => (g[k]?.[0] === a) + (g[k]?.[1] === a), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), hex = h => [1, 3, 5].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
 /** horse genes + age (0 newborn .. 3 adult) -> name and linear colours */
 export function horseCoat(g, age = 3) {
@@ -11,7 +11,7 @@ export function horseCoat(g, age = 3) {
   let [name, body, pts, hair] = T; body = hex(body); pts = hex(pts); hair = hex(hair);
   if (dun) { body = mix(body, hex(base === 'black' ? '#a09a92' : '#cdb287'), cr > 1 ? .15 : .52); name = { Chestnut: 'Red dun', Bay: 'Bay dun', Black: 'Grullo', Palomino: 'Dunalino', Buckskin: 'Dunskin' }[name] || name + ' dun'; if (red && !cr) pts = hex('#7e3d1c'); }
   const born = name, k = grey ? Math.min(1, age / 3) : 0; if (tob) name = name + ' pinto'; if (grey) name = k >= 1 ? `White (born ${born.toLowerCase()}${tob ? ' pinto' : ''})` : k > 0 ? `${name}, turning grey` : name;
-  if (zeb) name += ', striped'; return { name, zeb: zeb * .42, body, pts, hair: mix(hair, [.86, .83, .76], k), grey: k, dun: dun && cr < 2 ? 1 : 0, tob: tob ? 1 : 0, points: red ? .25 : 1 };
+  if (zeb) name = `Zorse, ${name.toLowerCase()}`; return { name, zeb: zeb * .42, body, pts, hair: mix(hair, [.86, .83, .76], k), grey: k, dun: dun && cr < 2 ? 1 : 0, tob: tob ? 1 : 0, points: red ? .25 : 1 };
 }
 /** what a breeder would like to know: recessive or hidden genes */
 export function carries(g) { const o = [], red = !cnt(g, 'E', 'E'); if (cnt(g, 'E', 'E') === 1) o.push('red'); if (cnt(g, 'A', 'A') === 1 && !red) o.push('black'); if (red && cnt(g, 'A', 'A')) o.push('hidden bay'); if (!red && !cnt(g, 'A', 'A') && cnt(g, 'C', 'C') === 1) o.push('cream'); if (cnt(g, 'G', 'G') && cnt(g, 'C', 'C')) o.push('cream'); if (cnt(g, 'G', 'G') && cnt(g, 'D', 'D')) o.push('dun'); return o; }

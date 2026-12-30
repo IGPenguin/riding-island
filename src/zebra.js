@@ -1,4 +1,4 @@
-// The one zebra. Faster than any horse and higher over a jump, and not in the least impressed: harder to rope, harder to sit, and it stops when it has had enough.
+// The zebras: a stallion, and far away from him a mare. Faster than any horse and higher over a jump, and not in the least impressed: harder to rope, harder to sit, and it stops when it has had enough.
 // All of that wears off with hearts and lessons. Its foals with horses are born with a few stripes on neck and legs.
 import { height, offshore, fresh, CONE } from './island.js';
 import { grassAt } from './world.js';
@@ -16,7 +16,7 @@ export const isZebra = H => H?.g?.Z === 'ZZ';
 export const stubborn = (H, hearts, taught) => isZebra(H) ? max(0, min(1, 1.0 - .26 * hearts - .60 * taught)) : 0;
 export const SAYS = ['NAME has stopped. There’s nothing here. That’s why, I think.', 'NAME would like to know who decided this.', 'No, says NAME, and looks at a bush.', 'NAME is counting its stripes. I wait.', 'We were going that way. NAME wasn’t.'];
 /** where it is found: open grass, a long way from the beach she woke up on */
-export function whereabouts(from) { const q = dice(4177); let best = null, b = -1e9; for (let i = 0; i < 1500; i++) { const x = -620 + q() * 1100, z = -470 + q() * 940; if (offshore(x, z) > -40 || fresh(x, z) < 14 || hypot(x, z) < CONE.R + 40 || grassAt(x, z) < .6 || pathAt(x, z) > .05 || reserved(x, z, 8) || abs(height(x + 4, z) - height(x - 4, z)) + abs(height(x, z + 4) - height(x, z - 4)) > 2) continue; const d = min(620, hypot(x - from[0], z - from[1])) + q() * 90; if (d > b) { b = d; best = [x, z]; } } return best; }
+export function whereabouts(from, other) { const q = dice(4177); let best = null, b = -1e9; for (let i = 0; i < 1500; i++) { const x = -620 + q() * 1100, z = -470 + q() * 940; if (offshore(x, z) > -40 || fresh(x, z) < 14 || hypot(x, z) < CONE.R + 40 || grassAt(x, z) < .6 || pathAt(x, z) > .05 || reserved(x, z, 8) || abs(height(x + 4, z) - height(x - 4, z)) + abs(height(x, z + 4) - height(x, z - 4)) > 2) continue; const d = min(620, hypot(x - from[0], z - from[1]), other ? hypot(x - other[0], z - other[1]) : 1e9) + q() * 90; if (d > b) { b = d; best = [x, z]; } } return best; }
 /** the pattern, on the animal as it was modelled: metres, hooves at 0, withers at 1.6, nose in front. zNeck: along the neck, the same for coat and mane */
 export const STRIPES = `
 float zNeck(float s,float sd){return -42.6-s*58.+.8*sin(s*17.+sd)+.45*sin(s*39.+sd*2.);}
@@ -50,12 +50,17 @@ vec2 stripes(vec3 b,float n1,float n2,float sd){
 /** she sees it for the first time, and what it does with her afterwards */
 export class Zebra {
   constructor(s) { this.s = s; this.t = 1; }
-  get H() { return this.s.c.herd().find(isZebra); }
+  /** the one the story is about: hers, or else the nearest */
+  get H() { const me = this.s.c.me(), d = h => hypot(h.pos.x - me.x, h.pos.z - me.z), L = this.s.c.herd().filter(isZebra); return L.find(h => h.tame) || L.sort((a, b) => d(a) - d(b))[0]; }
+  /** the other one, still wild and full grown */
+  get mate() { const H = this.H; return H?.tame ? this.s.c.herd().find(h => isZebra(h) && h.wild && h.sex !== H.sex && h.age >= 3) : null; }
   update(dt) {
     if ((this.t -= dt) > 0) return; this.t = .6; const s = this.s, c = s.c, H = this.H; if (!H || !c.playing() || s.panel || s.open || s.rest) return; const me = c.me(), d = hypot(H.pos.x - me.x, H.pos.z - me.z), say = (k, m) => { if (s.flags[k]) return false; s.flag(k); c.toast(m, 4600); return true; };
     if (H.wild && !s.flags.zebra1 && s.diary.page.n >= 4 && !s.flags.zebra0 && d > 150 && c.playing() && c.weather.night < .2 && !(s.dogs?.raid) && say('zebra0', 'Hoofprints, narrower than ours. And on the thorn a hair, half black, half white.')) { s.pointer.at('wf', H.pos.x, H.pos.z, { up: 2, r: 30, T: 90 }); return; }
     if (H.wild && d < 85 && say('zebra1', 'That horse has stripes. It’s looking at me as if I were the odd one.')) { s.log('zebra'); s.pointer.at('wf', H.pos.x, H.pos.z, { up: 2, r: 6, T: 40 }); return; }
     if (H.tame && level(H) === 5 && d < 30 && say('zebradye', `I know every one of ${H.name}’s stripes now. With some charcoal I could paint them.`)) return;
+    { const M = this.mate, e = M ? hypot(M.pos.x - me.x, M.pos.z - me.z) : 0; if (M && e < 85 && say('zebra4', `Another one. ${M.sex === 'f' ? 'A mare' : 'A stallion'}. ${H.name} isn’t the last of the stripes.`)) { s.pointer.at('wf', M.pos.x, M.pos.z, { up: 2, r: 6, T: 40 }); return; }
+      if (M && s.flags.zebra2 && d < 30 && !(c.weather.night > .2) && level(H) > 0 && say('zebra3', `${H.name} barks at the horizon, like a small dog. Far away somebody barks back.`)) { s.pointer.at('wf', M.pos.x, M.pos.z, { up: 2, r: 30, T: 90 }); return; } }
     if (H.tame && s.flags.zebra1 && say('zebra2', 'A zebra. Mine. It hasn’t agreed to that yet.')) return;
   }
 }
