@@ -1,6 +1,9 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.34.1', '30 Dec 2026', 'IGPenguin', 'Coins in every chest', [
+    'Every pirate chest holds gold on top of what else lies in it. Mostly a handful or two, and one in twelve is properly heavy',
+  ]],
   ['v0.34.0', '30 Dec 2026', 'IGPenguin', 'I can always say no', [
     'The pirates would buy a horse, too. I can always say no',
     'A mare and the foal that still drinks go together, or not at all',

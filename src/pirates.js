@@ -27,6 +27,8 @@ const HOARD = ['cutlass', 'scimitar', 'machete', 'kukri', 'rapier', 'pike', 'boa
 const REGAL = ['goldscimitar', 'royalsword'];
 /** how many finds lie in one chest */
 const CHEST = 4;
+/** the coins on top: mostly a handful or two, now and then a proper purse, and one chest in twelve is heavy */
+export const purse = r => 6 + Math.floor(r() ** 2 * 25) + (r() < 1 / 12 ? 20 + Math.floor(r() * 21) : 0);
 const EXCLUSIVE = ['skullbandana', 'neckbandanaskull', 'eyepatch', 'earring', 'plume_tricorn', 'bandolier', 'sailorshirt'];
 const CHEST_CLOTHES = [...EXCLUSIVE, 'tricorn', 'corsaircoat', 'pirateboots', 'headsash', 'sash', 'bandana', 'neckbandanablack', 'neckbandanared', 'braidsash', 'silverbelt', 'leathervest', 'ridingcoat'];
 /** what else somebody of this trade may carry */
@@ -165,8 +167,8 @@ export class Pirates {
     if (this.s.standing?.returned(x, y, z)) return;
     const s = this.s, c = this.c, L = this.hoard(), out = [], draw = l => { if (l.length) out.push(...L.splice(L.indexOf(pick(l)), 1)); }; draw(L.filter(q => !q.horse)); draw(L.filter(q => q.horse)); while (out.length < CHEST && L.length) draw(L); const got = out.map(q => { this.found.add(q.id); if (q.wear) return this.giveCloth(q.id); s.add(q.id, 1); return q.name; });
     { const q = chestSaddle(s, rnd); if (q) got.push(q.name); }
-    const gold = 3 + Math.round(12 * max(0, s.ward.k('luck'))) + ((rnd() * 5) | 0) + (CHEST - out.length) * 5; if (out.some(q => q.jewel || q.fine)) { const B = s.bird; if (B?.friend && B.st !== 'none') setTimeout(() => B.squawk('Shiny!'), 1800); } if (out.some(q => q.jewel) && out.some(q => q.fine)) this.once('jewel', 'Real gold. One thing for me, and one for whoever carries me.', 4600); if (!L.some(q => q.jewel || q.fine)) s.deeds.hit('crownjewels');
-    s.add('bolts', 8); s.add('bandage', 2); s.add('cloth', 2); s.add('gold', gold); c.fx.burst(x, y + .5, z, 18, true); c.toast(`${got.length ? got.join(', ') + ', ' : ''}${gold} gold, bolts, bandages and cloth. Somebody will miss this.`, 4200);
+    const gold = purse(rnd) + Math.round(12 * max(0, s.ward.k('luck'))) + (CHEST - out.length) * 5; if (out.some(q => q.jewel || q.fine)) { const B = s.bird; if (B?.friend && B.st !== 'none') setTimeout(() => B.squawk('Shiny!'), 1800); } if (out.some(q => q.jewel) && out.some(q => q.fine)) this.once('jewel', 'Real gold. One thing for me, and one for whoever carries me.', 4600); if (!L.some(q => q.jewel || q.fine)) s.deeds.hit('crownjewels');
+    s.add('bolts', 8); s.add('bandage', 2); s.add('cloth', 2); s.add('gold', gold); c.fx.burst(x, y + .5, z, 18, true); c.toast(`${got.length ? got.join(', ') + ', ' : ''}${gold} gold, bolts, bandages and cloth. ${gold > 35 ? 'I needed both hands for the coins' : 'Somebody will miss this'}.`, 4200);
   }
   giveCloth(id) { const s = this.s; s.items[id] = 1; (s.ward.news ??= new Set()).add(id); s.ward.tell?.(); s.dirty = true; return WEAR[id]?.[1] || id; }
 
