@@ -1,4 +1,4 @@
-// What the people with the brown sail think of her: one number for all of them, kept over the raids. Everything they do or let her do hangs on its step.
+// What the people with the black sail think of her: one number for all of them, kept over the raids. Everything they do or let her do hangs on its step.
 // Read it with step and at(), move it with add(points, why). The talk is in parley.js, the trade in barter.js.
 import { WEAPONS, isBow, isCrossbow } from './weapons.js';
 import { Parley } from './parley.js';
@@ -123,7 +123,7 @@ export class Standing {
   /** one row, once she has met them */
   row(box) {
     let e = $('dCrew'); if (!e) { e = document.createElement('div'); e.id = 'dCrew'; const st = document.createElement('style'); st.textContent = '#dCrew{margin:16px 0 20px;padding:0 0 0 14px;border-left:2px solid currentColor;line-height:24px;text-wrap:pretty}#dCrew[hidden]{display:none}#dCrew small{display:block;font-size:15px;line-height:20px;opacity:.72}'; document.head.append(st); box.append(e); }
-    e.hidden = !this.s.done.raided || !(this.last || this.s.flags.pir_sail || this.s.flags.pir_seen); if (e.hidden) return; const l = document.createElement('small'); l.textContent = WHY[this.last] ? `Last of all: ${WHY[this.last]}` : ''; e.replaceChildren(`The brown sail. ${this.word}`, l);
+    e.hidden = !this.s.done.raided || !(this.last || this.s.flags.pir_sail || this.s.flags.pir_seen); if (e.hidden) return; const l = document.createElement('small'); l.textContent = WHY[this.last] ? `Last of all: ${WHY[this.last]}` : ''; e.replaceChildren(`The black sail. ${this.word}`, l);
   }
   // ---- kept ----
   data() {

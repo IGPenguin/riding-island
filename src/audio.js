@@ -56,6 +56,8 @@ export class Sound {
   swell(k) { this.band?.swell(k); }
   /** drums while strangers are about: 0..1, and whether they have seen her */
   raid(k, fast) { this.band?.raid(k, fast); }
+  /** and what is played when she talks to them */
+  meet(...a) { this.band?.meet(...a); }
   tone(f1, f2, dur, vol, type = 'sine', at = 0, pan = 0, far = 0) { if (!this.ctx || !(vol > .0004)) return; const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); this.out(g, pan, far); o.start(t); o.stop(t + dur + .05); }
   hoof(surface, v, vol = 1) { const k = (.16 + Math.min(1, v / 9) * .30) * vol; if (surface === 'water') { this.burst(1400, .22, k * .8, 'bandpass', .6, 500); this.burst(240, .10, k); } else { this.burst(surface === 'sand' ? 190 : 330, .11, k * 1.3); this.tone(surface === 'sand' ? 78 : 105, 46, .09, k * .8); } }
   whistle() { this.tone(1500, 2350, .22, .10, 'sine', 0, 0, .7); this.tone(2350, 1650, .30, .11, 'sine', .24, 0, .9); }

@@ -12,7 +12,7 @@ export class Parley {
   // ---- who, and may she ----
   may(r) { const q = r.par; return /march|bury|camp/.test(r.phase) && !q.talked && !q.warned && !q.mate && (this.st.step > -2 || q.truce) && this.st.ashore(r).some(p => !p.ranged); }
   /** the one who was friendly before, or whoever is nearest and has a hand free */
-  mouth(r, me) { const D = p => hypot(p.pos.x - me.x, p.pos.z - me.z) + (p.lug ? 9 : 0) + (p.digging ? 2 : 0), L = this.st.ashore(r).filter(p => !p.alerted), pal = r.crew[r.par.pal ?? -1]; if (L.includes(pal) && D(pal) < 16) return pal; return L.filter(p => !p.ranged).sort((a, b) => D(a) - D(b))[0] || null; }
+  mouth(r, me) { const D = p => hypot(p.pos.x - me.x, p.pos.z - me.z) + (p.lug ? 9 : 0) + (p.digging ? 2 : 0) + (p.torch?.on ? 3 : 0), L = this.st.ashore(r).filter(p => !p.alerted), pal = r.crew[r.par.pal ?? -1]; if (L.includes(pal) && D(pal) < 16) return pal; return L.filter(p => !p.ranged).sort((a, b) => D(a) - D(b))[0] || null; }
   /** clothes give it away more often than not */
   temper(p) {
     if (p.temper) return p.temper; const w = JSON.stringify(p.look?.w || {}), hint = /plume|corsair|"ring"/.test(w) ? 'vain' : /skull/.test(w) ? 'superstitious' : /silver|bandolier/.test(w) ? 'greedy' : /striped/.test(w) ? 'homesick' : 'bored', q = this.s.pirates.raid?.par, last = this.heard.at(-1)?.split(':')[0], L = TEMPERS.filter(k => k !== last);

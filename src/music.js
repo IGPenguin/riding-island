@@ -1,5 +1,6 @@
 // Quiet music, made up as it goes: plucked strings over soft chords, one small tune per piece, then a rest.
 // The hour picks the key, the pace and the instruments; rain thins it out; a gallop brings the drums.
+import { Shanty } from './shanty.js';
 const hz = m => 440 * 2 ** ((m - 69) / 12), pick = (r, a) => a[(r() * a.length) | 0];
 const MOODS = {
   morning: { bpm: 76, root: 55, scale: [0, 2, 4, 7, 9], chords: [[0, 4, 7, 11], [-3, 0, 4, 7], [5, 9, 12, 16], [2, 7, 9, 14]], lead: 'harp', pad: .5, rest: [18, 34], dense: .62, hi: 12 },
@@ -42,8 +43,10 @@ export class Band {
   }
   /** something big is happening: start at once if it was quiet, and bring in low strings and a driving bass */
   swell(k) { this.swT = k; if (k && !this.next) this.wait = .05; }
-  /** a brown sail: the tune breaks off and somebody drums, far away. 0: nobody any more, and it stays quiet for a while. fast: they have seen her */
+  /** a black sail: the tune breaks off and somebody drums, far away. 0: nobody any more, and it stays quiet for a while. fast: they have seen her */
   raid(k, fast) { if (k && !this.rdT) { this.next = null; this.rt = this.c.currentTime + 1.2; this.rb = 0; } if (!k && this.rdT) this.wait = 14; this.rdT = k; this.fast = fast; }
+  /** face to face with them: '' nobody, 'wary', 'merry' (shanty.js) */
+  meet(...a) { if (!this.sh && !a[0]) return; (this.sh ??= new Shanty(this)).set(...a); }
   /** oars: a long stroke, an answer, and now and then a stick on the rim */
   oars(now) {
     if (this.rt < now - 1) this.rt = now + .1; const w = this.rd; while (this.rt < now + .22) { const k = this.rb++ % 16, t = Math.max(now, this.rt + (this.r() - .5) * .016), e = k % 8, v = e === 0 ? 1 : e === 3 ? .42 : e === 4 && this.fast ? .8 : e === 6 && k > 8 ? .55 : 0; this.rt += this.fast ? .27 : .40;
@@ -53,7 +56,7 @@ export class Band {
   /** call every frame; schedules a fifth of a second ahead */
   update({ tod, rain = 0, speed = 0, playing = true }, dt) {
     if (this.off) return; const c = this.c, now = c.currentTime; this.gal += ((speed > 6 ? 1 : 0) - this.gal) * Math.min(1, dt * 1.2); this.sw += (this.swT - this.sw) * Math.min(1, dt * .8);
-    this.rd = (this.rd || 0) + ((playing && this.rdT || 0) - (this.rd || 0)) * Math.min(1, dt * .5); if (this.rd > .02) this.oars(now); if (this.rdT) { this.wait = 14; return; }
+    this.rd = (this.rd || 0) + ((playing && this.rdT || 0) - (this.rd || 0)) * Math.min(1, dt * .5); if (this.rd > .02) this.oars(now); if (this.sh?.update(dt)) { this.next = null; this.wait = 6; return; } if (this.rdT) { this.wait = 14; return; }
     if (!this.next) { if (!playing) return; this.wait -= dt * (speed > 6 ? 2 : 1); if (this.wait > 0) return; this.next = this.compose(moodAt(tod), rain); this.t0 = now + .15; this.beat = 0; }
     const P = this.next, end = now + .22; while (P.i < P.ev.length && this.t0 + P.ev[P.i].b * P.bar < end) { const e = P.ev[P.i++], t = this.t0 + e.b * P.bar; if (t > now - .05) e.f(Math.max(t, now)); }
     while (this.t0 + this.beat * P.bar / 8 < end && this.beat < P.len * 8) { const k = this.beat++ % 8, t = Math.max(now, this.t0 + (this.beat - 1) * P.bar / 8), g = this.gal; if (g > .15) { this.hit(t, 6200, .8, .05, (k % 2 ? .020 : .034) * g); if (k === 0 || k === 3 || k === 4) this.drum(t, k === 4 ? 98 : 74, .15 * g); if (k === 6) this.drum(t, 130, .08 * g); }

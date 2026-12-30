@@ -16,10 +16,10 @@ export const embers = r => { const m = new THREE.Mesh(new THREE.CircleGeometry(r
       void main(){float d=length(p)/R,c=n(p*26.)*.6+n(p*61.)*.4,b=n(p*5.+vec2(uTime*.5,-uTime*.35)),g=smoothstep(.36,.70,c+b*.28-.10-d*.22)*smoothstep(1.,.55,d);gl_FragColor=vec4(mix(vec3(1.3,.12,.01),vec3(3.,1.1,.16),g*b*1.5),g*k);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); m.renderOrder = 3; return m; };
 export class Lights {
   constructor(group) { this.L = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ff9a48', 0, 28, 1.12) /* a soft fall: nothing next to the fire burns out to white */; group.add(l); return l; }); this.src = []; }
-  /** one more light this frame: position, strength (a campfire is 1) */
-  add(x, y, z, k) { this.src.push({ x, y, z, k }); }
+  /** one more light this frame: position, strength (a campfire is 1). late: somebody else's, it waits until hers and every fire close by have a lamp */
+  add(x, y, z, k, late = 0) { this.src.push({ x, y, z, k, late }); }
   update(t, cam, night) {
-    const s = this.src.sort((a, b) => ((a.x - cam.x) ** 2 + (a.z - cam.z) ** 2) / a.k - ((b.x - cam.x) ** 2 + (b.z - cam.z) ** 2) / b.k); this.L.forEach((l, i) => { const q = s[i]; if (!q) { l.intensity = 0; return; } const f = .82 + .13 * Math.sin(t * 9.1 + i * 2) * Math.sin(t * 3.7 + i) + .09 * Math.sin(t * 23 + 1 + i) + .06 * Math.sin(t * 41 + i * 3); /* it jumps about a little, as a flame does, and the shade with it */ l.position.set(q.x + .05 * Math.sin(t * 7.3 + i), q.y + .5 + .06 * Math.sin(t * 11 + i), q.z + .05 * Math.cos(t * 6.1 + i)); l.intensity = q.k * 12.5 * f * (.22 + 1.15 * night); });
+    for (const q of this.src) q.late = q.late || (q.x - cam.x) ** 2 + (q.z - cam.z) ** 2 > 2500 ? 1 : 0; const s = this.src.sort((a, b) => a.late - b.late || ((a.x - cam.x) ** 2 + (a.z - cam.z) ** 2) / a.k - ((b.x - cam.x) ** 2 + (b.z - cam.z) ** 2) / b.k); this.L.forEach((l, i) => { const q = s[i]; if (!q) { l.intensity = 0; return; } const f = .82 + .13 * Math.sin(t * 9.1 + i * 2) * Math.sin(t * 3.7 + i) + .09 * Math.sin(t * 23 + 1 + i) + .06 * Math.sin(t * 41 + i * 3); /* it jumps about a little, as a flame does, and the shade with it */ l.position.set(q.x + .05 * Math.sin(t * 7.3 + i), q.y + .5 + .06 * Math.sin(t * 11 + i), q.z + .05 * Math.cos(t * 6.1 + i)); l.intensity = q.k * 12.5 * f * (.22 + 1.15 * night); });
     const a = s[0], u = sky.uLamp.value; a ? u.set(a.x, a.y, a.z, a.k * (.15 + 1.0 * night) * (.9 + .1 * Math.sin(t * 13))) : u.set(0, -99, 0, 0); this.src = [];
   }
 }

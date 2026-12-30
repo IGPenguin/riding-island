@@ -8,11 +8,12 @@ import { LOOKS } from './clothes.js';
 import { BARDING } from './barding.js';
 import { Crew, anybody, worn } from './crew.js';
 import { moveOf } from './crewmove.js';
-import { longboat, oar, chest as makeChest, mound as makeMound, pole, campfire, LONG, FLOOR, THWART } from './sloop.js';
+import { longboat, oar, chest as makeChest, mound as makeMound, pole, campfire, LONG, FLOOR, THWART, RIG } from './sloop.js';
 import { ropeMat } from './tack.js';
 import { PUFF } from './fxparts.js';
 import { JEWELS } from './jewels.js';
 import { BURIED, has as onHorse } from './finery.js';
+import { Torches } from './torches.js';
 
 const V = THREE.Vector3, { sin, cos, abs, min, max, hypot: hyp, atan2, PI, exp } = Math, TAU = PI * 2;
 const { clamp, lerp } = THREE.MathUtils, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -58,6 +59,7 @@ export class Pirates {
     this.nextDay = 3 + ((rnd() * 3) | 0); this.strength = 2; this.missed = 0; this.found = new Set();
     this.due = 0; // time of day at which the sail comes in sight, 0: not yet decided
     this.lastAngles = []; this.raid = null; this.treasures = []; this.leftBehind = []; this.drops = []; this.shots = []; this.saved = null;
+    this.torches = new Torches(this);
     this.shoutT = 0; this.digSndT = 0; this.frame = 0;
     this._v1 = new V(); this._v2 = new V(); this._v3 = new V(); this._fwd = new V(0, 0, 1); this._dust = { x: 0, z: 0 };
   }
@@ -132,6 +134,7 @@ export class Pirates {
     if (!p || p.gone) return; p.gone = true; if (p.stowedOn?.stowed === p) p.stowedOn.stowed = null; p.stowedOn = null; if (p.order) this.crew.drop(p.order); p.mate?.dispose(); p.barTex.dispose(); p.barMat.dispose(); for (const o of p.ropes || []) o.geometry.dispose(); this.group.remove(p.root);
   }
   despawnRaid(next = true) {
+    if (this.raid) this.torches.clear(this.raid);
     const r = this.raid; if (!r) return; this.group.remove(r.boat.group, r.chest); r.boat.oars.dispose(); if (r.fire) this.putOut(r);
     for (const p of r.crew) if (p.carried || p.stowedOn || p.thrown || !p.onBoat && p.state !== 'alive') this.leftBehind.push(p); else this.disposePirate(p);
     while (this.leftBehind.length > 8) { const i = this.leftBehind.findIndex(q => !q.carried && !q.stowedOn && !q.thrown); if (i < 0) break; this.disposePirate(this.leftBehind.splice(i, 1)[0]); }
@@ -240,6 +243,7 @@ export class Pirates {
     for (const m of this.treasures) { const d = hyp(m.x - me.x, m.z - me.z); if (!m.seen && d < (this.raid ? 26 : 65)) { m.seen = true; this.s.dirty = true; if (!m.dug && !this.raid) { this.once('mound', 'A black rag on a pole, with a skull on it, and nobody near. People mark what they mean to come back for.', 4800); this.s.pointer.at('rag', m.x, m.z, { up: 3.3, r: 5 }); } } m.mesh.visible = d < 210; if (!m.dug && d < 90) { this.flap = (this.flap || 0) + .016; m.rag.rotation.y = -m.yaw + 1.1 + .22 * sin(this.flap * 2.3) + .08 * sin(this.flap * 7.1); m.rag.rotation.x = .10 * sin(this.flap * 5.3); } }
     if (this.drops.length) this.updateDrops(dt, me); for (let i = this.leftBehind.length - 1; i >= 0; i--) { const p = this.leftBehind[i]; if (p.carried || p.thrown || p.stowedOn) { p.root.visible = true; continue; } const d = hyp(p.pos.x - me.x, p.pos.z - me.z); if (d > 160 && p.looted) { this.disposePirate(p); this.leftBehind.splice(i, 1); continue; } this.lying(p, dt, t); p.root.visible = d < 120; this.place(p); if (p.root.visible) this.animatePirate(p, dt, t, d); }
     if (this.shots.length) this.updateShots(dt, me); if (this.raid) this.stepRaid(dt, t, me);
+    this.torches.update(dt, t, me);
   }
   once(k, text, ms = 3600) { const s = this.s; if (s.flags?.['pir_' + k]) return false; s.flag?.('pir_' + k); this.c.toast(text, ms); return true; }
   place(p) { p.root.position.copy(p.pos); p.root.rotation.set(0, p.yaw, 0); }
@@ -247,7 +251,7 @@ export class Pirates {
   /** the boat under sail, under oars, on the sand. Everybody in her sits where she is */
   sail(dt, t) {
     const r = this.raid, B = r.boat; r.s = clamp(r.s, 0, 1); const P = r.path.getPointAt(r.s, this._v1), T = r.path.getTangentAt(r.s, this._v2), x = P.x, z = P.z; if (r.phase === 'sail') r.boatYaw = atan2(T.x, T.z); r.bx = x; r.bz = z; const ground = height(x, z) + .30, w = waterY(x, z, t), y = max(w + .08, ground), dry = ss(.05, .25, ground - w), fx = sin(r.boatYaw), fz = cos(r.boatYaw), pit = clamp((waterY(x - fx * 2, z - fz * 2, t) - waterY(x + fx * 2, z + fz * 2, t)) * .22, -.2, .2) * (1 - dry * .8) - .05 * dry, rol = clamp((waterY(x + fz, z - fx, t) - waterY(x - fz, z + fx, t)) * .30, -.2, .2) * (1 - dry);
-    const want = r.phase === 'sail' && r.s < .93 || r.phase === 'out' && r.v > 2.5 ? 1 : 0; B.up += clamp(want - B.up, -dt * .45, dt * .45); const u = ss(0, 1, B.up); B.rig.position.y = lerp(1.55, 3.72, u); B.sail.scale.set(lerp(.35, 1, u), lerp(.10, 1, u), 1); B.sail.rotation.x = 0; B.rig.rotation.set(0, .30 * u + sin(t * .7) * .03, 0); B.flag.rotation.y = 2.2 + sin(t * 4.7) * .3; const heel = -.05 * u;
+    const want = r.phase === 'sail' && r.s < .93 || r.phase === 'out' && r.v > 2.5 ? 1 : 0; B.up += clamp(want - B.up, -dt * .45, dt * .45); const u = ss(0, 1, B.up); B.rig.position.y = lerp(1.55, RIG, u); B.sail.scale.set(lerp(.35, 1, u), lerp(.10, 1, u), 1); B.sail.rotation.x = 0; B.rig.rotation.set(0, .30 * u + sin(t * .7) * .03, 0); B.flag.rotation.y = 2.2 + sin(t * 4.7) * .3; const heel = -.05 * u;
     B.group.position.set(x, y, z); B.group.rotation.set(pit, r.boatYaw, rol + heel); B.group.updateMatrixWorld(true); return { x, y, z, w };
   }
   seat(p, t) { const r = this.raid, S = SEATS[p.seatIdx % 6], row = S[2] && r.v < 3.2 && (r.phase === 'sail' && (1 - r.s) * r.len < 50 || r.phase === 'out' && r.t < 16), q = this._v1.set(S[0], FLOOR, S[1]).applyMatrix4(r.boat.group.matrixWorld); p.pos.copy(q); p.yaw = r.boatYaw + (S[2] ? PI : 0); p.rowing = row; p.root.position.copy(q); p.root.rotation.set(-r.boat.group.rotation.x * (S[2] ? 1 : -1), p.yaw, r.boat.group.rotation.z * (S[2] ? -1 : 1)); void t; }
@@ -268,7 +272,8 @@ export class Pirates {
   /** the first she sees of them: a sail, or later their smoke */
   notice(r, d, me, playing) {
     if (!playing || r.noticed > 1) return; const C = this.c.camera, look = (x, z) => { const e = C.matrixWorld.elements, dx = x - C.position.x, dz = z - C.position.z, l = hyp(dx, dz) || 1; return (-e[8] * dx - e[10] * dz) / l > .80; };
-    if (r.noticed < 1 && (d < 330 && look(r.bx, r.bz) || d < 45) && !this.hidden(C.position.x, C.position.y, C.position.z, r.bx, 2.5, r.bz)) { r.noticed = 1; r.spotted = true; this.once('sail', 'A brown sail, coming in. That is nobody I know.', 4200) || (r.phase === 'sail' && this.c.toast(this.missed ? pick([`A sail. ${NUM[r.crew.length]} of them. They are looking for somebody.`, `${NUM[r.crew.length]}, this time. The last ones never came home.`]) : pick(['A sail. Them again.', 'Brown sail. Company.', 'They are back, with another chest.']), 3000)); }
+    if (r.noticed < 1 && this.torches.seen(look, me)) { r.noticed = 2; r.spotted = true; this.once('torches', 'Lights, walking along the beach. I know everybody here who would do that, and I’m standing in her boots.', 5000) || this.c.toast('Torches by the beach. Them again.', 2600); }
+    else if (r.noticed < 1 && (d < 330 && look(r.bx, r.bz) || d < 45) && !this.hidden(C.position.x, C.position.y, C.position.z, r.bx, 2.5, r.bz)) { r.noticed = 1; r.spotted = true; this.once('sail', 'A black sail with a skull on it, coming in. Nobody I know. At least they’re honest about it.', 4200) || (r.phase === 'sail' && this.c.toast(this.missed ? pick([`A sail. ${NUM[r.crew.length]} of them. They are looking for somebody.`, `${NUM[r.crew.length]}, this time. The last ones never came home.`]) : pick(['A sail. Them again.', 'Black sail. Company.', 'They are back, with another chest.']), 3000)); }
     else if (r.fire && r.noticed < 1 && hyp(r.fire.x - me.x, r.fire.z - me.z) < 260 && look(r.fire.x, r.fire.z)) { r.noticed = 2; r.spotted = true; this.once('smoke', 'Smoke by the beach. I did not light that.', 4000) || this.c.toast('Smoke by the beach again.', 2600); }
   }
   /** is the ground, or a rock, between two places */
@@ -278,8 +283,8 @@ export class Pirates {
   /** what they make of her: nothing, a noise in the grass, somebody who should go, an enemy */
   perceive(r, me, dt) {
     if (this.s.standing?.sees(r, me, dt)) return;
-    const s = this.s, c = this.c, st = s.agility?.stealth?.() ?? 1, ride = c.mode?.() === 'ride', dark = (c.weather?.night ?? 0) * .38, chest = r.chest.visible && !r.mound ? hyp(r.chest.position.x - me.x, r.chest.position.z - me.z) : 99, armed = !!WEAPONS[s.tool]; let near = 99, seen = false;
-    for (const p of r.crew) { if (p.state !== 'alive' || p.onBoat || p.alerted || p.hop) continue; const d = hyp(p.pos.x - me.x, p.pos.z - me.z); if (d > 34) { p.sus = max(0, p.sus - dt * .15); continue; } if (((this.frame + p.seatIdx * 3) & 7) === 0 || p.sees === undefined) p.sees = d < 26 && !this.walled(p, me); const front = cos(atan2(me.x - p.pos.x, me.z - p.pos.z) - p.yaw), R = (ride ? 24 : 17) * (.30 + .70 * st) * (1 - dark) * (front > .3 ? 1 : front > -.4 ? .55 : .22), k = p.sees ? clamp((R - d) / R, 0, 1) : 0; p.sus = clamp(p.sus + (k > 0 ? (.25 + 1.9 * k) : -.16) * dt, 0, 1); if (p.lassoed > 0) return void this.alertCrew(p.pos, 24); if (p.sus >= 1 && p.sees) { seen = true; near = min(near, d); if (!r.wary) { r.wary = 1; r.press = 0; this.voice(p, .9); c.bang?.(p.pos, 1.9); this.once('seen', 'They have seen me. Hands on hilts, but nobody moves. I could still walk away.', 4400) || c.toast(pick(['They have seen me. Slowly now.', 'All of them are looking at me.']), 2400); } } }
+    const s = this.s, c = this.c, st = s.agility?.stealth?.() ?? 1, ride = c.mode?.() === 'ride', chest = r.chest.visible && !r.mound ? hyp(r.chest.position.x - me.x, r.chest.position.z - me.z) : 99, armed = !!WEAPONS[s.tool]; let near = 99, seen = false;
+    for (const p of r.crew) { if (p.state !== 'alive' || p.onBoat || p.alerted || p.hop) continue; const d = hyp(p.pos.x - me.x, p.pos.z - me.z); if (d > 34) { p.sus = max(0, p.sus - dt * .15); continue; } if (((this.frame + p.seatIdx * 3) & 7) === 0 || p.sees === undefined) p.sees = d < 26 && !this.walled(p, me); const front = cos(atan2(me.x - p.pos.x, me.z - p.pos.z) - p.yaw), R = (ride ? 24 : 17) * (.30 + .70 * st) * this.torches.sight(p, me) * (front > .3 ? 1 : front > -.4 ? .55 : .22), k = p.sees ? clamp((R - d) / R, 0, 1) : 0; p.sus = clamp(p.sus + (k > 0 ? (.25 + 1.9 * k) : -.16) * dt, 0, 1); if (p.lassoed > 0) return void this.alertCrew(p.pos, 24); if (p.sus >= 1 && p.sees) { seen = true; near = min(near, d); if (!r.wary) { r.wary = 1; r.press = 0; this.voice(p, .9); c.bang?.(p.pos, 1.9); this.once('seen', 'They have seen me. Hands on hilts, but nobody moves. I could still walk away.', 4400) || c.toast(pick(['They have seen me. Slowly now.', 'All of them are looking at me.']), 2400); } } }
     if (chest < 3.2 && !r.alarm && r.crew.some(p => p.state === 'alive' && !p.onBoat)) { this.alertCrew(r.chest.position, 28); return; }
     if (r.wary && s.standing?.waits(r, me, dt, near)) return;
     if (r.wary) { r.press = clamp((r.press || 0) + (seen && near < 7.5 ? (near < 4.6 ? 1.6 : .55) * (armed ? 1.35 : 1) * (1 - 1.6 * s.ward.k('awe')) : -.35) * dt, -4, 2); if (r.press >= 1.6) { this.alertCrew(me, 26); r.wary = 0; } else if (r.press <= -4) { r.wary = 0; for (const p of r.crew) p.sus = min(p.sus, .3); } }
@@ -291,7 +296,7 @@ export class Pirates {
     const go = k => { r.phase = k; r.t = 0; }, ashore = r.crew.filter(p => p.state === 'alive' && !p.onBoat); if (alarm && !/sail|out|board/.test(r.phase)) r.t -= dt;
     if (r.phase !== 'sail' && r.phase !== 'out' && free === 0) { r.emptyT += dt; if (r.emptyT > 150 && dB > 60 || r.emptyT > 420 && dB > 22) this.despawnRaid(true); return; }
     if (r.phase === 'land') { if (r.crew.every(p => !p.hop && !p.onBoat || p.state !== 'alive')) go('march'); }
-    else if (r.phase === 'march') { const c = r.lug && r.lug.state === 'alive' && !r.lug.alerted ? r.lug : null; r.lug = c || ashore.find(p => !p.alerted && p.kind === 'brute') || ashore.find(p => !p.alerted) || null; for (const p of ashore) p.lug = p === r.lug; if (r.lug && (hyp(r.lug.pos.x - r.digX, r.lug.pos.z - r.digZ) < 1.7 || r.t > 80)) { for (const p of ashore) p.lug = false; go('bury'); r.dug = 0; } }
+    else if (r.phase === 'march') { const c = r.lug && r.lug.state === 'alive' && !r.lug.alerted ? r.lug : null; r.lug = c || ashore.find(p => !p.alerted && p.kind === 'brute') || ashore.find(p => !p.alerted && !p.torch) || ashore.find(p => !p.alerted) || null; for (const p of ashore) p.lug = p === r.lug; if (r.lug && (hyp(r.lug.pos.x - r.digX, r.lug.pos.z - r.digZ) < 1.7 || r.t > 80)) { for (const p of ashore) p.lug = false; go('bury'); r.dug = 0; } }
     else if (r.phase === 'bury') { if (ashore.some(p => p.digging)) r.dug += dt; const k = r.dug / 27; if (k > .30) { r.mound ??= this.addTreasure(r.digX, r.digZ, false, false, rnd() * TAU, .02); r.mound.moundM.scale.set(lerp(.6, 1, k), lerp(.05, 1, ss(.3, .95, k)), lerp(.6, 1, k)); } if (k >= 1) { r.mound.sticksM.visible = true; r.mound.moundM.scale.set(1, 1, 1); r.chest.visible = false; for (const p of r.crew) p.digging = false; this.s.dirty = true; let x = r.digX + cos(r.a) * 4.4, z = r.digZ + sin(r.a) * 4.4; for (let i = 0; i < 24; i++) { const a = r.a + PI / 2 + rr(-.5, .5) + (i & 1 ? -1 : 1) * i * .26, X = r.digX + cos(a) * 4.6, Z = r.digZ + sin(a) * 4.6; if (this.clearSpot(X, Z, i < 16 ? 2.4 : 1.2)) { x = X; z = Z; break; } } /* a fire with room to sit round it */ this.kindle(r, x, z); go('camp'); } }
     else if (r.phase === 'camp') { if (r.t > r.stay || r.fought && !alarm && r.t > 14) go('board'); }
     else if (r.phase === 'board') { if (r.fire && r.t > 4) this.putOut(r); if (ashore.length === 0 && !alarm) { go('out'); r.v = 0; } else if (r.t > 75 && !alarm) { for (const p of ashore) if (!p.hop) p.hop = { t: 0, out: 0 }; } }
@@ -374,11 +379,11 @@ export class Pirates {
       const L = r.lug || p, k = 1 + i, f = L === p ? 0 : 1, a = atan2(r.digX - r.landX, r.digZ - r.landZ), sd = (k & 1 ? 1 : -1) * (1.1 + .5 * (k >> 1)), bk = k === 2 ? -3.2 : k === 3 ? 2.6 : 1.5 + k * .7; if (!f) return void this.go(p, r.digX, r.digZ, 1.6, 1, dt); return void this.go(p, L.pos.x - sin(a) * bk + cos(a) * sd, L.pos.z - cos(a) * bk - sin(a) * sd, hyp(L.pos.x - p.pos.x, L.pos.z - p.pos.z) > 7 ? 2.6 : 1.65, .7, dt);
     }
     if (r.phase === 'bury') {
-      const men = r.crew.filter(q => q.state === 'alive' && !q.alerted && !q.onBoat), n = men.indexOf(p); if (n === 0 || n === 1 && men.length > 3) { const a = r.a + (n ? 1 : -1) * 1.25, x = r.digX + cos(a) * 1.28, z = r.digZ + sin(a) * 1.28; if (this.go(p, x, z, 1.7, .4, dt, hyp(x - p.pos.x, z - p.pos.z) < 1 ? at(r.digX, r.digZ) : undefined)) { p.digging = true; const u = (t + n * .7) % 1.5; if (d < 45 && u < .62 && u > .55 && !p.dg) { p.dg = 1; this.c.fx.dust(r.digX + rr(-.4, .4), height(r.digX, r.digZ) + .1, r.digZ + rr(-.4, .4), this._dust, 4.2); if (d < 34) this.c.sound.burst?.(950, .11, .06 * ss(34, 6, d), 'bandpass', 1.2, 420); } if (u > .7) p.dg = 0; } return; }
+      const men = this.torches.last(r.crew.filter(q => q.state === 'alive' && !q.alerted && !q.onBoat)), n = men.indexOf(p); if (n === 0 || n === 1 && men.length > 3) { const a = r.a + (n ? 1 : -1) * 1.25, x = r.digX + cos(a) * 1.28, z = r.digZ + sin(a) * 1.28; if (this.go(p, x, z, 1.7, .4, dt, hyp(x - p.pos.x, z - p.pos.z) < 1 ? at(r.digX, r.digZ) : undefined)) { p.digging = true; const u = (t + n * .7) % 1.5; if (d < 45 && u < .62 && u > .55 && !p.dg) { p.dg = 1; this.c.fx.dust(r.digX + rr(-.4, .4), height(r.digX, r.digZ) + .1, r.digZ + rr(-.4, .4), this._dust, 4.2); if (d < 34) this.c.sound.burst?.(950, .11, .06 * ss(34, 6, d), 'bandpass', 1.2, 420); } if (u > .7) p.dg = 0; } return; }
       const a = r.a + 1.6 + n * 1.9 + sin(t * .05 + n) * .5; if (this.go(p, r.digX + cos(a) * (4.4 + n * .5), r.digZ + sin(a) * (4.4 + n * .5), 1.3, .9, dt, undefined)) { p.do = n % 2 ? 'scan' : 'stand'; this.halt(p, dt, at(r.digX, r.digZ) + PI); } return;
     }
     if (r.phase === 'camp' && r.fire) {
-      const men = r.crew.filter(q => q.state === 'alive' && !q.alerted && !q.onBoat), n = men.indexOf(p); if (n < min(3, men.length - 1)) { const a = .6 + n * 1.35, x = r.fire.x + cos(a) * 1.55, z = r.fire.z + sin(a) * 1.55; if (this.go(p, x, z, 1.5, .4, dt)) { this.halt(p, dt, at(r.fire.x, r.fire.z)); p.do = n === 0 ? 'warm' : (t * .11 + n * .5) % 1 < .6 ? 'talk' : 'warm'; if (p.do === 'talk' && rnd() < dt * .35) this.voice(p, .22 + rnd() * .2); } return; }
+      const men = this.torches.last(r.crew.filter(q => q.state === 'alive' && !q.alerted && !q.onBoat)), n = men.indexOf(p); if (n < min(3, men.length - 1)) { const a = .6 + n * 1.35, x = r.fire.x + cos(a) * 1.55, z = r.fire.z + sin(a) * 1.55; if (this.go(p, x, z, 1.5, .4, dt)) { this.halt(p, dt, at(r.fire.x, r.fire.z)); p.do = n === 0 ? 'warm' : (t * .11 + n * .5) % 1 < .6 ? 'talk' : 'warm'; if (p.do === 'talk' && rnd() < dt * .35) this.voice(p, .22 + rnd() * .2); } return; }
       if ((p.patrolT = (p.patrolT || 0) - dt) < 0) { p.patrolT = rr(9, 15); const q = rnd(); p.px = lerp(r.landX, r.digX, q) + rr(-6, 6); p.pz = lerp(r.landZ, r.digZ, q) + rr(-6, 6); if (height(p.px, p.pz) < .3) { p.px = r.digX; p.pz = r.digZ + 4; } } if (this.go(p, p.px, p.pz, 1.25, 1, dt)) p.do = 'scan'; return;
     }
     if (r.phase === 'board' || r.phase === 'out') return this.toBoat(p, r, dt, 1.9); this.halt(p, dt);
@@ -422,7 +427,7 @@ export class Pirates {
   rowers(r) { const B = r.boat; for (const p of r.crew) { const S = SEATS[p.seatIdx % 6]; if (!S[2]) continue; const k = p.seatIdx, on = p.rowing && p.onBoat && p.mate?.oar && p.state === 'alive'; for (const e of [0, 1]) { if (!on) { if (p.oarK !== 0) oar(B, k * 2 + e, null); } else { const [z, y] = p.mate.oar, a = this._v3.set((e ? 1 : -1) * .16 * p.tall, FLOOR + y * p.tall, S[1] - z * p.tall); a.pin = S[1] + (S[1] > -.6 ? -.30 : -.30); oar(B, k * 2 + e, a); } } p.oarK = on ? 1 : 0; } }
   /** also called by whoever carries him. d: how far from her, for how finely */
   animatePirate(p, dt, t, d = 2) {
-    const M = p.mate; if (!M || p.gone) return; const near = d < 14 || p.alerted && d < 28, skip = near ? 1 : d < 40 ? 2 : d < 80 ? 3 : 5; p.dtA = (p.dtA || 0) + dt; if ((this.frame + p.seatIdx) % skip && !p.carried && !p.stowedOn) return; dt = min(.1, p.dtA); p.dtA = 0; M.detail(hyp(d, 0)); M.shown.wep = p.droppedWep ? 0 : 1; M.shown.spade = 0; M.shown.arrow = p.kind === 'crossbow' && p.state === 'alive' && !(p.loadT > 0) ? 1 : 0; M.draw = 0; M.shut = 0; M.frown = p.alerted ? .85 : .15; M.eyeAt = null; M.speed = p.speed / p.tall; this.pose(p, M, dt, t, d); M.follow(dt); this.updateBar(p); this.gleam(p, M); this.ropes(p, M);
+    const M = p.mate; if (!M || p.gone) return; const near = d < 14 || p.alerted && d < 28, skip = near ? 1 : d < 40 ? 2 : d < 80 ? 3 : 5; p.dtA = (p.dtA || 0) + dt; if ((this.frame + p.seatIdx) % skip && !p.carried && !p.stowedOn) return; dt = min(.1, p.dtA); p.dtA = 0; M.detail(hyp(d, 0)); M.shown.wep = p.droppedWep ? 0 : 1; M.shown.spade = 0; M.shown.arrow = p.kind === 'crossbow' && p.state === 'alive' && !(p.loadT > 0) ? 1 : 0; M.draw = 0; M.shut = 0; M.frown = p.alerted ? .85 : .15; M.eyeAt = null; M.speed = p.speed / p.tall; this.pose(p, M, dt, t, d); this.torches.hold(p, M, t); M.follow(dt); this.torches.place(p, M); this.updateBar(p); this.gleam(p, M); this.ropes(p, M);
   }
   /** just before a blow falls the steel catches the light. That is when to raise the guard */
   gleam(p, M) { const w = p.state === 'alive' && p.windup > 0 && p.windup < .26; p.glint.visible = w; if (!w) return; const u = 1 - p.windup / .26, k = (.20 + sin(u * PI) * .42) / p.tall, L = p.wep === 'pike' ? .92 : /axe|mattock/.test(p.wep) ? .34 : .62; p.glint.scale.set(k, k, 1); p.glint.position.set(0, L, 0).applyQuaternion(M.G[0].q).add(M.G[0].p); }
@@ -441,6 +446,7 @@ export class Pirates {
 
   // ---- what she can do with them ----
   actions(near) {
+    this.torches.actions(near);
     const s = this.s, c = this.c; for (const w of this.drops) if (!(s.items[w.id] > 0)) near(w.x, w.z, 2.1, 'Pick up ' + w.name, () => { const i = this.drops.indexOf(w); if (i < 0) return; this.drops.splice(i, 1); this.group.remove(w.m); s.add(w.id, 1); const slot = isCrossbow(w.id) || isBow(w.id) ? 'ranged' : 'weapon'; if (s.ward?.equip && !s.ward.equipped?.(slot)) s.ward.equip(w.id); c.sound.rustle?.(); c.sound.chime?.(.12); c.toast(`${w.name}. Mine now.`, 2400); s.save(); });
     for (const p of this.all()) if (p.state !== 'alive' && !p.looted && !p.carried && !p.stowedOn && !p.thrown) near(p.pos.x, p.pos.z, 2.0, 'Loot pirate', () => { s.busy = .5; s.hands.take(p.pos.x, p.pos.y + .22, p.pos.z, () => this.loot(p)); });
     const r = this.raid; if (r && r.chest.visible && !r.chestLooted && !/sail|land/.test(r.phase) && !(r.lug && r.lug.has && r.lug.state === 'alive')) { const { x, z } = r.chest.position; if (!r.crew.some(p => p.state === 'alive' && !p.onBoat && hyp(p.pos.x - x, p.pos.z - z) < 12)) near(x, z, 2.5, 'Open pirate chest', () => { s.busy = .6; s.hands.take(x, r.chest.position.y + .35, z, () => { if (r.chestLooted) return; r.chestLooted = true; r.chest.userData.lid.rotation.x = -1.85; r.chest.userData.goldMound.visible = true; c.sound.tada?.(true); this.awardTreasureLoot(x, r.chest.position.y, z); s.save(); }); }); }

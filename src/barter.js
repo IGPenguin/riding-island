@@ -40,7 +40,7 @@ export class Barter {
   set(r) { const C = r.chest; r.par.open = 1; for (const p of r.crew) p.lug = p.has = false; C.position.set(r.digX, height(r.digX, r.digZ), r.digZ); C.rotation.set(0, r.a, 0); C.visible = true; this.stock(r); this.s.dirty = true; }
   /** somebody takes it back to the boat */
   guide(p, r, dt) {
-    const q = r.par; if (!q?.open || r.phase !== 'board') return false; const W = this.s.pirates, L = this.st.ashore(r); if (!L.includes(r.lug) || !r.lug.porter) { r.lug = L.find(o => o.kind === 'brute') || L[0]; if (r.lug) r.lug.porter = 1; }
+    const q = r.par; if (!q?.open || r.phase !== 'board') return false; const W = this.s.pirates, L = this.st.ashore(r); if (!L.includes(r.lug) || !r.lug.porter) { r.lug = L.find(o => o.kind === 'brute') || L.find(o => !o.torch) || L[0]; if (r.lug) r.lug.porter = 1; }
     if (p !== r.lug) return false; const C = r.chest.position; if (!p.has) { p.lug = true; if (W.go(p, C.x, C.z, 1.7, .75, dt)) { p.has = true; if (r.fire) W.putOut(r); } } else W.toBoat(p, r, dt, 1.45); return true;
   }
   /** true: it stands in the boat again */

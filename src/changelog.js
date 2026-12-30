@@ -1,6 +1,11 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.29.0', '30 Dec 2026', 'IGPenguin', 'A black sail, torches and a shanty', [
+    'The pirates have a proper sail now. Black, with a skull on it. Nobody has to guess any more',
+    'At night they carry torches. I can count them from far away, and where the light ends they don’t see me',
+    'Talking to them has its own music: careful at first, a shanty once we get along',
+  ]],
   ['v0.28.0', '30 Dec 2026', 'IGPenguin', 'A chest, a trough and a hay rack', [
     'A chest for wood, stone and food. When I build or cook near it, I just reach in',
     'Clothes, weapons and saddles go into the chest too. My bag closes again',

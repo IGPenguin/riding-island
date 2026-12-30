@@ -29,7 +29,7 @@ export const SPY = [
   { id: 'dolphins', name: 'Dolphins', un: 'out in the bay', far: 'Dolphins! Out there for the fun of it.', d: 'M3 17c3-9 10-11 17-7l1.500-2.500M20 10c-1 3-3 4.500-5.500 5L13 18l-1.500-2.500C8 15.500 5 15.500 3 17zM11 8.300 13.500 5l1.300 3.700' },
   { id: 'whale', name: 'A whale', un: 'far out, if she breathes', far: 'There she blows. I always wanted to say that.', d: 'M2 13c2 6 14 6 17-1 2 0 3-2 3-4-2 0-3 1-4 1.500C17 7 15 7 14 7M2 13c0-3 3-6 8-6M8 4c0-1.500-2-2-3-1M8 4c0-1.500 2-2 3-1M8 4v2' },
   { id: 'smoke', name: 'Smoke over the crater', un: 'look up', far: 'It smokes the way my uncle does. Slowly, and thinking about something.', d: 'M1.500 20 9 11h6l7.500 9zM12 9c-2-2 2-3 0-5M9 8C7.500 6.500 9.500 5 8 3M15 8c-1.500-1.500.5-3-1-5' },
-  { id: 'sail', name: 'A brown sail', un: 'some days, out at sea', far: 'A brown sail.', d: 'M3 17h18l-2.500 4h-13zM12 17V3M12 4c5 2 7 6 7 10h-7M12 6 6 14h6' },
+  { id: 'sail', name: 'A black sail', un: 'some days, out at sea', far: 'A black sail.', d: 'M3 17h18l-2.500 4h-13zM12 17V3M12 4c5 2 7 6 7 10h-7M12 6 6 14h6' },
   { id: 'sea', name: 'Something in the surf', un: 'what the tide brings', far: '', d: 'M4 6h12v9H4zM4 9h12M4 12h12M2 19c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0' },
   { id: 'birds', name: 'Flamingos', un: 'pink, on one leg', far: 'Somebody left the pink ones out in the lagoon.', d: 'M12 21v-7M6 11.500c1.500 5 9.500 4.500 12-.500-3-2-6-1.500-8 0 3-2.500-2-4-1-6.500.700-1.800 3-1.500 3 .500l2.500.800' },
   { id: 'moon', name: 'The moon', un: 'after dark', far: 'It has mountains. Nobody ever told me it has mountains.', d: 'M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z' },
