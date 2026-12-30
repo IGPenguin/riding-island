@@ -34,6 +34,7 @@ tools/publish.sh "what changed"        # check, stamp version, commit, push, wai
 ```
 
 - **Before pushing live**: Always update the version number on the main menu/splash with the author's GitHub username directly under it (`tools/stamp.py` / `publish.sh`, so phones never mix stale and new modules), and update the super short changelog shown at the bottom of the splash screen (clicking it opens the full changelog history).
+- **After pushing live**: test output goes. `publish.sh` clears `tools/test/out` and old browser profiles by itself; delete your own pictures, logs and copies in the scratchpad too, those of your subagents included. Keep patches, notes and anything not merged yet, and leave folders of running agents alone.
 - One-time setup: `python3 -m venv .venv && . .venv/bin/activate && pip install playwright opencv-python numpy`, `npm i -g eslint`, `gh auth login`. (`SOFT=1`/`SOFT=0` toggles software GL, `CHROME=/path` picks browser.)
 - If Pages deploy fails with `"No artifacts named github-pages"`, re-run: `gh run rerun <id>`.
 
