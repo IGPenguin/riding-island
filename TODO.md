@@ -4,7 +4,6 @@
 
 - **Cart, second part** - goats, hens and dogs ride along, maybe a seat to drive from
 - **From logs to the cart** - a horse learns to pull step by step: first a log on a rope, then the empty cart, then a loaded one. Too early or too heavy, and it plants its feet and won't go. Then it needs a reason: a carrot, a kind word, a pause, a friend walking ahead, less on the cart. Pushing makes it worse, practice and trust make it better, and its diary shows how far it is
-- **A limit for wood, boards and stone** in the bag, about 30 pieces. The cart is on for it
 - **Pirates, second part** - goats, hens, horses and foals can be traded too, more exotic things, saddles, and crews that land to look for me when we are enemies
 
 **Wished for on 29 Dec**

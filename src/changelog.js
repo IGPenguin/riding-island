@@ -1,6 +1,12 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.31.0', '30 Dec 2026', 'IGPenguin', 'My arms are full', [
+    'Thirty logs, boards or stones, then my arms are full. Fifteen more with saddlebags beside me',
+    'What I can’t carry goes on the cart, into the chest or onto a pile, and it waits there',
+    'Whoever already has more keeps it. There is just no picking up until some of it is used or put down',
+    'Dyes come out of the chest too',
+  ]],
   ['v0.30.0', '30 Dec 2026', 'IGPenguin', 'Goats for gold', [
     'I can trade goats, hens and oxen with friendly pirates. They ask twice, and so do I',
     'Mother and young go together or not at all',

@@ -5,7 +5,7 @@ WHAT=os.environ.get('WHAT','chest gear reach feed pen').split()
 START="""()=>{const G=window.G=__game,s=window.S=G.surv;s.intro=()=>{};document.getElementById('start')?.remove();G.begin();s.rest=null;s.busy=0;s.cast.begin=()=>{};s.cast.old?.();window.sim=n=>{for(let i=0;i<n;i++)G.step(1/30)};G.weather.pin('sun');G.weather.goto(.42);sim(20);s.busy=0;
  s.yards.day=s.diary.page.n=Math.max(4,s.diary.page.n);window.dogs0=s.dogs.done;s.dogs.done=1e9;s.items.axe=1;s.flags.planned=1;window.now=()=>{const a=S.action();return a?a.label:''};window.act=l=>{const a=S.action();if(!a||l&&a.label!==l)return 'no: '+(a&&a.label);a.run();return a.label};
  for(let i=0;i<1500;i++){const a=i*2.4,r=3*Math.sqrt(i),x=200+Math.cos(a)*r,z=40+Math.sin(a)*r;let lo=1e9,hi=-1e9,ok=1;for(let k=0;k<24&&ok;k++){const q=k*2.4,e=13*Math.sqrt(k/24),h=S.c.surface(x+Math.cos(q)*e,z+Math.sin(q)*e);if(h.water>h.h)ok=0;lo=Math.min(lo,h.h);hi=Math.max(hi,h.h)}if(ok&&hi-lo<1.1&&!S.c.solids.some(o=>o.r>0&&Math.hypot(o.x-x,o.z-z)<12+o.r)){window.P=[x,z];break}}
- window.OX=S.plains.oxen.map(o=>[o,o.pos.x,o.pos.z,o.yaw]);window.HX=S.plains.H.map(h=>[h,{...h}]);for(const o of S.plains.oxen)o.pos.x+=400;S.tiny.actions=()=>{};/* no lizard on the button */window.sum=k=>(S.items[k]||0)+S.yards.of('chest').reduce((n,b)=>n+(b.goods[k]||0),0);return P}"""
+ S.carry.room=()=>1e9;/* how much she can carry is tested in carry.py */window.OX=S.plains.oxen.map(o=>[o,o.pos.x,o.pos.z,o.yaw]);window.HX=S.plains.H.map(h=>[h,{...h}]);for(const o of S.plains.oxen)o.pos.x+=400;S.tiny.actions=()=>{};/* no lizard on the button */window.sum=k=>(S.items[k]||0)+S.yards.of('chest').reduce((n,b)=>n+(b.goods[k]||0),0);return P}"""
 def chest(g):
     g.evaluate("()=>{const p=G.rider.pos;p.set(P[0],0,P[1]);Object.assign(S.items,{boards:30,wood:41,stone:17,fronds:3,apple:6,grass:5,arrows:9,bandage:2,lasso:1,saddle:1});S.meals.push({name:'Test soup',food:.5,kinds:2},{name:'Test pie',food:.4,kinds:1});S.toggle(true);S.page('Make');S.mk='Camp';S.sig='';S.ui(true)}")
     ok('it is on the Make page',g.evaluate("()=>[...document.querySelectorAll('#recipes .rec b')].some(e=>e.textContent==='Chest')")); shot(g,'yards_make')
@@ -77,6 +77,6 @@ def fn(g):
     p=g.evaluate(START); ok('found a level place',p is not None,p)
     for k,f in (('chest',chest),('gear',gear),('reach',reach),('feed',feed),('pen',pen)):
         if k in WHAT: f(g); g.evaluate("()=>{if(S.panel)S.closePanel();for(const b of [...S.builds])S.camp.remove(b);for(const q of [...S.ranch.segs])S.ranch.drop(q);sim(5)}")
-    g.evaluate("()=>{delete S.tiny.actions}") if k!=WHAT[-1] else g.evaluate("()=>{delete S.tiny.actions;S.dogs.done=dogs0;for(const [h,o] of HX)Object.assign(h,o);for(const [o,x,z,y] of OX){o.pos.x=x;o.pos.z=z;o.yaw=y}}")
+    g.evaluate("()=>{delete S.tiny.actions}") if k!=WHAT[-1] else g.evaluate("()=>{delete S.tiny.actions;delete S.carry.room;S.dogs.done=dogs0;for(const [h,o] of HX)Object.assign(h,o);for(const [o,x,z,y] of OX){o.pos.x=x;o.pos.z=z;o.yaw=y}}")
     done()
 run(fn,390,664)

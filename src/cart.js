@@ -71,6 +71,7 @@ export class Cart {
 
   // ---- what there is to do ----
   actions(near, R0) {
+    if (this.wreck) this.pileActions(near, R0);
     const s = this.s, P = this.wreck, T = this.on, c = this.c; if (P) { near(P.x, P.z, P.r + .6, 'Mend the cart', () => this.mend()); return; } this.pileActions(near, R0); if (!this.is || abs(R0.x - this.x) > 14 || abs(R0.z - this.z) > 14) return; const p = this.p[0];
     if (T) { if (T.p === 'go' && abs(this.v) < .12) for (const e of [1, -1]) { this.at(e * .95, 1.25, p); near(p.x, p.z, 1.25, 'Unhitch the cart', () => this.off()); } }
     else if (!this.haul.on) { this.at(0, 1.9, p); const H = this.mate(); if (H) near(p.x, p.z, 2.3, 'Hitch the cart', () => this.hitch(H)); }
@@ -112,7 +113,7 @@ export class Cart {
   }
   /** what lies here for whatever is built close by: the chest asks for it */
   get stores() { const m = this.c.me(); return [...(this.is && !(abs(this.v) > .1) && hypot(this.x - m.x, this.z - m.z) < 12 ? [this] : []), ...this.piles.filter(q => hypot(q.x - m.x, q.z - m.z) < 12)]; }
-  pileActions(near, R0) { for (const q of this.piles) { if (abs(q.x - R0.x) > 3 || abs(q.z - R0.z) > 3) continue; let b = null; for (const k in q.G) if (!b || q.G[k] > q.G[b]) b = k; if (b) near(q.x, q.z, 1.9, `Take ${WORD[b]}`, () => { const s = this.s; s.busy = .5; s.hands.take(q.x, height(q.x, q.z) + .3, q.z, () => { const n = q.fetch(b, ARMFUL); this.quiet = 1; if (n) s.add(b, n); this.quiet = 0; this.c.sound.thud(); s.save(); }); }); } }
+  pileActions(near, R0) { for (const q of this.piles) { if (abs(q.x - R0.x) > 3 || abs(q.z - R0.z) > 3) continue; let b = null; for (const k in q.G) if (!b || q.G[k] > q.G[b]) b = k; if (b) near(q.x, q.z, 1.9, `Take ${WORD[b]}`, () => { const s = this.s; if (s.carry.full(b, 1)) return; s.busy = .5; s.hands.take(q.x, height(q.x, q.z) + .3, q.z, () => { const n = q.fetch(b, min(ARMFUL, s.carry.room(b))); this.quiet = 1; if (n) s.add(b, n); this.quiet = 0; this.c.sound.thud(); s.save(); }); }); } }
 
   // ---- hitching up ----
   /** room for a horse in front of it, if it stood that way */
@@ -186,6 +187,7 @@ export class Cart {
 
   // ---- every frame ----
   update(dt) {
+    if (!this.is) this.s.carry.piles();
     this.t += dt; if (!this.late) { this.late = 1; this.settle(); this.s.chest?.more?.push(() => this.stores); } this.hint(dt); if (!this.is) return; const c = this.c, s = this.s, me = c.me(), d = hypot(this.x - me.x, this.z - me.z), S = this.S; if (this.lay) this.lay.update(); for (const q of this.piles) q.O.visible = hypot(q.x - me.x, q.z - me.z) < 120; if (!this.on && d > 170) { S.group.visible = false; return; } S.group.visible = true; const T = this.on;
     if (T) { T.t += dt; const H = T.H; if (!c.herd().includes(H) || s.rest) return void this.off(1);
       if (T.p === 'come') { if (T.turn) { const o = wrap(T.to - this.a); this.a += clamp(o, -dt * .9, dt * .9); this.lift = damp(this.lift, .55, 4, dt); this.wh[0] += dt * W / R * sign(o); this.wh[1] -= dt * W / R * sign(o); if (abs(o) < .02) { T.turn = false; T.t = 0; } } else this.lift = max(0, this.lift - dt * 1.4); if (c.mode() !== 'walk' || !H.act?.cart || T.t > 40 || hypot(H.pos.x - this.x, H.pos.z - this.z) > 26) this.cancel(T.t > 40 ? 'NAME would rather stand somewhere else.' : ''); else this.block(1); }
@@ -286,7 +288,7 @@ export class Cart {
   load(d) { this.saved = d && typeof d === 'object' && Number.isFinite(+d.x + +d.z + +d.a) ? d : null; }
   /** once everybody is there */
   settle() {
-    const d = this.saved; this.saved = null; if (!d) return; for (const k of GOODS) { const n = d.g?.[k]; if (n > 0) this.G[k] = min(ROOM[k], Math.floor(n)); } this.km = +d.k || 0; this.build(+d.x, +d.z, +d.a); for (const q of Array.isArray(d.p) ? d.p.slice(0, 12) : []) { const G = {}; for (const k in WORD) if (q?.[3]?.[k] > 0) G[k] = Math.floor(q[3][k]); if (Number.isFinite(q?.[0] + q?.[1] + q?.[2]) && Object.keys(G).length) this.heap(q[0], q[1], q[2], G); } if (offshore(this.x, this.z) > -3 || fresh(this.x, this.z) < .4) { const P = this.c.sights.spots?.home; if (P) { this.x = P.x - 9; this.z = P.z + 6; } }
+    const d = this.saved; this.saved = null; if (!d) return; for (const k of GOODS) { const n = d.g?.[k]; if (n > 0) this.G[k] = min(ROOM[k], Math.floor(n)); } this.km = +d.k || 0; this.build(+d.x, +d.z, +d.a); for (const q of Array.isArray(d.p) ? d.p.slice(0, 200) : []) { const G = {}; for (const k in WORD) if (q?.[3]?.[k] > 0) G[k] = Math.floor(q[3][k]); if (Number.isFinite(q?.[0] + q?.[1] + q?.[2]) && Object.keys(G).length) this.heap(q[0], q[1], q[2], G); } if (offshore(this.x, this.z) > -3 || fresh(this.x, this.z) < .4) { const P = this.c.sights.spots?.home; if (P) { this.x = P.x - 9; this.z = P.z + 6; } }
     const H = d.h !== undefined && this.c.herd().find(q => q.id === d.h && q.tame && q.age >= 3); if (!H) return; const p = this.at(0, L - ZT, this.p[0]), rid = this.c.ridden() === H; H.pos.set(p.x, height(p.x, p.z), p.z); H.yaw = this.a; H.speed = 0; if (rid) this.c.rider.pos.copy(H.pos); this.on = { H, p: 'go', t: 0, led: false, air: 1, fret: 0, rest: 2, run: 0, met: 0, q: 0, up: 0, no: 0, rv: 0, st: 0, keep: 0 }; this.lift = 1; this.place(0, 1); this.block(); if (!rid) this.give(H);
   }
 }
