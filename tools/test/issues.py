@@ -1,4 +1,5 @@
-"""Things people have reported: the task she picked stays on the screen (3), a horse that only walks says why (2), nothing grows through a fire (5)."""
+"""Things people have reported: the task she picked stays on the screen (3), a horse that only walks says why (2), nothing grows through a fire (5),
+a felled trunk can be cut after the Make page was open (8)."""
 from strips import *
 def fn(g):
     setup(g); ev=g.evaluate; J=lambda js: T(g,js); J("document.body.classList.remove('photo');G.input.set('touch');S.save=()=>{};S.opts.talk=2;S.done.journal=S.done.got_journal=1;S.cast.look();S.diary.ch=2;S.diary.page.n=9;S.healer.next=0"); go(g,.5,0)
@@ -10,5 +11,8 @@ def fn(g):
     B="()=>{const b=document.getElementById('bGallop');return [b.classList.contains('dim'),b.textContent.trim(),G.input.toggleGallop]}"; c=ev(B); J("S.healer.ails.told=1e9;__game.think.on=false;G.input.toggleGallop=true"); go(g,.5,0); ok('its button is grey, and a tap only gives the reason',c[:2]==[True,'Walk'] and not ev(B)[2] and 'only walks' in ev("()=>document.getElementById('think').textContent"),(c,ev(B))); shot(g,'only_walks')
     J("S.healer.ails.of(LU).c=0;G.input.stick=null"); go(g,.4,0); ok('and back to normal',not ev(B)[0],ev(B)); J("G.render()"); HIGH="""([x,z])=>{let n=0;G.render();G.scene.traverse(o=>{if(!o.isInstancedMesh||!o.userData.pack)return;const s=o.geometry.boundingSphere,a=o.instanceMatrix.array;for(let i=0;i<o.count;i++){const k=i*16,r=s.radius*Math.hypot(a[k+4],a[k+5],a[k+6]);if(r>.4&&r<1.6&&/Stand/.test(o.material.type)&&o.material.color.r>.95&&Math.hypot(a[k+12]-(x??a[k+12]),a[k+14]-(z??a[k+14]))<.9){if(x===null){n=[a[k+12],a[k+14]]}else n++}}});return n}"""
     q=ev(HIGH,[None,None]); u=ev(HIGH,q); J(f"R.pos.set({q[0]}+4,0,{q[1]});S.place('fire',{q[0]},{q[1]},0,200)"); go(g,.3,0); v=ev(HIGH,q); ok('the bush under a new fire is gone',u>0 and v==0,(q,u,v))
+    # 8: an axe owned but the lasso in hand, and the bag has been open: the trunk still comes apart
+    J("G.input.stick=null;G.input.tap.mount=1"); go(g,4,0); J("S.items.axe=S.items.lasso=1;S.tool='lasso';S.toggle(true);S.page('Make');S.ui(true);S.toggle(false);const o=S.c.solids.filter(o=>o.fell&&!o.fell.cut&&o.fell.name==='palm'&&Math.hypot(o.x,o.z)<300)[0]||S.c.solids.find(o=>o.fell&&!o.fell.cut);window.OO=o;R.pos.set(o.x-1.5,0,o.z);S.fell(o,null)"); go(g,5,0)
+    J("const L=S.down.at(-1),j=L.joints[0];window.LL=L;R.pos.set(j.x+.8,0,j.z+.6);R.yaw=Math.atan2(-.8,-.6)"); go(g,.3,0); lab=ev("()=>S.action()?.label"); J("G.input.tap.act=1"); go(g,1.5,0); ok('an open trunk can be cut after the Make page was open',lab in('Chop the trunk','Chop off the crown') and ev("()=>LL.joints.some(j=>j.cut)"),(lab,ev("()=>typeof S.part")))
     done()
 if __name__=='__main__': run(fn,390,664)

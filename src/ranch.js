@@ -79,6 +79,12 @@ export class Ranch {
   }
   // ---- keeping things in and out ----
   block(p, r) { let hit = this.s.stable.block(p, r); for (const q of this.segs) { if (q.open || Math.abs(q.G.position.x - p.x) > 5 || Math.abs(q.G.position.z - p.z) > 5) continue; const dx = q.b.x - q.a.x, dz = q.b.z - q.a.z, t = Math.max(0, Math.min(1, ((p.x - q.a.x) * dx + (p.z - q.a.z) * dz) / (dx * dx + dz * dz))), ex = p.x - q.a.x - dx * t, ez = p.z - q.a.z - dz * t, d = hyp(ex, ez); if (d < r) { hit = true; if (d < 1e-3) { p.x += .02; continue; } p.x += ex / d * (r - d); p.z += ez / d * (r - d); } } return hit; }
+  /** a horse is longer than its middle: chest and quarters keep off the rails too, with a step aside or back */
+  fend(H) {
+    let l = 0, f = 0; const n = Math.sin(H.yaw), c = Math.cos(H.yaw), k = H.size, r = .40 * k; for (const q of this.segs) { const dx = H.pos.x - q.G.position.x, dz = H.pos.z - q.G.position.z; if (q.open || dx * dx + dz * dz > 14) continue; const ux = q.b.x - q.a.x, uz = q.b.z - q.a.z, uu = ux * ux + uz * uz; for (const e of [.8, -.85]) { const x = H.pos.x + n * e * k - q.a.x, z = H.pos.z + c * e * k - q.a.z, t = (x * ux + z * uz) / uu, u = Math.max(0, Math.min(1, t)); let ex = x - ux * u, ez = z - uz * u, d = hyp(ex, ez);
+      if (t > 0 && t < 1 && ex * dx + ez * dz < 0) { ex = -ex; ez = -ez; d = -d; } /* that end is on the other side already: back to where the middle is */ if (d < r && Math.abs(d) > 1e-3) { const m = (r - d) / Math.abs(d); l += (ex * c - ez * n) * m; f += (ex * n + ez * c) * m; } } }
+    if (Math.abs(l) > .02) H.sl = Math.sign(l) * Math.min(.7, .12 + Math.abs(l) * 2.4); if (f < -.02) { H.bk = Math.min(.7, .12 - f * 2.4); if (H.speed > .8) H.speed *= .9; } else if (f > .02 && H.speed < .7) H.speed = Math.min(.7, .12 + f * 2.4);
+  }
   /** which pens exist: flood the ground from outside, whatever stays dry is enclosed */
   survey() {
     this.dirty = false; const old = this.pens, had = this.pens.length; this.pens = []; this.map = null; if (this.segs.length < 3) return; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of this.posts()) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } x0 -= 2; z0 -= 2; const W = Math.ceil((x1 + 2 - x0) / CELL), H = Math.ceil((z1 + 2 - z0) / CELL); if (W * H > 9e5) return; const m = new Int16Array(W * H);

@@ -97,7 +97,9 @@ export class Archery {
   /** the point of a target that lies under the ring of the bow */
   /** her own targets and those of the range */
   all() { return this.s.builds.filter(b => b.id === 'target').concat(this.s.range?.T || []); }
-  mark() { const s = this.s, cam = s.c.camera; for (const b of this.all()) { if ( abs(b.x - cam.position.x) > 50 || abs(b.z - cam.position.z) > 50) continue; const o = b.boss.worldToLocal(this.p.copy(cam.position)), d = this.q.set(0, 0, -1).applyQuaternion(cam.quaternion).transformDirection(b.inv ??= b.boss.matrixWorld.clone().invert()), t = (-THICK - o.z) / d.z; if (o.z < 0 && t > 0 && hypot(o.x + d.x * t, o.y + d.y * t) < SIZE + .5) return b.boss.localToWorld(o.addScaledVector(d, t)); } return null; }
+  mark(r = SIZE + .5) { const s = this.s, cam = s.c.camera; for (const b of this.all()) { if ( abs(b.x - cam.position.x) > 50 || abs(b.z - cam.position.z) > 50) continue; const o = b.boss.worldToLocal(this.p.copy(cam.position)), d = this.q.set(0, 0, -1).applyQuaternion(cam.quaternion).transformDirection(b.inv ??= b.boss.matrixWorld.clone().invert()), t = (-THICK - o.z) / d.z; if (o.z < 0 && t > 0 && hypot(o.x + d.x * t, o.y + d.y * t) < r) return b.boss.localToWorld(o.addScaledVector(d, t)); } return null; }
+  /** she looks straight at the straw of a target */
+  faced() { return !!this.mark(SIZE); }
   /** her hand trembles, less from day to day. At animals she has the help she always had */
   aim(from) { const q = this.mark(); if (!q) return null; const l = q.distanceTo(from) * this.sway * (1 - .8 * this.k) * (1 - 2 * this.s.ward.k('bow')) * (this.s.has_('steady') ? .5 : 1) * (this.s.agility?.aimSteady() ?? 1), a = Math.random() * 2 * PI, r = Math.sqrt(Math.random()) * l, c = this.s.c.camera, e = new V(cos(a) * r, sin(a) * r, 0).applyQuaternion(c.quaternion); return q.clone().add(e); }
   /** one has left the string */

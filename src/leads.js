@@ -30,6 +30,7 @@ export class Leads {
     c.hand(this.hand); let back = riding ? 2.7 : 1.1; const lead = riding ? c.ridden().speed : c.walker().speed;
     for (const l of [...this.list]) {
       const A = l.A, horse = !!A.neck, size = horse ? A.size : A.root.scale.x; if (A.dead) { this.free(l, true); continue; } l.t += dt; let want = 0, dir = null;
+      if (l.tie && A.act?.room) { c.drive(A, dt, ...A.act.f(A, A.act, dt)); continue; } // a step over for the hooves, knot and all
       if (l.tie) { const d = hyp(l.tie.x - A.pos.x, l.tie.z - A.pos.z), r = horse || A.rig.ox ? 1.9 : 1.3; if (d > r) { want = Math.min(2, (d - r) * 1.4 + .4); dir = Math.atan2(l.tie.x - A.pos.x, l.tie.z - A.pos.z); } }
       else {
         // the point in your tracks where this one should be

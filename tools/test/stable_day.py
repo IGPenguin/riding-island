@@ -32,5 +32,10 @@ def fn(g):
     at(.1,2.4); print(press()); I=[]
     for k in range(8): go(g,1.2); I.append(grab(g))
     print(ev("()=>B.st.map((q,i)=>{const H=A.find(h=>h.id===q.h);return H?LOC(H):0})")); sheet('out',I,4,480)
-    ok('two of them out in the morning, the stalls remember',ev("()=>B.st.filter(q=>q.h).length")>1); done()
+    ok('two of them out in the morning, the stalls remember',ev("()=>B.st.filter(q=>q.h).length")>1)
+    # it lay down, and she is far off with her back to it: it gets up and goes out all the same
+    T(g,"window.L0=A.find(h=>h.id===B.st[0].h)||A[0];B.st[0].h=L0.id;G.weather.tod=.45;S.stable.put(L0,B,0);const L=L0.motion.life;L.lie=L.lieW=1;L0.act.p=5;L0.act.w=0;ME(0,75,0)"); t=0
+    while t<60 and ev("()=>L0.act?.p===5"): go(g,1,ev("()=>B.yaw")); t+=1
+    ok('a horse that nobody looks at gets up and leaves too',t<30,t)
+    done()
 if __name__=='__main__': run(fn,900,520,False,None,1)

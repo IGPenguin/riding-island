@@ -24,7 +24,7 @@ def side(g,ang=1.3,r=8.5,up=2.4,back=1.6,f=42): p=g.evaluate("b=>{const a=U.on?.
 def fell(g,lo=7,hi=9.4,lim=1.2):
     """a palm comes down, its crown is cut off, and the horse stands beside it"""
     T(g,f"const o=LONE((o,h)=>h>{lo}&&h<{hi}&&U.roots.heft(o)<{lim})[0];window.O=o;R.pos.set(o.x-1.4,G.land.height(o.x-1.4,o.z),o.z);S.fell(o,null)"); go(g,5)
-    T(g,"S.part(S.down.at(-1),3)"); go(g,.6)
+    T(g,"S.sever(S.down.at(-1),3)"); go(g,.6)
     T(g,"const v=new G.V();S.down.at(-1).parts[0].G.near.getWorldPosition(v);BY(v.x,v.z)"); go(g,.4)
 def tow(g,secs,turn=0,dt=1/60):
     y=g.evaluate("()=>U.on.dir"); n=int(secs/.5)
@@ -45,7 +45,7 @@ def play(g):
     if 'trees' in WHAT: # through a wood, at 30 and at 60 frames: never through a trunk, never a leap
         for dt in (1/30,1/60):
             r=ev("""dt=>{if(U.on)U.off(1);for(const D of [...U.list])if(D.geo)U.gone(D);LU.sc={tow:1,pull:.8};let c=null,m=0;for(const o of S.c.solids){if(!o.tree||G.land.offshore(o.x,o.z)>-30)continue;const n=S.c.solids.filter(q=>q.tree&&Math.hypot(q.x-o.x,q.z-o.z)<22).length;if(n>m&&n<30){m=n;c=o}}
-              const o=LONE((o,h)=>h>7&&h<8.5)[1];R.pos.set(o.x-1.4,0,o.z);S.fell(o,null);const F=S.falling.at(-1);while(S.falling.includes(F))G.step(1/60);const L=S.down.at(-1);S.part(L,3);for(let i=0;i<40;i++)G.step(1/60);const D=U.take(L,0,3);D.x=c.x+3;D.z=c.z+3;D.roll=0;U.fit(D);const e=U.end(D,1,new G.V());BY(e.x,e.z);U.hitch(LU,D,1);for(let i=0;i<900&&U.on&&U.on.p!=='go';i++)G.step(1/30);if(!U.on)return null;
+              const o=LONE((o,h)=>h>7&&h<8.5)[1];R.pos.set(o.x-1.4,0,o.z);S.fell(o,null);const F=S.falling.at(-1);while(S.falling.includes(F))G.step(1/60);const L=S.down.at(-1);S.sever(L,3);for(let i=0;i<40;i++)G.step(1/60);const D=U.take(L,0,3);D.x=c.x+3;D.z=c.z+3;D.roll=0;U.fit(D);const e=U.end(D,1,new G.V());BY(e.x,e.z);U.hitch(LU,D,1);for(let i=0;i<900&&U.on&&U.on.p!=='go';i++)G.step(1/30);if(!U.on)return null;
               let worst=9,leap=0,g=null,still=0,most=0,s=1;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<100/dt;i++){const T=U.on;if(!T)break;T.air=1;T.fret=0;U.day={};if(!T.hold)U.lines(T);if(!g||Math.hypot(g[0]-LU.pos.x,g[1]-LU.pos.z)<4||still>12){const a=rnd()*6.28,r=10+rnd()*12;g=[c.x+Math.cos(a)*r,c.z+Math.sin(a)*r];still=0}
                 const a=Math.atan2(g[0]-LU.pos.x,g[1]-LU.pos.z);G.input.mode='touch';G.input.stick={id:1,x:0,y:0,dx:0,dy:-.5};G.camSet(a);const b=[T.B.x,T.B.z],m0=T.met;G.step(dt);if(!U.on)break;const d=Math.hypot(T.B.x-b[0],T.B.z-b[1]);if(T.t>1&&d>leap)leap=d;still=T.met-m0<.002?still+dt:0;most=Math.max(most,still);
                 for(const q of S.c.solids){if(!(q.r>0)||Math.abs(q.x-T.F.x)>14||Math.abs(q.z-T.F.z)>14)continue;const vx=T.B.x-T.F.x,vz=T.B.z-T.F.z,u=Math.max(0,Math.min(1,((q.x-T.F.x)*vx+(q.z-T.F.z)*vz)/(vx*vx+vz*vz))),k=Math.hypot(T.F.x+vx*u-q.x,T.F.z+vz*u-q.z)-Math.min(q.r,q.tree?.30:q.r)-T.D.r;if(k<worst)worst=k}}

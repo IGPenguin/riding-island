@@ -178,6 +178,11 @@ export class Motion {
     if ((L.blT -= dt) < 0) { L.blT = 1.6 + R() * 5; L.blink = .24; } L.blink = max(0, L.blink - dt); if ((L.twT -= dt) < 0) { L.twT = 4 + R() * 14; L.tw = 0; L.twZ = -.35 + R() * .9; L.twS = R() < .5 ? -1 : 1; } L.tw += dt;
     if (H.happy > 40 && v < .5) B[HEAD] += .10; // enjoying it
   }
+  /** nobody looks, so nothing is drawn: it lies down, rolls, rears and gets up again all the same */
+  unseen(H, dt) {
+    if (H.rearT >= 0 && !(H.hold > 0) && (H.rearT += dt) > 2.6) H.rearT = -1; const L = this.life; if (L.rise || !L.lieW && !(L.lie > 0)) return;
+    L.lie = L.lieW ? min(1, L.lie + dt / 2.3) : max(0, L.lie - dt / 2); if (!L.lie) L.over = L.overV = 0; if (L.rollT >= 0 && L.lie >= 1 && (L.rollT += dt) > 7.6) { L.lieW = 0; L.rollT = -1; }
+  }
   /** something to do: paw, shake the coat out, look for a fly on its flank, yawn, stamp, lie down, roll. Each comes and goes by itself; do(k) asks for one */
   do(k, o = {}) { const L = this.life; if (k === 'roll' || k === 'lie') { L.lieW = 1; L.rollT = k === 'roll' ? 0 : -1; L.side = R() < .5 ? -1 : 1; L.act = null; return; } const side = R() < .5 ? 0 : 1; L.act = { k, t: 0, w: 0, s: side ? -1 : 1, leg: k === 'paw' || k === 'hand' ? side : k === 'stamp' ? 2 + side : -1, len: { paw: 3.9, shake: 1.9, flank: 2.6, yawn: 3.4, stamp: .55, nod: 1.5, nudge: 1.3, no: 1.6, hand: 2.9, smile: 3.0, rub: 6.5, bliss: 60 }[k], c0: 0, ...o }; }
   acts(H, dt, t, m, gz, rw, v) {

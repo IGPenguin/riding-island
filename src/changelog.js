@@ -1,6 +1,12 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.25.1', '30 Dec 2026', 'IGPenguin', 'Trunks can be cut again, and horses keep out of fences', [
+    'A felled trunk can be cut again, even after I have looked into my bag',
+    'My horse steps away from the fence before I pick its hooves, and no horse stands in the rails any more',
+    'A horse that lies down while I look away gets up again and leaves the stable',
+    'When I aim at the straw target, the arrow goes there, and not to the lizard behind it',
+  ]],
   ['v0.25.0', '30 Dec 2026', 'IGPenguin', 'A wardrobe for the horses', [
     'Rain rug and fur blanket: dry in the storm, warm at night, too hot in the sun or at a gallop',
     'A fly mask for hot days. Off at night, or they see badly',
