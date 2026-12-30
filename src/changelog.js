@@ -1,6 +1,12 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.34.0', '30 Dec 2026', 'IGPenguin', 'I can always say no', [
+    'The pirates would buy a horse, too. I can always say no',
+    'A mare and the foal that still drinks go together, or not at all',
+    'Whoever leaves looks back once. The others stand at the water for a while',
+    'The black sail turns round like a boat now, not like a top',
+  ]],
   ['v0.33.0', '30 Dec 2026', 'IGPenguin', 'A knight’s saddle, and one for a queen', [
     'The knight had a horse once. Its saddle still lies near him',
     'Pirates bury royal saddles, now and then. Velvet, in four colours, and good friends sell me one',

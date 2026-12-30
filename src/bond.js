@@ -25,6 +25,7 @@ export class Bond {
   constructor(s) { this.s = s; this.w = {}; this.q = []; this.day = {}; }
   /** n points for this horse; the same kindness counts again only after a while */
   add(H, n, why, wait = 0) {
+    if (n > 0) n *= this.s.standing?.barter.yard.grief.trust(H) ?? 1;
     if (!H?.neck || !H.tame) return; if (wait) { const k = H.id + why, t = this.s.c.time(); if (this.w[k] > t) return; this.w[k] = t + wait; } if (H.tr === 'greedy' && /treat|carrot|grass|banana|corn|coconut|feed/.test(why || '')) n *= 2; const k = KIND.find(q => q[1].test(why || 'ride'))?.[0] || 'rest', ch = (1 + 2 * (this.s.potions?.k('trust') || 0)) * (H.tk?.b === 2 && (k === 'ride' || k === 'train') ? SOFT.trust : 1), d = this.s.diary?.page?.n || 0, D = this.day[H.id]?.d === d ? this.day[H.id] : this.day[H.id] = { d }; n = Math.min(n * ch, DAY[k] * (1 + (ch - 1) / 2) - (D[k] || 0)); if (n <= 0) return; D[k] = (D[k] || 0) + n; const a = level(H); H.bond = Math.min(200, (H.bond || 0) + n); const b = level(H); if (b > a) this.q.push([H, b]);
   }
   update(dt) {

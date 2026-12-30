@@ -385,6 +385,7 @@ export class Vitals {
       if (s.has_('hearty') || s.has_('swift')) rate *= 1.35;
       if (s.drink?.recent) rate *= 1.2;
       if (fireWarm) rate *= 1.6;
+      rate *= s.standing?.barter.yard.grief.breath ?? 1;
       this.stam = Math.min(maxS, this.stam + rate * dt);
     }
 
