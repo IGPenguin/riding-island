@@ -4,6 +4,7 @@
 
 - **Cart, second part** - goats, hens and dogs ride along, maybe a seat to drive from
 - **A limit for wood, boards and stone** in the bag, about 30 pieces. The cart is on for it
+- **Pirates, second part** - goats, hens, horses and foals can be traded too, more exotic things, saddles, and crews that land to look for me when we are enemies
 
 **Wished for on 29 Dec**
 

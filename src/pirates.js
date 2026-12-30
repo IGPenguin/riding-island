@@ -122,6 +122,7 @@ export class Pirates {
     return L;
   }
   start(q, kinds, old) {
+    old ??= this.s.standing?.parley.known();
     const side = rnd() < .5 ? 1 : -1, B = longboat(), chest = makeChest(false); B.group.rotation.order = 'YXZ'; this.group.add(B.group, chest); const P = r => new V(cos(q.a) * r, 0, sin(q.a) * r), far = q.a + side * .42, R = shoreR(far) + 290, path = new THREE.CubicBezierCurve3(new V(cos(far) * R, 0, sin(far) * R), new V(cos(q.a + side * .16) * (q.r + 190), 0, sin(q.a + side * .16) * (q.r + 190)), P(q.r + 95), P(q.r));
     this.fresh_ = []; const crew = kinds.map((k, i) => { const o = old?.crew[i], p = this.makePirate(o?.k || k, cos(q.a) * q.r, sin(q.a) * q.r, o); this.fresh_.push(p); p.seatIdx = i; return p; }); this.fresh_ = null;
     const r = this.raid = { a: q.a, r: q.r, landX: q.landX, landZ: q.landZ, digX: q.digX, digZ: q.digZ, phase: 'sail', t: 0, boat: B, path, len: path.getLength(), s: 0, v: 7, boatYaw: 0, chest, crew, mound: null, fire: null, spotted: false, noticed: 0, chestLooted: false, emptyT: 0, stay: rr(70, 105), wary: 0, wait: 0, row: 0 }; for (let i = 0; i < 4; i++) oar(B, i, null); this.sail(0, 0); return r;
@@ -157,6 +158,7 @@ export class Pirates {
   hoard() { const s = this.s, no = id => s.items[id] > 0 || this.found.has(id); return [...[...HOARD, ...REGAL].filter(id => !no(id)).map(id => ({ id, name: WEAPONS[id].name })), ...(no('hbard_iron') || s.taken_?.('hbard_iron') ? [] : [{ id: 'hbard_iron', name: 'Corsair iron armour', horse: 1 }]), ...[...CHEST_CLOTHES, ...JEWELS].filter(id => LOOKS.has(id) && !no(id)).map(id => ({ id, wear: 1, jewel: JEWELS.includes(id) })), ...BURIED.filter(f => !no(f.id) && !onHorse(s, f)).map(f => ({ id: f.id, name: f.name, fine: 1, horse: 1 }))]; }
   /** one thing for her, one for a horse, and the rest from whatever is left. In each heap all are equally likely */
   awardTreasureLoot(x, y, z) {
+    if (this.s.standing?.returned(x, y, z)) return;
     const s = this.s, c = this.c, L = this.hoard(), out = [], draw = l => { if (l.length) out.push(...L.splice(L.indexOf(pick(l)), 1)); }; draw(L.filter(q => !q.horse)); draw(L.filter(q => q.horse)); while (out.length < CHEST && L.length) draw(L); const got = out.map(q => { this.found.add(q.id); if (q.wear) return this.giveCloth(q.id); s.add(q.id, 1); return q.name; });
     const gold = 3 + Math.round(12 * max(0, s.ward.k('luck'))) + ((rnd() * 5) | 0) + (CHEST - out.length) * 5; if (out.some(q => q.jewel || q.fine)) { const B = s.bird; if (B?.friend && B.st !== 'none') setTimeout(() => B.squawk('Shiny!'), 1800); } if (out.some(q => q.jewel) && out.some(q => q.fine)) this.once('jewel', 'Real gold. One thing for me, and one for whoever carries me.', 4600); if (!L.some(q => q.jewel || q.fine)) s.deeds.hit('crownjewels');
     s.add('bolts', 8); s.add('bandage', 2); s.add('cloth', 2); s.add('gold', gold); c.fx.burst(x, y + .5, z, 18, true); c.toast(`${got.length ? got.join(', ') + ', ' : ''}${gold} gold, bolts, bandages and cloth. Somebody will miss this.`, 4200);
@@ -169,6 +171,7 @@ export class Pirates {
   hostileNear(pos, r) { for (const p of this.raid?.crew || []) if (p.state === 'alive' && p.alerted && !p.onBoat && hyp(p.pos.x - pos.x, p.pos.z - pos.z) < r) return true; return false; }
   voice(p, k = 1) { const d = hyp(p.pos.x - this.c.me().x, p.pos.z - this.c.me().z), v = .20 * k * ss(42, 6, d); if (v < .012) return; const f = SPEECH[p.seatIdx % 6] * (p.look?.man === false ? 1.55 : 1), S = this.c.sound; S.tone?.(f, f * (k > .8 ? .72 : .92), .16 + .1 * k, v * .5, 'sawtooth'); S.burst?.(f * 4.2, .15 + .08 * k, v * .7, 'bandpass', 2.4, f * 2.4); }
   alertCrew(origin, radius = 22) {
+    if (this.s.standing?.spares(this.raid)) return false;
     const r = this.raid; if (!r) return false; let n = null; for (const p of r.crew) { if (p.state !== 'alive' || p.onBoat || p.flee || p.alerted || hyp(p.pos.x - origin.x, p.pos.z - origin.z) > radius) continue; p.alerted = true; p.calmT = 0; p.digging = false; p.invest = null; p.sus = 1; p.atkCd = max(p.atkCd, rr(.5, 1.2)); this.c.bang?.(p.pos, 1.9); n ??= p; }
     if (n && this.shoutT <= 0) { this.shoutT = 2.4; this.voice(n, 1); setTimeout(() => this.raid && this.voice(n, .8), 260); } return !!n;
   }
@@ -274,14 +277,17 @@ export class Pirates {
 
   /** what they make of her: nothing, a noise in the grass, somebody who should go, an enemy */
   perceive(r, me, dt) {
+    if (this.s.standing?.sees(r, me, dt)) return;
     const s = this.s, c = this.c, st = s.agility?.stealth?.() ?? 1, ride = c.mode?.() === 'ride', dark = (c.weather?.night ?? 0) * .38, chest = r.chest.visible && !r.mound ? hyp(r.chest.position.x - me.x, r.chest.position.z - me.z) : 99, armed = !!WEAPONS[s.tool]; let near = 99, seen = false;
     for (const p of r.crew) { if (p.state !== 'alive' || p.onBoat || p.alerted || p.hop) continue; const d = hyp(p.pos.x - me.x, p.pos.z - me.z); if (d > 34) { p.sus = max(0, p.sus - dt * .15); continue; } if (((this.frame + p.seatIdx * 3) & 7) === 0 || p.sees === undefined) p.sees = d < 26 && !this.walled(p, me); const front = cos(atan2(me.x - p.pos.x, me.z - p.pos.z) - p.yaw), R = (ride ? 24 : 17) * (.30 + .70 * st) * (1 - dark) * (front > .3 ? 1 : front > -.4 ? .55 : .22), k = p.sees ? clamp((R - d) / R, 0, 1) : 0; p.sus = clamp(p.sus + (k > 0 ? (.25 + 1.9 * k) : -.16) * dt, 0, 1); if (p.lassoed > 0) return void this.alertCrew(p.pos, 24); if (p.sus >= 1 && p.sees) { seen = true; near = min(near, d); if (!r.wary) { r.wary = 1; r.press = 0; this.voice(p, .9); c.bang?.(p.pos, 1.9); this.once('seen', 'They have seen me. Hands on hilts, but nobody moves. I could still walk away.', 4400) || c.toast(pick(['They have seen me. Slowly now.', 'All of them are looking at me.']), 2400); } } }
     if (chest < 3.2 && !r.alarm && r.crew.some(p => p.state === 'alive' && !p.onBoat)) { this.alertCrew(r.chest.position, 28); return; }
+    if (r.wary && s.standing?.waits(r, me, dt, near)) return;
     if (r.wary) { r.press = clamp((r.press || 0) + (seen && near < 7.5 ? (near < 4.6 ? 1.6 : .55) * (armed ? 1.35 : 1) * (1 - 1.6 * s.ward.k('awe')) : -.35) * dt, -4, 2); if (r.press >= 1.6) { this.alertCrew(me, 26); r.wary = 0; } else if (r.press <= -4) { r.wary = 0; for (const p of r.crew) p.sus = min(p.sus, .3); } }
   }
 
   /** their plan, step by step. It stands still while they fight */
   phase(r, dt, free, aboard, alarm, dB) {
+    if (!alarm && this.s.standing?.plan(r, dt)) return;
     const go = k => { r.phase = k; r.t = 0; }, ashore = r.crew.filter(p => p.state === 'alive' && !p.onBoat); if (alarm && !/sail|out|board/.test(r.phase)) r.t -= dt;
     if (r.phase !== 'sail' && r.phase !== 'out' && free === 0) { r.emptyT += dt; if (r.emptyT > 150 && dB > 60 || r.emptyT > 420 && dB > 22) this.despawnRaid(true); return; }
     if (r.phase === 'land') { if (r.crew.every(p => !p.hop && !p.onBoat || p.state !== 'alive')) go('march'); }
@@ -296,6 +302,7 @@ export class Pirates {
   putOut(r) { const f = r.fire; if (!f) return; this.group.remove(f.G); f.G.traverse(o => { if (o.material?.uniforms) o.material.dispose(); }); r.fire = null; for (let i = 0; i < 7; i++) this.c.fx.emit(f.x + rr(-.3, .3), f.y + .3, f.z + rr(-.3, .3), rr(-.2, .2), .8, rr(-.2, .2), .22, 3.5, [.5, .5, .5], .25, -.1, .3, PUFF); }
   burn(r, dt, me) { const f = r.fire, d = hyp(f.x - me.x, f.z - me.z); f.t += dt; const k = ss(0, 4, f.t); f.G.visible = d < 170; if (d < 150) { for (const o of [f.G.userData.f, f.G.userData.e]) o.material.uniforms.k.value = k; this.s.lights?.add?.(f.x, f.y, f.z, .85 * k); } if (d < 300 && rnd() < dt * 4) this.c.fx.emit(f.x + rr(-.15, .15), f.y + .9, f.z + rr(-.15, .15), rr(-.1, .1), 1.3 + rnd() * .5, rr(-.1, .1), .24, 7, [.36, .35, .34], .24, -.12, .36, PUFF, -99, .5, 1.15); if (d < 40 && rnd() < dt * 7) this.c.fx.emit(f.x + rr(-.2, .2), f.y + .5, f.z + rr(-.2, .2), rr(-.5, .5), 1.3 + rnd(), rr(-.5, .5), .009, 1.6, [4, 1.7, .4], 1, -.25); }
   chestAt(r, me, t) {
+    if (this.s.standing?.barter.stow(r)) return;
     const C = r.chest, B = r.boat.group; if (r.chestLooted || r.mound && r.dug / 27 >= 1) { if (!r.chestLooted) C.visible = false; return; } const L = r.crew.find(p => p.lug && p.state === 'alive' && !p.alerted), q = this._v1;
     if (r.phase === 'sail' || r.phase === 'land' && !r.out) { q.set(0, FLOOR + .01, .42).applyMatrix4(B.matrixWorld); C.position.copy(q); C.rotation.set(0, r.boatYaw + PI / 2, 0); C.visible = B.visible; r.out = r.phase === 'land' && r.crew.every(p => !p.onBoat); if (r.out) { C.position.set(r.landX, height(r.landX, r.landZ), r.landZ); } }
     else if (L && L.has) { const y = L.pos.y + (.90 + .012 * sin(t * 9)) * L.tall; C.position.set(L.pos.x + sin(L.yaw) * .40, y - .10, L.pos.z + cos(L.yaw) * .40); C.rotation.set(-.06, L.yaw, 0); C.visible = L.root.visible; }
@@ -322,7 +329,8 @@ export class Pirates {
     if (p.burnT > 0) { p.burnT = max(0, p.burnT - dt); if (this.c.surface(p.pos.x, p.pos.z).water - p.pos.y > .5) p.burnT = 0; p.hp -= 7.5 * dt; if ((p.burnFxT = (p.burnFxT || 0) - dt) <= 0) { p.burnFxT = .12; fx?.emit(p.pos.x + rr(-.22, .22), p.pos.y + rr(.6, 1.4), p.pos.z + rr(-.22, .22), rr(-.25, .25), .85 + rnd() * .55, rr(-.25, .25), .032, .65, [4.2, 1.4, .2], .95, -.25); } } if (p.hp <= 0) this.killPirate(p, null);
   }
   /** a horse at a canter does not go round anybody */
-  underHoof(p, dt) { p.hoofT = max(0, (p.hoofT || 0) - dt); const H = this.c.mode?.() === 'ride' ? this.c.horse?.() : null; if (!H || p.hoofT > 0 || !(H.speed > 5.2)) return; const dx = p.pos.x - H.pos.x, dz = p.pos.z - H.pos.z; if (hyp(dx, dz) > 1.25) return; p.hoofT = 1.6; const l = hyp(dx, dz) || 1; this.hitByPlayer(p, 9, 16, new V((dx / l + sin(H.yaw)) * 4, .6, (dz / l + cos(H.yaw)) * 4), { poiseDmg: 60, heavy: true }); this.c.jolt?.(.2); }
+  underHoof(p, dt) { if (this.s.standing?.calm) return;
+    p.hoofT = max(0, (p.hoofT || 0) - dt); const H = this.c.mode?.() === 'ride' ? this.c.horse?.() : null; if (!H || p.hoofT > 0 || !(H.speed > 5.2)) return; const dx = p.pos.x - H.pos.x, dz = p.pos.z - H.pos.z; if (hyp(dx, dz) > 1.25) return; p.hoofT = 1.6; const l = hyp(dx, dz) || 1; this.hitByPlayer(p, 9, 16, new V((dx / l + sin(H.yaw)) * 4, .6, (dz / l + cos(H.yaw)) * 4), { poiseDmg: 60, heavy: true }); this.c.jolt?.(.2); }
   hopping(p, r, dt, t) {
     const h = p.hop, B = r.boat.group, i = p.seatIdx, S = SEATS[i % 6], side = i & 1 ? 1 : -1, ca = cos(r.a), sa = sin(r.a), gx = r.landX + ca * (.9 - .55 * (i >> 1)) - sa * side * (1.15 + .5 * (i >> 1)), gz = r.landZ + sa * (.9 - .55 * (i >> 1)) + ca * side * (1.15 + .5 * (i >> 1)); if (h.t < 0) { h.t += dt; if (h.out) this.seat(p, t); return; } h.t += dt / .95; const u = clamp(h.t, 0, 1), k = h.out ? u : 1 - u, a = this._v1.set(S[0], FLOOR, S[1]).applyMatrix4(B.matrixWorld), m = this._v2.set(side * .55, .62, lerp(S[1], 1.7, .7)).applyMatrix4(B.matrixWorld), g = this._v3.set(gx, max(height(gx, gz), waterY(gx, gz, t) - .8), gz), e = ss(0, 1, k); // over the side: from the thwart to the gunwale to the sand
     p.pos.set(0, 0, 0).addScaledVector(a, (1 - e) ** 2).addScaledVector(m, 2 * e * (1 - e)).addScaledVector(g, e * e); p.pos.y += .32 * sin(e * PI); p.air = sin(u * PI); if (u > .3) p.yaw = steer(p.yaw, h.out ? atan2(-ca, -sa) : r.boatYaw, 6, dt); p.root.position.copy(p.pos); p.root.rotation.set(0, p.yaw, 0); if (u >= 1) { p.hop = null; p.air = 0; p.onBoat = !h.out; if (h.out) { p.pos.copy(g); p.pos.y = height(gx, gz); if (this.c.surface(gx, gz).water - p.pos.y > .1) this.c.fx.splash?.(gx, waterY(gx, gz, t), gz, this._v1.set(0, 1, 0), 2, .5); } }
@@ -355,6 +363,7 @@ export class Pirates {
   }
 
   stepRoutine(p, r, dt, t, me, d) {
+    if (this.s.standing?.guide(p, r, dt, t, me, d)) return;
     p.digging = false; p.do = null; const i = p.seatIdx, at = (x, z) => atan2(x - p.pos.x, z - p.pos.z), toMe = at(me.x, me.z); p.has = p.lug && (p.has || hyp(r.chest.position.x - p.pos.x, r.chest.position.z - p.pos.z) < 1.0);
     if (r.wary && p.sus > .55 && d < 22 && !p.lug) { p.do = 'wary'; return this.halt(p, dt, toMe); }
     if (p.sus > .35 && !p.lug) { p.do = 'peer'; if (!p.hm) { p.hm = 1; this.voice(p, .3); } return this.halt(p, dt, toMe); } if (p.sus < .1) p.hm = 0;
@@ -425,6 +434,7 @@ export class Pirates {
     M.dir = p.v > .3 ? clamp(wrap(p.moveYaw - p.yaw), -PI, PI) : 0; M.walk(dt, p.v / p.tall, t); if (p.lassoed > 0) return M.caught(t); if (M.deep > 1.05) { M.shown.wep = 0; return; } const me = this.c.me(), at = this._v3.set(me.x, me.y + 1.5, me.z), hold = !p.droppedWep;
     if (p.digging) { M.walk(0, 0, t); return M.dig(t + (p.seatIdx % 2) * .7); } if (p.lug && p.has) return M.lug(t); if (p.do === 'run' || !hold) { if (p.sus > .5) M.lookTo(at, .4); return; }
     if (p.alerted) { M.lookTo(at, 1); if (p.flinch > 0) { M.carryWeapon(p, 1); return M.recoil(p.hitFrom || 0, ss(0, .42, p.flinch)); } if (p.aimT > 0) return M.aim(clamp(p.aimT / ARCH[p.kind].wind, 0, 1), clamp(atan2(me.y + 1 - p.pos.y - 1.4, d) + d * .012, -.5, .6)); if (p.loadT > 0) return M.reload(1 - p.loadT / (p.ranged === 'bolt' ? 1.5 : .8)); if (p.windup > 0) return M.strike(-clamp(p.windup / p.windupDur, 0, 1), p.alt); if (p.swingT > 0) { const e = STRIKE - p.swingT; return M.strike(e < .06 ? .10 + e / .06 * .20 : .30 + (e - .06) / (STRIKE - .06) * .32, p.alt); }; if (p.recover > 0) return M.strike(lerp(1, .62, p.recover / .35), p.alt); M.carryWeapon(p, 1); if (p.guardT > 0) { M.torso.rotation.x -= .14; M.hold(0, new V(.02, .31, .34), M.blockFrame(), 'axe', new V(-.75, -.58, -.22)); M.act += '|parry'; M.settle = .06; } return; }
+    if (p.par) return this.s.standing.parley.pose(p, M, dt, t, d, at);
     if (p.do === 'wary') { M.lookTo(at, 1); return M.carryWeapon(p, 1); } if (p.do === 'peer') { M.lookTo(at, .9); M.torso.rotation.x += .06; return M.carryWeapon(p, .3); } if (p.do === 'search') { M.carryWeapon(p, .6); M.torso.rotation.x += .20; M.hips.position.y -= .05; M.head.rotation.x += .12; M.head.rotation.y += sin(t * 2.1) * .5; return; }
     if (p.do === 'warm') return M.warm(t + n); M.carryWeapon(p, 0); if (p.do === 'talk') M.talk(t, n); else if (p.do === 'scan' && !p.ranged && moveOf(p.wep) !== 'chop') M.scan(t + n); else if (p.do === 'stand' || p.do === 'scan') { M.head.rotation.y += sin(t * .5 + n) * .55; const u = (t * .06 + n) % 1; if (u < .10 && !p.ranged) M.wipe(u / .10); }
   }

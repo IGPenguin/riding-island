@@ -109,6 +109,7 @@ export const DEEDS = [
   ['volcano_tribute', 'Tribute to the mountain', 'I gave the mountain a pirate. It gave me a bow.', 'The crater takes more than coconuts', ICON.fire],
   ['unseen', 'Part of the bush', 'Watched them land, dig, warm their hands and leave. They never knew.', 'Some strangers are better watched than met', P('M3 19c1-6 3-9 5-9 1-4 5-5 7-2 3-1 6 3 6 11zM9.500 14.500h.01M14.500 14.500h.01')],
   ['crownjewels', 'Crown jewels', 'Everything they ever buried. I own it now, and so does a horse.', 'Pirates bury more than one chest', P('M4 18h16v2.500H4zM4 18 3 8l5 4 4-7 4 7 5-4-1 10')],
+  ['crew', 'One of theirs', 'Four boats, no blood, and a stone by the fire that is mine.', 'A sail, empty hands, and something decent to wear', P('M4 17h16l-2.500 4h-11zM12 17V3M12 4l7 9h-7M12 6l-5 7h5')],
   ['bundle', 'Gift wrapped', 'A whole crew, tied up, and nobody the worse for it.', 'A rope works on people too', P('M4 9h16v11H4zM4 9l3-4h10l3 4M12 5v15M8 13h8')],
   ['excalibur', 'Once and future', 'Pulled a sword out of a boulder. Nobody clapped.', 'Something gleams among the high standing stones', P('M12 3v12M8.5 7.5h7M5 20c1-3.5 3.5-5 7-5s6 1.5 7 5z')],
   ['islet', 'Across the strait', 'Swam across. Quiet sand, a warm pool, and nobody there either.', 'Something green in the northeast, across the water', P('M3 18c3-2 6-2 9 0s6 2 9 0M6 15c2-4 5-6 6-6s4 2 6 6M12 9V4M9.500 5.500 12 3l2.500 2.500')],

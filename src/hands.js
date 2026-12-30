@@ -97,6 +97,7 @@ export class Hands {
     if (s.haul?.tying && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; s.haul.pose(R, v, palm); R.act += '|' + s.haul.on.p; }
     if (s.healer?.posing && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; this.on.pail = 0; s.healer.pose(R, v, palm); }
     if (s.bucket?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.bucket.pose(R, v, palm); R.act += '|bucket'; R.settle = .30; }
+    if (s.standing?.parley.sit && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; this.on.pail = 0; s.standing.parley.posing(R, v, palm); }
     if (s.drink?.on && walk && !action) { this.busyHand(0); this.busyHand(1); s.drink.pose(R, v, palm); R.act += '|drink'; R.settle = .30; }
     else if (s.vitals?.posing && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; s.vitals.pose(R, v, palm); R.act += '|vital'; R.settle = .22; }
     else if (this.wh > 0 && !action && mode !== 'trans') this.lips(torch || bowL || lead && s.ropeSide === 1 && !ride ? 0 : 1);

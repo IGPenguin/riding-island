@@ -17,6 +17,7 @@ export const HANG = {
   kilt: { y: .985, long: .430, hem: 1.95, full: .80, hold: [1, .75, .30], folds: 20, tuck: [.15, 4.8], drag: .070, calm: .975, col: '#a3271f', kind: 15 },
   ridingcoat: { y: 1.040, long: .640, hem: 2.05, full: .85, hold: [1, .85, .45, .12], folds: 6, drag: .060, calm: .984, col: '#7d6248', kind: 13, out: .021, open: 6, pad: .010 },
   corsaircoat: { y: 1.040, long: .560, hem: 2.10, full: .85, hold: [1, .85, .45, .12], folds: 8, drag: .060, calm: .984, col: '#26364e', kind: 13.35, out: .022, open: 6, pad: .010 },
+  sundaycoat: { y: 1.040, long: .560, hem: 2.10, full: .85, hold: [1, .85, .45, .12], folds: 8, drag: .060, calm: .984, col: '#6b1226', kind: 13.35, out: .022, open: 6, pad: .010 },
   surcoat: { y: .990, long: .400, hem: 1.62, full: .80, hold: [1, .75, .30], folds: 9, tuck: [.14, 4.4], drag: .070, calm: .978, col: '#8a3029', kind: 21, out: .003, open: 1, pad: .012 },
   palmskirt: { y: .985, long: .400, hem: 1.22, full: .80, hold: [1, .75, .30], folds: 0, tuck: [.15, 4.8], drag: .045, calm: .972, col: '#b3a468', kind: LEAF, strips: 46 },
 };

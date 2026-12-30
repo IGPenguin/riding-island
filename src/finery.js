@@ -26,13 +26,14 @@ export const FINERY = [
   ['hf_coinanchor', 'fb', 5, 'Coins and anchor', 'It pays its own way, and it doesn’t drift.'], ['hf_sashwraps', 'fl', 4, 'Red sash wraps', 'Four pirates are looking for their belts.'],
   ['hf_hornskull', 'fm', 6, 'Horned skull mask', 'An ox in front, a horse behind. Nobody asks for the way any more.', { bone: 6, hide: 2 }], ['hf_skullstrand', 'fb', 4, 'Strap of skulls and teeth', 'I carved them. The first one looks surprised.', { bone: 5, hide: 1 }], ['hf_bonesplints', 'fl', 3, 'Bone splints', 'They rattle a little. Thorns give up sooner.', { bone: 4, hide: 1 }],
   ['hf_tourney', 'fm', 7, 'Tournament hood', 'Lilies on red and cream. All we lack is somebody to beat.'], ['hf_velvetmask', 'fm', 8, 'Royal velvet mask', 'Midnight blue, with crowns. I should probably ask before I climb on.'], ['hf_brocade', 'fm', 9, 'Brocade mask', 'Emerald silk, gold thread. A curtain in a palace is missing a corner.'],
+  ['hf_signal', 'fs', 7, 'Signal flag shabrack', 'It says something to every ship that passes. Nobody would tell me what.', 0, 1],
   ['hf_hentuft', 'fm', 10, 'Hen feather tuft', 'It sits crooked. So did the hen.', { feathers: 4, hide: 1 }], ['hf_islandfan', 'fm', 11, 'Island fan', 'Long feathers, every tip dipped in colour. The parrots are jealous.', { feathers: 8, hair: 2, flower: 3 }],
   ['hf_ravencrest', 'fm', 12, 'Raven crest', 'Black, narrow, and a little rude.', { feathers: 7, hide: 1, coal: 1 }], ['hf_paradeplume', 'fm', 13, 'Parade plume', 'One gold coin, a lot of feathers, no parade. We are the parade.', { feathers: 10, hide: 1, gold: 1 }],
   ['hf_palmvisor', 'fm', 14, 'Palm sun visor', 'Shade for two eyes. I want one too.', { fronds: 3, hair: 1 }], ['hf_palmrump', 'fs', 6, 'Palm leaf skirt', 'It rustles at a walk and dances at a trot.', { fronds: 8, hair: 2 }],
   ['hf_palmgarland', 'fb', 6, 'Palm and shell garland', 'Coconut, clams and a good plait. The goats must not see it.', { fronds: 3, coconut: 2, clam: 3 }], ['hf_palmwraps', 'fl', 5, 'Woven palm wraps', 'Frayed at the top. I call that a style.', { fronds: 4, hair: 1 }],
-].map(([id, at, n, name, say, make]) => ({ id, at, n, name, say, make, ic: at === 'fm' && n > 9 && n < 14 ? 'plume' : name.startsWith('Palm') || name.includes('palm') ? 'palm' : at }));
+].map(([id, at, n, name, say, make, trade]) => ({ id, at, n, name, say, make, trade, ic: at === 'fm' && n > 9 && n < 14 ? 'plume' : name.startsWith('Palm') || name.includes('palm') ? 'palm' : at }));
 /** what chests hold, and what she makes herself */
-export const BURIED = FINERY.filter(f => !f.make), FINE_MAKE = FINERY.filter(f => f.make).map(f => ({ id: f.id, g: 'Horse', n: 1, need: f.make, once: 1, note: f.say }));
+export const BURIED = FINERY.filter(f => !f.make && !f.trade), FINE_MAKE = FINERY.filter(f => f.make).map(f => ({ id: f.id, g: 'Horse', n: 1, need: f.make, once: 1, note: f.say }));
 export const FINE_ITEMS = Object.fromEntries(FINERY.map(f => [f.id, [f.name, ICONS[f.ic]]])), iconOf = at => ICONS[at];
 const worn = (H, f) => H.tk?.[f.at] === f.n;
 /** does she have it, in the bag or on a horse */
@@ -120,6 +121,14 @@ const LATER = `
       else if(w<11.5){vec2 q=vec2(x,y+.016)/.0064,i=floor(q),f=fract(q)-.5;float o=mod(i.x+i.y,2.),z=o<.5?f.x:f.y,dd=abs(mod(i.x+.5,10.)-5.)+abs(i.y-2.);cc=(dd<1.6?vec3(.60,.42,.10):dd<3.1?vec3(.42,.055,.035):i.y<.5||i.y>3.5?vec3(.020,.200,.200):vec3(.52,.44,.30))*(.50+.60*(1.-z*z*3.))*(.8+.4*n2.r);ro=.9;hH=.0018*(1.-z*z*3.);}
       else if(w<13.5){float nap=n2.r*.5+n.g*.5;cc=vec3(.240,.012,.022)*(.55+.9*nap);ro=.88;hH=(nap-.5)*.0014;if(e<.0046){float z=e/.0046*2.-1.,tw=.5+.5*sin(x*620.+z*2.);metal(GO,.45+.7*tw*(1.-z*z*.5),.28);hH=.0032*sqrt(max(0.,1.-z*z));}else{float c=.0290,id=floor(x/c),f=(fract(x/c)-.5)*c;if(!gem(vec2(f,y),vec2(.0068,.0068),mod(id,2.)<.5?vec3(.02,.10,.55):vec3(.010,.34,.10)))pearl(vec2(abs(f)-c*.5,y),.0036);}}
       else{plait(vec2(x,y),F?.0125:.0085,.18+.35*n3.g,n2.g);if(e<.0032)cc*=.55;}}
+  }else if(k>.5&&k<1.5&&uFine.y>6.5){ /* signal flags sewn together, a rope round them. Whoever can read them knows more than she does */
+    float dn=1.640-b.y,low=.385+.225*smoothstep(-.24,-.66,b.z)+.004*sin(b.z*40.),sd=max(max(b.z-.205,-.672-b.z),dn-low);
+    if(sd<0.){on=true;float e=-sd,sg=step(0.,b.x),we=sin(b.z*1250.)*sin(b.y*1250.)*thin(fwidth(b.z)*420.);vec2 g=vec2(b.z+.672,dn)/vec2(.1462,.150),i=floor(g),f=fract(g)-.5;float h=mod(i.x*2.+i.y*3.+sg*4.,8.);
+      vec3 R=vec3(.40,.020,.022),B=vec3(.022,.060,.240),Y=vec3(.62,.38,.045),W=vec3(.60,.55,.45),K=vec3(.030,.028,.030);vec2 a=abs(f);
+      cc=h<.5?(f.x<0.?W:R):h<1.5?(max(a.x,a.y)<.18?W:B):h<2.5?(a.y<.17?W:R):h<3.5?(f.x+f.y>0.?R:Y):h<4.5?(min(a.x,a.y)<.095?R:W):h<5.5?(mod(floor((f.x+.5)*4.)+floor((f.y+.5)*4.),2.)<.5?W:B):h<6.5?(abs(a.x-a.y)<.12?B:W):(length(f)<.24?R:Y);
+      cc*=(.66+.38*n2.g+.22*n3.r)*(1.+.14*we);cc=mix(cc,cc*vec3(.78,.70,.58),smoothstep(.45,.75,n.g)*.6);ro=.92;hH=we*.0003+(n3.r-.5)*.0010;
+      vec2 s_=(.5-a)*vec2(.1462,.150);float se=min(s_.x,s_.y);if(se<.0024){cc*=.42;hH-=.0014;}else if(se>.0052&&se<.0076){float al=s_.x<s_.y?dn:b.z;if(fract(al*95.)<.6){cc=vec3(.56,.50,.38);hH+=.0008;}}
+      if(e<.0125){float z=e/.0125*2.-1.,tw=.5+.5*sin((b.z*.9-b.y)*420.+z*2.6);cc=vec3(.36,.27,.15)*(.35+.80*tw*(1.-z*z*.5));hH=.0050*sqrt(max(0.,1.-z*z))+tw*.0016;}else if(e<.019)cc*=.6;}
   }else if(k>.5&&k<1.5&&uFine.y>5.5){ /* a mat of palm leaf, plaited; the leaves that hang from it are in trophies.js */
     float dn=1.640-b.y,sd=max(max(b.z-.200,-.668-b.z),dn-.300-.012*sin(b.z*9.));if(sd<0.){on=true;float e=-sd;plait(vec2(b.z,dn),.0190,.12+.55*smoothstep(.35,.75,n3.g),n2.g);if(e<.0150){float z=e/.0150*2.-1.,tw=.5+.5*sin((b.z*.9-b.y)*300.+z*2.4);cc=mix(vec3(.12,.15,.04),vec3(.42,.33,.16),.35+.5*n3.r)*(.35+.80*tw*(1.-z*z*.5));hH=.0056*sqrt(max(0.,1.-z*z))+tw*.0018;}else if(e<.022)cc*=.6;}
   }else if(k>.5&&k<1.5&&uFine.y>4.5){ /* black sailcloth, mended, bones painted on by hand, a rope all round and a fringe of rope */
@@ -204,5 +213,5 @@ export function finery(src, geo, uWet, uBelly = { value: 0 }) {
     lamp(s); Object.assign(s.uniforms, { uFine, uWet, uBelly, uFur: { value: furNoise() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bp;attribute vec3 bn;uniform vec4 uFine;varying vec4 vB;varying vec3 vBn;' + EYE + BELLY).replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;vBn=bn;transformed=belly(transformed);' + RAISED);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + DRAW).replace('#include <color_fragment>', PAINT).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(ro,ro*.7,uWet.w);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);');
-  }; m.customProgramCacheKey = () => 'finery4'; const q = new THREE.SkinnedMesh(shell(geo), m); q.bind(src.skeleton, src.bindMatrix); q.receiveShadow = true; q.visible = false; q.fine = uFine; q.belly = uBelly; const F = uFine.value, set = F.set; F.set = (x, y, z, w) => { set.call(F, x, y, z, w); trophies(q, { fm: x, fs: y, fb: z, fl: w }); return F; }; return q;
+  }; m.customProgramCacheKey = () => 'finery5'; const q = new THREE.SkinnedMesh(shell(geo), m); q.bind(src.skeleton, src.bindMatrix); q.receiveShadow = true; q.visible = false; q.fine = uFine; q.belly = uBelly; const F = uFine.value, set = F.set; F.set = (x, y, z, w) => { set.call(F, x, y, z, w); trophies(q, { fm: x, fs: y, fb: z, fl: w }); return F; }; return q;
 }

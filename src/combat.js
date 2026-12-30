@@ -1011,7 +1011,7 @@ export class Combat {
     }
 
     // 1. High-priority stealth takedown on unaware nearby pirate
-    const st = this.stealthTarget(pos);
+    const st = s.standing?.calm ? null : this.stealthTarget(pos);
     if (st) {
       const hx = pos.x, hz = pos.z; // before anything that lies at her feet
       if (s.tool === 'lasso') {

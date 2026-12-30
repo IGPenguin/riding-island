@@ -1,6 +1,14 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.27.0', '30 Dec 2026', 'IGPenguin', 'Talking to pirates', [
+    'With empty hands I can walk up to the pirates and talk. They are vain, homesick, greedy, superstitious or bored, and it shows',
+    'They remember me: what I took, whom I hit, whom I let go. My diary says how we stand, and there is a way back',
+    'Friends open their chest and trade. Eggs, crops, fish and cooked dishes count, and so do nice clothes',
+    'Things nobody can dig up: smuggled silk, a bosun’s pipe, signal flags for a horse, a Sunday coat, long pepper and snail purple',
+    'Charm is for people now. Horses never cared about my gown',
+    'Rosewater, from roses and jasmine: for a few minutes people listen longer',
+  ]],
   ['v0.26.1', '30 Dec 2026', 'IGPenguin', 'Drums for a sail, stirrups, and a polite push', [
     'A brown sail brings quiet drums, and silence when it leaves',
     'Every horse takes a nudge in its own way: the shy one jumps aside, the proud one leans back first, a friend moves at a touch',

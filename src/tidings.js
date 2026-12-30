@@ -13,9 +13,9 @@ export class Tidings {
     this.last = r.crew.map(p => p.state); if (r.wary || r.fought) this.quiet = -1; else if (this.quiet >= 0 && /march|bury|camp/.test(r.phase) && r.crew.some(p => hyp(p.pos.x - me.x, p.pos.z - me.z) < 42)) this.near += .5;
     this.bird(r, me); if (r.alarm) this.horses(r); const p = P.all().find(p => p.carried || p.stowedOn); if (p && s.seen.volcano && !s.flags.heavy) { s.flag('heavy'); this.c.think?.('Heavy. And the mountain has been smoking all day, as if it were waiting for something.', 5000); }
   }
-  /** nothing before she knows of them, more the closer they are, and silence once they sail away or nobody of them stands */
+  /** nothing before she knows of them, more the closer they are, and silence once they sail away, nobody of them stands, or friends come */
   drums() {
-    const s = this.s, r = s.pirates?.raid, me = this.c.me(), L = r?.crew.filter(p => !down(p)) || []; let k = 0; if (r?.noticed && r.phase !== 'out' && L.length && this.c.playing() && !s.rest) { const d = Math.min(...L.map(p => p.onBoat ? hyp(r.bx - me.x, r.bz - me.z) : hyp(p.pos.x - me.x, p.pos.z - me.z))); k = Math.min(1, Math.max(0, (400 - d) / 260)) * (r.alarm ? 1 : r.phase === 'sail' ? .7 : .5); }
+    const s = this.s, r = s.pirates?.raid, me = this.c.me(), L = r?.crew.filter(p => !down(p)) || []; let k = 0; if (r?.noticed && r.phase !== 'out' && (r.alarm || !s.standing?.calm && !s.standing?.at(3)) && L.length && this.c.playing() && !s.rest) { const d = Math.min(...L.map(p => p.onBoat ? hyp(r.bx - me.x, r.bz - me.z) : hyp(p.pos.x - me.x, p.pos.z - me.z))); k = Math.min(1, Math.max(0, (400 - d) / 260)) * (r.alarm ? 1 : r.phase === 'sail' ? .7 : .5); }
     this.c.sound.raid?.(k < .04 ? 0 : k, !!r?.alarm);
   }
   /** it sits high and looks far */

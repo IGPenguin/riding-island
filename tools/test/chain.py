@@ -18,7 +18,7 @@ RESET = """()=>{const Z=__zero,G=__game,S=G.surv,T=f=>{try{f()}catch(e){}},step=
  for(const [k,v] of Z.map)S[k]=structuredClone(v);T(()=>Object.assign(S.diary,structuredClone(Z.D)));S.tool=Z.tool;S.food=Z.food;T(()=>{S.vitals.hp=1});
  for(const [h,o] of Z.herd)T(()=>{for(const k of ['wild','tame','name','bond','fed','happy','age','size','sex','lame','hurt','wind','sc'])if(k in o&&h[k]!==o[k])h[k]=o[k];h.act=null;h.lead=null;h.flee=0;h.speed=0;h.pos.fromArray(o.pos);h.yaw=o.yaw});
  T(()=>{const q=G.think;q.q.length=0;q.next=null;q.t=0;q.on=false;q.e.classList.remove('on');q.mutter.said.clear();q.mutter.last=-1e9});T(()=>{S.pointer.L.length=0;S.pointer.way=null});
- document.body.className=Z.body+' play';delete document.documentElement.dataset.theme;T(()=>{localStorage.clear();for(const k in Z.store)localStorage.setItem(k,Z.store[k])});G.rider.pos.fromArray(Z.me);for(const k of Object.keys(window))if(!Z.win.includes(k))T(()=>{delete window[k]});step(2)}"""
+ document.body.className=Z.body+' play';delete document.documentElement.dataset.theme;T(()=>{localStorage.clear();for(const k in Z.store)localStorage.setItem(k,Z.store[k])});G.rider.pos.fromArray(Z.me);for(const k of Object.keys(window))if(!Z.win.includes(k))T(()=>{delete window[k]});T(()=>{const q=S.standing;q.parley.stop();q.barter.stop();q.load({});q.kept=null;q.parley.sit=null;q.parley.pal=null;q.parley.heard=[]});step(2)}"""
 fresh_run = play.run; now = {}; MANY = 10  # so many in one page, then a new one
 
 
