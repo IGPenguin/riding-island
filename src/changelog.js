@@ -1,6 +1,14 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.25.0', '30 Dec 2026', 'IGPenguin', 'A wardrobe for the horses', [
+    'Rain rug and fur blanket: dry in the storm, warm at night, too hot in the sun or at a gallop',
+    'A fly mask for hot days. Off at night, or they see badly',
+    'A saddle lantern lights itself at dusk, and both my hands stay free',
+    'A side-pull, a bridle without a bit: trust grows faster, stopping takes a little longer',
+    'Feather plumes, a set of palm leaves, and a mask, strap and leg splints of bone. I make them all myself',
+    'In the chests: full masks of leather, velvet, brocade and tournament cloth, and pirate gear with coins and an anchor',
+  ]],
   ['v0.24.0', '30 Dec 2026', 'IGPenguin', 'Collars, worms, a mask, and horses with opinions', [
     'Dogs and goats wear my bandanas or a spiked collar, oxen a bandana on one horn, goats and oxen a wooden bell. I find them on the map by it',
     'A riding whip: a burst of speed at a full gallop, and a crosser horse each time',

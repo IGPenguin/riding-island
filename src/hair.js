@@ -113,7 +113,7 @@ uniform vec3 uG[${KN * 5}],uL[${KN * 5}];${GD('gl', 'uL')}
 #else
 uniform vec3 uG[${KN * 3}];
 #endif
-uniform vec4 uHair;uniform vec4 uShape;uniform vec3 uFall;uniform vec4 uCut;uniform float uZeb;float hairS=0.;
+uniform vec4 uHair;uniform vec4 uShape;uniform vec3 uFall;uniform vec4 uCut;uniform float uZeb,uTuck;float hairS=0.;
 ${GD('gd', 'uG')}
 vec3 hairN,hairT;float hairA;
 #ifdef HERS
@@ -123,7 +123,7 @@ attribute vec3 aT;varying vec3 vSk;uniform mat3 uHd,uCh;uniform vec3 uSway;vec3 
 /* uHair: wider when there are fewer locks, wet, time, stir. uShape: radius across, radius deep, how many weights belong to the dock, spare */
 vec3 hair(vec3 p,vec3 n,mat4 sk){
   float t=aH.y,id=aH.z,wet=uHair.y,tm=uHair.z,st=uHair.w;vec3 N,T,W;
-  if(aH.w<.5&&mod(uCut.w,2.)>.5){hairN=vec3(0.,1.,0.);hairT=vec3(0.,0.,1.);hairA=1.;return vec3(0.,1.2,0.);}
+  if(aH.w<.5&&mod(uCut.w,2.)>.5||uTuck>.5&&aH.w>.5&&aH.w<1.5){hairN=vec3(0.,1.,0.);hairT=vec3(0.,0.,1.);hairA=1.;return vec3(0.,1.2,0.);}
 #ifdef HERS
   if(aH.w>5.5){ /* fixed to her head at the top, further down it goes with the strings. aR: which string (-1 right, 1 left), how far down */
     float s=aR.y,ax=abs(aR.x),w=smoothstep(1.,4.,s),k=s/8.;int g=aR.x<0.?1:2,g0=ax>1.?g:0;if(ax>1.){g+=2;ax-=1.;}vec3 a=mix(mix(gd(g0,s),gd(g,s),ax),mix(gl(g0,s),gl(g,s),ax),id*.85*smoothstep(1.,7.,s)),o=mix(uHd*p,uCh*p,w)*(1.-.30*wet*w);N=mix(uHd*n,uCh*n,w);T=mix(uHd*aT,uCh*aT,w);vSk=aT;if(aH.w<5.95)T=N; /* layers of cropped hair: it stands up, and aT is the place on the scalp */
@@ -177,9 +177,9 @@ mat4 hs=mat4(1.);
 #endif
 transformed=hair(transformed,(hs*vec4(normal,0.)).xyz,hs);`;
 /** what a head of hair needs to know each frame. root, tip and odd are its colours: at the skin, sun-bleached at the end, and the few locks of another shade */
-export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, .45, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(1, 1, 0, 0) }, uBow: { value: 0 }, uGlow: { value: 0 }, uZeb: { value: 0 }, uSd: { value: 0 } });
+export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, .45, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(1, 1, 0, 0) }, uBow: { value: 0 }, uGlow: { value: 0 }, uZeb: { value: 0 }, uTuck: { value: 0 }, /* 1: the forelock is under a mask */ uSd: { value: 0 } });
 export function hairMaterial(U, key = '') {
-  const m = new THREE.MeshStandardMaterial({ map: key === 'p' ? fine() : strands(), roughness: .72, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: .8 }); m.name = 'Hair'; if (key === 'p') m.defines = { ...m.defines, HERS: '' };
+  const m = new THREE.MeshStandardMaterial({ map: key === 'p' ? fine() : strands(), roughness: .72, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: .8 }); m.name = 'Hair'; m.userData.hair = U; if (key === 'p') m.defines = { ...m.defines, HERS: '' };
   m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, U, { uGT: sky.uTime }); if (key === 'p') s.uniforms.uFur = { value: furNoise() };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK + '\nvNormal=normalize(normalMatrix*hairN);vT=normalize(normalMatrix*hairT);vH=vec4(aH.y,aH.z,hairA,aH.w);vNk=uZeb>.9&&aH.w>1.5?hairS:dot(position.zy-aR.zy-vec2(.60,1.5),vec2(.72,.69));');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow,uGlow,uZeb,uSd,uGT;\n#ifdef HERS\nuniform float uEnds;varying vec3 vSk;uniform highp sampler3D uFur;\n#endif\nfloat hSh,hTh;float zNeck(float s,float sd){return -42.6-s*58.+.8*sin(s*17.+sd)+.45*sin(s*39.+sd*2.);}')

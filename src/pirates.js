@@ -12,7 +12,7 @@ import { longboat, oar, chest as makeChest, mound as makeMound, pole, campfire, 
 import { ropeMat } from './tack.js';
 import { PUFF } from './fxparts.js';
 import { JEWELS } from './jewels.js';
-import { FINERY, has as onHorse } from './finery.js';
+import { BURIED, has as onHorse } from './finery.js';
 
 const V = THREE.Vector3, { sin, cos, abs, min, max, hypot: hyp, atan2, PI, exp } = Math, TAU = PI * 2;
 const { clamp, lerp } = THREE.MathUtils, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -154,7 +154,7 @@ export class Pirates {
   }
   unearthTreasure(m) { if (m.dug) return; const s = this.s, c = this.c; m.dug = m.seen = true; m.sticksM.visible = false; m.moundM.scale.y = .4; m.chestM.visible = true; c.fx.burst(m.x, m.y + .45, m.z, 24, true); c.sound.tada?.(true); this.awardTreasureLoot(m.x, m.y, m.z); s.dirty = true; s.save(); }
   /** everything a chest can hold and she has never had: blades, armour, clothes, jewels, things for a horse. Nothing comes twice */
-  hoard() { const s = this.s, no = id => s.items[id] > 0 || this.found.has(id); return [...[...HOARD, ...REGAL].filter(id => !no(id)).map(id => ({ id, name: WEAPONS[id].name })), ...(no('hbard_iron') || s.taken_?.('hbard_iron') ? [] : [{ id: 'hbard_iron', name: 'Corsair iron armour', horse: 1 }]), ...[...CHEST_CLOTHES, ...JEWELS].filter(id => LOOKS.has(id) && !no(id)).map(id => ({ id, wear: 1, jewel: JEWELS.includes(id) })), ...FINERY.filter(f => !no(f.id) && !onHorse(s, f)).map(f => ({ id: f.id, name: f.name, fine: 1, horse: 1 }))]; }
+  hoard() { const s = this.s, no = id => s.items[id] > 0 || this.found.has(id); return [...[...HOARD, ...REGAL].filter(id => !no(id)).map(id => ({ id, name: WEAPONS[id].name })), ...(no('hbard_iron') || s.taken_?.('hbard_iron') ? [] : [{ id: 'hbard_iron', name: 'Corsair iron armour', horse: 1 }]), ...[...CHEST_CLOTHES, ...JEWELS].filter(id => LOOKS.has(id) && !no(id)).map(id => ({ id, wear: 1, jewel: JEWELS.includes(id) })), ...BURIED.filter(f => !no(f.id) && !onHorse(s, f)).map(f => ({ id: f.id, name: f.name, fine: 1, horse: 1 }))]; }
   /** one thing for her, one for a horse, and the rest from whatever is left. In each heap all are equally likely */
   awardTreasureLoot(x, y, z) {
     const s = this.s, c = this.c, L = this.hoard(), out = [], draw = l => { if (l.length) out.push(...L.splice(L.indexOf(pick(l)), 1)); }; draw(L.filter(q => !q.horse)); draw(L.filter(q => q.horse)); while (out.length < CHEST && L.length) draw(L); const got = out.map(q => { this.found.add(q.id); if (q.wear) return this.giveCloth(q.id); s.add(q.id, 1); return q.name; });

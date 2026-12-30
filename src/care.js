@@ -96,7 +96,7 @@ body.grooming .pad,body.grooming .left,body.grooming .low,body.grooming .right,b
   /** what she can do for it right now; the thing it would like best is marked */
   tabCare(H, n, kn) {
     const s = this.s, E = (...a) => this.E(...a), [m, mt] = s.nature.mood(H), foods = EAT.filter(f => s.items[f] > 0), best = foods.includes(n.like) && kn.like ? n.like : foods.find(f => f !== n.hate), up = this.c.mode() === 'ride', w = this.want(H);
-    const tip = s.body.tip(H) || s.family.tip(H);
+    const tip = s.body.tip(H) || s.family.tip(H) || s.togs.tip(H);
     return [E('p', 'say', `${H.name} ${mt}.`), tip ? E('p', 'hint', tip) : null, this.tiles([
       ...s.healer.ails.tiles(H, this, w, up),
       this.tile(this.s.ICONPET, 'Stroke', m === 'sulk' || m === 'huff' ? 'say sorry' : m === 'stiff' ? 'it helps' : '', () => { s.pet(H); }, w === 'pet' ? 'want' : ''),

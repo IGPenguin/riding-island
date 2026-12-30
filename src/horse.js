@@ -7,6 +7,7 @@ import { CLOTHS } from './sights.js';
 import { skins, saddle, saddleBags, ropeMat, BELLY } from './tack.js';
 import { barding } from './barding.js';
 import { finery } from './finery.js';
+import { rugs, flyMask, saddleLamp } from './rugs.js';
 import { rough, lists } from './see.js';
 import { Motion } from './gait.js';
 import { bareHooves, hornShader } from './hoof.js';
@@ -61,7 +62,7 @@ export class Horse {
     this.lods = [this.coat, this.hair].map((m, i) => { const as = I => { const g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(INDEX.get(I) || INDEX.set(I, new THREE.BufferAttribute(I, 1)).get(I)); return g; }; return [m, m.geometry, as(lod[i]), lod[i + 2] ? as(lod[i + 2]) : m.geometry, as(lod[i + 4])]; });
     { const ball = this.ball = new THREE.Sphere(this.root.position, 3.1); this.root.traverse(m => { if (m.isMesh) { m.userData.ball = ball; m.frustumCulled = true; } }); } /* one question for all its parts: is this horse in the picture, or in the box of the shadows */
     this.bagWep = Array.isArray(bw) ? { weapon: bw[0] || null, ranged: bw[1] || null } : { weapon: null, ranged: null };
-    this.motion = new Motion(this.bone, gltf); this.grow(age); if (tacked) this.tack(Array.isArray(tk) ? { c: tk[0], b: tk[1], s: tk[2], k: tk[3], ar: tk[4] || 0, sb: tk[5] || 0, fm: tk[6] || 0, fs: tk[7] || 0, fb: tk[8] || 0, fl: tk[9] || 0 } : { c: cl, b: 1, s: 1, k: 1, ar: 0, sb: 0 }); /* horses from before the tack had to be earned keep what they wore */
+    this.motion = new Motion(this.bone, gltf); this.grow(age); if (tacked) this.tack(Array.isArray(tk) ? { c: tk[0], b: tk[1], s: tk[2], k: tk[3], ar: tk[4] || 0, sb: tk[5] || 0, fm: tk[6] || 0, fs: tk[7] || 0, fb: tk[8] || 0, fl: tk[9] || 0, fy: tk[10] || 0, rg: tk[11] || 0, ln: tk[12] || 0 } : { c: cl, b: 1, s: 1, k: 1, ar: 0, sb: 0 }); /* horses from before the tack had to be earned keep what they wore */
     if (tacked && Array.isArray(hi)) for (const k of hi) if (Object.hasOwn(this.tk, k)) this.hideTack(k, true);
   }
   /** foals are smaller, longer in the leg and rounder in the head; greys are born dark and turn white */
@@ -74,7 +75,7 @@ export class Horse {
   /** the strings of the tail and the pull on the mane, after the bones have moved. The air is the wind; her own speed comes from moving through it */
   animateHair(dt, wind) {
     const U = this.uH, m = this.hair, S = this.strings, s = this.size, M = this.motion, f = this.uFoal.value, si = Math.sin(this.yaw), co = Math.cos(this.yaw), v = this.speed, wx = wind.x * co + wind.z * si + si * v * .16, wz = -wind.x * si + wind.z * co + co * v * .16, w = Math.hypot(wx, wz), B = [this.b1 ??= this.bone('Tail1'), this.b1, this.b2 ??= this.bone('Tail2')], air = this.airV ??= new V(), ac = this.acr ??= new V(), inv = this.hInv ??= new THREE.Matrix4(), q = this.hq ??= new V(); air.set(wx * 2.4, 0, wz * 2.4); ac.set(co, 0, -si); inv.copy(m.matrixWorld).invert();
-    { const d = this.depth || 0, up = (this.swim > .3 ? 1.45 : d / s); if (d > .12 && !this.air) { this.wetY = Math.max(this.wetY, Math.min(1.6, up + .10)); this.legWet = 1; if (d > .4) this.dirt = Math.max(0, this.dirt - dt * .3); } else { this.legWet = Math.max(0, (this.legWet || 0) - dt / (v > 3 ? 40 : 70)); if (!this.legWet) this.wetY = 0; } if (v > 5 && !this.air && !this.legWet) this.dirt = Math.min(1, this.dirt + dt / 150); this.uWet.value.set(Math.min(1, this.legWet * 1.6), this.wetY, this.dirt, Horse.rain || 0); }
+    { const d = this.depth || 0, up = (this.swim > .3 ? 1.45 : d / s); if (d > .12 && !this.air) { this.wetY = Math.max(this.wetY, Math.min(1.6, up + .10)); this.legWet = 1; if (d > .4) this.dirt = Math.max(0, this.dirt - dt * .3); } else { this.legWet = Math.max(0, (this.legWet || 0) - dt / (v > 3 ? 40 : 70)); if (!this.legWet) this.wetY = 0; } if (v > 5 && !this.air && !this.legWet) this.dirt = Math.min(1, this.dirt + dt / 150 * (this.tk?.rg ? .3 : 1)); this.uWet.value.set(Math.min(1, this.legWet * 1.6), this.wetY, this.dirt, Horse.rain || 0); }
     this.wet = Math.max((Horse.rain || 0) * .55, this.swim > .3 ? 1 : (this.depth || 0) > .75 ? Math.min(1, this.wet + dt * .4) : 0, this.wet - dt / (v > 3 ? 45 : 80)); const L = M.life, kick = L.sw < .75 ? Math.sin(L.sw / .75 * 6.283) * L.swD * L.swA * 34 * (1 - .7 * M.m) : 0, stir = Math.min(1.1, w * .16 + v * .075) * (1 - .6 * this.wet), PIN = Horse.PIN, calm = ss(3.5, 7.5, v), carry = (this.carry ??= new V()).set(si * v, 0, co * v);
     S.update(Math.max(dt, .001), (k, side, o) => B[k].localToWorld(o.set(side, PIN[k][0], PIN[k][1])), air, s * (1 - .45 * f) * (this.tailK || 1), ac, p => this.clearTail(p, inv), { wet: this.wet, stir, kick: kick * (1 - .8 * calm), fan: .85 + stir * .45 * (1 - .5 * calm), calm, carry }); S.write(U, inv);
     // the mane hangs on one spring: held back by the air, thrown up when the neck drops
@@ -161,17 +162,22 @@ export class Horse {
   setCloth(i) { if (i < 0) return this.tk && this.tack({ c: -1 }); this.cloth = i; if (this.tk && this.tk.c !== i) return this.tack({ c: i }); const c = CLOTHS[i] || CLOTHS[0]; this.uCa.value.set(c[1]); this.uCb.value.set(c[2]); }
   /** blanket, skirts, straps and bridle move with her skin; the saddle sits on her back and its stirrups swing */
   tack(T) {
-    this.tame = true; const was = this.tk; this.tk = { c: -1, b: 0, s: 0, k: 0, ar: 0, sb: 0, fm: 0, fs: 0, fb: 0, fl: 0, ...this.tk, ...T }; this.gear();
+    this.tame = true; const was = this.tk; this.tk = { c: -1, b: 0, s: 0, k: 0, ar: 0, sb: 0, fm: 0, fs: 0, fb: 0, fl: 0, fy: 0, rg: 0, ln: 0, ...this.tk, ...T }; this.gear();
     for (const k in T) if (was && T[k] !== was[k]) delete this.hid[k]; /* a new piece is seen */ this.showTack();
   }
   /** a hidden piece does its work all the same: tk is what it wears, seen is what the eye gets */
   hideTack(k, on) { if (on) this.hid[k] = 1; else delete this.hid[k]; this.showTack(); }
   showTack() {
-    const K = this.seen = { ...this.tk }; for (const k in this.hid) K[k] = k === 'c' ? -1 : 0; if (!K.s) K.k = K.sb = 0;
-    this.uTk.value.set(K.fs ? .3 : K.c >= 0 ? 1 : K.ar ? .3 : 0, K.s ? 1 : 0, K.b ? 2 : 1, K.k ? 1 : 0); if (K.c >= 0) this.setCloth(K.c);
-    this.saddle = K.s ? this.saddleG : null; this.hang = K.s ? this.hangG : null; this.stirrups = K.s ? this.stirG : null; this.saddleG.visible = !!K.s; this.bits.visible = !!K.b; this.knot.visible = !K.b; this.reins.material = K.b ? this.leather : this.hemp; this.reinR = K.b ? [.0035, .0085] : [.0088, .0088];
+    const K = this.seen = { ...this.tk }; for (const k in this.hid) K[k] = k === 'c' ? -1 : 0; if (!K.s) K.k = K.sb = K.ln = 0;
+    this.uTk.value.set(K.fs || K.rg ? .3 : K.c >= 0 ? 1 : K.ar ? .3 : 0, K.s ? 1 : 0, K.b === 2 ? 3 : K.b ? 2 : 1, K.k ? 1 : 0); if (K.c >= 0) this.setCloth(K.c);
+    this.saddle = K.s ? this.saddleG : null; this.hang = K.s ? this.hangG : null; this.stirrups = K.s ? this.stirG : null; this.saddleG.visible = !!K.s; this.bits.visible = !!K.b; for (const r of this.bits.children) r.visible = r.userData.b === K.b; this.knot.visible = !K.b; this.reins.material = K.b ? this.leather : this.hemp; this.reinR = K.b ? [.0035, .0085] : [.0088, .0088];
     if (this.saddleBagG) this.saddleBagG.visible = !!(K.s && K.sb);
-    this.setBarding(K.ar || 0); this.setFinery(K);
+    this.setBarding(K.ar || 0); this.setFinery(K); this.setTogs(K);
+  }
+  /** against weather and flies, and a light. Under the fur the mane is put away */
+  setTogs(K) {
+    const add = m => { this.coat.parent.add(m); m.userData.ball = this.ball; return m; }, hood = K.rg === 2; if (K.rg) { this.rugM ??= add(rugs(this.coat, this.lods[0][1], this.uWet, this.uTk, this.uBelly)); this.rugM.rug.x = K.rg; this.rugM.rug.z = K.s ? .15 : 1; } if (this.rugM) this.rugM.visible = !!K.rg;
+    if (K.fy) this.maskM ??= add(flyMask(this.coat, this.lods[0][1], this.uWet)); if (this.maskM) this.maskM.visible = !!K.fy; if (K.ln && !this.lampG) this.backG.add(this.lampG = saddleLamp()); if (this.lampG) this.lampG.visible = !!K.ln; if (hood !== !!this.hood) { this.hood = hood; wearHair(this); if (this.maneF) this.maneF.visible = !hood; }
   }
   setBarding(tier) {
     if (!tier && !this.bard) return;
@@ -189,7 +195,7 @@ export class Horse {
     if (this.skins) return; const src = this.coat; this.uTk = { value: new THREE.Vector4() }; src.parent.add(this.skins = skins(src, this.lods[0][1], this.uCa, this.uCb, this.uWet, this.uTk, this.uBelly)); this.skins.userData.ball = this.ball; this.leather = new THREE.MeshStandardMaterial({ color: '#4a2413', roughness: .55, side: THREE.DoubleSide }); this.hemp = ropeMat();
     this.knot = new THREE.Group(); this.knot.matrixAutoUpdate = false; for (const s of [-1, 1]) { const g = new THREE.TorusKnotGeometry(.0150, .0082, 48, 8, 2, 3), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i) * .30); const q = new THREE.Mesh(g, this.hemp); face(q.position.set(s * .090, 1.750, 1.332)); q.rotation.y = s * 1.3; this.knot.add(q); } this.model.add(this.knot);
     this.backG = new THREE.Group(); this.backG.matrixAutoUpdate = false; this.model.add(this.backG);
-    this.bits = new THREE.Group(); this.bits.matrixAutoUpdate = false; for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.031, .0042, 7, 20), new THREE.MeshStandardMaterial({ color: '#d6d8da', metalness: .9, roughness: .22 })); face(r.position.set(s * .103, 1.592, 1.424)); r.rotation.y = Math.PI / 2 - s * .22; this.bits.add(r); } this.model.add(this.bits);
+    this.bits = new THREE.Group(); this.bits.matrixAutoUpdate = false; for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.031, .0042, 7, 20), new THREE.MeshStandardMaterial({ color: '#d6d8da', metalness: .9, roughness: .22 })); face(r.position.set(s * .103, 1.592, 1.424)); r.rotation.y = Math.PI / 2 - s * .22; r.userData.b = 1; this.bits.add(r); const q = new THREE.Mesh(new THREE.TorusGeometry(.0165, .0034, 7, 18), r.material); face(q.position.set(s * .097, 1.746, 1.334)); q.rotation.y = Math.PI / 2 - s * .22; q.userData.b = 2; this.bits.add(q); } this.model.add(this.bits); /* rings of the bit, and those on the noseband of the side-pull */
     const S = saddle(); this.saddleG = S.group; this.hangG = S.hang; this.stirG = S.stirrups; this.backG.add(this.saddleG);
     this.saddleBagG = saddleBags(); this.saddleBagG.visible = false; this.backG.add(this.saddleBagG);
     { const n = 3 * (REIN + 1) * (ROUND + 1), G = this.reinGeo = new THREE.BufferGeometry(); for (const [k, c] of [['position', 3], ['normal', 3], ['uv', 2]]) G.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * c), c).setUsage(THREE.DynamicDrawUsage)); } const I = [];
@@ -211,9 +217,9 @@ export class Horse {
   }
   /** matrix that carries a bind-pose point on the back to where it is now (world) */
   backMatrix(out) { return out.multiplyMatrices(this.spine.matrixWorld, this.spineInv); }
-  bit(side, out) { return face(this.tk && !this.seen.b ? out.set(side * .096, 1.742, 1.330) /* the knots of the halter */ : out.set(side * .106, 1.575, 1.405)).applyMatrix4(tmpM.multiplyMatrices(this.head.matrixWorld, this.headInv)); }
+  bit(side, out) { return face(this.tk && this.seen.b !== 1 ? out.set(side * .096, 1.742, 1.330) /* the knots of the halter */ : out.set(side * .106, 1.575, 1.405)).applyMatrix4(tmpM.multiplyMatrices(this.head.matrixWorld, this.headInv)); }
   /** under the jaw, where a lead rope is tied to the halter or the bridle */
-  chin(out) { return face(this.seen.b ? out.set(0, 1.560, 1.330) : out.set(0, 1.655, 1.262)).applyMatrix4(tmpM.multiplyMatrices(this.head.matrixWorld, this.headInv)); }
+  chin(out) { return face(this.seen.b === 1 ? out.set(0, 1.560, 1.330) : out.set(0, 1.655, 1.262)).applyMatrix4(tmpM.multiplyMatrices(this.head.matrixWorld, this.headInv)); }
   /** points of her own coat that the reins stay clear of: neck, throat and shoulder, a list for each side, with a point a little further out for the direction */
   sides() {
     if (!this.sp) { const G = this.lods ? this.lods[0][1] : this.coat.geometry, P = G.attributes.position, N = G.attributes.normal, C = [new Map(), new Map()]; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = N.getX(i); if (z < .22 || y < .98 || Math.abs(x) < .025 || n * Math.sign(x) < .42 || Math.hypot(y - 1.58, z - 1.41) < .17) continue; const M = C[x > 0 ? 0 : 1], k = Math.round(y / .065) + '|' + Math.round(z / .065), o = M.get(k); if (!o || Math.abs(P.getX(o.i)) < Math.abs(x)) M.set(k, { i, x: Math.abs(x), P, N, m: this.coat, p: new V(), n: new V() }); }
@@ -234,7 +240,7 @@ export class Horse {
       const s = r ? -1 : 1, h = r ? R : L, l = J[r]; this.bit(s, A); if (h) B.copy(h); else this.crestAt(B).y += .018; // left alone they lie over the neck, whatever the neck does
       const low = ss(.25, 1.0, B.y - A.y - .1), sag = (h ? lerp(.055, .13, low) : .06) * size, out = (S ? .035 : .13) * size;
       for (let k = 0; k <= REIN; k++) { const t = k / REIN, e = Math.sin(t * Math.PI); l[k].lerpVectors(A, B, t); l[k].y -= e * sag; l[k].x += sx * out * e * s; l[k].z += sz * out * e * s; }
-      if (S) for (let it = 0; it < 7; it++) { for (let k = 1; k < REIN; k++) this.clear(l[k], S[r], h ? .036 : .024); if (it < 6 || !h) for (let k = 1; k < REIN; k++) { T.copy(l[k - 1]).add(l[k + 1]).multiplyScalar(.5); l[k].lerp(T, k > REIN - 3 ? .5 : .34); } }
+      if (S) for (let it = 0; it < 7; it++) { for (let k = 1; k < REIN; k++) this.clear(l[k], S[r], (h ? .036 : .024) + (this.hood ? .022 : 0)); if (it < 6 || !h) for (let k = 1; k < REIN; k++) { T.copy(l[k - 1]).add(l[k + 1]).multiplyScalar(.5); l[k].lerp(T, k > REIN - 3 ? .5 : .34); } }
     }
     // the end of the reins: a short loop from one hand to the other
     { const l = J[2], two = L && R && L.distanceTo(R) > .03; for (let k = 0; k <= REIN; k++) { const t = k / REIN; two ? l[k].lerpVectors(L, R, t) : l[k].copy(L || J[0][REIN]); if (two) { const e = Math.sin(t * Math.PI); l[k].y -= e * .085; l[k].x -= sz * -e * .03; l[k].z -= sx * e * .03; } } }

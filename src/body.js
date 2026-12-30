@@ -10,6 +10,7 @@ import { nature, he, him, his } from './nature.js';
 import { timber } from './landwood.js';
 import { campWood } from './landcamp.js';
 import { frame } from './rider.js';
+import { SOFT } from './togs.js';
 const V = THREE.Vector3, { sin, cos, min, max, abs, hypot, atan2, PI } = Math, R_ = Math.random, rr = (a, b) => a + R_() * (b - a), clamp = (x, a, b) => x < a ? a : x > b ? b : x, wrap = a => atan2(sin(a), cos(a)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
 const TEMPER = { sweet: .7, proud: 1.25, shy: 1, wild: 1.2, dreamy: .8, cheeky: 1.1 }, LEG = ['left front', 'right front', 'left hind', 'right hind'];
 /** d thirst, m mud in the hooves, st the hoof with a stone in it (1..4), x a scrape (minus: on the right), s stiffness, hot: has run and has not cooled down */
@@ -35,10 +36,10 @@ export class Body {
   // ---- what riding does to it ----
   /** how fast it can go like this */
   cap(H, want, dt) {
-    const b = bodyOf(H); want = this.s.family.cap(H, want); if (this.halt > 0) { this.halt -= dt; return 0; } if (this.drop > 0) { this.drop -= dt; want = min(want, 3.6); } want = this.s.healer.ails.cap(H, want); if (b.st) { if (want > 4) this.s.healer.ails.why(H); want = min(want, 2.7); } if (want > 5) want *= 1 - .20 * b.s - (b.d > .75 ? .06 : 0); if (H.spurt > 0 && H.salted > this.c.time()) want *= 1.06; return want;
+    const b = bodyOf(H); want = this.s.togs.cap(H, this.s.family.cap(H, want)); if (this.halt > 0) { this.halt -= dt; return 0; } if (this.drop > 0) { this.drop -= dt; want = min(want, 3.6); } want = this.s.healer.ails.cap(H, want); if (b.st) { if (want > 4) this.s.healer.ails.why(H); want = min(want, 2.7); } if (want > 5) want *= 1 - .20 * b.s - (b.d > .75 ? .06 : 0); if (H.spurt > 0 && H.salted > this.c.time()) want *= 1.06; return want;
   }
   /** breath comes back slower when it is dry or hot, and sooner after a bit of salt */
-  breath(H) { const b = bodyOf(H); return (H.salted > this.c.time() ? 1.6 : 1) * (b.d > .7 ? .65 : 1) * (b.hot > .7 ? .75 : 1); }
+  breath(H) { const b = bodyOf(H); return (H.salted > this.c.time() ? 1.6 : 1) * (b.d > .7 ? .65 : 1) * (b.hot > .7 ? .75 : 1) * this.s.togs.breath(H); }
   tick(dt) {
     const s = this.s, c = this.c, me = c.me(), rid = c.ridden(), wet = c.weather.rain > .4; for (const H of this.herd) {
       const b = bodyOf(H), v = H.speed + (H.bk || 0) + abs(H.sl || 0), near = hypot(H.pos.x - me.x, H.pos.z - me.z), kept = H.pen || H.lead || H.ridden || H.act?.k === 'stall', deep = H.depth > .4;
@@ -53,7 +54,7 @@ export class Body {
   }
   riding(H, dt) {
     const b = bodyOf(H), s = this.s, v = H.speed, hard = share('dune', H.pos.x, H.pos.z) < .4 && offshore(H.pos.x, H.pos.z) < -25; if (v > 2 && !b.st && b.m > .4 && hard && !H.air && R_() < v * dt * .00026 * (b.m - .3)) return this.stone(H);
-    const bad = (b.d > .8) + (H.fed < .10) + (b.s > .7) + (b.hot > .92) + (b.st ? 1.5 : 0), push = v > (b.st ? 2.2 : 6); if (bad && push) this.cross(H, dt / 60 * bad); else H.sour = max(0, (H.sour || 0) - dt / (v < 2 ? 40 : v < 5 ? 80 : 160)); if (H.sour < .28) H.warn = 0; H.pin = ss(.25, .6, H.sour || 0) * .9;
+    const bad = (b.d > .8) + (H.fed < .10) + (b.s > .7) + (b.hot > .92) + (b.st ? 1.5 : 0), push = v > (b.st ? 2.2 : 6); if (bad && push) this.cross(H, dt / 60 * bad); else H.sour = max(0, (H.sour || 0) - dt / (v < 2 ? 40 : v < 5 ? 80 : 160) * this.s.togs.mind(H)); if (H.sour < .28) H.warn = 0; H.pin = ss(.25, .6, H.sour || 0) * .9;
     if (b.hot > .75) this.hint('hot', H, 'NAME is steaming like a kettle. We should walk a bit.'); else if (b.d > .7) this.hint('dry', H, 'NAME keeps looking for water. The lagoon, a pond, anything.'); else if (b.s > .55 && v > 2) this.hint('stiff', H, 'NAME goes like a table today. A slow walk will loosen HIM.');
     if (!s.flags.bodyday && (b.hot > .75 || b.d > .7)) s.flag('bodyday');
   }
@@ -65,7 +66,7 @@ export class Body {
   spurred(H) { if (!this.on || !H.tame || this.dug > this.c.time()) return; this.dug = this.c.time() + 1.1; this.cross(H, .05); }
   /** it adds up. First the ears, then a small buck, then it stands still, and then */
   cross(H, n) {
-    if (!this.on || this.toss || H.air || H.swim > .3) return; n *= TEMPER[nature(H).c] * (1.12 - .08 * level(H)); let x = H.sour = min(1.2, (H.sour || 0) + n); const c = this.c, W = H.warn || 0; if (W < 1 && x >= .35) { H.warn = 1; this.say('Both ears are flat. That’s about me.', H, 2800); H.motion.life.swT = 0; }
+    if (!this.on || this.toss || H.air || H.swim > .3) return; n *= (H.tk?.b === 2 ? SOFT.sour : 1) * TEMPER[nature(H).c] * (1.12 - .08 * level(H)); let x = H.sour = min(1.2, (H.sour || 0) + n); const c = this.c, W = H.warn || 0; if (W < 1 && x >= .35) { H.warn = 1; this.say('Both ears are flat. That’s about me.', H, 2800); H.motion.life.swT = 0; }
     if (W < 2 && x >= .62) { H.warn = 2; x = H.sour = max(x, .70); this.drop = 3.5; H.spurt = 0; H.air = true; H.vy = 1.9; H.buckS = 1; this.kick = { H, t: .5 }; c.sound.snort(); c.jolt(.3); c.input.rumble(.5, 140); c.input.toggleGallop = false; this.say('That was a small one. I think it was a warning.', H, 3200); }
     if (W < 3 && x >= .86) { H.warn = 3; x = H.sour = .90; this.halt = 1.5; H.spurt = 0; H.motion.do('no'); c.sound.whinny(.5); c.input.toggleGallop = false; this.say('NAME has stopped. NAME means it. Walk, water, or get down.', H, 3600); } if (x >= 1 && H.warn > 2) { if (this.s.buckoff.may(H) && !(this.s.buckoff.cool > 0)) this.toss = { H, t: 0, n: 0, b: 0 }; else { H.sour = .90; this.halt = 2; c.input.toggleGallop = false; H.motion.do('no'); } }
   }

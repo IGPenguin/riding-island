@@ -1,0 +1,110 @@
+// Everyday things for a horse that she makes herself: a fly mask, a rain rug, a blanket from the ears to the tail, a lantern for the saddle, a bridle without a bit.
+// Each does what it would do for a real horse, the bad side too. How it looks: rugs.js.
+import * as THREE from 'three';
+import { fresh } from './island.js';
+import { bodyOf } from './body.js';
+import { FINERY, put as fine } from './finery.js';
+import { saddleLamp } from './rugs.js';
+const { sin, cos, min, max, hypot, PI } = Math, clamp = (x, a, b) => x < a ? a : x > b ? b : x, P = d => `<path d="${d}"/>`;
+/** at, n: the place in H.tk and what stands there. say: what it does. from: what it is made of */
+export const TOGS = {
+  flymask: { at: 'fy', n: 1, name: 'Fly mask', say: 'Flies stay out, and the head stays quiet. Not at night: it sees badly.', from: 'I have none. Sailcloth and horsehair.', need: { cloth: 1, hair: 3 }, note: 'Woven hair over eyes and ears. By day' },
+  rainrug: { at: 'rg', n: 1, name: 'Rain rug', say: 'Dry, clean and in a good mood in the rain. Too warm in the sun.', from: 'I have none. Sailcloth, coconut fat, horsehair.', need: { cloth: 3, coconut: 2, hair: 2 }, note: 'Waxed sailcloth. Rain runs off' },
+  furrug: { at: 'rg', n: 2, name: 'Fur blanket', say: 'From the ears to the tail. Warm nights, a good rest. Much too warm for the sun or a gallop.', from: 'I have none. A lot of fur, and sailcloth.', need: { fur: 8, cloth: 2, hair: 2 }, note: 'Ears to tail, for cold nights' },
+  hlantern: { at: 'ln', n: 1, name: 'Saddle lantern', say: 'Light for a night ride, and both hands free.', from: 'I have none. Thin hide, wood, coconut fat.', need: { hide: 1, wood: 1, coconut: 1 }, note: 'Hangs from the saddle. Both hands free' },
+  sidepull: { at: 'b', n: 2, name: 'Side-pull bridle', say: 'No bit, so trust grows faster. Turns and stops a little softer.', from: 'I have none. Hide and horsehair.', need: { hide: 1, hair: 3 }, note: 'A bridle without a bit. Kinder, less sharp' },
+};
+const ICO = {
+  flymask: P('M7 8 5.500 2.500 10 6h4l4.500-3.500L17 8l-2 11c-1.500 2-4.500 2-6 0zM9 6.500l6 8M15 6.500l-6 8M7.500 10.500l6 7M16.500 10.500l-6 7') + '<circle cx="8.500" cy="10.500" r="1.300"/><circle cx="15.500" cy="10.500" r="1.300"/>',
+  rainrug: P('M4 10c5-2.500 11-2.500 16 0l1 8.500c-2.500 1-4.700 1.300-6.700 1.400L12 17l-2.300 2.900c-2-.1-4.200-.4-6.700-1.400zM12 8.200V17M8.500 2 7 5.200M13 1.800l-1.500 3.200M17.500 2 16 5.200'), furrug: P('M3 21v-9c3-3 8-2 11-4l3.500-5L21 6l-3 8v7zM14 8l4 6M6 12.500l1 2M10 11.500l1 2M6 17l1 2M10.500 16l1 2M15 16l1 2M17 6l1.500 1.500'),
+  hlantern: P('M9 7.500h6l1.500 3v8.500l-1.500 2H9l-1.500-2v-8.500zM7.500 10.500h9M7.500 19h9M12 7.500V4M12 4a1.800 1.800 0 1 1 1.700-1.200M12 12.500c1.500 1.800 1.800 2.600 1.800 3.300a1.800 1.800 0 0 1-3.600 0c0-.7.300-1.500 1.800-3.300z'),
+  sidepull: P('M7 3c4-1.500 7 0 8 3l3 9c.6 2-1 4-3 3.500L8 16M7 3 5.500 9 8 16M6 8l9-1.500M7.300 13.700l9-3M7.700 15.200l9.200-3.100') + '<circle cx="12.500" cy="13" r="1.700"/>' + P('M12 14.700c-1.500 4-4 5.500-7.500 5.500'),
+};
+const IDS = Object.keys(TOGS);
+export const TOG_ITEMS = Object.fromEntries(IDS.map(k => [k, [TOGS[k].name, ICO[k]]]));
+export const TOG_NOTES = Object.fromEntries(IDS.map(k => [k, TOGS[k].say + ' It goes on from the horse’s own page.']));
+export const TOG_MAKE = IDS.map(id => ({ id, g: 'Horse', n: 1, need: TOGS[id].need, note: TOGS[id].note, ...(id === 'hlantern' ? { when: s => !!s.done.mended } : {}) }));
+/** how the side-pull compares: with a bit 1.06 and 1.10, with the halter .90 and .74 (main.js) */
+export const SOFT = { turn: .98, brake: .92, trust: 1.3, sour: .8 };
+export const NIGHT = .5;
+const wears = (H, id) => H?.tk?.[TOGS[id].at] === TOGS[id].n;
+
+/** how warm it is out there, seen by a horse: about .4 at noon, -.45 at night, down to -1 in a storm. inside: under a roof */
+export function air(w, inside) { const sun = max(0, sin((w.tod - .25) * 2 * PI)), out = inside ? 0 : 1; return .45 * sun * (1 - .6 * (w.cloud || 0)) + .35 * (w.calm || 0) - .45 * w.night - out * (.7 * w.rain + .25 * (w.gale || 0)); }
+/** the same for this horse with what it wears. hot, cold: 0..1 */
+export function feel(H, w) {
+  const inside = H.act?.k === 'stall' || H.shed_, rg = H.tk?.rg || 0, out = inside ? 0 : 1, T = air(w, inside) + (rg === 1 ? .35 + out * (.85 * w.rain + .15 * (w.gale || 0)) : rg === 2 ? .75 - out * .25 * w.rain : 0);
+  return { T, hot: rg ? clamp((T - .62) / .5, 0, 1) : 0, cold: clamp((-T - .35) / .6, 0, 1) };
+}
+/** 0..1: how many flies there are for this horse. Warm, still days, and the edge of any pond; never in rain, wind or at a trot */
+export function flies(H, w) { const day = clamp(1 - 2 * w.night, 0, 1), sun = max(0, sin((w.tod - .25) * 2 * PI)), pond = fresh(H.pos.x, H.pos.z) < 14 ? .35 : 0; return clamp((.20 + .55 * (w.calm || 0) + .25 * sun + pond) * day * (1 - 1.6 * w.rain) * (1 - (w.gale || 0)), 0, 1); }
+
+export class Togs {
+  constructor(s) { this.s = s; this.c = s.c; this.tk = 0; this.p = new THREE.Vector3(); this.m4 = new THREE.Matrix4(); }
+  get herd() { return this.c.herd().filter(H => H.tame); }
+  has(id) { return !!this.s.ward?.all || this.s.items[id] > 0; }
+  worn(H) { return IDS.filter(id => wears(H, id)); }
+  lack(id) { this.c.note(TOGS[id].from.replace(/\.$/, '') + ' would do: bag, Make.', 3600); }
+  back(id) { if (!this.s.ward?.all) this.s.items[id] = (this.s.items[id] || 0) + 1; }
+  /** one piece on or off. What cannot be worn with it comes off first, back into the bag */
+  put(H, id, on) {
+    const s = this.s, c = this.c, q = TOGS[id], T = H.tk; if (H.age < 3 || !T || wears(H, id) === !!on) return false;
+    if (!on) { this.back(id); H.tack({ [q.at]: 0 }); c.sound.rustle(); return this.done(H); }
+    if (q.at === 'ln' && !T.s) { c.note('It hangs from the saddle. That comes first.', 2600); return false; } if (!this.has(id)) { this.lack(id); return false; }
+    for (const o of IDS) if (o !== id && TOGS[o].at === q.at && wears(H, o)) this.put(H, o, false); if (q.at === 'b' && H.tk.b === 1) s.horseMenu.putPiece(H, 'b', 'bridle', false);
+    if ((q.at === 'rg' || q.at === 'fy') && H.tk.ar) s.horseMenu.putBarding(H, 0); for (const f of FINERY) if (H.tk[f.at] === f.n && this.clash(q, f)) fine(s, H, f, false);
+    if (!s.ward?.all) s.items[id]--; H.tack({ [q.at]: q.n }); c.sound.burst(420, .10, .18, 'lowpass', 1, 170); c.sound.rustle(); if (q.at !== 'ln') H.motion?.do?.('shake'); return this.done(H);
+  }
+  /** masks, veil and visor lie where the net would; plumes and the browband sit above it. A shabrack lies where the rug would, a breast piece under the fur */
+  clash(q, f) { return q.at === 'fy' ? f.at === 'fm' && f.ic !== 'plume' && f.id !== 'hf_jewelband' : q.at === 'rg' && (f.at === 'fs' || q.n === 2 && f.at === 'fb'); }
+  done(H) { const s = this.s; H.togT = 0; s.camp.saddle(); s.dirty = true; s.save(); return true; }
+  /** halter 0, bridle 1, side-pull 2 */
+  head(H, n) {
+    const s = this.s, now = H.tk.b | 0; if (n === now) return; if (n === 1 && !this.has('bridle')) return s.care.lack('bridle'); if (n === 2) return this.put(H, 'sidepull', true);
+    if (now === 2) this.put(H, 'sidepull', false); if (now === 1 || n === 1) s.horseMenu.putPiece(H, 'b', 'bridle', n === 1);
+  }
+  strip(H) { const L = this.worn(H); for (const id of L) this.put(H, id, false); return L; }
+  /** something else was put on over it, or the saddle is gone: then this comes off */
+  settle(H) { const T = H.tk; if (!T) return; for (const id of IDS) { if (!wears(H, id)) continue; const q = TOGS[id]; if (q.at === 'ln' ? !T.s : (q.at === 'rg' || q.at === 'fy') && (T.ar || (T.fm || T.fs || T.fb) && FINERY.some(f => T[f.at] === f.n && this.clash(q, f)))) this.put(H, id, false); } }
+  // ---- what it does ----
+  /** once for each kind, at the moment it proves itself */
+  once(k, H, t, ms = 3800) { const s = this.s, f = 'tog_' + k; if (s.flags[f] || !this.c.playing() || s.rest || this.quiet > 0) return; s.flag(f); this.quiet = 25; s.body.say(t, H, ms); }
+  update(dt, t) {
+    const s = this.s, w = this.c.weather, me = this.c.me(), on = this.c.playing() && !s.rest; this.quiet = max(0, (this.quiet || 0) - dt); this.t = t;
+    for (const H of this.c.herd()) {
+      if (!H.tame) { if (H.flyk) H.flyk = 0; continue; } this.settle(H); const T = H.tk, d = hypot(H.pos.x - me.x, H.pos.z - me.z);
+      if ((H.togT = (H.togT || 0) - dt) <= 0) { H.togT = 2; H.shed_ = s.stable.L.some(b => s.stable.inside(b, H.pos, .3)); H.fly_ = flies(H, w); } H.flyk = H.fly_ * (T?.fy ? .15 : 1) * (H.speed > 3 ? 0 : 1); if (on) this.live(H, w, dt, d); if (T?.rg && H.rugM) this.wind(H, w, dt); if (T?.ln) this.lamp(H, w, dt, t, d);
+    }
+  }
+  live(H, w, dt, d) {
+    const s = this.s, b = bodyOf(H), T = H.tk, rg = T?.rg || 0, { hot, cold } = feel(H, w), near = d < 9, L = H.motion.life; H.hot_ = hot; H.cold_ = cold; if (L && H.flyk > 0) L.swT -= dt * 1.2 * H.flyk;
+    if (hot > 0) { if (b.hot < .40 + .40 * hot) b.hot = min(1, b.hot + dt * (hot / 85 + 1 / 170)); if ((H.heat || 0) < .30 + .55 * hot) H.heat = (H.heat || 0) + dt * .05; }
+    if (rg && H.speed > 6.5 && H.heat > .6) b.hot = min(1, b.hot + dt * (rg === 2 ? 1 : .25 + .6 * hot) / 110);
+    if (cold > 0 && H.speed < 1 && s.body.on && b.s < .4) b.s = min(.4, b.s + dt * cold / 260); else if (rg === 2 && w.night > NIGHT && !cold) b.s = max(0, b.s - dt / 200);
+    if (T?.fy && w.night > NIGHT) H.fearT = (H.fearT ?? 40) - dt; if (!near) return;
+    if (T?.fy && w.night > NIGHT && H.speed > 1) s.body.hint('mask', H, 'NAME trips over nothing at all. The fly mask, in the dark. That was me.'); else if (T?.fy && H.fly_ > .35) this.once('fly', H, 'The flies have given up on NAME. Now they are trying me.');
+    if (rg && hot > .45 && b.hot > .5) s.body.hint('rug', H, rg === 1 ? 'NAME is cooking under that rug. The rain is over.' : 'NAME is wearing somebody’s winter. It should come off.'); else if (rg === 1 && w.rain > .35 && !H.shed_) this.once('rain', H, 'The rain runs off NAME. It has to go somewhere, so it goes down my neck.'); else if (rg === 2 && w.night > NIGHT && !hot) this.once('fur', H, 'Warm from the ears to the tail. NAME looks like a sofa, and does not mind.');
+    if (T?.b === 2 && H.ridden && H.speed > 1.5) this.once('pull', H, 'No iron in the mouth. NAME chews on nothing, and thinks well of me.');
+  }
+  /** the free edge of the cloth moves with the wind and with the gallop, and lies close beside a saddle */
+  wind(H, w, dt) { const r = H.rugM.rug, k = clamp(H.speed / 11, 0, 1) * .75 + .35 * (w.gale || 0) * (H.shed_ ? 0 : 1); r.y += (k * (H.tk.rg === 2 ? .45 : 1) - r.y) * min(1, dt * 3); }
+  /** does this horse carry a light that burns right now? */
+  lit(H) { const w = this.c.weather; return !!(H?.tk?.ln && H.tk.s && (w.night > .25 || w.rain > .75)); }
+  lamp(H, w, dt, t, d) {
+    const G = H.lampG; if (!G) return; const on = this.lit(H) && d < 60 && (d < 14 || H.ridden || !!H.lead), S = G.swing, h = min(dt, .033), v = G.v, a = sin(H.phase * 12.566) * clamp(H.speed / 8, 0, 1); /* it hangs plumb, and only ever swings away from the horse */
+    v[1] += ((max(0, a) * .34 + .05 * clamp(H.speed / 8, 0, 1) - v[0]) * 90 - v[1] * 7) * h; v[0] = max(-.02, v[0] + v[1] * h); S.rotation.set(-H.pitch + .10 * a, 0, -v[0] - H.roll * .5); const f = .9 + .1 * sin(t * 11) * sin(t * 4.3); G.panes.emissiveIntensity = on ? 1.15 * f : 0; if (!on) return;
+    const p = H.backMatrix(this.m4), q = this.p.set(G.children[1].position.x - .05, G.children[1].position.y + G.flameY, G.children[1].position.z).applyMatrix4(p); this.s.lights.add(q.x, q.y - .30, q.z, 1.0); if (H.ridden) this.once('lamp', H, 'Light, and both hands free. The moths ride along for nothing.');
+  }
+  /** how fast it can go: by night the net is a blindfold */
+  cap(H, want) { return H.tk?.fy && this.c.weather.night > NIGHT && want > 3.6 ? max(3.6, want * .72) : want; }
+  breath(H) { return H.tk?.rg === 2 ? H.speed > 5 || H.hot_ > .3 ? .75 : 1 : H.tk?.rg && H.hot_ > .3 ? .85 : 1; }
+  /** how quickly it forgives, while flies, cold or heat are at it */
+  mind(H) { return 1 - .55 * max(H.fly_ * (H.tk?.fy ? .15 : 1) || 0, H.cold_ || 0, H.hot_ || 0); }
+  /** after a night's sleep */
+  night() { for (const H of this.herd) if (H.tk?.rg === 2) { const b = bodyOf(H); b.s = 0; b.x *= .4; H.wind = 1; H.happy = max(H.happy || 0, 240); const a = this.s.healer?.ails.A.get(H.id); if (a?.l) a.k = max(0, a.k - .15); this.s.bond.add(H, 1.5, 'blanket', 300); } }
+  mood(H) {
+    const w = this.c.weather, T = H.tk; if (!T) return null; if (T.fy && w.night > NIGHT) return ['mask', 'can hardly see in that mask']; if (T.rg && H.hot_ > .25) return ['rug', T.rg === 1 ? 'is too warm under that rug' : 'is much too warm in all that fur'];
+    if (T.rg && w.rain > .35) return ['calm', 'is dry, and knows it']; if (H.cold_ > .4) return ['cold', w.rain > .3 ? 'is wet through' : 'is cold']; if (T.rg === 2 && w.night > NIGHT) return ['calm', 'is warm down to the tail']; return T.fy && H.fly_ > .35 ? ['calm', 'has not seen a fly all day'] : H.flyk > .6 ? ['flies', 'is busy with the flies'] : null;
+  }
+  tip(H) { const k = this.mood(H)?.[0], F = t => this.s.body.fill(t, H); return k === 'mask' ? F('It’s dark. Off with the mask, until morning.') : k === 'rug' ? F('Off with it, until it rains or gets dark.') : k === 'cold' ? F(this.has('rainrug') ? 'The rain rug would help. HIS own page, Blanket.' : 'A rain rug would help: sailcloth, waxed with coconut fat. Or a roof.') : k === 'flies' ? F(this.has('flymask') ? 'The fly mask would help. HIS own page, Head.' : 'A fly mask would help: sailcloth and horsehair.') : ''; }
+}

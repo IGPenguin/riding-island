@@ -19,8 +19,8 @@ const _c = new THREE.Color(), _o = new THREE.Vector4();
 export const plain = () => ({ m: 0, t: 0, d: '', e: 0, ml: 1, tl: 1 });
 /** make what is seen fit what is written in H.hr */
 export function wearHair(H) {
-  const o = H.hr ??= plain(), U = H.uH, pm = o.m === 1, pt = o.t === 1 && H.g?.Z !== 'ZZ'; /* a zebra has only a tassel */ H.tailK = pt ? Math.max(.6, o.tl) : Math.max(1, o.tl); U.uCut.value.set(o.ml, Math.min(1, o.tl), o.m === 3 ? 1 : 0, (pm ? 1 : 0) + (pt ? 2 : 0));
-  H.uMnK.value = o.m ? 0 : 1; H.plaits ??= [null, null]; [pm, pt].forEach((on, i) => { let m = H.plaits[i]; if (on && !m) { const g = horsePlaits(H.coat.geometry); m = H.plaits[i] = new THREE.SkinnedMesh(i ? g.tail : g.mane, H.hair.material); m.bind(H.sk, H.hair.bindMatrix); m.customDepthMaterial = H.hair.customDepthMaterial || hairDepth(U); m.castShadow = m.receiveShadow = true; m.userData.ball = H.ball; H.hair.parent.add(m); } if (m) m.visible = on; });
+  const o = H.hr ??= plain(), U = H.uH, pm = o.m === 1, pt = o.t === 1 && H.g?.Z !== 'ZZ'; /* a zebra has only a tassel */ H.tailK = pt ? Math.max(.6, o.tl) : Math.max(1, o.tl); U.uCut.value.set(o.ml, Math.min(1, o.tl), o.m === 3 ? 1 : 0, (pm || H.hood ? 1 : 0) + (pt ? 2 : 0)); /* a blanket up to the ears hides the mane */
+  H.uMnK.value = o.m ? 0 : 1; H.plaits ??= [null, null]; [pm && !H.hood, pt].forEach((on, i) => { let m = H.plaits[i]; if (on && !m) { const g = horsePlaits(H.coat.geometry); m = H.plaits[i] = new THREE.SkinnedMesh(i ? g.tail : g.mane, H.hair.material); m.bind(H.sk, H.hair.bindMatrix); m.customDepthMaterial = H.hair.customDepthMaterial || hairDepth(U); m.castShadow = m.receiveShadow = true; m.userData.ball = H.ball; H.hair.parent.add(m); } if (m) m.visible = on; });
   const D = DYES[o.d], c = H.look, k = o.k ?? .7; U.uBow.value = o.d === 'rainbow' ? k : o.d === 'zebra' ? -k : 0; /* below 0: stripes */ if (U.uGlow) U.uGlow.value = o.d === 'glow' ? k : 0; H.hairColour(c, 1); if (D?.[1]) { const [, r, t] = D; if (!o.e) { U.uRoot.value.lerp(_c.setRGB(...r), k); U.uOdd.value.lerp(_o.set(r[0] * .6, r[1] * .6, r[2] * .6, .16), k); } U.uTip.value.lerp(_c.setRGB(...t), k); }
   tailFlowers(H);
 }

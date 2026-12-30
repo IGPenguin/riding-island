@@ -7,6 +7,7 @@ import { hearth } from './props.js';
 import { flame, embers } from './lights.js';
 import { saddle, saddleBags, skins } from './tack.js';
 import { barding } from './barding.js';
+import { rugs, flyMask, saddleLamp } from './rugs.js';
 import { noiseTex } from './shade.js';
 import { sample } from './trim.js';
 import { sample as cape } from './cape.js';
@@ -30,7 +31,7 @@ export function kit(H) {
   tentShape(); hearth(); firewood(); /* sculpted now, not when she puts them up */
   { const r = new THREE.PlaneGeometry(.1, .1); r.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(16).fill(1), 4)); const o = new THREE.Mesh(r, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: 2, forceSinglePass: true, depthWrite: false, fog: false })); o.userData.asIs = 1; G.add(o); } /* the ring that shows where a bed would go */
   put(campWood()); put(thatchMat()); put(underLeaves()); put(tentCloth()).customDepthMaterial = tentDepth(); /* what she builds with */
-  for (const o of [sample(), cape(), skirt()]) { o.userData.asIs = 1; G.add(o); } /* her hats, capes and skirts */ G.add(flame(.3, .5, 1), embers(.4)); if (H) { const b = barding(H.coat, H.lods[0][1], H.uWet, H.uBelly); b.visible = true; G.add(b, saddleBags()); } if (H) G.add(saddle().group, skins(H.coat, H.lods[0][1], H.uCa, H.uCb, H.uWet, { value: new THREE.Vector4(1, 1, 2, 1) })); return G;
+  for (const o of [sample(), cape(), skirt()]) { o.userData.asIs = 1; G.add(o); } /* her hats, capes and skirts */ G.add(flame(.3, .5, 1), embers(.4)); if (H) { const b = barding(H.coat, H.lods[0][1], H.uWet, H.uBelly); const r = rugs(H.coat, H.lods[0][1], H.uWet, { value: new THREE.Vector4(1, 1, 2, 1) }, H.uBelly), f = flyMask(H.coat, H.lods[0][1], H.uWet); b.visible = r.visible = f.visible = true; G.add(b, r, f, saddleLamp(), saddleBags()); } if (H) G.add(saddle().group, skins(H.coat, H.lods[0][1], H.uCa, H.uCb, H.uWet, { value: new THREE.Vector4(1, 1, 2, 1) })); return G;
 }
 /** scene as it stands, plus `more`: things that will join it later. say(step, 0..1) moves the bar */
 export async function warm(r, scene, cam, post, more, say) {

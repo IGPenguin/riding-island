@@ -46,6 +46,9 @@ export function skins(src, geo, uCa, uCb, uWet, uTk, uBelly = { value: 0 }) {
       else if(ly<2.5&&uTk.z<1.5){ // her own lasso: a turn over the nose, up the cheek, round behind the ears
         vec2 r=vec2(b.z-1.08,b.y-2.12);float t=r.x*.62-r.y*.78,v=r.x*.78+r.y*.62,d=1.,u=0.,e;e=abs(t-.430+v*.10);if(e<d){d=e;u=v;}e=abs(t-.462+v*.10);if(e<d){d=e;u=v+.004;}if(v>-.10){e=abs(t-.050);if(e<d){d=e;u=v;}}if(t>.04&&t<.446&&ax>.02){e=abs(v+.030+t*.05);if(e<d){d=e;u=t;}}
         if(uTk.z>.5&&d<.0095&&b.y<2.150){on=true;ro=.96;float q=d/.0095,tw=sin(u*520.+(t+v)*260.)*.5+.5;c=vec3(.50,.36,.19)*(.62+.55*tw)*(.80+.35*cn(b*160.).r)*(1.-.45*q*q);hH=sqrt(max(0.,1.-q*q))*.0062+tw*.0011;} }
+      else if(ly<2.5&&uTk.z>2.5){ // the side-pull: rope over the nose, leather up the cheek, nothing in the mouth
+        vec2 r=vec2(b.z-1.08,b.y-2.12);float t=r.x*.62-r.y*.78,v=r.x*.78+r.y*.62,d=1.,rp=min(abs(t-.4375+v*.10),abs(t-.4545+v*.10));if(v>-.03)d=min(d,abs(t-.100+v*.12)-.0095);if(t>.04&&t<.446&&ax>.02)d=min(d,abs(v+.030+t*.05)-.0085);if(v>-.10)d=min(d,abs(t-.050)-.0110);
+        if(b.y<2.150&&(rp<.0085||d<0.)){on=true;if(rp<.0085&&(v>-.075||d>0.)){float q=rp/.0085,tw=sin((v+ax)*430.+t*760.)*.5+.5;c=mix(vec3(.50,.36,.19),L*1.9,step(v,-.055))*(.58+.55*tw)*(1.-.72*q*q*q);ro=.95;hH=sqrt(max(0.,1.-q*q))*.0060+tw*.0010;}else{c=vec3(.150,.072,.034)*(1.15+.5*cn(b*40.).r);c*=1.-.5*smoothstep(-.0035,0.,d);float se=smoothstep(.0013,.0005,abs(d+.0042))*step(0.,sin((t+v)*820.));c=mix(c,cream*.8,se*.7);hH=-smoothstep(-.004,0.,d)*.0016;ro=.46;}} }
       else if(ly<2.5){vec2 r=vec2(b.z-1.08,b.y-2.12);float t=r.x*.62-r.y*.78,v=r.x*.78+r.y*.62,d=1.;d=min(d,abs(t-.515+v*.16)-.0135);if(v>-.03)d=min(d,abs(t-.100+v*.12)-.0095);if(t>.03&&t<.615&&ax>.02)d=min(d,abs(v+.012+t*.085)-.0085);if(v>-.02)d=min(d,abs(t-.045)-.0115);
         if(d<0.&&b.y<2.150){on=true;c=L*(1.25+.5*cn(b*40.).r);c*=1.-.5*smoothstep(-.0035,0.,d);hH=-smoothstep(-.004,0.,d)*.0016;ro=.42;float k=length(vec2(t-.515+v*.16,v+.012+t*.085));if(k<.010&&ax>.03){c=vec3(.52,.49,.44);ro=.28;} } }
       else if(ly<3.5){vec2 p=b.zy;float d=1.;if(uTk.w>.5){d=sq(p,vec2(.30,1.50),vec2(.52,1.335),vec2(.76,1.235))-.0155;d=min(d,max(ax-.013,max(.98-b.y,b.y-1.235)));}if(uTk.x>.2||uTk.y>.5)d=min(d,max(abs(b.z-.235)-(uTk.y>.5?.030:.022),b.y-(uTk.y>.5?1.33:1.70)));
@@ -54,7 +57,7 @@ export function skins(src, geo, uCa, uCb, uWet, uTk, uBelly = { value: 0 }) {
       else{on=true;ro=.97;c=mix(cream,uCb,step(.72,b.z))*(.62+.4*b.z)*(1.-.25*b.y);}
       if(!on)discard;diffuseColor.rgb=c*mix(1.,.62,uWet.w*step(ro,.9)*.0+uWet.w*step(.9,ro));}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(ro,ro*.7,uWet.w);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=ro<.31?.85:0.;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);');
-  }; m.customProgramCacheKey = () => 'tack5'; const q = new THREE.SkinnedMesh(cut(geo), m); q.bind(src.skeleton, src.bindMatrix); q.castShadow = false; q.receiveShadow = true; return q;
+  }; m.customProgramCacheKey = () => 'tack6'; const q = new THREE.SkinnedMesh(cut(geo), m); q.bind(src.skeleton, src.bindMatrix); q.castShadow = false; q.receiveShadow = true; return q;
 }
 /** the same rope the halter is tied from, for anything with a round body. uv.x: once around, uv.y: metres along */
 export function ropeMat() {
