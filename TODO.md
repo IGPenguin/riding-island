@@ -4,6 +4,13 @@
 
 - **A horse can kick** - whoever stands behind one that does not trust her, or startles it there, gets warned first (ears flat, a hind leg lifted, the tail), then kicked: it hurts and throws her over. The more trust, the rarer, and never from a good friend. A foal kicks too, but softer. Brush, hoof care and hitching stay safe
 - **Real ragdoll for everybody, people first** - only goats and oxen have one now (`src/ragdoll.js`), hens tumble. Pirates and I fall in a fixed movement (`fallT`, `Rider.fall`): instead the body goes limp from the pose it was in, is pushed the way the blow came, folds over logs, rocks and steps, slides down slopes, floats in water, hangs loose when carried or thrown, and falls out of the saddle. Whoever survives gets up from where they lie. Looting, tying up and carrying still work. Birds go limp in a simple way already (`src/topple.js`), mice, lizards and snakes come last
+- **Flies one can see and hear** - until now they are only a number (`flies()` in `src/togs.js`: warm, still days, near ponds). Small dark dots that circle, land and buzz: around a horse's eyes and flanks, over muck, over a dead animal. A flick of the tail, a twitch of the skin or a hand sends them up. None in rain, wind, at night or at a trot. The fly mask finally has a visible reason. Few and cheap to draw
+- **Muck in the wrong place** - every heap brings flies, and too many in a pen or stall spoil the mood there. Shovelling helps at once (needs the flies)
+- **Stripes against flies** - they hardly ever land on a zebra, and less on a zorse than on a horse, as in real life (needs the flies)
+- **Tail language** - high when excited or showing off, clamped down when afraid, switching when annoyed, lifted and still before muck. Also the first warning before a kick
+- **Waiting takes practice** - after the first lesson a horse waits a minute or two, then wanders off. With practice longer, then also when the others leave or something bangs. Horses in old saves wait as they do now
+- **Hens clean up** - they scratch old heaps apart, find worms in them, and a bed close by grows better
+- **The pirates want a zorse** - they have never seen one and offer more than for any horse. Still my choice, still sad
 - **Compost heap** - muck and grass rot for a few days into rich soil for the garden, and worms live in it. A use for all the muck from cows and goats
 - **Dogs learn it too** - Stay and guard, and Follow, are taught with bites like a horse's first two lessons. Dogs in old saves still know them
 - **Zorse character** - half as stubborn as a zebra, a little faster than a horse, a short bristly mane. They can have foals like any horse
