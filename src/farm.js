@@ -10,6 +10,7 @@ import { paint } from './props.js';
 import { SYM } from './hud.js';
 import { greens, shapeOf } from './wildfood.js';
 import { chilli, HOT } from './chilli.js';
+import { Muck, KIND, KINDS as WHOSE } from './muck.js';
 const V = THREE.Vector3, hyp = Math.hypot, rr = (a, b) => a + Math.random() * (b - a), ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, fr = x => x - Math.floor(x), N = 48, DAY = 1500;
 /** what can be sown. days: until it is ready, crop: what it gives, back: days until it gives again (without it the bed is empty afterwards) */
 export const SOW = {
@@ -27,7 +28,7 @@ const KINDS = Object.keys(SOW), HUES = ['#ff5d73', '#ffd7e2', '#ffb03a', '#fff3d
 /** how many things she has put into the ground herself: what Eva left growing does not count */
 export const sown = s => s.flags.beds ?? (s.flags.sown ? Math.max(1, s.farm.P.filter(p => p.k).length) : 0);
 export class Farm {
-  constructor(s) { this.s = s; this.P = []; this.D = []; this.n = 0; this.palms = 0; this.k = 0; this.t = 0; this.G = new THREE.Group(); s.group.add(this.G); this.models(); }
+  constructor(s) { this.s = s; this.P = []; this.D = []; this.n = 0; this.palms = 0; this.k = 0; this.t = 0; this.G = new THREE.Group(); s.group.add(this.G); this.models(); this.muck_ = new Muck(this); }
   get c() { return this.s.c; }
   // ---- what it looks like ----
   models() {
@@ -69,7 +70,7 @@ export class Farm {
         if (u < .16) { if (g > .03) put('first', x, b, z, .5 + u * 4, w); continue; }
         if (p.k === 'carrot') { put('top', x, b, z, .35 + .85 * u, w); if (u > .72) put('root', x, b + .012 * ss(.7, 1, u), z, .8 + .5 * ss(.7, 1, u), w); } else if (p.k === 'corn') { const k = .22 + .82 * u; put('corn', x, b - .03, z, .5 + .5 * k, w, 0, 0, k); if (ripe) put('cob', x + Math.cos(w) * .055, b + .80 * k, z - Math.sin(w) * .055, 1.15, w, 0, -.38); } else if (p.k === 'tomato') { put('to', x, b - .02, z, .30 + .62 * u, w); if (u > .85) put('toF', x, b - .02, z, .30 + .62 * u, w); } else if (p.k === 'chilli') { const k = .42 + .78 * u; put('ch', x, b - .03, z, k, w); if (u > .85) put('chF', x, b - .03, z, k, w); } else if (p.k === 'garlic') put('ga', x, b - .01, z, .35 + .60 * u, w); else if (p.k === 'berry') { put('be', x, y, z, .25 + .60 * u, w); if (ripe) put('beF', x, y, z, .25 + .60 * u, w); } else if (p.k === 'banana') { const k = .24 + .74 * u; put('bT', x, y - .06, z, k, w); put('bF', x, y - .06, z, k, w); if (ripe) put('bB', x + Math.cos(w) * .2, y + 1.0, z - Math.sin(w) * .2, .95, w); } else if (p.k === 'flower') { const i = put('fl', x, b - .02, z, .45 + .75 * u, w); this.fl.setColorAt(i, col.set(ripe || u > .8 ? HUES[Math.floor(r(j + 40) * 5.99)] : '#9fb06a')); } }
     }
-    for (const d of this.D) put('heap', d.x, d.y, d.z, d.s || 1, d.x * 9); for (const m of ['bed', 'rich', 'heap', 'first', 'top', 'root', 'corn', 'cob', 'fl', 'bT', 'bF', 'bB', 'yT', 'yF', 'nut', 'to', 'toF', 'ga', 'be', 'beF', 'ch', 'chF']) { const q = this[m], n = M[m] || 0; q.count = n; q.visible = n > 0; if (n) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; q.computeBoundingSphere(); } }
+    for (const d of this.D) { const K = KIND[WHOSE[d.k | 0]], q = (d.s || 1) * K.h; put('heap', d.x, d.y, d.z, q, d.x * 9, 0, 0, q * K.sy); } for (const m of ['bed', 'rich', 'heap', 'first', 'top', 'root', 'corn', 'cob', 'fl', 'bT', 'bF', 'bB', 'yT', 'yF', 'nut', 'to', 'toF', 'ga', 'be', 'beF', 'ch', 'chF']) { const q = this[m], n = M[m] || 0; q.count = n; q.visible = n > 0; if (n) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; q.computeBoundingSphere(); } }
   }
   /** grown up: from now on it is a palm like any other, to shake and to chop */
   tree(p) {
@@ -140,13 +141,14 @@ export class Farm {
     for (const [p, S] of this.trees) if (S.tree.cut) { this.trees.delete(p); this.P.splice(this.P.indexOf(p), 1); ch = 1; }
     if (c.weather.rain > .5 && !s.flags.grows && s.flags.sown && this.P.some(p => p.k && p.g < 1)) { s.flag('grows'); c.toast('Rain! Just what the garden needs.', 3600); }
     if ((this.t -= dt) < 0) { this.t = .5; ch |= this.horses(.5, me); const cam = c.camera.position; let n = 1e9; for (const p of this.P) n = Math.min(n, hyp(p.x - cam.x, p.z - cam.z)); for (const d of this.D) n = Math.min(n, hyp(d.x - cam.x, d.z - cam.z)); this.G.visible = n < 150; if (this.G.visible) for (const d of this.D) if (hyp(d.x - me.x, d.z - me.z) < 14 && Math.random() < .5) c.fx.emit(d.x + rr(-.15, .15), d.y + rr(.15, .4), d.z + rr(-.15, .15), rr(-.5, .5), rr(-.2, .4), rr(-.5, .5), .006, .9, [.03, .03, .03], 1, 0); }
-    if (ch) this.draw();
+    ch |= this.muck_.update(dt); if (ch) this.draw();
   }
   /** every horse does what horses do */
   horses(dt, me) {
-    const c = this.c, s = this.s; let ch = 0; for (const H of c.herd()) { if (H.age < 1 || H.greet || H.bolt > 0) continue; H.poo ??= rr(70, 220); if (hyp(H.pos.x - me.x, H.pos.z - me.z) > 120 || H.swim > .2 || H.air || Math.abs(H.speed) > 2.4 || c.combo() && c.mode() === 'ride' && c.horse() === H) continue; if ((H.poo -= dt) > 0) continue; H.poo = rr(230, 420) * (H.fed > .8 ? .7 : 1); const x = H.pos.x - Math.sin(H.yaw) * 1.25 * H.size, z = H.pos.z - Math.cos(H.yaw) * 1.25 * H.size; if (offshore(x, z) > -4 || fresh(x, z) < .5 || !this.drop(x, z)) continue; ch = 1; if (hyp(x - me.x, z - me.z) < 22) { c.sound.burst(240, .10, .16, 'lowpass', 1, 90); setTimeout(() => c.sound.burst(200, .10, .13, 'lowpass', 1, 80), 160); if (!s.flags.plop && H.tame) { s.flag('plop'); setTimeout(() => c.toast(`${H.name}! Manners!`, 2400), 900); } } } return ch;
+    const c = this.c, s = this.s; let ch = 0; for (const H of c.herd()) { if (H.age < 1 || H.greet || H.bolt > 0) continue; H.poo ??= rr(70, 220); if (hyp(H.pos.x - me.x, H.pos.z - me.z) > 120 || H.swim > .2 || H.air || Math.abs(H.speed) > 2.4 || c.combo() && c.mode() === 'ride' && c.horse() === H) continue; if ((H.poo -= dt) > 0) continue; const seen = H.root.visible && hyp(H.pos.x - me.x, H.pos.z - me.z) < 45, x = H.pos.x - Math.sin(H.yaw) * 1.05 * H.size, z = H.pos.z - Math.cos(H.yaw) * 1.05 * H.size; /* it stands still for that, sooner or later */ if (seen) { if (!this.muck_.start(H, 'horse')) continue; } else if (offshore(x, z) > -4 || fresh(x, z) < .5 || !this.drop(x, z)) continue; else ch = 1; H.poo = rr(230, 420) * (H.fed > .8 ? .7 : 1); } return ch | this.muck_.round(dt, me);
   }
-  drop(x, z) { if (this.D.some(d => hyp(d.x - x, d.z - z) < .5)) return false; this.D.push({ x, y: height(x, z) - .012, z, s: rr(.85, 1.15) }); if (this.D.length > 26) this.D.shift(); return true; }
+  /** k: whose it is (KINDS in muck.js). Gives the heap */
+  drop(x, z, k = 0) { if (this.D.some(d => hyp(d.x - x, d.z - z) < .5)) return null; const d = { x, y: height(x, z) - .012, z, k, s: rr(.85, 1.15) }; this.D.push(d); if (this.D.length > 34) this.D.shift(); return d; }
   /** a night goes by: roots work while everybody sleeps, and the paddock fills up */
   /** something with a beard was here: ripe or not, it eats what no fence keeps it from */
   nibble() {
@@ -165,6 +167,6 @@ export class Farm {
     if (!this.P.length && !this.loaded) for (const [i, k, g] of [[0, 'carrot', 1], [1, 'corn', 1], [2, 'carrot', 1], [3, null, 0], [4, 'flower', 1], [5, 'corn', .55]]) { const [x, z] = at(.75 + (i % 3) * 1.35, 8.75 + (i / 3 | 0) * 1.45); this.P.push({ x, y: height(x, z), z, k, g, m: 0, h: 2, s: 0 }); }
     this.stood.visible = !S.items.shovel; for (const p of this.P) { this.clear(p); if (p.k === 'coconut' && p.g >= 1) this.tree(p); } this.draw();
   }
-  data() { return { p: this.P.map(p => [+p.x.toFixed(2), +p.z.toFixed(2), p.k ? KINDS.indexOf(p.k) : -1, +p.g.toFixed(3), p.m, p.h, p.s]), d: this.D.map(d => [+d.x.toFixed(1), +d.z.toFixed(1)]), n: this.n, t: this.palms }; }
-  load(d) { if (!d) return; this.loaded = 1; this.n = d.n | 0; this.palms = d.t | 0; this.P = (d.p || []).slice(0, N).map(([x, z, k, g, m, h, s]) => ({ x, z, y: height(x, z), k: KINDS[k] || null, g: +g || 0, m: m | 0, h: h ?? 2, s: s | 0 })); this.D = (d.d || []).slice(0, 26).map(([x, z]) => ({ x, z, y: height(x, z) - .012, s: 1 })); }
+  data() { return { p: this.P.map(p => [+p.x.toFixed(2), +p.z.toFixed(2), p.k ? KINDS.indexOf(p.k) : -1, +p.g.toFixed(3), p.m, p.h, p.s]), d: this.D.map(d => [+d.x.toFixed(1), +d.z.toFixed(1), d.k | 0]), n: this.n, t: this.palms }; }
+  load(d) { if (!d) return; this.loaded = 1; this.n = d.n | 0; this.palms = d.t | 0; this.P = (d.p || []).slice(0, N).map(([x, z, k, g, m, h, s]) => ({ x, z, y: height(x, z), k: KINDS[k] || null, g: +g || 0, m: m | 0, h: h ?? 2, s: s | 0 })); this.D = (d.d || []).slice(0, 34).map(([x, z, k]) => ({ x, z, y: height(x, z) - .012, s: 1, k: KIND[WHOSE[k]] ? k : 0 })); }
 }

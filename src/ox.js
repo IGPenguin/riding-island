@@ -23,6 +23,6 @@ export class Ox extends Goat {
   }
   pose(dt, air, scare, d, threat, S) {
     super.pose(dt, air, scare, d, threat, S); const B = this.B, t = this.t, lie = this.lie, run = this.w[2] * (this.m || 0); if ((this.swat -= dt) < 0) { this.swat = 2.5 + rnd() * 7; this.sl = 1.3; this.ss_ = rnd() < .5 ? -1 : 1; } this.sl = max(0, (this.sl || 0) - dt); const k = this.sl > 0 ? sin((1.3 - this.sl) / 1.3 * PI) : 0, a = this.ss_ * k * sin((1.3 - this.sl) * 5.2) * 1.15; this.tl = damp(this.tl || 0, run, 4, dt);
-    B.tail.rotation.set(.06 + this.tl * .9 + lie * .55, 0, a * .55 + sin(t * .9 + this.tp) * .05); B.tl1.rotation.set(-this.tl * .15 - lie * .1, 0, a * .55 + sin(t * .9 + this.tp - .6) * .06); B.tl2.rotation.set(-this.tl * .30 + lie * .25, 0, a * .6 + sin(t * .9 + this.tp - 1.2) * .08); B.tl3.rotation.set(-this.tl * .35 + lie * .4, 0, a * .7 + sin(t * .9 + this.tp - 1.8) * .10);
+    B.tail.rotation.set(.06 + (this.mu || 0) * 1.0 + this.tl * .9 + lie * .55, 0, a * .55 + sin(t * .9 + this.tp) * .05); B.tl1.rotation.set(-this.tl * .15 - lie * .1, 0, a * .55 + sin(t * .9 + this.tp - .6) * .06); B.tl2.rotation.set(-this.tl * .30 + lie * .25, 0, a * .6 + sin(t * .9 + this.tp - 1.2) * .08); B.tl3.rotation.set(-this.tl * .35 + lie * .4, 0, a * .7 + sin(t * .9 + this.tp - 1.8) * .10);
   }
 }

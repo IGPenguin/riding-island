@@ -1,6 +1,11 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.38.0', '30 Dec 2026', 'IGPenguin', 'Nature calls', [
+    'A horse stands still, lifts its tail, and only then there is something to shovel. Oxen and goats do it too',
+    'Birds, lizards and mice tip over when they are hit, instead of lying flat in a blink',
+    'No worms from mucking out the stable either',
+  ]],
   ['v0.37.0', '30 Dec 2026', 'IGPenguin', 'Somebody barks back', [
     'There is a second zebra, a mare, a long way from the stallion. Two zebras have a zebra foal',
     'A zebra and a horse have a zorse: striped all over in a darker shade of its own coat, but never on white patches',

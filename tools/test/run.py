@@ -58,7 +58,7 @@ PATHS = [
     (src('ground school roundpen whip haul hitch leads cart cartshape driver aboard deck'), 'lessons'),
     (src('animals goat* ox* plains cattle mice ranch'), 'herds'),
     (src('dog* cat catbody cats hen* coop knack pals bandana smalls smallgame tiny snake birds flocks parrot wildlife tricks nudge'), 'animals'),
-    (src('yards yardwood chest trough carry kennel shed'), 'camp'), (src('indoors'), 'care camp'), (src('males'), 'care'), (src('plan built'), 'camp ui'), (src('hearth'), 'camp'), (src('camp landcamp tent stable* bucket cook roast farm wildfood herbs forage flint timber roots yard sticks drink fishing roofs lights craft shack'), 'camp'),
+    (src('yards yardwood chest trough carry kennel shed'), 'camp'), (src('indoors'), 'care camp'), (src('males muck topple'), 'care'), (src('plan built'), 'camp ui'), (src('hearth'), 'camp'), (src('camp landcamp tent stable* bucket cook roast farm wildfood herbs forage flint timber roots yard sticks drink fishing roofs lights craft shack'), 'camp'),
     (src('islet isle*'), 'islet'),
     (src('finds_rpg maskfind'), 'places islet'),
     (src('reef* oldlight idasboat courier temple cave puzzles boons hunt spyglass apple sights rockhorse volcano crater remains coffer boxes tide wreckage props odds'), 'places'),

@@ -19,5 +19,10 @@ def chicks(g):
 def shovel(g):
     r=g.evaluate("""()=>{const G=__game,S=G.surv,F=S.farm,R=G.rider,o=[],w=F.worms;let k=0;F.worms=()=>k++;const run=f=>{k=0;S.busy=0;f();for(let i=0;i<120;i++)G.step(1/30);return k};S.tool='shovel';S.items.shovel=1;const d={x:R.pos.x+1,z:R.pos.z};F.D.push(d);const a=S.items.dung|0;o.push(run(()=>F.scoop(d)),(S.items.dung|0)-a);o.push(run(()=>S.spade(R.pos.x+1,R.pos.z,()=>{})));F.worms=w;return o}""")
     ok('worms come out of the ground, not out of the muck',r==[0,1,1],r)
-def both(g): go(g); learn(g); chicks(g); shovel(g)
+def nature(g):
+    r=g.evaluate("""()=>{const G=__game,S=G.surv,F=S.farm,M=F.muck_,o=[];F.D.length=0;S.busy=0;const hold=()=>{LU.act=null;LU.speed=0;LU.graze=0};const x=G.rider.pos.x+8,z=G.rider.pos.z;LU.pos.set(x,G.land.height(x,z),z);hold();G.step(1/30);LU.speed=2;o.push(M.start(LU,'horse'));hold();o.push(M.start(LU,'horse'));let up=0,first=0,n=0,y=0;for(let i=0;i<150;i++){LU.pos.x=x;LU.pos.z=z;hold();G.step(1/30);up=Math.max(up,LU.motion.life.muW||0);if(M.C.length){first||=i/30;n=Math.max(n,M.C.length);y=Math.max(y,M.C[0].p.y-LU.pos.y)}}const d=F.D[0];o.push(+up.toFixed(2),+first.toFixed(1),+y.toFixed(2),F.D.length,d&&+Math.hypot(d.x-LU.pos.x,d.z-LU.pos.z).toFixed(1),+(LU.motion.life.muW||0).toFixed(2));return o}""")
+    ok('it does not do it on the way',r[0] is False,r); ok('tail up first, then it falls from under it, one heap, tail down',r[1] and r[2]>.95 and r[3]>.8 and 1<r[4]<1.6 and r[5]==1 and .6<r[6]<1.6 and r[7]==0,r)
+    r=g.evaluate("""async()=>{const {topple}=await import('./src/topple.js'),run=(rv,y,tall)=>{const b={p:{x:0,y,z:0},rv,dead:.01,fall:-1},L=[];for(let i=0;i<60;i++){b.dead+=1/30;if(b.rv){b.rv.vy-=14/30;b.p.y+=b.rv.vy/30;if(b.p.y<=.1){b.p.y=.1;b.rv=null}}L.push(topple(b,.1,1/30,tall))}return [L[0],L[9],L.at(-1),Math.max(...L.map((v,i)=>i?Math.abs(v-L[i-1]):0)),b.p.y].map(v=>+v.toFixed(2))};return [run(null,0,1.1),run(null,.5,.4),run({vy:1},4,.4)]}""")
+    ok('a body tips over, it does not snap',all(abs(q[0])<.25 and q[2]==-1.5 and q[3]<.5 and abs(q[4]-.1)<.02 for q in r),r)
+def both(g): go(g); learn(g); chicks(g); shovel(g); nature(g)
 run(both,390,664); done()
