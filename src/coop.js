@@ -36,7 +36,7 @@ export class Coop {
   // ---- putting it up ----
   spot() { const c = this.c, R = c.rider, x = R.pos.x + sin(R.yaw) * 2.6, z = R.pos.z + cos(R.yaw) * 2.6, h = [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 2]].map(([a, b]) => height(x + a, z + b)); return { x, z, yaw: R.yaw + PI, why: offshore(x, z) > -6 || fresh(x, z) < 2 ? 'Too close to the water.' : max(...h) - min(...h) > .75 ? 'Too steep. The eggs would roll out.' : c.solids.some(o => o.r > 0 && hyp(o.x - x, o.z - z) < o.r + 1.15) || this.s.farm.P.some(p => hyp(p.x - x, p.z - z) < 1.9) ? 'Something is in the way.' : this.B.length > 1 ? 'Two are enough. I’m not running a hotel.' : '' }; }
   action() {
-    const s = this.s, c = this.c; return { d: 0, label: 'Build it here', run: () => { const p = this.spot(); if (p.why) return c.toast(p.why, 2400); if (Object.entries(NEED).some(([k, n]) => (s.items[k] || 0) < n)) return c.toast('Eight boards and six palm leaves, that’s what it takes.', 2800); s.ranch.stop(); s.pay(NEED); s.busy = .8; c.sound.chop(); c.sound.thud(); s.place('coop', p.x, p.z, p.yaw, 1); s.log('coop'); s.dirty = true;
+    const s = this.s, c = this.c; return { d: 0, label: 'Build it here', run: () => { const p = this.spot(); if (p.why) return c.toast(p.why, 2400); if (!s.has(NEED)) return c.toast('Eight boards and six palm leaves, that’s what it takes.', 2800); s.ranch.stop(); s.pay(NEED); s.busy = .8; c.sound.chop(); c.sound.thud(); s.place('coop', p.x, p.z, p.yaw, 1); s.log('coop'); s.dirty = true;
       const n = this.move(s.builds.at(-1)); setTimeout(() => c.playing() && c.toast(n ? `A house for ${n > 1 ? `${n} hens` : 'one hen'}. They go to bed at dusk, I hear.` : 'A house for hens. Now somebody has to move in.', 3800), 900); s.save(); } };
   }
   show() {

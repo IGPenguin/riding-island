@@ -60,6 +60,7 @@ The installed Chrome is used (`CHROME=/path` picks another). `SOFT=1` or `SOFT=0
 | `WHAT="look far fight raid sims manners rule treasure save blades cost" pirates.py` | the crews; `sims` plays whole raids (`SEEDS`, `PLANS`) |
 | `raid_dogs.py`, `target.py`, `bow.py`, `impact.py` | her dog in a raid; straw target and venom; the bow and bare hands; what flies meets what stands |
 | `pack_camp.py`, `beds.py`, `wildfood.py`, `roast.py`, `drink.py`, `cave_fire.py`, `bucket.py` | camp, garden, food, water |
+| `yards.py`, `yards_save.py` | chest, trough and hay rack (`WHAT="chest gear reach feed pen"`); what is in a chest survives a reload, an old and a damaged save |
 | `stable_day.py`, `stable_night.py`, `stable_ride.py`, `trees.py`, `timber.py` | the stable from first post to morning; felling; what a falling tree hits |
 | `seen.py [seed] [places]` | is anything left out that could be seen (`ISLE=1` on Coral Islet) |
 | `skies.py`, `roofs.py`, `cave_rain.py` | every weather; rain under roofs and in the cave |

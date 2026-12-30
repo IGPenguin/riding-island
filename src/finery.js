@@ -37,7 +37,7 @@ export const BURIED = FINERY.filter(f => !f.make && !f.trade), FINE_MAKE = FINER
 export const FINE_ITEMS = Object.fromEntries(FINERY.map(f => [f.id, [f.name, ICONS[f.ic]]])), iconOf = at => ICONS[at];
 const worn = (H, f) => H.tk?.[f.at] === f.n;
 /** does she have it, in the bag or on a horse */
-export const has = (s, f) => s.items[f.id] > 0 || s.c.herd().some(H => worn(H, f));
+export const has = (s, f) => s.keeps(f.id) || s.c.herd().some(H => worn(H, f));
 /** on or off. What lay in the same place comes back into the bag, and armour covers face, chest and croup: both at once do not fit */
 export function put(s, H, f, on) {
   const all = s.ward?.all, T = H.tk || {}, back = q => { if (q && !all) s.items[q.id] = (s.items[q.id] || 0) + 1; }; if (!!on === worn(H, f)) return false; if (on && !all && !(s.items[f.id] > 0)) return false;

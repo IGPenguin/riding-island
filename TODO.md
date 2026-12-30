@@ -3,6 +3,7 @@
 **Next, wished for on 30 Dec**
 
 - **Cart, second part** - goats, hens and dogs ride along, maybe a seat to drive from
+- **From logs to the cart** - a horse learns to pull step by step: first a log on a rope, then the empty cart, then a loaded one. Too early or too heavy, and it plants its feet and won't go. Then it needs a reason: a carrot, a kind word, a pause, a friend walking ahead, less on the cart. Pushing makes it worse, practice and trust make it better, and its diary shows how far it is
 - **A limit for wood, boards and stone** in the bag, about 30 pieces. The cart is on for it
 - **Pirates, second part** - goats, hens, horses and foals can be traded too, more exotic things, saddles, and crews that land to look for me when we are enemies
 
@@ -11,8 +12,6 @@
 - **A cabin** for the ranch, in stages like the stable: hearth and chimney of mined stone, walls, roof, door. One room, her bed, a fire no rain can reach, cooking, the best sleep, smoke to find home by
 - **Palisade and stone wall**, with gates - in the fence tool, drawn by walking. Sharpened logs hold dogs and pirates up for a while, stone for good
 - **Watchtower** - four tall posts, a ladder, a platform with a roof. From up there sails are seen earlier, the spyglass reaches further, the bow shoots down, and a bell can hang there
-- **Trough and hay rack** - horses in a pen or on a pasture drink and eat by themselves; rain fills the trough
-- **Chest** - wood, stone and food stay at home
 - **Dog house** - its name over the door; the dog sleeps there and guards the hens and goats around it
 - **Goat shed** - a low roof against rain and wild dogs
 

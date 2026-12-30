@@ -218,7 +218,7 @@ export class SmallGame {
         s.hands.take(f.x, f.y + .05, f.z, () => {
           const i = this.feathers.indexOf(f); if (i >= 0) this.feathers.splice(i, 1);
           s.add('feathers', 1);
-          if (!s.items.feather) { s.items.feather = 1; s.ward.news = (s.ward.news || new Set()).add('feather'); }
+          if (!s.keeps('feather')) { s.items.feather = 1; s.ward.news = (s.ward.news || new Set()).add('feather'); }
           if (!s.flags.groundfe) { s.flag('groundfe'); c.toast('A good feather. Somebody grew that. Two of them, and an arrow flies straight.', 3800); }
           this.dirty = true; c.sound.rustle(); s.save();
         });
@@ -236,7 +236,7 @@ export class SmallGame {
               o.looted = true;
               const m = o.meta || { meat: 1, fe: 2 };
               s.add('meat', m.meat); s.add('feathers', m.fe);
-              if (!s.items.feather) { s.items.feather = 1; s.ward.news = (s.ward.news || new Set()).add('feather'); }
+              if (!s.keeps('feather')) { s.items.feather = 1; s.ward.news = (s.ward.news || new Set()).add('feather'); }
               if (!s.flags.fletched) { s.flag('fletched'); c.toast('Supper, and feathers for my arrows.', 3400); }
               c.sound.rustle(); s.save();
             });

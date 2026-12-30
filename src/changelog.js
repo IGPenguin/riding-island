@@ -1,6 +1,13 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.28.0', '30 Dec 2026', 'IGPenguin', 'A chest, a trough and a hay rack', [
+    'A chest for wood, stone and food. When I build or cook near it, I just reach in',
+    'Clothes, weapons and saddles go into the chest too. My bag closes again',
+    'The cart unloads straight into the chest, and I can build with what lies on it',
+    'A water trough: rain fills it, or my bucket, and the horses come by themselves',
+    'A hay rack for four. Everybody has a place, and some have opinions about it',
+  ]],
   ['v0.27.0', '30 Dec 2026', 'IGPenguin', 'Talking to pirates', [
     'With empty hands I can walk up to the pirates and talk. They are vain, homesick, greedy, superstitious or bored, and it shows',
     'They remember me: what I took, whom I hit, whom I let go. My diary says how we stand, and there is a way back',

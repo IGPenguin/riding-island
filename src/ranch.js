@@ -25,8 +25,11 @@ export class Ranch {
   cycle() { if (LONE.includes(this.mode)) return this.stop(); this.start({ walk: 'pen', pen: 'gate', gate: 'take', take: 'walk' }[this.mode]); }
   size() { this.sz = (this.sz + 1) % SIZES.length; $('bSize').textContent = SIZES[this.sz][2]; this.s.c.sound.tick(); }
   /** boards to hand, counting the logs she would split on the spot */
-  have() { const I = this.s.items; return (I.boards || 0) + (I.axe ? (I.wood || 0) * 2 : 0); }
-  pay(n) { const I = this.s.items; while ((I.boards || 0) < n && I.axe && I.wood > 0) { I.wood--; I.boards = (I.boards || 0) + 2; } I.boards -= n; this.s.dirty = true; }
+  /** boards, and wood that can be split. bag: without what lies in a chest */
+  have(bag) { const s = this.s, n = k => bag ? s.items[k] || 0 : s.got(k); return n('boards') + (s.items.axe ? n('wood') * 2 : 0); }
+  /** gets boards for n into the bag before anything is paid bit by bit */
+  bring(n) { const s = this.s, b = Math.min(n, s.got('boards')); s.bring('boards', b); if (b < n && s.items.axe) s.bring('wood', Math.min(s.got('wood'), Math.ceil((n - b) / 2))); }
+  pay(n) { const I = this.s.items; this.bring(n); while ((I.boards || 0) < n && I.axe && I.wood > 0) { I.wood--; I.boards = (I.boards || 0) + 2; } I.boards = Math.max(0, (I.boards || 0) - n); this.s.dirty = true; }
   short(n) { const k = n - this.have(); this.s.c.toast(`${k} more board${k > 1 ? 's' : ''}. ${this.s.items.axe ? 'One palm makes eight.' : 'And no axe. There was one by the wreck.'}`, 3000); }
   wet(p) { return offshore(p.x, p.z) > -4 || fresh(p.x, p.z) < .8; }
   put(a, b, gate) { this.pay(gate ? 2 : 1); const q = this.add({ x: a.x, z: a.z }, { x: b.x, z: b.z }, gate); (this.undo.at(-1)?.open ? this.undo.at(-1) : (this.undo.push({ open: 1, l: [] }), this.undo.at(-1))).l.push(q); this.s.c.sound.chop(); this.s.log('fence'); $('bUndo').hidden = false; return q; }
@@ -73,7 +76,7 @@ export class Ranch {
   action() {
     const s = this.s, c = s.c; if (this.pend.length) return null; if (this.mode === 'stable') return s.stable.action(); if (this.mode === 'salt') return s.salt.action(); if (this.mode === 'coop') return s.coop.action(); if (this.mode === 'plan') return s.plan.action(); if (this.mode === 'ring') { const L = s.ring.layout(); return { d: 0, label: `Build it, ${L.cost} boards`, run: () => { if (L.why) return c.toast(L.why, 2600); if (this.have() < L.cost) return this.short(L.cost); s.ring.raise(L.b); } }; } if (this.mode === 'take') { const q = this.nearest(); if (!q) return s.stable.undo(); if (q.ring) return s.ring.undo(q); return q ? { d: 0, label: 'Take it down', run: () => { this.drop(q); s.add('boards', q.gate ? 2 : 1); c.sound.chop(); } } : null; }
     if (this.mode === 'walk') return this.run ? { d: 0, label: 'Finish the fence', run: () => this.end() } : { d: 0, label: 'Start the fence', run: () => this.begin() };
-    if (this.mode === 'pen') { const L = this.layout(); return { d: 0, label: `Build it, ${L.cost} boards`, run: () => { if (L.why) return c.toast(L.why); if (this.have() < L.cost) return this.short(L.cost); this.seal(); this.pend = L.l; this.penT = 0; } }; }
+    if (this.mode === 'pen') { const L = this.layout(); return { d: 0, label: `Build it, ${L.cost} boards`, run: () => { if (L.why) return c.toast(L.why); if (this.have() < L.cost) return this.short(L.cost); this.bring(L.cost); this.seal(); this.pend = L.l; this.penT = 0; } }; }
     const q = this.nearest(2.2); if (q && !q.gate && !q.ring) return { d: 0, label: 'Put a gate here', run: () => { if (this.have() < 1) return this.short(1); this.pay(1); this.drop(q); this.add(q.a, q.b, true); c.sound.chop(); c.sound.creak(); s.dirty = true; } };
     const p = this.plan(); return { d: 0, label: 'Place a gate', run: () => { if (this.have() < 2) return this.short(2); if (!p.ok) return c.toast('Not here.'); this.seal(); this.put(p.a, p.b, true); this.seal(); } };
   }

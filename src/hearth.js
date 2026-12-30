@@ -10,8 +10,8 @@ export class Hearth {
   /** with stones round it, or bare. In the cave somebody has laid them long ago */
   ring(b, on) { b.ring = on === 0 ? 0 : 1; b.stones.visible = !!b.ring && !b.cave; }
   actions(near, R) {
-    const s = this.s, spare = s.flags.flint ? 2 : 0; if ((s.items.stone || 0) < STONES + spare) return; for (const b of s.builds) if (b.id === 'fire' && !b.ring && !b.cave && Math.hypot(b.x - R.x, b.z - R.z) < 2.6) {
-      near(b.x, b.z, 2.6, 'Ring of stones', () => { s.busy = .7; s.hands.take(b.x, b.G.position.y + .1, b.z, () => { s.items.stone -= STONES; this.ring(b, 1); s.dirty = true; this.c.sound.thud(); this.c.sound.thud(); this.c.toast('A ring of stones. It keeps the heat in, and some of the rain out.', 3600); s.save(); }); }); const e = s.lastNear?.(); if (e?.label === 'Ring of stones') { e.d += .9; e.weak = 1; } return;
+    const s = this.s, spare = s.flags.flint ? 2 : 0; if (s.got('stone') < STONES + spare) return; for (const b of s.builds) if (b.id === 'fire' && !b.ring && !b.cave && Math.hypot(b.x - R.x, b.z - R.z) < 2.6) {
+      near(b.x, b.z, 2.6, 'Ring of stones', () => { s.busy = .7; s.hands.take(b.x, b.G.position.y + .1, b.z, () => { if (!s.bring('stone', STONES + spare)) return; s.items.stone -= STONES; this.ring(b, 1); s.dirty = true; this.c.sound.thud(); this.c.sound.thud(); this.c.toast('A ring of stones. It keeps the heat in, and some of the rain out.', 3600); s.save(); }); }); const e = s.lastNear?.(); if (e?.label === 'Ring of stones') { e.d += .9; e.weak = 1; } return;
     }
   }
   /** rain on an open fire right now */

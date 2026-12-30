@@ -5,7 +5,7 @@ import { height, CAVE } from './island.js';
 const V = THREE.Vector3, { sin, cos, min, max, hypot, atan2, PI } = Math, ss = THREE.MathUtils.smoothstep, rr = (a, b) => a + Math.random() * (b - a), BEAT = .34, FIRST = .55;
 export class Flint {
   constructor(s) { this.s = s; this.on = null; this.M = [0, 1].map(i => { const m = stoneMesh(['#6f6a63', '#8a7f70'][i]); m.scale.multiplyScalar(.9); m.visible = false; s.group.add(m); return m; }); this.v = new V(); }
-  get have() { return (this.s.items.stone || 0) >= 2; }
+  get have() { return this.s.got('stone') >= 2; }
   /** something burning within reach */
   flame() { const s = this.s, p = s.c.me(); return s.torchOn && s.items.torch > 0 || s.builds.some(b => b.id === 'fire' && b.fuel > 0 && hypot(b.x - p.x, b.z - p.z) < 3.4); }
   ready() { return this.have || this.flame(); }
@@ -17,7 +17,7 @@ export class Flint {
     const wet = c.weather.rain > .4 && !c.sights.cave.inside(R.pos.x, R.pos.z), n = wet ? 6 : 3; this.on = { t: 0, n, k: 0, run, low, x: x ?? R.pos.x + sin(R.yaw) * .5, z: z ?? R.pos.z + cos(R.yaw) * .5 }; this.on.y = low ? height(this.on.x, this.on.z) : 0; s.busy = max(s.busy, FIRST + n * BEAT + .5); if (low) R.yaw = atan2(this.on.x - R.pos.x, this.on.z - R.pos.z); R.speed = 0; if (wet && !s.flags.wetspark) { s.flag('wetspark'); setTimeout(() => c.playing() && c.toast('Wet stones. Come on.', 2200), 700); } return true;
   }
   update(dt) {
-    const s = this.s, c = s.c, o = this.on; if (this.have && !s.flags.flint) { s.flag('flint'); if (c.playing() && !s.rest) c.toast('Two stones. Struck together they make a spark. I’ll keep these.', 4200); }
+    const s = this.s, c = s.c, o = this.on; if (!s.flags.flint && (s.items.stone || 0) >= 2) { s.flag('flint'); if (c.playing() && !s.rest) c.toast('Two stones. Struck together they make a spark. I’ll keep these.', 4200); }
     for (const m of this.M) m.visible = !!o; if (!o) return; o.t += dt; if (o.low && o.t < .6) { /* a step up to the wood */ const R = c.rider, x = o.x - R.pos.x, z = o.z - R.pos.z, d = hypot(x, z); if (d > .84) { const e = min(d - .84, dt * 2.4); R.pos.x += x / d * e; R.pos.z += z / d * e; } } const at = FIRST + o.k * BEAT; if (o.k < o.n && o.t >= at) { o.k++; const p = this.hit ??= new V(); c.sound.burst(rr(2600, 3600), .04, .30, 'bandpass', 3, 1500); for (let i = 0; i < 7 + (o.k === o.n ? 9 : 0); i++) c.fx.emit(p.x, p.y, p.z, rr(-.9, .9), rr(-.5, 1.1), rr(-.9, .9), rr(.006, .013), rr(.25, .6), [4.5, 2.6, .9], 1, 5); }
     if (o.t > FIRST + o.n * BEAT + .16 && !o.done) { o.done = 1; if (s.c.mode() === 'walk') { c.sound.burst(1500, .40, .18, 'bandpass', .6, 420); o.run(); } } if (o.t > FIRST + o.n * BEAT + .45 || c.mode() !== 'walk') { this.on = null; for (const m of this.M) m.visible = false; }
   }

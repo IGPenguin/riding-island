@@ -1,7 +1,7 @@
 # the cart: WHAT="mend hitch roll load wood gate water fright goods feed save" cart.py. Ends with `problems []`
 import json
 from strips import *
-WHAT=os.environ.get('WHAT','mend hitch roll load wood gate water fright goods feed').split()
+WHAT=os.environ.get('WHAT','mend hitch roll load wood gate water fright goods chest feed').split()
 said=lambda g:g.evaluate("()=>SAY.splice(0)")
 label=lambda g:g.evaluate("()=>{S.busy=0;return S.action()?.label||''}")
 def ready(g):
@@ -69,11 +69,21 @@ def play(g):
           const L=S.c.solids.find(q=>q.tree&&!q.tree.cut&&!q.tree.kit&&!q.tree.rope&&G.land.offshore(q.x,q.z)<-26&&q.tree.H*q.tree.s>7&&!S.c.solids.some(e=>e!==q&&!e.cart&&e.r>0&&Math.hypot(e.x-q.x,e.z-q.z)<11));K.off(1);LU.act=null;R.pos.set(L.x-1.4,H_(L.x-1.4,L.z),L.z);S.fell(L,null);run(5);const D=S.down.at(-1);for(const k of [3,2,1,0]){S.sever(D,k);run(.8)}const logs=D.parts.filter(q=>q.kind==='log');o.logs=logs.length;UP(L.x+4,L.z+4,0);S.items.wood=S.items.boards=0;SAY.length=0;for(const q of logs){const g=q.G.position;R.pos.set(g.x+.8,H_(g.x+.8,g.z),g.z);R.yaw=-1.57;S.busy=0;S.leads.freeAll();const A=S.action();if(/^Load the logs?$/.test(A?.label)){o.taps=(o.taps||0)+1;A.run();run(4)}}o.on=K.G.log;o.bag=S.items.wood;o.say=SAY.splice(0);
           const home=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(S.haul),'home');Object.defineProperty(S.haul,'home',{value:()=>1,configurable:true});S.items.wood=S.items.boards=0;K.unload();run(1);o.got={...K.piles.at(-1)?.G};o.bag2=[S.items.wood,S.items.boards];
           // with a chest within reach it all goes in there
-          const was=S.chest,B={};S.chest={near:()=>B,stow:(b,g)=>{Object.assign(b,g);return {}}};K.G={log:2,wood:5};K.load_();o.box=S.chest&&K.box===B;K.unload();run(1);S.chest=was;o.chest={...B};delete S.haul.home;while(K.piles.length){const q=K.piles[0];for(const k in q.G)q.fetch(k,999)}return o}"""); print(json.dumps(r))
+          const was=S.chest,B={};S.chest={all:[],others:[],stock:()=>0,near:()=>B,stow:(b,g)=>{Object.assign(b,g);return {}}};K.G={log:2,wood:5};K.load_();o.box=S.chest&&K.box===B;K.unload();run(1);S.chest=was;o.chest={...B};delete S.haul.home;while(K.piles.length){const q=K.piles[0];for(const k in q.G)q.fetch(k,999)}return o}"""); print(json.dumps(r))
         ok('loaded from the bag, all of a kind with one tap, and seen on the bed',r['L']==['Load the boards','Load the wood'] and r['items']==[0,0] and r['kg']>200 and r['meshes']>0 and r['un']=='Unload the cart')
         ok('off again in one go onto a tidy pile, and from there into the bag',r['pile']=={'wood':14,'boards':30} and r['empty']==0 and r['shut'] and r['again']==[14,30] and r['takes']==2 and r['gone'])
         ok('it holds four bags of heavy things and no more',r['left']=={'stone':30} and r['had']==[70,50,20,30,70,0],[r['left'],r['had']]); ok('what she chops close by falls onto it',r['axe']==[2,4,6,0],r['axe'])
         ok('the logs of a palm go up whole with one tap, and are boards at home',r['on']==r['logs']>2 and r['taps']==1 and r['bag']==0 and (r['got']=={'wood':r['logs'],'boards':3*r['logs']} or r['bag2']==[r['logs'],3*r['logs']])); ok('into the chest, if there is one',r['box'] and r['chest']=={'wood':7,'boards':6},r['chest'])
+    if 'chest' in WHAT:
+        # the real chest behind the cart: unloading, and building from what lies on the cart
+        r=ev("""()=>{const P=FLAT(0,.03,14);UP(P[0],P[1],P[2]);K.off(1);LU.act=null;LU.pos.x+=40;while(K.piles.length){const q=K.piles[0];for(const k in {...q.G})q.fetch(k,999)}
+          const run=n=>{for(let i=0;i<n*30;i++)G.step(1/30)},s=Math.sin(K.a),c=Math.cos(K.a);for(const k of ['wood','boards','stone','fronds','grass'])S.items[k]=0;K.G={boards:9,wood:4};K.load_();R.pos.set(K.x-s*3.2,H_(K.x,K.z),K.z-c*3.2);R.yaw=K.a;run(.4);const o={};
+          o.seen=[S.got('boards'),S.has({boards:6}),S.has({boards:10})];S.pay({boards:6});o.paid=[S.items.boards,K.G.boards];
+          R.pos.x+=40;run(.3);o.far=[S.got('boards'),S.has({boards:1})];R.pos.x-=40;run(.3);
+          S.items.boards=6;S.yards.craft(S.yards.recipe('chest'),{x:K.x-s*5.2,z:K.z-c*5.2,yaw:K.a});run(1.5);const B=S.yards.of('chest').at(-1);o.built=!!B;if(!B)return o;o.box=K.box===B;
+          S.items.boards=S.items.wood=0;K.G={boards:3,wood:4};K.load_();S.busy=0;const at=K.at(0,-2.4,K.p[1]);R.pos.set(at.x,H_(at.x,at.z),at.z);R.yaw=K.a;run(.3);S.busy=0;o.label=S.action()?.label;K.unload();run(1.2);o.chest={...B.goods};o.empty=K.goods;o.reach=[S.got('boards'),S.got('wood')];S.pay({wood:3});o.after=[B.goods.wood,S.items.wood];S.yards.down(B);run(1);return o}"""); print('  ',r)
+        ok('what lies on the cart counts for building, and is paid from there',r['seen']==[9,True,False] and r['paid']==[0,3],r); ok('not from far away',r['far']==[0,False])
+        ok('a chest behind the cart takes the load',r.get('box') and r.get('chest')=={'boards':3,'wood':4} and r['empty']==0,r); ok('and gives it back for building',r.get('reach')==[3,4] and r.get('after')==[1,0],r)
     if 'feed' in WHAT:
         r=ev("""()=>{const P=FLAT(0,.03,12);UP(P[0],P[1],P[2]);K.off(1);K.G={grass:6};K.load_();LU.act=null;LU.fed=.3;LU.arrived=0;LU.pos.set(P[0]+7,0,P[1]);R.pos.set(P[0]-6,0,P[1]);let near=9;for(let i=0;i<1500;i++){G.step(1/30);if(LU.act?.hay)near=Math.min(near,Math.hypot(LU.pos.x-K.x,LU.pos.z-K.z))}const o={fed:LU.fed,left:K.G.grass,near:+near.toFixed(2),low:LU.motion.life.lowW};K.G={};K.load_();return o}"""); ok('a hungry horse eats from it',r['fed']>.6 and r['left']<6 and 1.4<r['near']<2.4,r)
     r=ev("()=>{UP(...FLAT(0,.03,12));const d=JSON.parse(JSON.stringify(K.data()));return {d,rows:K.rows(LU,x=>2).length,mark:K.mark?.k,bad:[null,{},{x:'a'},{x:1,z:2}].map(q=>{K.load(q);const s=K.saved;K.saved=null;return s})}}"); ok('what is saved, and what it makes of rubbish',r['d']['h']==1 and r['rows']==1 and r['mark']=='cart' and r['bad']==[None]*4,r)

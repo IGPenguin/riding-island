@@ -17,7 +17,7 @@ const lump = (r, s) => { const g = new THREE.IcosahedronGeometry(r, 3), p = g.at
 export class Roast {
   constructor(s) { this.s = s; this.on = null; this.G = new THREE.Group(); this.G.visible = false; s.group.add(this.G); this.M = {}; this.q = new V(); this.c = new THREE.Color(); }
   /** what of her things would go on a stick */
-  get what() { const I = this.s.items; for (const k in STICK) if (I[k] > 0) return k; return null; }
+  get what() { for (const k in STICK) if (this.s.got(k) > 0) return k; return null; }
   food(k) {
     if (!this.stick) { this.stick = new THREE.Mesh(timber([v(0, -.13, 0), v(.004, .12, .003), v(-.004, .42, -.004), v(.003, .70, .002), v(0, .93, 0)], t => .0115 - .0055 * t, { seg: 7, rings: 14, seed: 6, rough: .22 }), campWood()); this.stick.castShadow = true; this.G.add(this.stick); }
     for (const i in this.M) this.M[i].visible = i === k; if (this.M[k]) return this.M[k]; const g = this.M[k] = new THREE.Group(), add = (geo, o = {}) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ roughness: .55, ...o })); m.castShadow = true; g.add(m); };
@@ -28,7 +28,7 @@ export class Roast {
     else { const c = new THREE.TorusGeometry(.115, .021, 9, 22, 1.6), p = c.attributes.position; for (let i = 0; i < p.count; i++) { const a = atan2(p.getY(i), p.getX(i)), e = abs(a / .8 - 1), k = 1 - .80 * e ** 5, X = cos(a) * .115, Y = sin(a) * .115; p.setXYZ(i, X + (p.getX(i) - X) * k, Y + (p.getY(i) - Y) * k, p.getZ(i) * k); } c.computeVertexNormals(); add(c.rotateZ(-.8).translate(-.106, 0, 0), { color: '#e8c23a' }); }
     g.position.y = REACH; g.traverse(m => { if (m.isMesh) m.userData.raw = [m.material.color.clone(), m.material.roughness, m.material.metalness]; }); this.G.add(g); return g;
   }
-  start(b, k) { const s = this.s, c = s.c; if (this.on || !(s.items[k] > 0) || c.mode() !== 'walk') return; const m = this.food(k); this.on = { b, k, m, t: 0, y: b.G.position.y, puff: 0 }; this.had = s.tool; s.tool = 'hands'; c.rider.speed = 0; c.sound.rustle(); if (!s.flags.roast) { s.flag('roast'); c.toast('A stick, a fire, and patience. Two of them I have.', 3000); } }
+  start(b, k) { const s = this.s, c = s.c; if (this.on || c.mode() !== 'walk' || !s.bring(k, 1)) return; const m = this.food(k); this.on = { b, k, m, t: 0, y: b.G.position.y, puff: 0 }; this.had = s.tool; s.tool = 'hands'; c.rider.speed = 0; c.sound.rustle(); if (!s.flags.roast) { s.flag('roast'); c.toast('A stick, a fire, and patience. Two of them I have.', 3000); } }
   /** she got up before it was done: it goes back into the bag as it was */
   stop() { this.on = null; this.G.visible = false; this.s.busy = 0; if (this.s.tool === 'hands') this.s.tool = this.had; }
   update(dt) {

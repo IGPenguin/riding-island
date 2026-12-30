@@ -155,7 +155,7 @@ export class Pirates {
   }
   unearthTreasure(m) { if (m.dug) return; const s = this.s, c = this.c; m.dug = m.seen = true; m.sticksM.visible = false; m.moundM.scale.y = .4; m.chestM.visible = true; c.fx.burst(m.x, m.y + .45, m.z, 24, true); c.sound.tada?.(true); this.awardTreasureLoot(m.x, m.y, m.z); s.dirty = true; s.save(); }
   /** everything a chest can hold and she has never had: blades, armour, clothes, jewels, things for a horse. Nothing comes twice */
-  hoard() { const s = this.s, no = id => s.items[id] > 0 || this.found.has(id); return [...[...HOARD, ...REGAL].filter(id => !no(id)).map(id => ({ id, name: WEAPONS[id].name })), ...(no('hbard_iron') || s.taken_?.('hbard_iron') ? [] : [{ id: 'hbard_iron', name: 'Corsair iron armour', horse: 1 }]), ...[...CHEST_CLOTHES, ...JEWELS].filter(id => LOOKS.has(id) && !no(id)).map(id => ({ id, wear: 1, jewel: JEWELS.includes(id) })), ...BURIED.filter(f => !no(f.id) && !onHorse(s, f)).map(f => ({ id: f.id, name: f.name, fine: 1, horse: 1 }))]; }
+  hoard() { const s = this.s, no = id => s.keeps(id) || this.found.has(id); return [...[...HOARD, ...REGAL].filter(id => !no(id)).map(id => ({ id, name: WEAPONS[id].name })), ...(no('hbard_iron') || s.taken_?.('hbard_iron') ? [] : [{ id: 'hbard_iron', name: 'Corsair iron armour', horse: 1 }]), ...[...CHEST_CLOTHES, ...JEWELS].filter(id => LOOKS.has(id) && !no(id)).map(id => ({ id, wear: 1, jewel: JEWELS.includes(id) })), ...BURIED.filter(f => !no(f.id) && !onHorse(s, f)).map(f => ({ id: f.id, name: f.name, fine: 1, horse: 1 }))]; }
   /** one thing for her, one for a horse, and the rest from whatever is left. In each heap all are equally likely */
   awardTreasureLoot(x, y, z) {
     if (this.s.standing?.returned(x, y, z)) return;
@@ -448,8 +448,8 @@ export class Pirates {
   }
   /** what he had on him, and the one thing she would like to have of what he wears. It is gone from him then */
   loot(p) {
-    if (p.looted) return; const s = this.s, c = this.c, got = []; p.looted = true; const w = p.lootWeapon; if (!p.droppedWep && w && !s.items[w]) { s.add(w, 1); got.push(WEAPONS[w]?.name || w); } p.droppedWep = true;
-    if (p.mate) { const L = worn(p.mate).filter(([, id]) => LOOKS.has(id) && !s.items[id]), ex = L.filter(([, id]) => EXCLUSIVE.includes(id)); if (L.length && rnd() < (ex.length ? .85 : .6)) { const [slot, id] = pick(ex.length ? ex : L); got.push(this.giveCloth(id)); this.crew.take(p.mate, slot); } }
+    if (p.looted) return; const s = this.s, c = this.c, got = []; p.looted = true; const w = p.lootWeapon; if (!p.droppedWep && w && !s.keeps(w)) { s.add(w, 1); got.push(WEAPONS[w]?.name || w); } p.droppedWep = true;
+    if (p.mate) { const L = worn(p.mate).filter(([, id]) => LOOKS.has(id) && !s.keeps(id)), ex = L.filter(([, id]) => EXCLUSIVE.includes(id)); if (L.length && rnd() < (ex.length ? .85 : .6)) { const [slot, id] = pick(ex.length ? ex : L); got.push(this.giveCloth(id)); this.crew.take(p.mate, slot); } }
     if (p.kind === 'crossbow') { s.add('bolts', 4 + ((rnd() * 4) | 0)); got.push('bolts'); } else if (p.kind === 'archer') { s.add('arrows', 4 + ((rnd() * 3) | 0)); got.push('arrows'); } if (rnd() < .72) { s.add('bandage', 1); got.push('bandage'); } if (rnd() < .65) { s.add('cloth', 1); got.push('cloth'); } const g = 1 + ((rnd() * 3) | 0) + (rnd() < 3 * s.ward.k('luck') ? 1 : 0); s.add('gold', g); got.push(`${g} gold`);
     const m = this.treasures.find(m => !m.dug && !m.seen); if (m && rnd() < .5) { m.seen = true; got.push('a scrap of a map with a cross on it'); } const T = got.join(', '); c.toast(T[0].toUpperCase() + T.slice(1) + '.', 3200); c.sound.rustle?.(); s.save();
   }

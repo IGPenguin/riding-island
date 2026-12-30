@@ -32,7 +32,7 @@ const KINDS = {
 /** for the bag, the Make page and the notes */
 export const GREEN = {
   items: Object.fromEntries(Object.entries(NEW).map(([k, [name, icon]]) => [k, [name, icon]])), notes: Object.fromEntries(Object.entries(NEW).map(([k, e]) => [k, e[2]])),
-  make: [{ id: 'bandage3', name: 'Agave bandages', out: 'bandage', g: 'Camp', n: 1, need: { agave: 2 }, when: s => s.items.agave > 0, note: 'Pounded, combed, and wound tight' }, { id: 'reedarrows', name: 'Reed arrows', out: 'arrows', g: 'Tools', n: 3, need: { reed: 4 }, when: s => s.items.reed > 0, note: 'Light. They fly as straight as they grew' }],
+  make: [{ id: 'bandage3', name: 'Agave bandages', out: 'bandage', g: 'Camp', n: 1, need: { agave: 2 }, when: s => s.got('agave') > 0, note: 'Pounded, combed, and wound tight' }, { id: 'reedarrows', name: 'Reed arrows', out: 'arrows', g: 'Tools', n: 3, need: { reed: 4 }, when: s => s.got('reed') > 0, note: 'Light. They fly as straight as they grew' }],
   from: { euca: 'round blue leaves, in the Deep Green', agave: 'grey rosettes, in the Dunes and under the Lookout', mallow: 'the purple bushes', jasmine: 'the white bushes', firebush: 'the orange bushes', sage: 'dry scrub, in the Dunes', fern: 'in the shade of the trees', reed: 'round the lagoon and the oasis' },
 };
 const M = new THREE.Matrix4(), key = (x, z) => (x >> 2) + '|' + (z >> 2);

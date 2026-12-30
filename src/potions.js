@@ -29,7 +29,7 @@ export class Potions {
   has(id) { return this.on[id] > 0; }
   knows(id) { return !!this.s.flags['brew_' + id]; }
   /** recipes she remembers and has the things for: [id, what goes in] */
-  ready() { const I = this.s.items; return Object.keys(POTIONS).filter(id => this.knows(id)).map(id => [id, POTIONS[id].of.map(q => q.split('+')).find(L => L.every(k => I[k] > 0))]).filter(q => q[1]); }
+  ready() { const s = this.s; return Object.keys(POTIONS).filter(id => this.knows(id)).map(id => [id, POTIONS[id].of.map(q => q.split('+')).find(L => L.every(k => s.got(k) > 0))]).filter(q => q[1]); }
   /** out of the pot */
   made(d) { const s = this.s; s.add(d.potion, d.n); s.flag('brew_' + d.potion); s.log('brew', d.name); s.dirty = true; s.save(); }
   /** the horse a cordial would go to: under her, or beside her */
