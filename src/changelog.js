@@ -1,6 +1,9 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.29.1', '30 Dec 2026', 'IGPenguin', 'One skull is enough', [
+    'No more little flag on the pirates’ mast. The sail says it all',
+  ]],
   ['v0.29.0', '30 Dec 2026', 'IGPenguin', 'A black sail, torches and a shanty', [
     'The pirates have a proper sail now. Black, with a skull on it. Nobody has to guess any more',
     'At night they carry torches. I can count them from far away, and where the light ends they don’t see me',
