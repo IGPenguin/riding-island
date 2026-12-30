@@ -1,6 +1,11 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.38.1', '30 Dec 2026', 'IGPenguin', 'Loose feathers', [
+    'A bird that is hit goes limp: a last flutter, a loose neck, a wing that lies where it fell',
+    'I only notice that a puppy has grown up when I see it again',
+    'The dog house has no gap in the back wall any more',
+  ]],
   ['v0.38.0', '30 Dec 2026', 'IGPenguin', 'Nature calls', [
     'A horse stands still, lifts its tail, and only then there is something to shovel. Oxen and goats do it too',
     'Birds, lizards and mice tip over when they are hit, instead of lying flat in a blink',

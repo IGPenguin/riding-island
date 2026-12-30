@@ -1,6 +1,7 @@
 // The wild dogs. Their great-grandparents came off a ship, like everybody here. A small pack sleeps near the old bones; after dark it comes to see what there is.
 // Hens and goats that run loose are supper, a fence, a fire or a torch is a reason to think twice, and raw meat is an argument. Whoever is fed often enough by
 // the same hand begins to wait for it, and one evening walks home with her. A dog that is hers keeps the others away. Two of them make more.
+import { onSight } from './firstsight.js';
 import { sign } from './genes.js';
 import * as THREE from 'three';
 import { Dog } from './dog.js';
@@ -263,7 +264,7 @@ export class Dogs {
   catchUp(D, me, fx, fz) { if ((D.cu = (D.cu || 0) - .016) > 0) { this.go(D, me.x, me.z, TOP, 2); return; } D.cu = 2; for (let i = 0; i < 12; i++) { const a = atan2(-fx, -fz) + rr(-.7, .7), r = 20 + i, x = me.x + sin(a) * r, z = me.z + cos(a) * r; if (offshore(x, z) < -2.5 && fresh(x, z) > .5 && !this.near.some(o => hyp(o.x - x, o.z - z) < o.r + .5)) { D.pos.set(x, height(x, z), z); D.fresh = true; D.yaw = a + PI; D.v = 6; break; } } }
   // ---- while she sleeps ----
   night() {
-    const s = this.s, day = this.day, out = this.news = []; if (this.raid) { for (const D of this.raid.L) this.letGo(D); this.raid = null; } for (const D of this.L) { D.nerve = 0; D.flee = 0; D.hi = 0; if (D.tame) D.fed = max(0, D.fed - .35); if (D.wait > 0) D.wait--; if (D.age < 3) { D.grow(D.age + 1); if (D.age === 3) out.push([`${D.name} isn’t a puppy any more.`, 1]); } if (!D.tame) { D.pos.set(this.den.x + rr(-4, 4), 0, this.den.z + rr(-4, 4)); D.st = 'home'; D.do = {}; } }
+    const s = this.s, day = this.day, out = this.news = []; if (this.raid) { for (const D of this.raid.L) this.letGo(D); this.raid = null; } for (const D of this.L) { D.nerve = 0; D.flee = 0; D.hi = 0; if (D.tame) D.fed = max(0, D.fed - .35); if (D.wait > 0) D.wait--; if (D.age < 3) { D.grow(D.age + 1); if (D.age === 3 && D.tame) onSight(D, `${D.name} isn’t a puppy any more.`); } if (!D.tame) { D.pos.set(this.den.x + rr(-4, 4), 0, this.den.z + rr(-4, 4)); D.st = 'home'; D.do = {}; } }
     // two that belong here, fed and close to each other
     for (const m of this.mine) if (m.sex === 'f' && m.age >= 3 && !(m.wait > 0) && m.fed > .1) { const f = this.mine.find(q => q.sex === 'm' && q.age >= 3 && q.fed > .1 && q.pos.distanceTo(m.pos) < 45 && !(q.dam && (q.dam === m.dam || q.dam === m.id)) && m.sire !== q.id); if (!f || this.mine.length >= MAX_MINE) continue; m.wait = 5; const n = min(MAX_MINE - this.mine.length, 2 + (rnd() * 2.4 | 0)), P = []; for (let i = 0; i < n; i++) { const x = m.pos.x + rr(-.7, .7), z = m.pos.z + rr(-.7, .7), sx = rnd() < .5 ? 'f' : 'm'; P.push(this.add({ sex: sx, g: cross(m.g, f.g), age: 0, tame: 1, trust: NEED, fed: 1, name: this.christen(sx), dam: m.id, sire: f.id, x, z, mode: m.mode, post: m.post ? { ...m.post } : null })); } s.log('pups', n); s.deeds.hit('pups'); this.queue.push(P); out.push([`${m.name} has ${n === 1 ? 'a puppy' : ['', '', 'two', 'three', 'four', 'five'][n] + ' puppies'}${P[0].g.f.filter(v => v > .09).length > 1 ? `, ${blood(P[0].g)}` : ''}. ${P.map(q => q.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}!`, 3]); }
     // the pack was out as well
