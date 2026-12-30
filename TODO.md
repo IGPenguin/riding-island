@@ -33,20 +33,22 @@ By priority, and the simplest first in each part. **S** small, **M** middling, *
 
 1. **S · A voice for the zebra** - high and yapping, not a horse's whinny. It calls now and then, the other one answers, and that helps to find the second one
 2. **S · Someone waits for me** - in the morning, or after a long time away, my closest horse stands at the gate and whinnies when it sees me, and the dog comes running
-3. **S · Stripes against flies** - they hardly ever land on a zebra, and less on a zorse than on a horse, as in real life (needs the flies)
-4. **S · The pirates want a zorse** - they have never seen one and offer more than for any horse. Still my choice, still sad
-5. **S · Zorse character** - half as stubborn as a zebra, a little faster than a horse, a short bristly mane. They can have foals like any horse
-6. **S · Waiting takes practice** - after the first lesson a horse waits a minute or two, then wanders off. With practice longer, then also when the others leave or something bangs. Horses in old saves wait as they do now
-7. **S · Dogs learn it too** - Stay and guard, and Follow, are taught with bites like a horse's first two lessons. Dogs in old saves still know them
-8. **S · Hens clean up** - they scratch old heaps apart, find worms in them, and a bed close by grows better
-9. **S · Muck in the wrong place** - every heap brings flies, and too many in a pen or stall spoil the mood there. Shovelling helps at once (needs the flies)
-10. **M · Zebra herd** - once both are tame the two zebras find each other, graze together, and call when they are apart
-11. **M · Compost heap** - muck and grass rot for a few days into rich soil for the garden, and worms live in it. A use for all the muck from cows and goats
-12. **M · Milk** - a cow or goat with young that trusts me, in the morning, by hand, with a bucket. For cooking, for cheese that keeps, for kittens and orphaned foals. The young one drinks first
-13. **M · A calm evening** - by the fire, with the animals around, she looks back on the day: who learned something, who was born, who was traded away. One short scene, never the same twice
-14. **L · Watchtower** - four tall posts, a ladder, a platform with a roof. From up there sails are seen earlier, the spyglass reaches further, the bow shoots down, and a bell can hang there
-15. **L · Palisade and stone wall**, with gates - in the fence tool, drawn by walking. Sharpened logs hold dogs and pirates up for a while, stone for good
-16. **L · A cabin** for the ranch, in stages like the stable: hearth and chimney of mined stone, walls, roof, door. One room, her bed, a fire no rain can reach, cooking, the best sleep, smoke to find home by
+3. **S · Horses feel the weather coming** - before a storm they get restless, bunch together and lift their noses; in the rain they stand with their tails to the wind, under trees if they can. Whoever watches their horse knows the forecast
+4. **S · A cat on the horse** - on cool evenings the cat climbs onto the back of a calm horse it knows and sleeps there, and the horse holds very still
+5. **S · Stripes against flies** - they hardly ever land on a zebra, and less on a zorse than on a horse, as in real life (needs the flies)
+6. **S · The pirates want a zorse** - they have never seen one and offer more than for any horse. Still my choice, still sad
+7. **S · Zorse character** - half as stubborn as a zebra, a little faster than a horse, a short bristly mane. They can have foals like any horse
+8. **S · Waiting takes practice** - after the first lesson a horse waits a minute or two, then wanders off. With practice longer, then also when the others leave or something bangs. Horses in old saves wait as they do now
+9. **S · Dogs learn it too** - Stay and guard, and Follow, are taught with bites like a horse's first two lessons. Dogs in old saves still know them
+10. **S · Hens clean up** - they scratch old heaps apart, find worms in them, and a bed close by grows better
+11. **S · Muck in the wrong place** - every heap brings flies, and too many in a pen or stall spoil the mood there. Shovelling helps at once (needs the flies)
+12. **M · Zebra herd** - once both are tame the two zebras find each other, graze together, and call when they are apart
+13. **M · Compost heap** - muck and grass rot for a few days into rich soil for the garden, and worms live in it. A use for all the muck from cows and goats
+14. **M · Milk** - a cow or goat with young that trusts me, in the morning, by hand, with a bucket. For cooking, for cheese that keeps, for kittens and orphaned foals. The young one drinks first
+15. **M · A calm evening** - by the fire, with the animals around, she looks back on the day: who learned something, who was born, who was traded away. One short scene, never the same twice
+16. **L · Watchtower** - four tall posts, a ladder, a platform with a roof. From up there sails are seen earlier, the spyglass reaches further, the bow shoots down, and a bell can hang there
+17. **L · Palisade and stone wall**, with gates - in the fence tool, drawn by walking. Sharpened logs hold dogs and pirates up for a while, stone for good
+18. **L · A cabin** for the ranch, in stages like the stable: hearth and chimney of mined stone, walls, roof, door. One room, her bed, a fire no rain can reach, cooking, the best sleep, smoke to find home by
 
 ## Later: bigger ideas
 
@@ -61,3 +63,5 @@ By priority, and the simplest first in each part. **S** small, **M** middling, *
 9. **L · Pirate captain** - every third or fourth raid a flagship with a named captain: a duel in stages, a rare hoard, a deed
 10. **L · Camp forge** - iron from volcano rocks or pirate weapons, ingots, an anvil; own blades, whetstones, horseshoes (faster, less tired), steel arrow tips
 11. **L · Outrigger canoe and deep-sea fishing** - logs, boards, rope and sailcloth; to the islet, swordfish and tuna, whales up close
+12. **L · Barter between islands** (lowest priority) - a market for real players without a server of our own: the game calls a Google Apps Script directly, a linked sheet holds the offers. Put a thing in a crate on the beach, somebody else's comes back with the tide. First step: letters in bottles between our two islands. To solve: an item must not be taken twice (script lock), cheating with edited saves, spam and limits, no names or other private data, and the game must play on as usual when it is offline or the script is gone
+13. **L · Messages in the world** (lowest priority) - like in the Souls games: scratched into a rock or a plank, seen by other players at the same spot, with thumbs up. Put together from ready-made words only ("Beware of", "horse", "ahead"), so that nothing has to be moderated. The same script and sheet as the barter, few at a time, and a switch to turn them off
