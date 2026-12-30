@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Goat } from './goat.js';
 import { Gulls, Parrots, Sanderlings } from './flocks.js';
 import { shoreR } from './island.js';
+import { worn } from './bandana.js';
 const V = THREE.Vector3, rnd = Math.random;
 /** where something lies that vultures would like to know about */
 export const carrion = { p: new V(), on: 0 };
@@ -18,7 +19,7 @@ export class Animals {
   addGoat(d) { const g = new Goat({ ...d, id: d.id || this.nextId, age: Math.max(0, d.age) }); this.nextId = Math.max(this.nextId, g.id) + 1; g.age = d.age; g.env = this.env; g.pos.set(d.x, 0, d.z); g.home = new V(...(d.h ? [d.h[0], 0, d.h[1]] : [d.x, 0, d.z])); this.goats.push(g); this.group.add(g.root); return g; }
   /** a night passes: kids grow up. Their bodies are rebuilt because the horns come in. */
   age() { for (const g of [...this.goats]) if (g.kid) { const i = this.goats.indexOf(g); this.group.remove(g.root); g.mesh.skeleton.dispose(); g.mat.dispose(); this.goats.splice(i, 1); this.addGoat({ id: g.id, sex: g.sex, g: g.g, age: g.age + 1, friend: g.friend, dam: g.dam, sire: g.sire, resting: g.resting, x: g.pos.x, z: g.pos.z, h: [g.home.x, g.home.z] }); } }
-  restore(l) { for (const g of this.goats) this.group.remove(g.root); this.goats = []; for (const d of l) { const g = this.addGoat({ id: d.id, sex: d.s, g: d.g, age: d.a, friend: !!d.f, dam: d.d, sire: d.r, resting: d.w, x: d.x, z: d.z, h: d.h }); if (d.k) { g.pos.copy(g.home); } } }
+  restore(l) { for (const g of this.goats) this.group.remove(g.root); this.goats = []; for (const d of l) { const g = this.addGoat({ id: d.id, sex: d.s, g: d.g, age: d.a, friend: !!d.f, dam: d.d, sire: d.r, resting: d.w, x: d.x, z: d.z, h: d.h }); if (d.k) g.pos.copy(g.home); else g.band = worn('goat', d.b); } }
   /** a palm was felled: its birds leave and nobody lands there again */
   cut(x, z) { this.crowns = this.crowns.filter(c => c.bx !== x || c.bz !== z); for (const b of this.parrots) if (b.c.bx === x && b.c.bz === z) b.t = -1; }
   update(dt, t, me, speed, cam, inView, wind, sound, stealth = 1) {

@@ -28,6 +28,8 @@ export const WEAPONS = {
   kukri: { name: 'Jungle kukri', short: 'Kukri', dmg: 33, stun: 16, poise: 24, dur: .58, hit: .26, len: .49, reach: 1.46, step: .55, arc: 1.10, stam: .10, move: 'slash', armor: 1.15, chop: 1, combo: 2, bladed: 1, stow: 'hip', guard: .42 },
   cutlass: { name: 'Cutlass', short: 'Cutlass', dmg: 34, stun: 14, poise: 19, dur: .62, hit: .28, len: .76, reach: 1.72, step: .50, arc: 1.20, stam: .11, move: 'slash', armor: 1.05, combo: 2, bladed: 1, stow: 'hip', guard: .20 },
   scimitar: { name: 'Corsair scimitar', short: 'Scimitar', dmg: 30, stun: 12, poise: 15, dur: .56, hit: .25, len: .82, reach: 1.76, step: .45, arc: 1.50, stam: .10, move: 'slash', armor: .95, combo: 2, bladed: 1, stow: 'hip', guard: .32, ride: 1.3 },
+  goldscimitar: { name: 'Gilded scimitar', short: 'Gilded', dmg: 32, stun: 13, poise: 17, dur: .55, hit: .245, len: .82, reach: 1.78, step: .45, arc: 1.58, stam: .095, move: 'slash', armor: 1.02, combo: 2, bladed: 1, stow: 'hip', guard: .28, ride: 1.4 },
+  royalsword: { name: 'Royal sword', short: 'Royal', dmg: 39, stun: 17, poise: 30, dur: .66, hit: .30, len: .93, reach: 1.88, step: .50, arc: 1.20, stam: .12, move: 'slash', armor: 1.45, combo: 3, bladed: 1, stow: 'hip', guard: .19 },
   longsword: { name: 'Knight’s longsword', short: 'Longsword', dmg: 36, stun: 14, poise: 24, dur: .66, hit: .30, len: .91, reach: 1.86, step: .50, arc: 1.15, stam: .12, move: 'slash', armor: 1.35, combo: 3, bladed: 1, stow: 'hip', guard: .24 },
   rapier: { name: 'Duelist’s rapier', short: 'Rapier', dmg: 25, stun: 8, poise: 13, dur: .52, hit: .23, len: .98, reach: 1.98, step: .75, arc: .60, stam: .08, move: 'rapier', armor: 1.10, combo: 3, bladed: 1, stow: 'hip', guard: .36, riposte: 1.35 },
   excalibur: { name: 'Excalibur', short: 'Excalibur', dmg: 54, stun: 24, poise: 46, dur: .90, hit: .43, len: 1.05, reach: 2.00, step: .60, arc: 1.55, stam: .19, move: 'greatsword', armor: 1.65, knock: 3.6, twoHand: true, two: -.17, combo: 2, bladed: 1, stow: 'hip', guard: .18 },
@@ -55,6 +57,8 @@ export const WEAPON_ITEMS = {
   warclub: ['Ironwood club', ICON.warclub],
   cutlass: ['Cutlass', ICON.cutlass],
   scimitar: ['Corsair scimitar', ICON.scimitar],
+  goldscimitar: ['Gilded scimitar', ICON.goldscimitar],
+  royalsword: ['Royal sword', ICON.royalsword],
   machete: ['Machete', ICON.machete],
   kukri: ['Jungle kukri', ICON.kukri],
   longsword: ['Knight’s longsword', ICON.longsword],
@@ -67,6 +71,7 @@ export const WEAPON_ITEMS = {
   hornbow: ['Horn bow', ICON.hornbow],
   lavabow: ['Lava bow', ICON.lavabow],
   buckler: ['Driftwood buckler', ICON.buckler],
+  kiteshield: ['Knight’s shield', ICON.kiteshield],
   bolts: ['Crossbow bolts', ICON.bolts],
   bandage: ['Bandages', ICON.bandage],
   gold: ['Gold coins', '<circle cx="9.5" cy="14" r="5.5"/><path d="M13 9.5a5.5 5.5 0 1 1 3 8.8M9.5 11.5v5M7.8 14h3.4"/>'],
@@ -81,7 +86,7 @@ export const WEAPON_RECIPES = [
   { id: 'bolts', g: 'Tools', n: 6, need: { wood: 1, stone: 1 }, when: s => s.items.crossbow > 0 || s.items.arbalest > 0 || s.items.bolts > 0, note: 'Short, heavy, tipped with stone' },
 ];
 
-export const WEAPON_TOOLS = ['cutlass', 'scimitar', 'machete', 'kukri', 'longsword', 'rapier', 'excalibur', 'pike', 'trident', 'boardaxe', 'pickaxe', 'mattock', 'warclub', 'crossbow', 'arbalest', 'hornbow', 'lavabow'];
+export const WEAPON_TOOLS = ['cutlass', 'scimitar', 'goldscimitar', 'royalsword', 'machete', 'kukri', 'longsword', 'rapier', 'excalibur', 'pike', 'trident', 'boardaxe', 'pickaxe', 'mattock', 'warclub', 'crossbow', 'arbalest', 'hornbow', 'lavabow'];
 
 function flexGeo(geo, k) {
   if (!geo) return;
@@ -131,6 +136,7 @@ export class Weapons {
       this.meshes[id] = m;
     }
     this.bucklerM = makeWeaponMesh('buckler');
+    this.kiteM = makeWeaponMesh('kiteshield'); this.kiteM.visible = false; s.group.add(this.kiteM);
     this.bucklerM.visible = false;
     s.group.add(this.bucklerM);
     this.sheaths = {};
@@ -193,7 +199,7 @@ export class Weapons {
     if (m && m.visible) {
       if (id === 'stick') return out.set(0, 0, lerp(-.10, .32, frac)).applyMatrix4(m.matrixWorld);
       if (WEAPONS[id].move === 'chop' || WEAPONS[id].move === 'pick') return out.set(.10 * frac, .30, 0).applyMatrix4(m.matrixWorld);
-      return out.set(0, id === 'pike' || id === 'trident' ? lerp(1.12, 1.50, frac) : lerp(.10, len, frac), id === 'scimitar' ? .13 * frac ** 2.4 : id === 'cutlass' ? .05 * frac ** 2 : 0).applyMatrix4(m.matrixWorld);
+      return out.set(0, id === 'pike' || id === 'trident' ? lerp(1.12, 1.50, frac) : lerp(.10, len, frac), id === 'scimitar' || id === 'goldscimitar' ? .13 * frac ** 2.4 : id === 'cutlass' ? .05 * frac ** 2 : 0).applyMatrix4(m.matrixWorld);
     }
     this.c.rider.hand(0, out);
     out.y += .22;
@@ -1029,13 +1035,13 @@ export class Weapons {
         R.hold(0, R.tor(_v2.set(-.285, .085, .10 - k)), frame(_v0.set(lerp(-.24, -.20, out), lerp(.55, -.05, out), 1).normalize(), _v1.set(.1, -1, 0)), 'sword', _v3.set(-.45, -.55, -1), true); // past the neck, never through it
         R.frown = .8 * out; return;
       }
-      if (walk || ride) strike(R, atk, { legs: walk && !(R.aloft > .03) && !(R.speed > .9 && atk.hit) ? 1 : 0, torch, shield: (s.items.buckler || 0) > 0, heavy: atk.kind === 'heavy' });
+      if (walk || ride) strike(R, atk, { legs: walk && !(R.aloft > .03) && !(R.speed > .9 && atk.hit) ? 1 : 0, torch, shield: (s.items.buckler || s.items.kiteshield || 0) > 0, heavy: atk.kind === 'heavy' });
       return;
     }
 
     // held back for a heavy one
     if (this.charging > .02 && this.isMelee(T) && (s.items[T] || 0) > 0) {
-      const W = WEAPONS[T]; R.calm = 1; R.settle = .16; R.act += '|wpchg'; const A = this.pre ??= {}; A.kind = ride ? 'mounted' : 'heavy'; A.style = W.move; A.step = 0; A.two = ride || torch ? 0 : W.two || 0; A.walk = walk && R.speed < .5; A.shield = (s.items.buckler || 0) > 0;
+      const W = WEAPONS[T]; R.calm = 1; R.settle = .16; R.act += '|wpchg'; const A = this.pre ??= {}; A.kind = ride ? 'mounted' : 'heavy'; A.style = W.move; A.step = 0; A.two = ride || torch ? 0 : W.two || 0; A.walk = walk && R.speed < .5; A.shield = (s.items.buckler || s.items.kiteshield || 0) > 0;
       wind(R, A, this.charging, this.s.hands?.t || 0); return;
     }
 
@@ -1093,7 +1099,7 @@ export class Weapons {
     } else if (on && !go) { // on guard
       if (R.speed < .3) { R.hips.rotation.y -= .30; R.torso.rotation.y += .06; R.head.rotation.y += .22; R.hips.position.y -= .025; }
       if (W.twoHand) { stance(R, HIGH); if (!torch) R.join(1, _v4.set(0, W.two, 0), rot(UP, -.15, _q0), 'axe', _v5.set(.75, -.75, .35)); }
-      else { stance(R, W.move === 'slash' || W.move === 'rapier' ? GUARD : READY); if (W.two && !torch) R.join(1, _v4.set(0, W.two, 0), rot(UP, -.15, _q0), 'axe', _v5.set(.75, -.75, .35)); else if (!torch) offhand(R, .25, (s.items.buckler || 0) > 0); }
+      else { stance(R, W.move === 'slash' || W.move === 'rapier' ? GUARD : READY); if (W.two && !torch) R.join(1, _v4.set(0, W.two, 0), rot(UP, -.15, _q0), 'axe', _v5.set(.75, -.75, .35)); else if (!torch) offhand(R, .25, (s.items.buckler || s.items.kiteshield || 0) > 0); }
     } else if (W.twoHand) { // the long one lies on her shoulder
       R.hold(0, _v0.set(-.205, .115 + bob, .185), frame(_v1.set(-.30, .70, -.66), _v2.set(.1, .66, .72)), 'axe', _v3.set(-.7, -.8, -.4));
     } else { R.load[0] = 1; R.shape[0] = 'axe'; }
@@ -1135,7 +1141,7 @@ export class Weapons {
           R.wear(0, m, atk || this.charging > 0 ? -.05 : on ? .02 : .185, -PI / 2);
         } else if (id === 'warclub') {
           R.wear(0, m, atk || on || this.charging > 0 ? -.10 : .10, 0);
-        } else if (id === 'cutlass' || id === 'scimitar' || id === 'machete' || id === 'kukri' || id === 'longsword' || id === 'rapier') {
+        } else if (id === 'cutlass' || id === 'scimitar' || id === 'goldscimitar' || id === 'royalsword' || id === 'machete' || id === 'kukri' || id === 'longsword' || id === 'rapier') {
           R.wear(0, m, 0, 0);
         } else if (id === 'excalibur') {
           R.wear(0, m, .02, 0);
@@ -1240,13 +1246,13 @@ export class Weapons {
       }
     }
 
-    // Driftwood buckler: mounted cleanly on left forearm when blocking or holding 1H melee, else stowed on back
-    const hasBuckler = (s.items.buckler || 0) > 0;
+    // The shield, the knight's before the driftwood one: mounted cleanly on left forearm when blocking or holding 1H melee, else stowed on back
+    const kite = s.items.kiteshield > 0, hasBuckler = kite || s.items.buckler > 0;
     const blocking = !!(s.combat?.blocking || s.combat?.blockK > .08);
     const oneHandMelee = this.isMelee(T) && !this.isTwoHand(T) && (s.items[T] || 0) > 0;
     const bucklerOnArm = !rest && hasBuckler && !s.torchUp && (blocking || (walk && !busy && oneHandMelee && (on || !!atk || this.charging > 0)));
     const bucklerStowed = !rest && hasBuckler && !bucklerOnArm && !light && !hid.buckler;
-    const bm = this.bucklerM;
+    const bm = kite ? this.kiteM : this.bucklerM; (kite ? this.bucklerM : this.kiteM).visible = false;
     bm.visible = bucklerOnArm || bucklerStowed;
     if (bm.visible) {
       if (bucklerOnArm && R.J?.LeftForeArm?.b && R.J?.LeftHand?.b) {
@@ -1255,11 +1261,12 @@ export class Weapons {
         const up = _v4.copy(_v2).sub(_v1).normalize(); // elbow -> wrist
         // Face iron boss forward toward enemies when blocking, or cleanly outward-left when walking
         const out = (blocking ? _v5.set(.26, .08, .96) : _v5.set(.92, -.12, .36)).applyQuaternion(R.root.quaternion).normalize();
+        if (kite) up.set(0, 1, 0).addScaledVector(_v0.set(0, 0, 1).applyQuaternion(R.root.quaternion), blocking ? .10 : -.06).normalize(); // its point hangs down whatever the arm does
         if (abs(out.dot(up)) > .92) _v4.set(0, 1, 0).applyQuaternion(R.root.quaternion);
         out.addScaledVector(up, -out.dot(up)).normalize();
         const side = _v6.crossVectors(up, out).normalize();
         bm.quaternion.setFromRotationMatrix(_m0.makeBasis(side, up, out));
-        bm.position.lerpVectors(_v1, _v2, blocking ? .66 : .54).addScaledVector(out, .058);
+        bm.position.lerpVectors(_v1, _v2, blocking ? .66 : .54).addScaledVector(out, kite ? .075 : .058);
         bm.updateMatrixWorld(true);
       } else if (bucklerOnArm) {
         R.wear(1, bm, 0, 0);

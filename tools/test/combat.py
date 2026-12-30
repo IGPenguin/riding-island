@@ -16,7 +16,7 @@ def part(n):
 def fn(g):
     ev=g.evaluate; setup(g); ev(FIN); field(g); go(g,1); T(g,"G.input.mode='touch';document.body.dataset.input='touch';document.body.classList.remove('photo');for(const o of S.plains.oxen)o.mad=null")
     if part('blows'):
-        for id in 'stick warclub shovel machete kukri cutlass scimitar longsword rapier excalibur axe boardaxe pickaxe mattock pike trident'.split():
+        for id in 'stick warclub shovel machete kukri cutlass scimitar goldscimitar royalsword longsword rapier excalibur axe boardaxe pickaxe mattock pike trident'.split():
             W=ev("id=>import('./src/weapons.js').then(m=>{const w=m.WEAPONS[id];return [w.reach,w.step,w.hit,w.dur,w.dmg,w.stam]})",id)
             fresh(g,id,[['brute',W[0]+W[1]-.12,.1]]); ev("()=>{const p=FOES[0];p.armor=1;p.hp=p.maxHp=900;p.daze=-900;p.maxPoise=p.poise=900;p.alerted=true}")
             s0=ev("()=>S.vitals.stam"); tap(g,'bAct'); go(g,.017,None,1/60); a=ev("()=>S.weapons.atk&&[S.weapons.atk.kind,S.vitals.stam]"); near=9; when=None
@@ -113,8 +113,8 @@ def fn(g):
                 t=ev("()=>S.weapons.reloadT"); go(g,3); ok('  loads again',ev("()=>S.weapons.reloadT")==0,t)
         fresh(g,'bow',[['cutlass',9,0]]); T(g,"S.items.varrows=3;S.archery.tip=true;FOES[0].hp=FOES[0].maxHp=400;FOES[0].daze=-900;G.camSet(R.yaw);S.combat.lockTarget(FOES[0])"); go(g,1.2); ev("()=>fin('pointerdown','bAct')"); go(g,1.2); ev("()=>fin('pointerup','bAct')"); go(g,1); r=ev("()=>[400-FOES[0].hp,FOES[0].poisonT,S.items.varrows]"); ok('venom on an arrow',r[0]>40 and r[1]>0 and r[2]==2,r)
     if part('ride'):
-        HIT={'cutlass':.29,'scimitar':.29,'boardaxe':.43}
-        for id,kind in (('cutlass','mounted'),('scimitar','mounted'),('pike','charge'),('boardaxe','mounted')):
+        HIT={'cutlass':.29,'scimitar':.29,'goldscimitar':.29,'boardaxe':.43}
+        for id,kind in (('cutlass','mounted'),('scimitar','mounted'),('pike','charge'),('boardaxe','mounted'),('goldscimitar','mounted')): # the pike needs a fresh horse
             clear(g); field(g); arm(g,id); go(g,.2); p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1); T(g,"G.input.stick={id:1,x:0,y:0,dx:0,dy:-1};G.input.toggleGallop=true"); go(g,3.2,1); ev("()=>{const k=R.yaw;R.yaw=LU.yaw;const o=R.pos.clone();R.pos.copy(LU.pos);window.O=o}"); foes(g,[['cutlass',7.5,-1.25]]); ev("()=>{FOES[0].hp=FOES[0].maxHp=400;FOES[0].daze=-900}"); v=ev("()=>LU.speed"); hit=0; K=None; reach=9
             for i in range(60):
                 go(g,.033,1); d=ev("()=>{const p=FOES[0].pos,H=LU,f=(p.x-H.pos.x)*Math.sin(H.yaw)+(p.z-H.pos.z)*Math.cos(H.yaw);return [f,LU.speed]}")

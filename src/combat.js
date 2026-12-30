@@ -254,7 +254,7 @@ export class Combat {
 
   interceptHit(attacker, dmg) {
     if (!this.blocking || !this.faces(attacker?.pos)) return false;
-    const s = this.s, c = this.c, R = c.rider, wood = (s.items?.buckler || 0) > 0, W = WEAPONS[s.tool];
+    const s = this.s, c = this.c, R = c.rider, wood = (s.items?.buckler || s.items?.kiteshield || 0) > 0, W = WEAPONS[s.tool];
     const mx = attacker?.pos ? lerp(R.pos.x, attacker.pos.x, .4) : R.pos.x + sin(R.yaw) * .5, mz = attacker?.pos ? lerp(R.pos.z, attacker.pos.z, .4) : R.pos.z + cos(R.yaw) * .5, my = R.pos.y + 1.22;
     const sparks = n => { for (let i = 0; i < n; i++) c.fx?.emit(mx, my, mz, (Math.random() - .5) * 3, .5 + Math.random() * 1.9, (Math.random() - .5) * 3, .010, .32, [3.6, 2.5, 1.0], 1, 7); };
     if (this.parryT > 0) {
@@ -268,8 +268,8 @@ export class Combat {
       if (!s.flags.parry) { s.flag('parry'); c.toast?.('Caught it. Wide open, now.', 2600); }
       return 'parry';
     }
-    const left = wood ? .12 : W?.guard ?? .4;
-    s.vitals?.spend?.(wood ? .08 : .13);
+    const kite = s.items?.kiteshield > 0, left = kite ? .05 : wood ? .12 : W?.guard ?? .4;
+    s.vitals?.spend?.(kite ? .10 : wood ? .08 : .13);
     this.guardCounterT = 1.15; this.shove = 1;
     c.sound?.thud?.();
     c.sound?.burst?.(wood ? 520 : 1900, .08, .20, 'bandpass', wood ? 1.4 : 2.8, wood ? 260 : 900);
@@ -297,7 +297,7 @@ export class Combat {
     if (this.carrying && (modeBlocked || dep > .82)) this.dropBody();
 
     // Block / Timed Parry input & touch button sync
-    const hasBlockGear = !!(s.weapons?.isMelee?.(s.tool) || (s.items?.buckler || 0) > 0);
+    const hasBlockGear = !!(s.weapons?.isMelee?.(s.tool) || (s.items?.buckler || s.items?.kiteshield || 0) > 0);
     const blkEl = this._blockEl ??= document.getElementById('bBlock');
     I.guard = combat && hasBlockGear && c.mode() === 'walk';
     if (blkEl) {
@@ -933,7 +933,7 @@ export class Combat {
       return;
     }
     if (this.blocking) {
-      const shield = (this.s.items?.buckler || 0) > 0, W = WEAPONS[this.s.tool], two = W?.two && !this.s.torchUp ? W.two : 0, in_ = ss(0, .12, this.blockT), k = this.shove || 0;
+      const shield = (this.s.items?.buckler || this.s.items?.kiteshield || 0) > 0, W = WEAPONS[this.s.tool], two = W?.two && !this.s.torchUp ? W.two : 0, in_ = ss(0, .12, this.blockT), k = this.shove || 0;
       // side on, knees bent, behind what she holds; a blow pushes her back into them
       if (R.speed < .4) { R.hips.rotation.y += (shield ? -.42 : .10) * in_; R.torso.rotation.y += (shield ? .10 : -.06) * in_; R.head.rotation.y += (shield ? .30 : -.04) * in_; }
       R.crouch(.045 * in_ + k * .05, .10, .035 + k * .06);

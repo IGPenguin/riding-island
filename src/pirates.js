@@ -12,7 +12,7 @@ import { longboat, oar, chest as makeChest, mound as makeMound, pole, campfire, 
 import { ropeMat } from './tack.js';
 import { PUFF } from './fxparts.js';
 import { JEWELS } from './jewels.js';
-import { next as nextFine } from './finery.js';
+import { FINERY, has as onHorse } from './finery.js';
 
 const V = THREE.Vector3, { sin, cos, abs, min, max, hypot: hyp, atan2, PI, exp } = Math, TAU = PI * 2;
 const { clamp, lerp } = THREE.MathUtils, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -21,6 +21,10 @@ const rnd = Math.random, rr = (a, b) => a + rnd() * (b - a), wrap = a => atan2(s
 const steer = (a, b, v, dt) => { const d = wrap(b - a), m = v * dt; return a + (abs(d) < m ? d : Math.sign(d) * min(abs(d), m + abs(d) * .06)); };
 
 const HOARD = ['cutlass', 'scimitar', 'machete', 'kukri', 'rapier', 'pike', 'boardaxe', 'pickaxe', 'mattock', 'crossbow', 'arbalest'];
+/** buried only, never in anybody's hand: at most one in a chest */
+const REGAL = ['goldscimitar', 'royalsword'];
+/** how many finds lie in one chest */
+const CHEST = 4;
 const EXCLUSIVE = ['skullbandana', 'neckbandanaskull', 'eyepatch', 'earring', 'plume_tricorn', 'bandolier', 'sailorshirt'];
 const CHEST_CLOTHES = [...EXCLUSIVE, 'tricorn', 'corsaircoat', 'pirateboots', 'headsash', 'sash', 'bandana', 'neckbandanablack', 'neckbandanared', 'braidsash', 'silverbelt', 'leathervest', 'ridingcoat'];
 /** what else somebody of this trade may carry */
@@ -51,7 +55,7 @@ export class Pirates {
     this.group = new THREE.Group(); s.group.add(this.group);
     this.crew = new Crew(s);
     this.glintM = new THREE.SpriteMaterial({ map: glintTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-    this.nextDay = 3 + ((rnd() * 3) | 0); this.strength = 2; this.missed = 0;
+    this.nextDay = 3 + ((rnd() * 3) | 0); this.strength = 2; this.missed = 0; this.found = new Set();
     this.due = 0; // time of day at which the sail comes in sight, 0: not yet decided
     this.lastAngles = []; this.raid = null; this.treasures = []; this.leftBehind = []; this.drops = []; this.shots = []; this.saved = null;
     this.shoutT = 0; this.digSndT = 0; this.frame = 0;
@@ -149,15 +153,14 @@ export class Pirates {
     const m = { x, z, y, yaw, dug: !!dug, seen: !!seen, mesh: G, moundM: heap, sticksM: sticks, chestM: C, rag: rag.rag }; this.treasures.push(m); return m;
   }
   unearthTreasure(m) { if (m.dug) return; const s = this.s, c = this.c; m.dug = m.seen = true; m.sticksM.visible = false; m.moundM.scale.y = .4; m.chestM.visible = true; c.fx.burst(m.x, m.y + .45, m.z, 24, true); c.sound.tada?.(true); this.awardTreasureLoot(m.x, m.y, m.z); s.dirty = true; s.save(); }
+  /** everything a chest can hold and she has never had: blades, armour, clothes, jewels, things for a horse. Nothing comes twice */
+  hoard() { const s = this.s, no = id => s.items[id] > 0 || this.found.has(id); return [...[...HOARD, ...REGAL].filter(id => !no(id)).map(id => ({ id, name: WEAPONS[id].name })), ...(no('hbard_iron') || s.taken_?.('hbard_iron') ? [] : [{ id: 'hbard_iron', name: 'Corsair iron armour', horse: 1 }]), ...[...CHEST_CLOTHES, ...JEWELS].filter(id => LOOKS.has(id) && !no(id)).map(id => ({ id, wear: 1, jewel: JEWELS.includes(id) })), ...FINERY.filter(f => !no(f.id) && !onHorse(s, f)).map(f => ({ id: f.id, name: f.name, fine: 1, horse: 1 }))]; }
+  /** one thing for her, one for a horse, and the rest from whatever is left. In each heap all are equally likely */
   awardTreasureLoot(x, y, z) {
-    const s = this.s, c = this.c, L = HOARD.filter(k => !s.items[k]), n = L.length >= 2 && rnd() < .55 ? 2 : min(1, L.length), got = []; for (let i = 0; i < n; i++) { const w = L.splice((rnd() * L.length) | 0, 1)[0]; s.add(w, 1); got.push(WEAPONS[w]?.name || w); }
-    if (!s.taken_?.('hbard_iron') && !(s.items.hbard_iron > 0) && rnd() < .45) { s.add('hbard_iron', 1); got.push('Corsair iron armour'); } const cl = this.rollPirateCloth(.5); if (cl) got.push(cl); const jewel = this.jewel(), fine = nextFine(s); if (fine) { s.add(fine.id, 1); got.unshift(fine.name); } if (jewel) got.unshift(this.giveCloth(jewel)); const gold = 3 + Math.round(12 * max(0, s.ward.k('luck'))) + ((rnd() * 5) | 0) + (n ? 0 : 3) + (fine ? 0 : 5) + (jewel ? 0 : 5); if (jewel && fine) { const B = s.bird; if (B?.friend && B.st !== 'none') setTimeout(() => B.squawk('Shiny!'), 1800); this.once('jewel', 'Real gold. One thing for me, and one for whoever carries me.', 4600); } if (!this.jewel() && !nextFine(s)) s.deeds.hit('crownjewels');
+    const s = this.s, c = this.c, L = this.hoard(), out = [], draw = l => { if (l.length) out.push(...L.splice(L.indexOf(pick(l)), 1)); }; draw(L.filter(q => !q.horse)); draw(L.filter(q => q.horse)); while (out.length < CHEST && L.length) draw(L); const got = out.map(q => { this.found.add(q.id); if (q.wear) return this.giveCloth(q.id); s.add(q.id, 1); return q.name; });
+    const gold = 3 + Math.round(12 * max(0, s.ward.k('luck'))) + ((rnd() * 5) | 0) + (CHEST - out.length) * 5; if (out.some(q => q.jewel || q.fine)) { const B = s.bird; if (B?.friend && B.st !== 'none') setTimeout(() => B.squawk('Shiny!'), 1800); } if (out.some(q => q.jewel) && out.some(q => q.fine)) this.once('jewel', 'Real gold. One thing for me, and one for whoever carries me.', 4600); if (!L.some(q => q.jewel || q.fine)) s.deeds.hit('crownjewels');
     s.add('bolts', 8); s.add('bandage', 2); s.add('cloth', 2); s.add('gold', gold); c.fx.burst(x, y + .5, z, 18, true); c.toast(`${got.length ? got.join(', ') + ', ' : ''}${gold} gold, bolts, bandages and cloth. Somebody will miss this.`, 4200);
   }
-  /** real treasure, hers: only ever out of a chest, one at a time */
-  jewel() { const L = JEWELS.filter(id => !this.s.items[id]); return L.length ? pick(L) : null; }
-  /** a garment out of a chest: whatever she does not have yet, their own things first */
-  rollPirateCloth(chance = .42) { if (rnd() > chance) return null; const s = this.s, own = L => L.filter(id => LOOKS.has(id) && !s.items[id]), ex = own(EXCLUSIVE), L = ex.length && rnd() < .72 ? ex : own(CHEST_CLOTHES); return L.length ? this.giveCloth(pick(L)) : null; }
   giveCloth(id) { const s = this.s; s.items[id] = 1; (s.ward.news ??= new Set()).add(id); s.ward.tell?.(); s.dirty = true; return WEAR[id]?.[1] || id; }
 
   // ---- asked by others ----
@@ -445,11 +448,11 @@ export class Pirates {
 
   // ---- kept ----
   data() {
-    const f = x => +x.toFixed(1), r = this.raid, T = this.treasures.filter(m => !(r && r.mound === m && r.phase === 'bury')), D = { nextDay: this.nextDay, lastAngles: this.lastAngles.map(a => +a.toFixed(3)), treasures: T.map(m => ({ x: f(m.x), z: f(m.z), yaw: +(m.yaw || 0).toFixed(2), dug: m.dug ? 1 : 0, seen: m.seen ? 1 : 0 })) }; if (this.due) D.due = +this.due.toFixed(3); D.n = this.strength; D.mi = this.missed; if (r?.phase === 'out') { [D.n, D.mi] = this.outcome(r); D.nextDay = max(D.nextDay, this.dayNum() + 3); D.due = 0; }
+    const f = x => +x.toFixed(1), r = this.raid, T = this.treasures.filter(m => !(r && r.mound === m && r.phase === 'bury')), D = { nextDay: this.nextDay, lastAngles: this.lastAngles.map(a => +a.toFixed(3)), treasures: T.map(m => ({ x: f(m.x), z: f(m.z), yaw: +(m.yaw || 0).toFixed(2), dug: m.dug ? 1 : 0, seen: m.seen ? 1 : 0 })) }; if (this.due) D.due = +this.due.toFixed(3); if (this.found.size) D.fd = [...this.found]; D.n = this.strength; D.mi = this.missed; if (r?.phase === 'out') { [D.n, D.mi] = this.outcome(r); D.nextDay = max(D.nextDay, this.dayNum() + 3); D.due = 0; }
     if (r && r.phase !== 'out') D.raid = { fi: r.fire ? [f(r.fire.x), f(r.fire.z)] : 0, a: +r.a.toFixed(4), r: f(r.r), l: [f(r.landX), f(r.landZ)], d: [f(r.digX), f(r.digZ)], ph: r.phase, t: f(r.t), s: +r.s.toFixed(3), dug: f(r.dug || 0), ch: r.chestLooted ? 1 : 0, c: [f(r.chest.position.x), f(r.chest.position.z)], m: r.mound ? T.indexOf(r.mound) : -1, fo: r.fought ? 1 : 0, no: r.noticed, crew: r.crew.filter(p => !p.carried && !p.stowedOn && !p.thrown).map(p => ({ k: p.kind, q: p.look, w: p.wep, l: p.lootWeapon, x: f(p.pos.x), z: f(p.pos.z), y: +p.yaw.toFixed(2), hp: Math.round(p.hp), st: p.state, b: p.onBoat ? 1 : 0, lo: p.looted ? 1 : 0, off: p.mate ? p.mate.L.filter(e => e.off).map(e => e.slot) : [], dw: p.droppedWep ? 1 : 0, fl: p.flee ? 1 : 0 })) }; return D;
   }
   load(d) {
-    if (!d || typeof d !== 'object') return; if (Number.isFinite(+d.nextDay)) this.nextDay = max(1, +d.nextDay | 0); this.due = Number.isFinite(+d.due) ? +d.due : 0; this.strength = Number.isFinite(+d.mi) ? clamp(+d.n | 0, 2, 6) : 2; this.missed = clamp(+d.mi | 0, 0, 99); if (Array.isArray(d.lastAngles)) this.lastAngles = d.lastAngles.filter(Number.isFinite).slice(-8); for (const m of this.treasures) this.group.remove(m.mesh); this.treasures = []; if (Array.isArray(d.treasures)) for (const q of d.treasures.slice(0, 40)) if (q && Number.isFinite(+q.x) && Number.isFinite(+q.z)) this.addTreasure(+q.x, +q.z, !!q.dug, !!q.seen, Number.isFinite(+q.yaw) ? +q.yaw : 0); this.saved = d.raid && Array.isArray(d.raid.crew) && d.raid.crew.length ? d.raid : null;
+    if (!d || typeof d !== 'object') return; if (Number.isFinite(+d.nextDay)) this.nextDay = max(1, +d.nextDay | 0); this.due = Number.isFinite(+d.due) ? +d.due : 0; this.strength = Number.isFinite(+d.mi) ? clamp(+d.n | 0, 2, 6) : 2; this.missed = clamp(+d.mi | 0, 0, 99); this.found = new Set(Array.isArray(d.fd) ? d.fd.filter(q => typeof q === 'string').slice(0, 200) : []); if (Array.isArray(d.lastAngles)) this.lastAngles = d.lastAngles.filter(Number.isFinite).slice(-8); for (const m of this.treasures) this.group.remove(m.mesh); this.treasures = []; if (Array.isArray(d.treasures)) for (const q of d.treasures.slice(0, 40)) if (q && Number.isFinite(+q.x) && Number.isFinite(+q.z)) this.addTreasure(+q.x, +q.z, !!q.dug, !!q.seen, Number.isFinite(+q.yaw) ? +q.yaw : 0); this.saved = d.raid && Array.isArray(d.raid.crew) && d.raid.crew.length ? d.raid : null;
   }
   /** a raid she left in the middle goes on where it was; nobody attacks in the first moment */
   resume() {

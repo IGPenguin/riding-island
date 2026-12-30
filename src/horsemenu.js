@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { height } from './island.js';
 import { CLOTHS } from './sights.js';
-import { DYES, allDyes, MANES, TAILS, tailEnd, plain, wearHair } from './mane.js';
+import { DYES, allDyes, zebraDye, ZEBRA_POT, MANES, TAILS, tailEnd, plain, wearHair } from './mane.js';
 import { MILD, slide } from './dye.js';
 import { GEAR } from './care.js';
 import { BARDING } from './barding.js';
@@ -465,8 +465,9 @@ export class HorseMenu {
     // tail
     const stubT = hr.tl < .8 * tailEnd(H, 0), longer = hr.t !== 1 && hr.tl < tailEnd(H) - .01;
     return [2, 0, 3, 1].map(i => {
-      const [t, d] = TAILS[i], sel = hr.t === i, lock = i === 1 && stubT;
-      return this.row(ic(I['t' + i]), t, lock ? 'Too short to plait. It grows.' : sel ? (longer ? 'Still growing in.' : 'Like this now.') : d, sel, lock, () => {
+      const [t, d] = TAILS[i], sel = hr.t === i, bare = i === 1 && H.g.Z === 'ZZ', lock = i === 1 && (stubT || bare);
+      return this.row(ic(I['t' + i]), t, bare ? 'One tassel. Nothing to plait.' : lock ? 'Too short to plait. It grows.' : sel ? (longer ? 'Still growing in.' : 'Like this now.') : d, sel, lock, () => {
+        if (bare) return c.note('One tassel at the end. That’s all there is.', 2600);
         if (lock) return c.note('Too short to plait. It grows a little every hour.', 2600);
         s.care.dress(H, { t: i }); setTimeout(() => this.on && this.draw(), 700);
       });
@@ -484,13 +485,13 @@ export class HorseMenu {
     G.append(
       pot('', 'Natural', 'wash it out', '#b89468', false),
       ...Object.entries(DYES).map(([k, [t, r, p, it, n]]) => {
-        const have = gift ? n : s.items[it] || 0, lock = k === 'rainbow' && !all || k === 'glow' && !gift && !(s.items.glowbrush > 0);
-        return pot(k, t, gift ? '' : k === 'glow' && lock ? 'no brush' : lock ? 'secret' : `${s.ICONS[it][0].toLowerCase()} ${min(have, n)}/${n}`, k === 'rainbow' ? 'conic-gradient(#e2574a,#efb544,#6aa84f,#3a8fb7,#7a4fb0,#e27aa0,#e2574a)' : k === 'glow' ? 'radial-gradient(circle at 38% 34%,#94fff0,#2fd6c2 52%,#0c5e66)' : `linear-gradient(160deg,${hx(r)},${hx(p)})`, now !== k && (lock || have < n));
+        const have = gift ? n : s.items[it] || 0, lock = k === 'rainbow' && !all || k === 'zebra' && !zebraDye(s) || k === 'glow' && !gift && !(s.items.glowbrush > 0);
+        return pot(k, t, gift ? '' : k === 'glow' && lock ? 'no brush' : lock ? 'secret' : `${s.ICONS[it][0].toLowerCase()} ${min(have, n)}/${n}`, k === 'rainbow' ? 'conic-gradient(#e2574a,#efb544,#6aa84f,#3a8fb7,#7a4fb0,#e27aa0,#e2574a)' : k === 'glow' ? 'radial-gradient(circle at 38% 34%,#94fff0,#2fd6c2 52%,#0c5e66)' : k === 'zebra' ? ZEBRA_POT : `linear-gradient(160deg,${hx(r)},${hx(p)})`, now !== k && (lock || have < n));
       })
     );
     const L = [G];
     if (now) L.unshift(slide(hr.k ?? MILD, v => { H.hr = { ...H.hr, k: v }; wearHair(H); s.dirty = true; }));
-    if (now && now !== 'rainbow') {
+    if (now && now !== 'rainbow' && now !== 'zebra') {
       const d = this.E('div', 'ends');
       [['All of it', 0], ['Only the ends', 1]].forEach(([t, e]) => {
         const b = this.E('button', (hr.e || 0) === e ? 'on' : '', t);
@@ -504,7 +505,7 @@ export class HorseMenu {
   /** 3D turntable camera framing the horse, cloned from Wardrobe.view */
   view(dt, cam) {
     const H = this.H; if (!H) return 0;
-    { const q = this.s, hide = m => { if (m) m.visible = false; }; hide(q.bow); hide(q.axe); hide(q.shovel); hide(q.torchM); hide(q.hands.quiver); hide(q.hands.belt_); hide(q.weapons?.bucklerM); for (const k in q.weapons?.meshes || {}) hide(q.weapons.meshes[k]); } // she stands aside, and so does what she carries
+    { const q = this.s, hide = m => { if (m) m.visible = false; }; hide(q.bow); hide(q.axe); hide(q.shovel); hide(q.torchM); hide(q.hands.quiver); hide(q.hands.belt_); hide(q.weapons?.bucklerM); hide(q.weapons?.kiteM); for (const k in q.weapons?.meshes || {}) hide(q.weapons.meshes[k]); } // she stands aside, and so does what she carries
     const S = H.size || 1, yaw = H.yaw + this.spin, tall = cam.aspect < 1, half = Math.tan(15 * PI / 180), fov = 30;
     const focus = {
       head: [.92, 1.56, 1.75], mane: [.55, 1.55, 1.95], bloom: [.55, 1.55, 1.95], garland: [.62, 1.44, 1.85],

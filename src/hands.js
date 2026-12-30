@@ -15,7 +15,7 @@ export const CHOP = .92, CHOP_HIT = .42, PUNCH = .50, PUNCH_HIT = .28, SHAKE = 1
 /** the bow on her back: flat against it, over the right shoulder, clear of hat, hair and saddle */
 const BK = [.03, .075, -.172, .66, -1.45], QV = [-.050, .070, -.178, -.50];
 const HEAD = .30, EDGE = .112; // the axe: where its head sits above the chopping grip, and how far the edge stands out
-const SHOW = ['axe', 'shovel', 'bucket', 'rod', 'lasso', 'bow', 'coconut', 'stone', 'stick', ...WEAPON_TOOLS];
+const SHOW = ['axe', 'shovel', 'bucket', 'rod', 'lasso', 'bow', 'coconut', 'stone', 'stick', 'ridingwhip', ...WEAPON_TOOLS];
 
 export class Hands {
   constructor(s) {
@@ -106,7 +106,7 @@ export class Hands {
     if (s.petting && !s.aiming) this.stroke(ride, torch); if (s.care.g) this.groom(s.care.g);
     if (s.swing > 0) s.how === 'axe' ? this.chop(torch) : s.how === 'dig' ? this.spade(torch) : s.how === 'shake' ? this.rattle() : this.punch(torch || bowL); else { if (this.slide > 0) R.settle = .40; this.slide = Math.max(0, this.slide - dt * 2.4); }
     if (s.fish.on) { s.fish.pose(R, torch); this.on.rod = 1; } if (s.toss.on || s.toss.go || s.toss.arm > 0) s.toss.pose(torch); if (rope) this.roping(co, ride, torch); if ((s.aiming || this.loose > 0) && !isCrossbow(s.tool)) this.aim(walk, dt); else this.aimT = 0;
-    s.weapons?.pose?.(R, torch);
+    s.weapons?.pose?.(R, torch); if (!action) s.rwhip?.pose(R, torch); else s.rwhip.show = false;
     if ((s.combat?.carrying || s.combat?.blocking) && walk) { this.busyHand(0); if (s.combat.blocking) this.busyHand(1); s.combat.pose(R, v, palm); }
     this.bowK = clamp(this.bowK + (bowL && T === 'bow' || (s.aiming || this.loose > 0) && s.tool === 'bow' ? dt / .16 : -dt / .22), 0, 1);
   }
@@ -235,7 +235,7 @@ export class Hands {
       const w = s.aiming && s.tool === 'bow' ? ss(.13, .25, this.aimT) : 0, S = b.string.geometry.attributes.position, h = R.hand(0, new V()), l = b.worldToLocal(h.clone()), dr = w * (this.dr || 0); this.twang = (this.twang || 0) + dt; const hum = this.loose > 0 ? Math.sin(this.twang * 170) * .014 * Math.exp(-this.twang * 12) : 0; s.flex(b, dr); const z = -.16 - .055 * dr; S.setXYZ(0, 0, -.62 + .045 * dr, z); S.setXYZ(2, 0, .62 - .045 * dr, z); S.setXYZ(1, lerp(hum, l.x, w), lerp(0, l.y, w), lerp(-.16, Math.min(l.z, -.14), w)); S.needsUpdate = true;
       if (s.aiming && s.tool === 'bow' && this.aimT > .09) { const rest_ = b.localToWorld(v(-.012, .058, .032)), d = rest_.clone().sub(h).normalize(), n = s.nock; n.visible = true; n.quaternion.setFromUnitVectors(Z, d); n.position.copy(h).addScaledVector(d, .40); n.updateMatrixWorld(true); } }
     if (this.band) { this.band.visible = !rest && R.lined !== false; if (this.linen !== R.linen) { this.linen = R.linen; R.linen ? this.band.material.color.setRGB(...R.linen) : this.band.material.color.set('#cfc8b8'); } } { const q = this.quiver || this.makeQuiver(), n = Math.min(9, s.items.arrows | 0); q.visible = !rest && !s.eyesOn && !!(s.items.bow || s.items.lavabow || s.items.hornbow) && (!light && !hid.arrows || this.bowK > .5 && !isCape(s.ward?.w.over)); if (this.worn !== R.wornN && this.belt_) { this.belt_.removeFromParent(); this.belt_.geometry.dispose(); this.strap(this.belt_.material); } this.worn = R.wornN; if (this.belt_) this.belt_.visible = q.visible; if (q.visible) { at(q, R.chest, v(QV[0], QV[1], QV[2]), new THREE.Euler(.10, 0, QV[3])); this.shafts.count = n; this.shafts.visible = n > 0; } }
-    s.ring.place(R, dt, s.c.wind?.()); s.body.place(R); s.flint?.place(R); s.roast?.place(R);
+    s.ring.place(R, dt, s.c.wind?.()); s.body.place(R); s.rwhip?.place(R); s.flint?.place(R); s.roast?.place(R);
     s.bucket.place(R, dt, !rest && !trans && (!!o.pail || !!s.bucket.on));
     // torch: raised in the left hand, or pushed through the back of her belt while she needs both
     const T = s.torchM; if (T.visible) { if (o.torch) R.wear(1, T, -.10); else if (light || hid.torch) T.visible = false; else at(T, R.belt, v(-.215, -.04, -.10), new THREE.Euler(-.42, 0, .62)); }
@@ -250,5 +250,5 @@ export class Hands {
   /** where the coil hangs while the other hand works the loop, or nothing */
   coilAt() { if (!this.on?.coilL) return null; const h = this.R.hand(1, new V()); h.push = v(-.20, 0, .22).applyQuaternion(this.R.root.quaternion); return h; } // the rope swings clear of her face
   /** what the reins do: [left, right] hand positions in the world, or null where they lie on the neck */
-  reins() { const s = this.s, R = this.R, o = this.on || {}, L = o.torch || o.lead && s.ropeSide || o.free && !(s.c.combo()?.type === 'swing' || s.c.combo()?.type === 'fly') || o.pet === 2 || o.bite === 2 || this.wh > 0 && !o.torch, r = o.nut || s.weapons?.armed || s.weapons?.atk || o.pet === 1 || o.bite === 1 || o.lead && !s.ropeSide || s.toss.arm > 0 || s.toss.on || !!s.c.combo() && s.c.combo().type !== 'break' || o.aim || this.wh > 0 && o.torch, l = L ? null : R.hand(1, new V()), h = r ? null : R.hand(0, new V()); return [l || h, h || l]; }
+  reins() { const s = this.s, R = this.R, o = this.on || {}, L = o.torch || o.lead && s.ropeSide || o.free && !(s.c.combo()?.type === 'swing' || s.c.combo()?.type === 'fly') || o.pet === 2 || o.bite === 2 || this.wh > 0 && !o.torch, r = o.nut || o.whip || s.weapons?.armed || s.weapons?.atk || o.pet === 1 || o.bite === 1 || o.lead && !s.ropeSide || s.toss.arm > 0 || s.toss.on || !!s.c.combo() && s.c.combo().type !== 'break' || o.aim || this.wh > 0 && o.torch, l = L ? null : R.hand(1, new V()), h = r ? null : R.hand(0, new V()); return [l || h, h || l]; }
 }

@@ -1,4 +1,4 @@
-// What pirates bury for a horse: masks, shabracks, breast pieces and guards for the legs. Only their chests hold any of it, one piece in each.
+// What pirates bury for a horse: masks, shabracks, breast pieces and guards for the legs. Only their chests hold any of it.
 // Like the armour it is cut out of the horse's own coat, so it moves with the skin; what it looks like is painted by the shader.
 import * as THREE from 'three';
 import { furNoise, lamp } from './hair.js';
@@ -33,8 +33,6 @@ export function put(s, H, f, on) {
 }
 /** everything off again: for armour, or for bareback */
 export const strip = (s, H, keep = '') => { for (const f of FINERY) if (worn(H, f) && f.at !== keep) put(s, H, f, false); };
-/** a piece nobody has found yet */
-export const next = s => { const L = FINERY.filter(f => !has(s, f)); return L.length ? L[(Math.random() * L.length) | 0] : null; };
 
 const PART = [(x, y, z) => { if (z < .95 || y < 1.45) return false; const a = z - 1.08, b = y - 2.12, t = a * .62 - b * .78; return t > -.12 && t < .66; }, (x, y, z) => z > -.78 && z < .30 && y > .86, (x, y, z) => z > .20 && z < 1.05 && y > .95 && y < 1.70, (x, y) => y > .10 && y < .62], OFF = [.0125, .0265, .0240, .0100];
 let SHELL = null;

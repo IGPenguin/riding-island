@@ -1,4 +1,4 @@
-// What pirates bury: jewels. Found only in their chests, one in each. Stones are cut, every facet a face of its own; the fire in them is in stuffs.js (GEM).
+// What pirates bury: jewels. Found only in their chests. Stones are cut, every facet a face of its own; the fire in them is in stuffs.js (GEM).
 import * as THREE from 'three';
 import { HEADS, BANDS, kept, tris, out, line, loop, spot, tube, onHead, wrist, frame, C } from './trim.js';
 import { BELTS, plaque, coin } from './belts.js';
@@ -6,7 +6,7 @@ import { round, cord, girdle } from './clothes.js';
 import { GEM, GLOSS } from './stuffs.js';
 const V = THREE.Vector3, { min, max, abs, sin, cos, PI, sqrt } = Math, v = (x = 0, y = 0, z = 0) => new V(x, y, z), UP = v(0, 1, 0), RAD = PI / 180, METAL = 2, mix = (a, b, t) => a + (b - a) * t, lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const GOLD = [...lin('#e3b23c'), METAL], DEEP = [...lin('#a9781f'), METAL], RUBY = [...lin('#c0102e'), GEM], EMERALD = [...lin('#0b8a4c'), GEM], SAPPHIRE = [...lin('#1b3fbf'), GEM], PEARL = [...lin('#f4ece0'), GLOSS];
-/** the chest gives one of these at a time */
+/** what a chest may hold, see hoard() in pirates.js */
 export const JEWELS = ['royalcrown', 'seacrown', 'goldhoops', 'satinheels', 'blackheels', 'greenheels', 'eveninggown', 'redgown', 'blackgown', 'silkset', 'goldtiara', 'rubycirclet', 'rubyneck', 'medallion', 'goldbangles', 'gemrings', 'jewelbelt', 'pearlgirdle'];
 /** a cut stone in a gold setting. f: x and y lie on it, z looks out; rx, ry: half its size; high: how far it stands out */
 function gem(K, p, f, rx, ry, col, wt, sides = 8, high = min(rx, ry) * .62) {
@@ -38,7 +38,7 @@ Object.assign(HEADS, {
   seacrown: kept('seacrown', (K, F, R) => {
     const el = line(48, 28, 4), n = 60, wt = onHead(K), L = loop(R, el, n, .0060), SILVER = [...lin('#cfd3d6'), METAL], cs = ['#d9563f', '#e88b73', '#c23a2a'].map(h => [...lin(h), GLOSS]), P = (i, up, o = 0) => { const q = L[((Math.round(i) % n) + n) % n]; return C.clone().addScaledVector(q.d, q.r + o).add(v(0, up, 0)); }; let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
     for (let k = 0; k < 3; k++) tube(K, Array.from({ length: n + 1 }, (_, i) => P(i, .0032 * sin(i / n * PI * 2 * 9 + k * 2.094), .0018 * cos(i / n * PI * 2 * 9 + k * 2.094))), .0019, SILVER, wt, 6);
-    const branch = (p, d, l, r, c, deep) => { const x = v(rnd() - .5, rnd() * .4, rnd() - .5).multiplyScalar(.5), pts = [0, .33, .66, 1].map(t => p.clone().addScaledVector(d, l * t).addScaledVector(x, l * t * t * .5)); tube(K, pts, t => r * (1 - .55 * t), c, wt, 6); ball(K, pts[3], r * .62, c, wt, 6); if (deep) for (let k = 0; k < 2 + deep; k++) { const q = pts[1 + (k % 2)], e = d.clone().add(v((rnd() - .5) * 1.9, .1 + rnd() * .5, (rnd() - .5) * 1.9)).normalize(); branch(q, e, l * (.42 + .22 * rnd()), r * .66, c, deep - 1); } };
+    const branch = (p, d, l, r, c, deep) => { const x = v(rnd() - .5, rnd() * .4, rnd() - .5).multiplyScalar(.5), pts = [0, .33, .66, 1].map(t => p.clone().addScaledVector(d, l * t).addScaledVector(x, l * t * t * .5)); tube(K, pts, t => r * (1 - .55 * t), c, wt, 6); ball(K, pts[3], r * .62, c, wt, 6); if (deep) for (let k = 0; k < 2 + deep; k++) { const q = pts[1 + (k % 2)], e = d.clone().add(v((rnd() - .5) * 1.9, .1 + rnd() * .5, (rnd() - .5) * 1.9)).normalize(), o = v(p.x, 0, p.z - C.z).normalize(); e.addScaledVector(o, min(0, .22 - e.dot(o))).normalize(); /* never far out to the side */ branch(q, e, l * (.42 + .22 * rnd()), r * .66, c, deep - 1); } };
     for (let k = -6; k <= 6; k++) { const i = k * 2.6, w = cos(k / 7.5 * PI / 2), d = L[((Math.round(i) % n) + n) % n].d; if (k % 2 === 0) branch(P(i, .0020, .0004), v(d.x * .22, 1, d.z * .22).normalize(), .022 + .026 * w, .0025 + .0010 * w, cs[(k + 6) % 3], w > .5 ? 2 : 1); else { tube(K, [P(i, .001), P(i, .010 + .012 * w)], .0010, SILVER, wt, 4); ball(K, P(i, .0125 + .0135 * w), .0040 + .0022 * w, PEARL, wt, 10); } } for (const k of [-3.9, 0, 3.9]) gem(K, P(k * 1.33, .0002, .0030), frame(L[((Math.round(k * 1.33) % n) + n) % n].d), .0056, .0062, [...lin('#0f9a8c'), GEM], wt, 8);
   }),
   /** a flat band with a twisted edge, and one stone on her forehead */

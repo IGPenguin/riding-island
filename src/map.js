@@ -13,7 +13,7 @@ export class Seen {
 /** where the island begins and ends, so the whole sheet is used */
 const SPAN = (() => { let l = 1e9, r = -1e9, t = 1e9, b = -1e9; for (let i = 0; i < 360; i++) { const a = i / 360 * 6.2832, q = shoreR(a), x = Math.cos(a) * q, z = Math.sin(a) * q; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, z); b = Math.max(b, z); } for (let i = 0; i < 72; i++) { const a = i / 72 * 6.2832, q = isletShoreR(a) + 14; l = Math.min(l, ISLET.x + Math.cos(a) * q); r = Math.max(r, ISLET.x + Math.cos(a) * q); t = Math.min(t, ISLET.z + Math.sin(a) * q); b = Math.max(b, ISLET.z + Math.sin(a) * q); } return { l, r, t, b }; })();
 /** what stands where; `at` is filled in with the spot on paper. fresh: things she has not drawn yet, grow: how far the pencil is (0..1) */
-export function drawMap(cv, { seen, eye, me, yaw, camp, ranch, horse, wreck, death, treasures = [], mood = 0, sights = [], faint = [], marks = [], hand, way, sel, fresh = [], grow = 1, name }) {
+export function drawMap(cv, { seen, eye, me, yaw, camp, ranch, horse, wreck, death, treasures = [], built = [], mood = 0, sights = [], faint = [], marks = [], hand, way, sel, fresh = [], grow = 1, name }) {
   const W = cv.clientWidth, H = cv.clientHeight, k = Math.min(devicePixelRatio || 1, 2.5); if (!W || !H) return []; if (cv.width !== Math.round(W * k)) cv.width = Math.round(W * k); if (cv.height !== Math.round(H * k)) cv.height = Math.round(H * k);
   const cs = getComputedStyle(cv), ink = cs.getPropertyValue('--map-ink').trim() || INK, bg = cs.getPropertyValue('--diary-bg').trim() || '#fcf6e7', homeCol = document.documentElement.dataset.theme === 'dark' ? '#62cc82' : '#267846';
   const c = cv.getContext('2d'), f = Math.min((W - 30) / (SPAN.r - SPAN.l), (H - 26) / (SPAN.b - SPAN.t)), ox = W / 2 - (SPAN.l + SPAN.r) / 2 * f, oy = H / 2 - (SPAN.t + SPAN.b) / 2 * f, X = x => ox + x * f, Y = z => oy + z * f; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = ink;
@@ -26,6 +26,7 @@ export function drawMap(cv, { seen, eye, me, yaw, camp, ranch, horse, wreck, dea
   if (ranch) add('ranch', SYM.home, ranch.x, ranch.z, 27, camp ? 'My ranch' : 'My ranch (home)', 0, homeCol);
   if (death) add('death', SYM.x, death.x, death.z, 24, 'My dropped gear', 0, '#d43a2a');
   treasures.forEach((tr, i) => add('tr_' + i, SYM[tr.k || tr.sym || 'spade'], tr.x, tr.z, 22, tr.name || 'Buried treasure', tr.faint ? 1 : 0, tr.col || (tr.k === 'boat' ? '#c65a34' : '#c68d2e')));
+  built.forEach((b, i) => add('b_' + i, SYM[b.k], b.x, b.z, 16, b.name, 0, homeCol));
   if (horse) add('horse', SYM.horse, horse.x, horse.z, 22, horse.name);
   put.splice(1, 0, { id: 'me', x: X(me.x), y: Y(me.z), s: 15 * U, hx: X(me.x), hy: Y(me.z) }); // nobody moves her
   for (let n = 0; n < 60; n++) for (let i = 2; i < put.length; i++) { const a = put[i]; for (let j = 0; j < put.length; j++) { if (i === j) continue; const b = put[j], dx = a.x - b.x || .1, dy = a.y - b.y || .1, d = Math.hypot(dx, dy), w = (a.s + b.s) * .54; if (d < w) { const m = (w - d) * (j > 1 ? .5 : 1) / d; a.x += dx * m; a.y += dy * m; } } a.x += (a.hx - a.x) * .03; a.y += (a.hy - a.y) * .03; a.x = Math.max(a.s / 2 + 3, Math.min(W - a.s / 2 - 3, a.x)); a.y = Math.max(a.s / 2 + 3, Math.min(H - a.s / 2 - 3, a.y)); }

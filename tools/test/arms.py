@@ -1,7 +1,7 @@
 """Pictures of every weapon: models (close up, three sides), hand (carried, from three sides), stow (hip and back, cape and skirt, in the saddle), moves (a strip of each blow). acts (guard, dodge, roll, hurt, fall, bandage ...). arms.py models|hand|stow|ride|rides|moves|acts|steps|joints [id ...]"""
 import sys
 from fight import *
-ALL=['cutlass','scimitar','machete','kukri','longsword','rapier','excalibur','pike','trident','boardaxe','pickaxe','mattock','warclub','crossbow','arbalest','hornbow','lavabow','buckler']
+ALL=['cutlass','scimitar','goldscimitar','royalsword','machete','kukri','longsword','rapier','excalibur','pike','trident','boardaxe','pickaxe','mattock','warclub','crossbow','arbalest','hornbow','lavabow','buckler','kiteshield']
 what=sys.argv[1] if len(sys.argv)>1 else 'models'; ids=sys.argv[2:] or ALL
 def label(im,t): cv2.putText(im,t,(6,18),cv2.FONT_HERSHEY_SIMPLEX,.5,(0,0,0),3); cv2.putText(im,t,(6,18),cv2.FONT_HERSHEY_SIMPLEX,.5,(255,255,255),1); return im
 def fn(g):
@@ -20,7 +20,7 @@ def fn(g):
     if what in('hand','stow'):
         I=[]
         for id in ids:
-            arm(g,'cutlass+' if id=='buckler' else id); 
+            arm(g,'cutlass+' if id=='buckler' else 'cutlass*' if id=='kiteshield' else id); 
             if what=='stow': T(g,"S.tool='hands'")
             go(g,.9)
             for a,r,off,f in ((.5,2.6,[0,1.0,0],40),(-1.5,2.6,[0,1.0,0],40),(3.3,2.6,[0,1.0,0],40),(-.7,.75,[-.22,1.0,.2],40) if what=='hand' else (2.2,2.6,[0,1.0,0],40)): rcam(g,off,a,r,.15,f); I.append(label(grab(g),id))
@@ -28,13 +28,13 @@ def fn(g):
     if what=='ride':
         I=[]; p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1)
         for id in ids:
-            arm(g,'cutlass+' if id=='buckler' else id); go(g,.6)
+            arm(g,'cutlass+' if id=='buckler' else 'cutlass*' if id=='kiteshield' else id); go(g,.6)
             for a in (.6,-1.4,3.3): cam(g,True,a,3.4,1.5,.3,40); I.append(label(grab(g),id))
         for i in range(0,len(I),24): sheet(f'arms_ride{i//24}',I[i:i+24],6,300)
     if what=='moves':
         KIND=(sys.argv[3] if len(sys.argv)>3 else 'light,light2,heavy').split(',')
         for id in sys.argv[2].split(','):
-            I=[]; arm(g,'cutlass+' if id=='buckler' else id); go(g,1)
+            I=[]; arm(g,'cutlass+' if id=='buckler' else 'cutlass*' if id=='kiteshield' else id); go(g,1)
             for k in KIND:
                 go(g,1.6); T(g,"S.weapons.combo=%d;S.vitals.stam=1;S.busy=0"%({'light2':1,'light3':2}.get(k,0)))
                 if k=='jump': T(g,"G.input.tap.jump=1"); go(g,.2)
@@ -69,7 +69,7 @@ def fn(g):
         sheet('arms_steps1',I,12,150)
     if what=='joints': # does any of it bend her arms further than an arm goes?
         import joints; joints.install(g); T(g,"S.combat.inCombat=()=>true;document.body.classList.remove('photo')")
-        for id in [i for i in ids if i not in('buckler',)]:
+        for id in [i for i in ids if i not in('buckler','kiteshield')]:
             arm(g,id); go(g,.6)
             for js,t in (("S.weapons.combo=0;S.weapons.attack(S.tool)",1.4),("S.weapons.combo=1;S.weapons.attack(S.tool)",1.4),("S.weapons.combo=2;S.weapons.attack(S.tool)",1.4),("S.weapons.attack(S.tool,{kind:'heavy'})",1.6),("S.combat.guardCounterT=1;S.weapons.attack(S.tool)",1.2),("S.combat.rollAttackT=1;S.weapons.attack(S.tool)",1.2),("G.input.blockB=true",.7),("G.input.blockB=false;S.combat.startDodge(true)",1),("S.combat.startDodge(false)",.8)): T(g,"S.vitals.stam=1;S.vitals.exhausted=false;S.busy=0;R.act0=1;"+js); go(g,t)
         T(g,"S.vitals.hp=.4;S.items.bandage=1;S.vitals.heal()"); go(g,1.6); p=ev("()=>[R.pos.x,R.pos.z]"); mounted(g,p[0]+2,p[1],1); T(g,"G.input.stick={id:1,x:0,y:0,dx:0,dy:-1};G.input.toggleGallop=true")

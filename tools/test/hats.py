@@ -1,7 +1,7 @@
 """Every hat and head piece with every hairstyle, from the front and from the side: how low it sits and what pokes through. HATS="tricorn hidehelm" picks some, HAIRS likewise."""
 import sys,os,cv2,numpy as np,base64; sys.path.insert(0,os.path.dirname(__file__))
 from play import *
-HATS=os.environ.get('HATS','plume_tricorn tricorn hidehelm knighthelm eyepatch earring').split(); HAIRS=os.environ.get('HAIRS','pony plait plaits loose bun pixie bob strands slick wavy curly buzz undercut').split()
+HATS=os.environ.get('HATS','plume_tricorn tricorn hidehelm knighthelm eyepatch earring woodmask hairbone').split(); HAIRS=os.environ.get('HAIRS','pony plait plaits loose bun pixie bob strands slick wavy curly buzz undercut').split()
 def fn(g):
     ev=g.evaluate; tour(g,.42); ride(g); ev("()=>{window.G=__game;window.S=G.surv;S.ward.all=true;const w=G.wide(200,86);G.rider.pos.set(w[0],0,w[1]);G.rider.yaw=0;LU.pos.set(w[0]+30,0,w[1]);Object.assign(S.ward.w,{over:null,neck:null})}"); sim(g,.5)
     for h in HATS:

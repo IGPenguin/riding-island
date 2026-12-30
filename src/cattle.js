@@ -3,6 +3,7 @@
 import { height } from './island.js';
 import { DO } from './call.js';
 import { GEAR } from './care.js';
+import { worn } from './bandana.js';
 const { min, max, hypot } = Math, rnd = Math.random, rr = (a, b) => a + rnd() * (b - a), pick = l => l[(rnd() * l.length) | 0];
 /** what one meal, one brushing and one hand on the neck are worth; meals that count on one day */
 export const FEED = .11, BRUSH = .09, HAND = .04, MEALS = 2, ROPED = .10, BORN = .40;
@@ -38,7 +39,7 @@ export class Cattle {
       C.tile(C.icon(f || 'grass'), 'Feed', full ? 'is full' : f ? EATS[f] : 'needs grass', free(() => f && !full && this.feed(o)), !f || full ? 'no' : !tame && !(o.ate >= MEALS) ? 'want' : '', f ? s.items[f] : 0),
       C.tile(GEAR.brush[1], 'Brush', o.brushed ? 'done today' : '', free(() => this.brush(o)), o.brushed ? 'no' : tame ? '' : 'want'),
       s.items.lasso > 0 && !o.lead ? C.tile(DO.heel[1], 'Lead', 'on the rope', () => { s.closePanel(); if (s.leads.take(o)) c.sound.moo(.5, 0, 0, 1.1); }) : null,
-      tame && !o.lead ? C.tile(DO.come[1], 'Follow', '', () => { s.closePanel(); o.follow = 180; c.toast(`Come on, ${o.name || 'you'}.`, 1800); }, o.follow > 60 ? 'no' : '') : null].filter(Boolean), null, tame ? null : `Something to eat and a brush, every day. ${he} is thinking about me.`];
+      tame && !o.lead ? C.tile(DO.come[1], 'Follow', '', () => { s.closePanel(); o.follow = 180; c.toast(`Come on, ${o.name || 'you'}.`, 1800); }, o.follow > 60 ? 'no' : '') : null, s.bands?.tile(P, C)].filter(Boolean), null, tame ? null : `Something to eat and a brush, every day. ${he} is thinking about me.`];
   }
   // ---- while she sleeps ----
   seed(o, k) { return o.g?.[k] ?? o.id; }
@@ -58,6 +59,6 @@ export class Cattle {
   morning() { const m = this.news; this.news = null; if (!m) return; const s = this.s, c = this.c; s.deeds.hit('calf'); setTimeout(() => c.playing() && c.toast(s.flags.calf1 ? `Another calf. ${m.name || 'Its mother'} looks as if she had done nothing.` : 'A calf, in the night. It was up before I was.', 4600), 6600); setTimeout(() => s.flag('calf1'), 9000); }
   // ---- saving ----
   /** what follows the five numbers every ox has: old saves simply end there */
-  pack(o) { return [o.age, +(o.trust || 0).toFixed(3), o.name || '', o.g?.a || 0, o.g?.b || 0, o.dam || 0, o.sire || 0, o.exp || 0, o.calm_ || 0, o.gr || 0, o.by || 0, o.ate || 0, o.brushed ? 1 : 0, o.handed ? 1 : 0]; }
-  unpack(o, q) { [o.trust, o.name] = [q[1] ?? ROPED, q[2] || '']; o.exp = q[7] | 0; o.calm_ = q[8] | 0; o.gr = q[9] | 0; o.by = q[10] | 0; o.ate = q[11] | 0; o.brushed = q[12] | 0; o.handed = q[13] | 0; }
+  pack(o) { return [o.age, +(o.trust || 0).toFixed(3), o.name || '', o.g?.a || 0, o.g?.b || 0, o.dam || 0, o.sire || 0, o.exp || 0, o.calm_ || 0, o.gr || 0, o.by || 0, o.ate || 0, o.brushed ? 1 : 0, o.handed ? 1 : 0, o.band || 0]; }
+  unpack(o, q) { [o.trust, o.name] = [q[1] ?? ROPED, q[2] || '']; o.exp = q[7] | 0; o.calm_ = q[8] | 0; o.gr = q[9] | 0; o.by = q[10] | 0; o.ate = q[11] | 0; o.brushed = q[12] | 0; o.handed = q[13] | 0; o.band = worn('ox', q[14]); }
 }

@@ -97,10 +97,18 @@ export class Farm {
   }
   /** the spade goes in in front of her */
   dig() {
-    const s = this.s, c = this.c, { x, z } = this.spot(), old = this.near(x, z, 1.05); if (s.busy > .1 || c.mode() !== 'walk') return; if (s.hunt.dig(x, z)) return; if (!old && s.odds.clams(x, z)) return; if (old && old.h < 2) return this.stroke(old); if (old) return c.toast(old.k ? 'That one is taken. It grows already.' : 'That bed is ready. Now it needs something to grow.', 2600);
+    const s = this.s, c = this.c, { x, z } = this.spot(), old = this.near(x, z, 1.05); if (s.busy > .1 || c.mode() !== 'walk') return; if (s.hunt.dig(x, z)) return; if (!old && s.odds.clams(x, z)) return; if (old && old.h < 2) return this.stroke(old); if (old) return this.turn(old);
     const w = this.why(x, z); if (w) return c.toast(w, 2400); const y = height(x, z), p = { x, y, z, k: null, g: 0, m: 0, h: 0, s: grassAt(x, z) < .25 ? 1 : 0 }; this.stroke(p, 1);
   }
+  /** an empty bed can be dug over once a day */
+  turn(p) { const s = this.s, day = s.diary?.page?.n || 0; if (p.k) return this.c.toast('That one is taken. It grows already.', 2600); if (p.over === day) return this.c.toast('That bed is ready. Now it needs something to grow.', 2600); p.over = day; s.spade(p.x, p.z, () => this.dirt(p)); }
   stroke(p, fresh_) { const s = this.s, c = this.c; s.spade(p.x, p.z, () => { if (fresh_) { this.P.push(p); this.clear(p); } p.h++; this.dirt(p); this.draw(); s.dirty = true; if (p.h > 1) { s.log('bed'); if (!s.flags.bed1) { s.flag('bed1'); c.toast(p.s ? 'Sand. Only a palm would grow here, unless I bring some muck.' : 'Good dark earth. Now, what have I got that would grow?', 4600); } } }); }
+  /** how likely the spade turns up a worm here: dark earth, more of them in a garden and in the wet, none in sand */
+  earth(x, z) { const g = grassAt(x, z), w = this.c.weather; if (g < .25 && !this.near(x, z, .8)?.m) return 0; return Math.min(.8, (.20 + .15 * g + (this.P.some(p => p.h > 1 && !p.s && hyp(p.x - x, p.z - z) < 3) ? .12 : 0)) * (1 + 1.1 * Math.min(1, Math.max(w.rain, w.wet)))); }
+  worms(x, z, k = 1) {
+    const s = this.s, c = this.c, e = this.earth(x, z); if (Math.random() >= e * k) return; s.add('worm', Math.random() < e * .6 ? 2 : 1); s.dirty = true;
+    if (!s.flags.worm1) { s.flag('worm1'); setTimeout(() => c.toast('A worm. It wasn’t expecting me either. Fish would like it.', 3800), 900); }
+  }
   dirt(p, n = 14) { const c = this.c; for (let i = 0; i < n; i++) c.fx.emit(p.x + rr(-.2, .2), p.y + .1, p.z + rr(-.2, .2), rr(-1.1, 1.1), rr(1, 2.6), rr(-1.1, 1.1), rr(.014, .034), .8, p.s ? [.66, .50, .32] : [.24, .16, .10], 1, 9); }
   /** no grass on a bed */
   clear(p) { const s = this.s, t = s.forage.tuft({ x: p.x, z: p.z }); if (t && hyp(t.x - p.x, t.z - p.z) < .9) { s.forage.take(t); t.back = 1e9; } this.c.mow?.(p.x, p.z); }
@@ -109,7 +117,7 @@ export class Farm {
   }
   muck(p) { const s = this.s, c = this.c; s.spade(p.x, p.z, () => { s.items.dung--; p.m = 1; this.dirt(p); this.draw(); s.dirty = true; c.toast(s.flags.mucked ? 'There. Eat up.' : 'Smells like a stable, works like magic. Twice as fast now.', s.flags.mucked ? 1600 : 4600); s.flag('mucked'); s.save(); }); }
   harvest(p) {
-    const s = this.s, c = this.c, S = SOW[p.k]; s.busy = .6; s.hands.take(p.x, p.y + (p.k === 'banana' ? 1.0 : p.k === 'corn' ? .8 : .12), p.z, () => { const n = S.crop + (p.m ? 1 : 0) + (Math.random() < s.ward.k('food') * 1.6 ? 1 : 0); s.add(p.k, n); this.n += n; s.log('crop', p.k); s.flag('harvest'); c.sound.rustle(); c.sound.chime(.05); if (S.back) p.g = 1 - S.back / S.days; else { this.dirt(p, 10); p.k = null; p.g = 0; p.m = 0; } this.draw(); s.dirty = true; if (!s.flags.crop1) { s.flag('crop1'); setTimeout(() => c.toast('I grew that. Me. Out of dirt.', 3200), 700); } s.save(); }, p.k === 'banana' || p.k === 'corn' ? 'open' : 'take');
+    const s = this.s, c = this.c, S = SOW[p.k]; s.busy = .6; s.hands.take(p.x, p.y + (p.k === 'banana' ? 1.0 : p.k === 'corn' ? .8 : .12), p.z, () => { const n = S.crop + (p.m ? 1 : 0) + (Math.random() < s.ward.k('food') * 1.6 ? 1 : 0); s.add(p.k, n); this.n += n; s.log('crop', p.k); s.flag('harvest'); c.sound.rustle(); c.sound.chime(.05); if (S.back) p.g = 1 - S.back / S.days; else { this.dirt(p, 10); this.worms(p.x, p.z, .5); p.k = null; p.g = 0; p.m = 0; } this.draw(); s.dirty = true; if (!s.flags.crop1) { s.flag('crop1'); setTimeout(() => c.toast('I grew that. Me. Out of dirt.', 3200), 700); } s.save(); }, p.k === 'banana' || p.k === 'corn' ? 'open' : 'take');
   }
   scoop(d) { const s = this.s, c = this.c; s.spade(d.x, d.z, () => { const i = this.D.indexOf(d); if (i >= 0) this.D.splice(i, 1); s.add('dung', 1); s.log('dung'); this.draw(); c.sound.burst(300, .12, .22, 'lowpass', .8, 120); s.dirty = true; if (!s.flags.dung1) { s.flag('dung1'); c.toast('Say what you like, a garden would be very glad of this.', 3800); } }); }
   actions(near, R) {

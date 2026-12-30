@@ -13,19 +13,20 @@ import { coffer, hoard, oldGold, plank } from './coffer.js';
 import { timber, driftwood } from './landwood.js';
 import { tornSail } from './wreckage.js';
 import { makeWeaponMesh } from './weapons.js';
+import { MaskFind } from './maskfind.js';
 
 const V = THREE.Vector3, UP = new V(0, 1, 0), v = (x = 0, y = 0, z = 0) => new V(x, y, z);
 const { sin, cos, abs, min, max, hypot, sqrt, atan2, PI } = Math;
 const ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const KNIGHT_SET = ['knighthelm', 'mailcoif', 'surcoat', 'knightplate', 'gauntlets', 'knightgreaves', 'sabatons'];
 
-const plain = g => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); if (!g.attributes.normal) g.computeVertexNormals(); return g; };
-const hue = (g, c, f) => { g = plain(g); const p = g.attributes.position, A = new Float32Array(p.count * 3), q = new THREE.Color(c); for (let i = 0; i < p.count; i++) { const k = f ? f(p.getX(i), p.getY(i), p.getZ(i)) : 1; A.set([q.r * k, q.g * k, q.b * k], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(A, 3)); return g; };
+export const plain = g => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); if (!g.attributes.normal) g.computeVertexNormals(); return g; };
+export const hue = (g, c, f) => { g = plain(g); const p = g.attributes.position, A = new Float32Array(p.count * 3), q = new THREE.Color(c); for (let i = 0; i < p.count; i++) { const k = f ? f(p.getX(i), p.getY(i), p.getZ(i)) : 1; A.set([q.r * k, q.g * k, q.b * k], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(A, 3)); return g; };
 const between = (g, a, b) => { const d = b.clone().sub(a); return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize())).translate(a.x, a.y, a.z); };
 /** a long bone from a to b: thin in the middle, knuckles at both ends */
-const longBone = (a, b, r, two = 0) => { const L = a.distanceTo(b), g = new THREE.LatheGeometry([[0, -.4], [.9, -.3], [1.55, .1], [1.5, .8], [1.0, 1.9], [.78, 3.6]].map(([w, y]) => new THREE.Vector2(w * r, y * r)).concat([.5].map(k => new THREE.Vector2(r * .72, L * k)), [[.80, 3.6], [1.0, 2.0], [1.45, .9], [1.5, .2], [.8, -.25], [0, -.35]].map(([w, y]) => new THREE.Vector2(w * r, L - y * r))), 11), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), e = max(0, 1 - min(y, L - y) / (r * 2.2)); p.setX(i, p.getX(i) * (1 + .35 * e)); } g.computeVertexNormals(); const l = [between(g, a, b)]; if (two) l.push(between(new THREE.CylinderGeometry(r * .42, r * .5, L * .94, 7).translate(r * 1.6, L / 2, 0), a, b)); return mergeGeometries(l.map(plain)); };
+export const longBone = (a, b, r, two = 0) => { const L = a.distanceTo(b), g = new THREE.LatheGeometry([[0, -.4], [.9, -.3], [1.55, .1], [1.5, .8], [1.0, 1.9], [.78, 3.6]].map(([w, y]) => new THREE.Vector2(w * r, y * r)).concat([.5].map(k => new THREE.Vector2(r * .72, L * k)), [[.80, 3.6], [1.0, 2.0], [1.45, .9], [1.5, .2], [.8, -.25], [0, -.35]].map(([w, y]) => new THREE.Vector2(w * r, L - y * r))), 11), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), e = max(0, 1 - min(y, L - y) / (r * 2.2)); p.setX(i, p.getX(i) * (1 + .35 * e)); } g.computeVertexNormals(); const l = [between(g, a, b)]; if (two) l.push(between(new THREE.CylinderGeometry(r * .42, r * .5, L * .94, 7).translate(r * 1.6, L / 2, 0), a, b)); return mergeGeometries(l.map(plain)); };
 /** a skull that has looked at the sea for a few hundred years: brow, sockets, cheekbones, teeth, the jaw dropped a little. Looks along +z */
-function skull() {
+export function skull() {
   const g = new THREE.SphereGeometry(1, 40, 30), p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const f = ss(.1, .9, z), lo = ss(.05, -.75, y), X = x * .072 * (1 - .30 * lo * f - .10 * ss(.3, 1, y)), Y = y * .092 + .010 * ss(0, -1, z), Z = z * .094 - .012 * f * lo; let d = 0; for (const s of [-1, 1]) { const e = hypot((X - s * .031) / .019, (Y + .008) / .0165); d += .030 * ss(1.15, .45, e) * f; } d += .020 * ss(1, .3, hypot(X / .010, (Y + .040) / .015)) * f; const brow = .007 * exp_(-(((Y - .014) / .010) ** 2)) * f, cheek = .008 * exp_(-(((Y + .034) / .012) ** 2) - (((abs(X) - .050) / .014) ** 2)) * f, temple = -.008 * exp_(-(((abs(X) - .066) / .016) ** 2) - (((Y - .012) / .022) ** 2) - (((Z - .035) / .03) ** 2)); const k = 1 + temple / .07; p.setXYZ(i, X * k, Y, Z + brow + cheek - d); } g.computeVertexNormals();
   const L = [g], up = new THREE.TorusGeometry(.030, .0085, 7, 20, PI).rotateX(PI / 2).scale(1, 1.5, 1.15).translate(0, -.071, .046), jaw = new THREE.TorusGeometry(.038, .0095, 7, 22, PI).rotateX(PI / 2).scale(1, 1.6, 1.25).rotateX(.16).translate(0, -.104, .034); L.push(up, jaw); for (const s of [-1, 1]) L.push(new THREE.CylinderGeometry(.007, .010, .062, 7).rotateX(-.25).translate(s * .040, -.080, .022)); for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * PI; for (const [y, r, z, h] of [[-.081, .031, .046, .011], [-.095, .036, .040, .010]]) L.push(new THREE.BoxGeometry(.0052, h, .0045, 1, 1, 1).rotateY(PI / 2 - a).translate(cos(a) * r, y, z + sin(a) * r * 1.18)); } return mergeGeometries(L.map(plain));
 }
@@ -33,7 +34,7 @@ const exp_ = Math.exp;
 /** steel that has stood in salt air: bright where the rain runs, brown in every corner */
 let STEEL; const steel = () => STEEL ??= matter('oldsteel', { color: '#aab0b6', metalness: .72, roughness: .44, side: THREE.DoubleSide }, 'float r=smoothstep(.40,.66,b*.45+c*.35+a*.2);q*=.62+.45*d;q=mix(q,mix(vec3(.15,.062,.028),vec3(.34,.165,.075),c*.6+d*.4),r*.80);q*=1.-.35*smoothstep(.60,.85,c);', .45, 24);
 /** a sheet of metal over a shape in rings: [y, half width, half depth, z] */
-const plate = (rings, a0, a1, seg = 28, sub = 4) => { rings = rings.map(r => [r[0], r[1], r[2], r[3] || 0]); const P = [], I = [], S = [...rings.flatMap((r, i) => i ? Array.from({ length: sub }, (_, k) => r.map((v, j) => rings[i - 1][j] + (v - rings[i - 1][j]) * (k + 1) / sub)) : [r])], n = S.length; for (let i = 0; i < n; i++) for (let k = 0; k <= seg; k++) { const a = a0 + (a1 - a0) * k / seg, [y, w, d, z = 0] = S[i], rl = (i === 0 || i === n - 1) ? 1.03 : 1; P.push(sin(a) * w * rl, y, cos(a) * d * rl + z); } for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) { const a = i * (seg + 1) + k, b = a + seg + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
+export const plate = (rings, a0, a1, seg = 28, sub = 4) => { rings = rings.map(r => [r[0], r[1], r[2], r[3] || 0]); const P = [], I = [], S = [...rings.flatMap((r, i) => i ? Array.from({ length: sub }, (_, k) => r.map((v, j) => rings[i - 1][j] + (v - rings[i - 1][j]) * (k + 1) / sub)) : [r])], n = S.length; for (let i = 0; i < n; i++) for (let k = 0; k <= seg; k++) { const a = a0 + (a1 - a0) * k / seg, [y, w, d, z = 0] = S[i], rl = (i === 0 || i === n - 1) ? 1.03 : 1; P.push(sin(a) * w * rl, y, cos(a) * d * rl + z); } for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) { const a = i * (seg + 1) + k, b = a + seg + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
 const rivets = (l, r = .006) => l.map(([x, y, z]) => new THREE.SphereGeometry(r, 7, 5).translate(x, y, z));
 /** a standing stone: split along flat faces, taller than wide, sunk into the ground */
 const menhir = (seed, w, h, d) => { const g = boulder(seed, { detail: 4, n: 16, flat: 1, rough: .09, lo: .72 }), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = y * .5 + .5; p.setXYZ(i, p.getX(i) * w * (1.12 - .34 * t), y * h * .5, p.getZ(i) * d * (1.1 - .28 * t)); } g.computeVertexNormals(); return g.translate(0, h * .36, 0); };
@@ -44,7 +45,7 @@ export class RpgFinds {
     this.c = s.c;
     this.group = new THREE.Group();
     s.group.add(this.group);
-    this.got = { longsword: false, knight: false, excalibur: false, corsair: false };
+    this.got = { longsword: false, shield: false, knight: false, excalibur: false, corsair: false };
     this.seen = {};
     this.spots = {};
     this.pull = null;
@@ -98,7 +99,8 @@ export class RpgFinds {
     const ca = 2.74, cr = shoreR(ca) - 28;
     this.buildCorsair(this.findSpot(cos(ca) * cr, sin(ca) * cr, 70, { size: 2.0, minInland: -18, maxInland: -58, minY: 1.8 }), pale);
 
-    // clear grass/tufts where our 3 landmarks stand
+    this.elder = new MaskFind(this);
+    // clear grass/tufts where our landmarks stand
     const pts = Object.values(this.spots);
     wipe((x, z, r) => pts.some(q => abs(q.x - x) < 4.5 && hypot(q.x - x, q.z - z) < 3.4 + r * .5));
     this.syncMeshes();
@@ -130,7 +132,7 @@ export class RpgFinds {
     // the sword across his knees: the very one she takes
     const sw = this.longswordM = makeWeaponMesh('longsword'); sw.position.set(-.34, .335, .115); sw.rotation.set(0, .12, -1.52, 'YXZ'); G.add(sw);
     // shield, lance with a rag of a pennant (that is what one sees from far off), and his box
-    { const S = new THREE.Shape(); S.moveTo(-.25, .33); S.quadraticCurveTo(0, .40, .25, .33); S.quadraticCurveTo(.27, -.05, 0, -.40); S.quadraticCurveTo(-.27, -.05, -.25, .33); const g = new THREE.ExtrudeGeometry(S, { depth: .018, bevelEnabled: true, bevelSize: .006, bevelThickness: .006, bevelSegments: 1, curveSegments: 14 }), p = g.attributes.position, u = g.attributes.uv, C = []; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i); p.setZ(i, p.getZ(i) - X * X * 1.1); u.setXY(i, Y * .9, X * 1.5); const chip = noise(X * 9 + 3, Y * 9) + .5 * noise(X * 30, Y * 30), k = chip > .80 ? [1.0, .92, .80] : abs(X) < .045 || abs(Y - .09) < .045 ? [1.25, 1.15, .92] : [.46, .13, .10]; C.push(...k); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); const m = this.addMesh(g, oldWood('#b7a58c', .9, true), G, true); m.position.set(-.80, .42, -.10); m.rotation.set(-.38, .55, .14, 'YXZ'); const boss = this.addMesh(hue(new THREE.SphereGeometry(.055, 18, 8, 0, 6.3, 0, 1.2).rotateX(PI / 2), '#fff'), ironM, m, true); boss.position.set(0, .05, .02); }
+    { const S = new THREE.Shape(); S.moveTo(-.25, .33); S.quadraticCurveTo(0, .40, .25, .33); S.quadraticCurveTo(.27, -.05, 0, -.40); S.quadraticCurveTo(-.27, -.05, -.25, .33); const g = new THREE.ExtrudeGeometry(S, { depth: .018, bevelEnabled: true, bevelSize: .006, bevelThickness: .006, bevelSegments: 1, curveSegments: 14 }), p = g.attributes.position, u = g.attributes.uv, C = []; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i); p.setZ(i, p.getZ(i) - X * X * 1.1); u.setXY(i, Y * .9, X * 1.5); const chip = noise(X * 9 + 3, Y * 9) + .5 * noise(X * 30, Y * 30), k = chip > .80 ? [1.0, .92, .80] : abs(X) < .045 || abs(Y - .09) < .045 ? [1.25, 1.15, .92] : [.46, .13, .10]; C.push(...k); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); const m = this.shieldM = this.addMesh(g, oldWood('#b7a58c', .9, true), G, true); m.position.set(-.80, .42, -.10); m.rotation.set(-.38, .55, .14, 'YXZ'); const boss = this.addMesh(hue(new THREE.SphereGeometry(.055, 18, 8, 0, 6.3, 0, 1.2).rotateX(PI / 2), '#fff'), ironM, m, true); boss.position.set(0, .05, .02); }
     { const L = this.addMesh(timber([v(0, -.3, 0), v(.01, 1.0, .01), v(-.01, 2.2, 0), v(.02, 3.35, -.01)], t => .024 - .008 * t, { seg: 8, rings: 12, seed: 6, rough: .08, torn: .05 }), driftwood(), G, true); L.position.set(.78, g0(.78, .1), -.05); L.rotation.set(-.07, 0, -.09); const n = 14, P = [], C = [], I = []; for (let i = 0; i <= n; i++) for (let k = 0; k <= 5; k++) { const t = i / n, w = .34 * (1 - .72 * t), rag = k === 5 || k === 0 ? .03 * noise(i * 1.7, k) : 0; P.push(t * .95, (k / 5 - .5) * w + rag - .10 * t * t, .06 * sin(t * 7)); C.push(...(k === 2 || k === 3 ? [1.3, 1.2, 1.0] : [.92, .88, .85])); } for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) { const a = i * 6 + k; if (i > 10 && (k + i) % 4 === 1) continue; I.push(a, a + 6, a + 1, a + 1, a + 6, a + 7); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); this.flag = this.addMesh(g, cloth('#9a4434'), L, true); this.flag.position.set(.02, 3.0, 0); this.flagP = Float32Array.from(P); }
     const C = this.knightBox = coffer({ W: .70, H: .28, D: .42, color: '#77654f', seed: 33, lidH: .14 }); C.G.position.set(1.12, g0(1.12, .42) - .02, .42); C.G.rotation.set(.02, -.45, .05); G.add(C.G); { const a = 1.12, b = .42; c.solids.push({ x: x + a * cos(yaw) + b * sin(yaw), z: z - a * sin(yaw) + b * cos(yaw), r: .36, h: .45 }); }
     addLOD({ x, z, r: 0, near: [G], d: 210 });
@@ -161,6 +163,7 @@ export class RpgFinds {
 
   syncMeshes() {
     if (this.longswordM) this.longswordM.visible = !this.got.longsword;
+    if (this.shieldM) this.shieldM.visible = !this.got.shield;
     if (this.knightArmorM) this.knightArmorM.visible = !this.got.knight;
     if (this.knightBox) this.knightBox.lid.rotation.x = this.got.knight ? -1.7 : 0;
     if (this.excaliburM) {
@@ -189,15 +192,19 @@ export class RpgFinds {
     s.save();
   }
 
+  takeShield() {
+    if (this.got.shield) return; const s = this.s, c = this.c, p = this.spots.knight; this.got.shield = this.seen.knight = true; this.syncMeshes(); s.busy = .6; s.hands?.take?.(p.x, p.y + .4, p.z, () => { }, 'open'); s.add('kiteshield'); c.sound.thud?.(); c.toast('His shield. Every dent is a day he came home.', 3800); s.save();
+  }
+
   takeKnightArmour() {
     if (this.got.knight) return;
     const s = this.s, c = this.c;
     this.got.knight = true;
     this.seen.knight = true;
     this.syncMeshes(); c.sound.creak?.(); s.busy = .8; s.hands?.take?.(this.spots.knight.x, this.spots.knight.y + .6, this.spots.knight.z, () => { }, 'open');
-    for (const id of KNIGHT_SET) s.ward?.got(id, true);
+    for (const id of KNIGHT_SET) s.ward?.got(id, true, true);
     c.sound.tada?.(false);
-    c.toast('Rusted plate, mail, and a great helm. He won’t be needing them.', 4200);
+    c.toast('Rusted plate, mail, and a great helm. He won’t be needing them. I’ll try them on later.', 4200);
     s.save();
   }
 
@@ -231,9 +238,11 @@ export class RpgFinds {
   }
 
   actions(near, R) {
+    this.elder.actions(near, R);
     const k = this.spots.knight;
     if (k && abs(k.x - R.x) < 4 && abs(k.z - R.z) < 4) {
       if (!this.got.longsword) near(k.x, k.z, 2.4, 'Take the knight’s sword', () => this.takeLongsword());
+      if (!this.got.shield) near(k.x, k.z, 2.5, 'Take the knight’s shield', () => this.takeShield());
       if (!this.got.knight) near(k.x, k.z, 2.6, 'Take the knight’s armour', () => this.takeKnightArmour());
     }
     const e = this.spots.excalibur;
@@ -247,7 +256,7 @@ export class RpgFinds {
   }
 
   update(dt, t) {
-    const s = this.s, c = this.c, me = c.me();
+    const s = this.s, c = this.c, me = c.me(); this.elder.update(me); this.elder.scare(me, dt);
     for (const id of ['knight', 'excalibur', 'corsair']) {
       const p = this.spots[id];
       if (p && !this.seen[id] && hypot(p.x - me.x, p.z - me.z) < 44) {
@@ -303,8 +312,9 @@ export class RpgFinds {
 
   // ---- compass & map markers ----
   marks(add) {
+    this.elder.marks(add);
     const k = this.spots.knight;
-    if (k && this.seen.knight && (!this.got.longsword || !this.got.knight)) add('stones', k.x, k.z, 'Fallen knight', '#d8cfc0', 2);
+    if (k && this.seen.knight && (!this.got.longsword || !this.got.shield || !this.got.knight)) add('stones', k.x, k.z, 'Fallen knight', '#d8cfc0', 2);
     const e = this.spots.excalibur;
     if (e && this.seen.excalibur && !this.got.excalibur) add('goal', e.x, e.z, 'Sword in the stone', '#ffd966', 2);
     const co = this.spots.corsair;
@@ -312,7 +322,7 @@ export class RpgFinds {
   }
 
   mapMarks() {
-    const out = [];
+    const out = this.elder.mapMarks();
     const k = this.spots.knight;
     if (k && this.seen.knight) out.push({ k: 'stones', x: k.x, z: k.z, name: 'Fallen knight', col: '#7c7870' });
     const e = this.spots.excalibur;
@@ -324,18 +334,19 @@ export class RpgFinds {
 
   // ---- backwards-compatible save persistence ----
   data() {
-    return { got: { ...this.got }, seen: { ...this.seen } };
+    return { got: { ...this.got }, seen: { ...this.seen }, elder: this.elder.data() };
   }
 
   load(d) {
     if (!d || typeof d !== 'object') return;
     if (d.got) {
       this.got.longsword = !!d.got.longsword;
+      this.got.shield = !!d.got.shield;
       this.got.knight = !!d.got.knight;
       this.got.excalibur = !!d.got.excalibur;
       this.got.corsair = !!d.got.corsair;
     }
     if (d.seen && typeof d.seen === 'object') this.seen = { ...d.seen };
-    this.syncMeshes();
+    this.elder.load(d.elder); this.syncMeshes();
   }
 }

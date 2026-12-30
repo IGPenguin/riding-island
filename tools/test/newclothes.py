@@ -4,8 +4,8 @@ import sys,os; sys.path.insert(0,os.path.dirname(__file__))
 from strips import *
 import strips
 BARE=dict(over=None,neck=None,arms=None,head=None,belt='belt',top='blouse',legs='breeches',feet='boots',under='bikini',hair='plait')
-NEW=dict(head='hidehelm knighthelm eyepatch earring plume_tricorn',neck='gorget mailcoif seaglass coralneck coinneck linenchoker wovenshawl bandolier',top='brigandine surcoat sailorshirt bandtop',over='bamboovest knightplate corsaircoat coat',
- arms='boneguards gauntlets coralcuffs wovenbands archerguard',belt='warbelt coinbelt coralbelt palmbelt pouchbelt braidsash silverbelt',legs='hidegreaves knightgreaves',feet='ironboots sabatons sandals espadrilles furboots pirateboots',under='reefsarong rashguard retrobikini petalwrap')
+NEW=dict(head='hidehelm knighthelm eyepatch earring plume_tricorn hairbone woodmask',neck='gorget mailcoif seaglass coralneck coinneck linenchoker wovenshawl bandolier spikecollar',top='brigandine surcoat sailorshirt bandtop',over='bamboovest knightplate corsaircoat coat',
+ arms='boneguards gauntlets coralcuffs wovenbands archerguard spikeband',belt='warbelt coinbelt coralbelt palmbelt pouchbelt braidsash silverbelt',legs='hidegreaves knightgreaves',feet='ironboots sabatons sandals espadrilles furboots pirateboots',under='reefsarong rashguard retrobikini petalwrap')
 SLOT={i:k for k,v in NEW.items() for i in v.split()}
 def bare_for(i): return dict(legs=None,feet=None,top=None,belt=None) if SLOT.get(i)=='under' else {}
 # where to look (up from the ground), from how far

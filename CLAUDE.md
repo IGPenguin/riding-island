@@ -20,6 +20,7 @@ Two people build this, each with their own Claude Code. `gh api user -q .login` 
 - **Minimal documentation**: Keep docs ultra-minimal; skip comments and doc files wherever the code is self-explanatory. Do not add new markdown docs unless asked.
 - **Built for Claude Code & co-development**: Keep features cleanly isolated in focused modules under `src/` with narrow integration points so multiple people and Claude Code sessions can work in parallel without merge conflicts.
 - **Parallel subagents**: Spawn and perform work in subagents where efficient for multitasking when it adds no significant extra token cost.
+- **Gear does what it would do in real life**: Attributes follow from what a thing is for. Horse boosts only on riding gear, jewels and gowns give charm but cost stealth, armour protects and weighs. No stat just to fill a slot (`tools/test/wardrobe.py` checks it).
 - **Polish after implementation**: Focus on clipping, floating objects, flickering, impossible animations, or acts out of context. Film motion and inspect screenshots.
 
 ## Commands

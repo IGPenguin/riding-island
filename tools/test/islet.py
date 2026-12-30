@@ -61,10 +61,11 @@ def look(g,tag='',tod=.42):
 def rpg(g):
     ev=g.evaluate; begin(g); print(ev("()=>Object.entries(S.rpgFinds.spots).map(([k,q])=>k+' '+[q.x,q.y,q.z].map(v=>v.toFixed(1)).join(' '))"))
     def at_(k,d=1.6): ev("([k,d])=>{const q=S.rpgFinds.spots[k];const a=q.yaw||.4;G.rider.pos.set(q.x+Math.sin(a)*d,0,q.z+Math.cos(a)*d)}",[k,d]); sim(g,.6)
-    at_('knight'); ok(ev("()=>press('sword')")=='ok','the knight gives up his sword'); sim(g,1.2); ok(ev("()=>press('armour')")=='ok','and his armour'); sim(g,1.2)
+    at_('knight'); ok(ev("()=>press('sword')")=='ok','the knight gives up his sword'); sim(g,1.2); ok(ev("()=>press('shield')")=='ok','his shield'); sim(g,1.2); W=ev("()=>JSON.stringify(S.ward.w)"); ok(ev("()=>press('armour')")=='ok','and his armour'); sim(g,1.2); ok(ev("()=>JSON.stringify(S.ward.w)")==W and ev("()=>S.items.sabatons>0&&S.items.kiteshield>0"),'it goes into the wardrobe, not onto her')
     at_('excalibur'); ok(ev("()=>press('Pull the sword')")=='ok','the sword moves'); sim(g,2.5); at_('corsair'); ok(ev("()=>press('chest')")=='ok','the corsair\'s chest opens'); sim(g,2)
+    ev("()=>{delete S.items.pike}"); at_('elder'); ok(ev("()=>press('mask')")=='ok','the one with the smile gives up his mask'); sim(g,1.2); ok(ev("()=>press('pike')")=='ok','and his pike'); sim(g,1.2); ok(ev("()=>S.items.woodmask>0&&S.items.pike===1&&can().length===0"),'mask and pike are hers')
     ok(ev("()=>S.items.longsword>0&&S.items.excalibur>0&&S.items.knightplate>0&&S.items.corsaircoat>0"),'all of it is in the bag'); print(said(g)); ev("()=>S.save()"); g.reload(); g.wait_for_function('window.__game&&__game.ready',timeout=60000); ev(READY); ev("()=>{S.cast.begin=()=>{};G.begin()}"); sim(g,.6)
-    ok(ev("()=>{const f=S.rpgFinds;return f.got.knight&&f.got.excalibur&&f.got.corsair&&f.got.longsword&&!f.excaliburM.visible&&!f.knightArmorM.visible&&!f.longswordM.visible&&!f.corsairLoot.visible}"),'and it stays taken after a reload')
+    ok(ev("()=>{const f=S.rpgFinds;return f.got.knight&&f.got.shield&&!f.shieldM.visible&&f.got.excalibur&&f.got.corsair&&f.got.longsword&&!f.excaliburM.visible&&!f.knightArmorM.visible&&!f.longswordM.visible&&!f.corsairLoot.visible}"),'and it stays taken after a reload'); ok(ev("()=>{const e=S.rpgFinds.elder;const y=e.got.mask&&e.got.pike&&!e.maskM.visible&&!e.pikeM.visible;e.load();const o=!e.got.mask&&e.maskM.visible;return y&&o}"),'the smile too, and an old save still finds him')
 def night(g): look(g,'night_',.93)
 def main(g):
     for w in WHAT:

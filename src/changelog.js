@@ -1,6 +1,21 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.24.0', '30 Dec 2026', 'IGPenguin', 'Collars, worms, a mask, and horses with opinions', [
+    'Dogs and goats wear my bandanas or a spiked collar, oxen a bandana on one horn, goats and oxen a wooden bell. I find them on the map by it',
+    'A riding whip: a burst of speed at a full gallop, and a crosser horse each time',
+    'A horse that has had enough can buck me off. It warns me first, and slowing down or stroking helps',
+    'Digging turns up worms. On the hook they bring more, bigger and rarer fish. And sometimes a boot, which does not fight back',
+    'A stranger in the southern meadow wears a carved mask and holds a pike. He won’t mind. Horses will: they run from that face',
+    'Bones from goats and oxen: a spiked collar, a spiked band, and one for my hair',
+    'A gilded scimitar and a royal sword lie in pirate chests. Every chest holds something for me and something for a horse, all equally likely, and nothing comes twice',
+    'The zebra has real stripes and a real zebra’s tail. Once we are of one mind, I can paint its stripes on cloth and manes',
+    'What I wear does what it should: riding gear helps with horses, jewels charm but glitter, and the eyepatch does not help my aim',
+    'Pens, coops and stables away from home are on the map, and the nearest one on the compass. The next thing to do stays in sight while I read on a phone held upright',
+    'The fallen knight’s shield can be taken too, and his armour waits in the wardrobe until I want it. It weighs: the cuirass makes me hungry, the sabatons slow, and gauntlets have no feeling for the reins',
+    'The axe is always among my tools now, whatever blade I wear, so palms and trunks can be chopped again',
+    'The fur cap and the knitted cap sit lower, crowns sit straight, and the eyepatch covers the eye',
+  ]],
   ['v0.23.0', '29 Dec 2026', 'IGPenguin', 'Rain puts fires out, and stones help', [
     'A campfire burns about ten minutes on three logs, and longer with more wood. In the morning it is cold',
     'Heavy rain puts out a fire in the open, in about a minute. Under a roof or in the cave it stays, and in the rain no new one catches',

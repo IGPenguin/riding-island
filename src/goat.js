@@ -17,6 +17,8 @@ export class Goat {
     if (kid) { B.head.scale.setScalar(1.16 + (3 - age) * .05); B.body.scale.set(.92, 1, .94); }
     this.legs = LEG.map(() => ({ st: 0, a: new V(), e: new V(), cur: new V(), s: 0, s0: 0, from: new V(), jz: (rnd() - .5) * .06 })); this.pos = new V(); this.yaw = rnd() * 6; this.v = 0; this.ph = rnd(); this.eat = 0; this.eatT = rnd() * 8; this.t = rnd() * 9; this.y = 0; this.vy = 0; this.wait = rnd() * 8; this.goal = null; this.hop = rnd() * 6; this.look = this.lookT = 0; this.ear = [0, 0]; this.w = [1, 0, 0]; this.nd = 0; this.bl = 0; this.pitch = 0; this.last = -9; this.butt = null; this.buttT = 6 + rnd() * 20; this.tw = 0; this.spin = 0; this.lie = 0; this.lieW = 0; this.act = null; this.actT = 3 + rnd() * 12; this.blink = rnd() * 5; this.tilt = 0;
   }
+  /** the full body as it was modelled, and how thick its fur is: for what it wears */
+  modelled() { return this.rig.body(this.kind, 4, this.horned); } fluff() { return this.fur.uFur.value.x; }
   /** how much of the coat is drawn: d = metres from the camera */
   lod(d) { d /= Math.max(.75, dots.k); const N = this.rig.near, l = d < N[0] ? 4 : d < N[1] ? 3 : d < N[2] ? 2 : d < N[3] ? 1 : 0; if (l !== this.level) { this.level = l; this.mesh.geometry = this.rig.body(this.kind, l, this.horned); } }
   /** something to do while there is nothing to do */

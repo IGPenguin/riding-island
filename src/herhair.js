@@ -62,7 +62,7 @@ export class HerHair {
   /** key: one of DYES, or nothing for her own blond. ends: only the lower half. The scalp takes the colour of the roots (hue in face.js) */
   dye(key, ends, k = 1) {
     const U = this.U, D = DYES[key], own = [[.300, .172, .074], [.56, .365, .170], [.215, .118, .050, .12]], bow = key === 'rainbow'; let [root, tip, odd] = own; if (D?.[1]) { tip = D[2]; if (!ends) { root = D[1].map((q, i) => q * .82 + D[2][i] * .18); odd = [...D[1].map(q => q * .6), .14]; } [root, tip, odd] = [root, tip, odd].map((c, i) => c.map((q, j) => own[i][j] + (q - own[i][j]) * k)); }
-    U.uRoot.value.setRGB(...root); U.uTip.value.setRGB(...tip); U.uOdd.value.set(...odd); U.uBow.value = bow ? k : 0; if (U.uGlow) U.uGlow.value = key === 'glow' ? k : 0; U.uEnds.value = ends && (bow || D?.[1]) ? 1 : 0; const P = hue.value; P.set(...root, bow && !ends ? 1 + k : 1);
+    U.uRoot.value.setRGB(...root); U.uTip.value.setRGB(...tip); U.uOdd.value.set(...odd); U.uBow.value = bow ? k : key === 'zebra' ? -k : 0; if (U.uGlow) U.uGlow.value = key === 'glow' ? k : 0; U.uEnds.value = ends && (bow || D?.[1]) ? 1 : 0; const P = hue.value; P.set(...root, bow && !ends ? 1 + k : 1);
   }
   /** from the head as it was modelled into the frame of the strings */
   head(q, o) { return o.copy(q).applyMatrix4(this.Hd); }

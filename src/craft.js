@@ -6,7 +6,7 @@ import { rope, lashing } from './landcamp.js';
 import { noise } from './island.js';
 const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z), { sin, cos, hypot, max } = Math, P = d => `<path d="${d}"/>`, NEAR = 9;
 const SEWN = ['blouse', 'tank', 'overall', 'coat', 'capebrown', 'furvest', 'denimshorts', 'skirt', 'wovenshawl', 'rashguard', 'retrobikini', 'satinheels', 'saddlebag'];
-const LEATHER = ['ridinggloves', 'breeches', 'boots', 'hidehelm', 'gorget', 'brigandine', 'boneguards', 'warbelt', 'hidegreaves', 'ironboots', 'pouchbelt', 'silverbelt', 'furboots', 'pirateboots', 'archerguard', 'saddle', 'saddlebag', 'hbard_leather'];
+const LEATHER = ['ridinggloves', 'breeches', 'boots', 'hidehelm', 'gorget', 'brigandine', 'boneguards', 'spikecollar', 'spikeband', 'warbelt', 'hidegreaves', 'ironboots', 'pouchbelt', 'silverbelt', 'furboots', 'pirateboots', 'archerguard', 'saddle', 'saddlebag', 'hbard_leather'];
 const FITTED = ['buckler', 'hornbow', 'bamboovest', 'hbard_coral', 'barrel', 'coinneck', 'coinbelt', 'earring'];
 export const CRAFT = {
   items: { needle: ['Sewing needle', P('M20.500 3.500 6 18M20.500 3.500c-1.800-.6-3.300.9-2.700 2.700M6 18l-2.500 2.500M18.300 5.700C14 4 10 5.500 9 8.500s2.500 4.500 0 7-6 .5-5.500-2')], rack: ['Tanning rack', P('M10.500 2 19 21M13.500 2 5 21M12 4.500v3M6.300 18.500h11.400M12 7.500c.8 1 1.200 2 1.800 3.500.8 1 1.200 2.500 1.200 4.500-1.800.8-4.200.8-6 0 0-2 .4-3.500 1.200-4.500C10.800 9.500 11.200 8.500 12 7.500z')], bench: ['Workbench', P('M2.500 9.500h19v3h-19zM5 12.500V21M19 12.500V21M5 17.500h14M7 9.500V6.500h3.500v3M13 9.500l4.500-5M16 3.500l3 2.500')] },

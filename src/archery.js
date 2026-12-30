@@ -17,7 +17,7 @@ const RINGS = [[.085, 10], [.19, 8], [.31, 6], [.44, 4], [9, 2]], SIZE = .56, TH
 const SWAY = .009, GAIN = .022, DAY = .16, FROM = 8, STEPS = [.12, .35, .65], HAND = ['still shaky', 'getting steadier', 'steady', 'steady, and I hardly think about it'];
 const SAYS = ['', 'My arm has stopped arguing.', 'I see it, and it is already there.', 'I hardly think about it any more.'], N = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 /** what she can take in hand: nothing at all comes first, then utility tools + only the equipped weapon & ranged weapon from Me */
-/* spade and stick are for digging and throwing first: they stay on the belt whatever blade she wears */ const PLAIN = new Set(['shovel', 'stick']), WEAP_SET = new Set([...MELEE_EQ, ...RANGED_EQ].filter(k => !PLAIN.has(k)));
+/* axe, spade and stick are tools first: they stay on the belt whatever blade she wears */ const PLAIN = new Set(['axe', 'shovel', 'stick']), WEAP_SET = new Set([...MELEE_EQ, ...RANGED_EQ].filter(k => !PLAIN.has(k)));
 /** find the horse whose saddlebags are within reach right now (riding it, or standing within 4.5m) */
 export const bagHorse = s => {
   const c = s.c;

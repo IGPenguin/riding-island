@@ -15,6 +15,7 @@ def fn(g):
         for x in times:
             sim(g,x-t0,1/60); t0=x; ev("([h,f])=>SIDE(FO.o,S.falling[0]?.d||FO.d||FO.d0,h,f)",[H,far]); ev("()=>{FO.d=S.falling[0]?.d||FO.d;const m=G.camera;const p=m.position.clone(),q=m.quaternion.clone();window.KP=[p,q]}"); I.append(grab(g))
         sim(g,2.5,1/60); sheet('f_'+name,I,len(I)); return ev("()=>({J:+J.toFixed(2),fall:S.falling.length,cut:S.cut.length})")
+    q=ev("async()=>{const M=await import('./src/archery.js'),w=S.ward.w.weapon,all=S.ward.all;S.ward.all=false;S.items.cutlass=1;S.ward.w.weapon='cutlass';S.tool='lasso';M.take(S,'axe');const r=[M.carried(S).includes('axe'),M.carried(S).includes('cutlass'),S.tool,S.ward.w.weapon];S.items.cutlass=0;S.ward.w.weapon=w;S.ward.all=all;S.tool='axe';return r}"); check('the axe is a tool whatever blade she wears',q==[True,True,'axe','cutlass'])
     # 1: a crate, a fence and a horse in the way
     ok=ev("()=>{const o=PALM(1);if(!o)return 0;window.FO={o};STAND(o,1,.3);return [o.x,o.z,o.tree.H*o.tree.s]}"); print('lone palm',ok); go(g,.5)
     T(g,"const o=FO.o,d=[Math.sin(R.yaw),Math.cos(R.yaw)],P=h=>[o.x+d[0]*h,o.z+d[1]*h];S.ranch.add?0:0;window.FP=P")

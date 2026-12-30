@@ -113,7 +113,7 @@ uniform vec3 uG[${KN * 5}],uL[${KN * 5}];${GD('gl', 'uL')}
 #else
 uniform vec3 uG[${KN * 3}];
 #endif
-uniform vec4 uHair;uniform vec4 uShape;uniform vec3 uFall;uniform vec4 uCut;
+uniform vec4 uHair;uniform vec4 uShape;uniform vec3 uFall;uniform vec4 uCut;uniform float uZeb;float hairS=0.;
 ${GD('gd', 'uG')}
 vec3 hairN,hairT;float hairA;
 #ifdef HERS
@@ -139,6 +139,13 @@ vec3 hair(vec3 p,vec3 n,mat4 sk){
   if(aH.w>3.5&&aH.w<4.5){
     float s=aR.z;vec3 a=gd(0,s),b=gd(0,min(s+.30,8.)),b0=gd(0,max(s-.30,0.));T=normalize(b-b0+vec3(0.,-1e-5,0.));vec3 S=gd(2,s)-gd(1,s);S=normalize(S-T*dot(S,T)+vec3(1e-5,0.,0.));vec3 O=cross(S,T);
     p=a+S*aR.x+O*aR.y;N=normalize(S*normal.x+O*normal.y+T*normal.z);hairA=aH.x;
+  }else if(aH.w>=2.&&aH.w<3.5&&uZeb>.9){ /* the zebra: a thin tail with short hair on it, and a tassel that starts far down */
+    float DK=3.5,q=fract(id*17.31),cov=step(q,.52),u=q/.52,end=max(DK+.9,8.*uCut.y),s0=cov>.5?u*(DK-.4):DK-1.1+(q-.52)/.48*1.5,s=cov>.5?s0+t*1.25:s0+t*(end*(.80+.22*fract(id*5.3))-s0)*(.62+.38*(aH.w-2.)),an=id*97.+aR.x*2.;int g=aR.x<0.?1:2;
+    vec3 a=gd(0,s),b=gd(0,min(s+.30,8.)),b0=gd(0,max(s-.30,0.));T=normalize(b-b0+vec3(0.,-1e-5,0.));vec3 S=gd(2,s)-gd(1,s);S=normalize(S-T*dot(S,T)+vec3(1e-5,0.,0.));vec3 O=cross(S,T),C=S*cos(an)+O*sin(an);
+    float k=clamp((s-DK+.6)/(end-DK+.6),0.,1.),rad=mix(.031,.0185,smoothstep(0.,2.6,s)),tuft=smoothstep(0.,.35,k)*(1.-.55*smoothstep(.55,1.,k));
+    a+=C*(rad*(.55+.45*fract(id*7.7))+(1.-cov)*tuft*(.030+.022*fract(id*3.3))*(1.-.5*wet)+cov*.0025*t);
+    a+=((S*sin(tm*8.3+an-t*7.)+O*cos(tm*6.9+an*1.9-t*6.))*st*.05+(S*sin(an*3.)+O*cos(an*5.))*.020*(1.-.6*wet))*(1.-cov)*k*k;
+    N=C;W=normalize(cross(N,T));float cw=aH.x*uHair.x*mix(1.,.62,cov)*(1.-.42*wet);p=a+W*cw-N*cw*cw*14.;N=normalize(N+W*sign(aH.x)*.50*step(1e-4,abs(aH.x)));hairS=s/DK;hairA=mix(.66,1.,fract(id*7.7));
   }else if(aH.w>=2.&&aH.w<3.5){
     float len=(aH.w-2.)/.99,s0=aR.z*uShape.z,s=min(s0+t*(${KN - 1}.-s0)*len,uCut.w>1.5?1.55+.35*fract(id*5.3):uCut.y>.995?99.:${KN - 1}.*uCut.y*(.93+.14*fract(id*5.3))),ax=abs(aR.x)*(1.-.45*wet)*(uCut.w>1.5?mix(1.,.34,smoothstep(.8,1.7,s)):1.);int g=aR.x<0.?1:2;
     vec3 a=mix(gd(0,s),gd(g,s),ax),b=mix(gd(0,s+.30),gd(g,s+.30),ax);T=normalize(b-a+vec3(0.,-1e-5,0.));vec3 S=gd(2,s)-gd(1,s);S=normalize(S-T*dot(S,T)+vec3(1e-5,0.,0.));vec3 O=cross(S,T);
@@ -174,7 +181,7 @@ export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN 
 export function hairMaterial(U, key = '') {
   const m = new THREE.MeshStandardMaterial({ map: key === 'p' ? fine() : strands(), roughness: .72, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: .8 }); m.name = 'Hair'; if (key === 'p') m.defines = { ...m.defines, HERS: '' };
   m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, U, { uGT: sky.uTime }); if (key === 'p') s.uniforms.uFur = { value: furNoise() };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK + '\nvNormal=normalize(normalMatrix*hairN);vT=normalize(normalMatrix*hairT);vH=vec4(aH.y,aH.z,hairA,aH.w);vNk=dot(position.zy-aR.zy-vec2(.60,1.5),vec2(.72,.69));');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK + '\nvNormal=normalize(normalMatrix*hairN);vT=normalize(normalMatrix*hairT);vH=vec4(aH.y,aH.z,hairA,aH.w);vNk=uZeb>.9&&aH.w>1.5?hairS:dot(position.zy-aR.zy-vec2(.60,1.5),vec2(.72,.69));');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow,uGlow,uZeb,uSd,uGT;\n#ifdef HERS\nuniform float uEnds;varying vec3 vSk;uniform highp sampler3D uFur;\n#endif\nfloat hSh,hTh;float zNeck(float s,float sd){return -42.6-s*58.+.8*sin(s*17.+sd)+.45*sin(s*39.+sd*2.);}')
       .replace('#include <map_fragment>', `vec4 hx=texture2D(map,vMapUv);{
         #ifdef HERS
@@ -203,13 +210,15 @@ export function hairMaterial(U, key = '') {
         #else
         float odd=smoothstep(-.06,.06,fract(vH.y*17.31)*.8+hx.g*.2-1.+uOdd.w);
         #endif
-        if(uZeb>.9&&vH.w<1.5){float d=smoothstep(-.3,.3,sin(zNeck(vNk,uSd))+.06+(vH.x-.55)*.5);c=mix(uRoot,uTip,max(d,smoothstep(.72,1.,vH.x)*.75));odd*=.2;}else if(uZeb>.9)c=mix(uRoot,uTip,smoothstep(.30,.52,vH.x+(hx.g-.5)*.2));c=mix(c,uOdd.rgb,odd*.80);
+        if(uZeb>.9&&vH.w<1.5){float d=smoothstep(-.3,.3,sin(zNeck(vNk,uSd))+.06+(vH.x-.55)*.5);c=mix(uRoot,uTip,max(d,smoothstep(.72,1.,vH.x)*.75));odd*=.2;}else if(uZeb>.9){float tf=smoothstep(.80,1.02,vNk+(vH.y-.5)*.16),bar=smoothstep(-.25,.25,sin(vNk*23.+uSd+sin(vNk*9.+uSd)*.8)+(vH.y-.5)*.5-.1);c=mix(uRoot,uTip,max(bar,tf));odd*=.6*tf;}c=mix(c,uOdd.rgb,odd*.80);
         #ifdef HERS
         /* only the ends: her own blond down to the middle, then the dye. All colours: soft bands down the hair */
         if(uEnds>.5&&uBow<.5)c=mix(vec3(.300,.172,.074)*mix(1.,1.45,vH.x),uTip*mix(.8,1.,hx.g),crop?frost:smoothstep(.44,.66,vH.x+(hx.g-.5)*.22+(vH.y-.5)*.10));
         if(uBow>0.){float hu=fract(crop?.36-vSk.z*4.2+vSk.y*.8+hx.g*.05:vH.y*.10+vH.x*1.05+hx.g*.06-.07);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);rb=mix(vec3(.20),rb*rb,.84)*.78;c=mix(c,rb,uBow*(uEnds>.5?(crop?frost:smoothstep(.42,.62,vH.x+(hx.g-.5)*.2)):1.));}
+        if(uBow<0.){float zs=smoothstep(-.35,.35,sin((crop?vSk.z*120.+vSk.y*50.:vH.x*32.+vH.y*2.6)+hx.g*1.2)+.05);c=mix(c,vec3(.016,.014,.013),zs*min(1.,-uBow*1.35)*(uEnds>.5?(crop?frost:smoothstep(.46,.60,vH.x)):1.));}
         #else
         if(uBow>0.){float hu=fract(vH.y*.92+vH.x*.40);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);c=mix(c,mix(vec3(.20),rb*rb,.86)*.80,uBow);}
+        if(uBow<0.&&uZeb<.9){float zs=smoothstep(-.3,.3,vH.w<1.5||vH.w>4.5?sin(zNeck(vNk,uSd))+.06:sin(vH.x*27.+vH.y*2.4+hx.g)+.05);c=mix(c,vec3(.016,.014,.013),zs*min(1.,-uBow*1.35));}
         #endif
         
         #ifdef HERS

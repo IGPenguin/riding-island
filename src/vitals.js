@@ -180,8 +180,8 @@ export class Vitals {
 
   hurt(dmg, from, opt = {}) {
     const s = this.s, c = this.c, K = s.combat;
-    if ((opt.arrow || opt.bolt) && K?.blocking && (s.items.buckler || 0) > 0 && K.faces(from)) { // it sticks in the wood, not in her
-      K.shove = 1; this.spend(.06); c.sound.thud?.(); c.sound.burst?.(620, .08, .22, 'bandpass', 1.6, 300); c.jolt?.(.08); c.input.rumble?.(.3, 70); return;
+    if ((opt.arrow || opt.bolt) && K?.blocking && (s.items.buckler || s.items.kiteshield || 0) > 0 && K.faces(from)) { // it sticks in the wood, not in her
+      K.shove = 1; this.spend(s.items.kiteshield > 0 ? .03 : .06); c.sound.thud?.(); c.sound.burst?.(620, .08, .22, 'bandpass', 1.6, 300); c.jolt?.(.08); c.input.rumble?.(.3, 70); return;
     }
     if (this.dying || this.invuln > 0 || s.combat?.iframes > 0 || s.rest) return;
     if (dmg > 2) dmg /= 100;

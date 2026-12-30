@@ -273,7 +273,7 @@ export class Haul {
   /** as far as it is pulled, one bed opens after the other */
   till(T, mv) {
     const D = T.D, s = this.s, f = s.farm; D.since = (D.since || 0) + mv; if (D.last && D.last.h < 2 && D.since > .55) { D.last.h = 2; f.dirt(D.last, 9); f.draw(); } if (D.since < 1.12) return; const x = D.x - sin(T.dir) * .1, z = D.z - cos(T.dir) * .1, w = f.why(x, z); if (w || grassAt(x, z) < .25) { if (/^There is a bed/.test(w)) return; D.since = 1.0; return /^There is no room/.test(w) ? 0 : this.now('tillend', w || 'Only sand here. Nothing for a plough.', T.H, 14); }
-    D.since = 0; D.row = (D.row || 0) + 1; const p = D.last = { x, y: height(x, z), z, k: null, g: 0, m: 0, h: 1, s: 0 }; f.P.push(p); f.clear(p); f.dirt(p, 12); f.draw(); s.dirty = true; s.log('bed'); s.flag('bed1'); if (D.row === 4) { this.n4 = 1; s.log('ploughed'); if (this.once('plough4', 'Four beds, and I haven’t bent down once.', T.H, 3600)) s.hbook.write(T.H, 'Ploughed a row, as straight as a dog’s hind leg.'); s.deeds.hit('plough'); }
+    D.since = 0; D.row = (D.row || 0) + 1; const p = D.last = { x, y: height(x, z), z, k: null, g: 0, m: 0, h: 1, s: 0 }; f.P.push(p); f.clear(p); f.dirt(p, 12); f.worms(x, z, .5); f.draw(); s.dirty = true; s.log('bed'); s.flag('bed1'); if (D.row === 4) { this.n4 = 1; s.log('ploughed'); if (this.once('plough4', 'Four beds, and I haven’t bent down once.', T.H, 3600)) s.hbook.write(T.H, 'Ploughed a row, as straight as a dog’s hind leg.'); s.deeds.hit('plough'); }
   }
 
   // ---- things the island has lying about for this ----

@@ -25,7 +25,7 @@ export class Pals {
   /** would like something from her */
   want(P) { return (P.k === 'dog' || P.k === 'cat') && P.o.fed < .3 ? 'food' : P.k === 'goat' && !P.o.kid && !P.o.brushed ? 'brush' : P.k === 'ox' && !this.s.cattle.tame(P.o) && (!P.o.brushed || !(P.o.ate >= 2) && this.s.cattle.food()) ? 'brush' : ''; }
   /** the page is drawn again when one of these changes */
-  sig(P) { const D = P.o; return `${P.k}${D.name}${Math.ceil((D.fed ?? 0) * 6)}${D.mode}${D.sulk > 0}${D.happy > 0}${D.brushed}${D.ate}${D.trust}${D.follow > 60}${!!D.job}${!!D.lead}${this.busy(P)}${!!D.trick}${s_(D)}`; }
+  sig(P) { const D = P.o; return `${P.k}${D.name}${Math.ceil((D.fed ?? 0) * 6)}${D.mode}${D.sulk > 0}${D.happy > 0}${D.brushed}${D.ate}${D.trust}${D.follow > 60}${!!D.job}${!!D.lead}${this.busy(P)}${!!D.trick}${s_(D)}${D.band}`; }
   busy(P) { const s = this.s, o = P.k === 'dog' ? s.dogs.on : P.k === 'cat' ? s.cats.on : null; return !!o || s.busy > 0; }
   /** what stands on it, top to bottom */
   page(P, C) {
@@ -48,7 +48,7 @@ export class Pals {
   supper(D) { return D.fed > .7 ? 'full' : D.fed > .3 ? 'could eat' : 'hungry'; }
   dog(P, C, w, li) {
     const s = this.s, D = P.o, he = D.sex === 'f' ? 'she' : 'he', go = k => { s.closePanel(); s.call.pick(k, D); }; li('Breed', s.dogs.kind(D)); li('Skill', D.age < 2 ? 'Too small to say' : s.knack?.of(D)); li('Age', cap(D.sex === 'f' ? 'she’s ' : 'he’s ') + AGE[D.age]); li('Family', cap(this.folk(D, s.dogs.L) || ' ').trim()); li('Hunger', cap(this.supper(D)));
-    return [D.sulk > 0 ? 'isn’t talking to me' : D.fed < .3 ? 'looks at my bag' : D.job ? 'is working' : D.mode === 'guard' ? 'keeps watch here' : D.happy > 0 ? `is glad ${he} found me` : 'would like to know what’s next', [this.stroke(P, C), this.meal(P, C, w)],
+    return [D.sulk > 0 ? 'isn’t talking to me' : D.fed < .3 ? 'looks at my bag' : D.job ? 'is working' : D.mode === 'guard' ? 'keeps watch here' : D.happy > 0 ? `is glad ${he} found me` : 'would like to know what’s next', [this.stroke(P, C), this.meal(P, C, w), s.bands?.tile(P, C)].filter(Boolean),
       D.age > 0 ? [...(D.mode === 'guard' ? ['heel'] : ['guard']), ...(s.knack?.calls(D) || [])].map(k => C.tile(DO[k][1], ORDER[k] || DO[k][0], '', () => go(k))) : null];
   }
   cat(P, C, w, li) {
@@ -60,7 +60,7 @@ export class Pals {
     return [g.lead ? 'is on my rope' : g.follow > 0 ? 'comes along' : 'chews and thinks', [
       C.tile(C.icon(gf || 'grass'), 'Feed', gf ? { berry: 'berries', blueberry: 'berries', tomato: 'a tomato' }[gf] || 'grass' : 'needs grass', this.free(P, () => { if (!(s.items[gf] > 0)) return; s.items[gf]--; s.busy = .5; c.sound.munch(); s.log('fedg'); g.follow = 90; joy(); }), gf ? '' : 'no', s.items[gf]),
       !g.kid && C.tile(C.icon('fur'), 'Brush', g.brushed ? 'done today' : '2 fur', this.free(P, () => { if (g.brushed) return; g.brushed = true; s.busy = .5; s.add('fur', 2); s.log('fur', 2); c.sound.rustle(); joy(); }), g.brushed ? 'no' : 'want'),
-      s.items.lasso > 0 && !g.lead ? C.tile(DO.heel[1], 'Lead', 'on the rope', () => { s.closePanel(); if (s.leads.take(g)) c.sound.bleat(g.kid, .5); }) : C.tile(DO.heel[1], 'Follow', '', () => { g.follow = 90; joy(); }, g.follow > 60 ? 'no' : '')]];
+      s.items.lasso > 0 && !g.lead ? C.tile(DO.heel[1], 'Lead', 'on the rope', () => { s.closePanel(); if (s.leads.take(g)) c.sound.bleat(g.kid, .5); }) : C.tile(DO.heel[1], 'Follow', '', () => { g.follow = 90; joy(); }, g.follow > 60 ? 'no' : ''), s.bands?.tile(P, C)]];
   }
   ox(P, C, w, li) { return this.s.cattle.page(P, C, li, f => this.free(P, f)); }
   hen(P, C, w, li) {
