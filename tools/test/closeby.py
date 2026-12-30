@@ -19,6 +19,8 @@ def chicks(g):
 def shovel(g):
     r=g.evaluate("""()=>{const G=__game,S=G.surv,F=S.farm,R=G.rider,o=[],w=F.worms;let k=0;F.worms=()=>k++;const run=f=>{k=0;S.busy=0;f();for(let i=0;i<120;i++)G.step(1/30);return k};S.tool='shovel';S.items.shovel=1;const d={x:R.pos.x+1,z:R.pos.z};F.D.push(d);const a=S.items.dung|0;o.push(run(()=>F.scoop(d)),(S.items.dung|0)-a);o.push(run(()=>S.spade(R.pos.x+1,R.pos.z,()=>{})));F.worms=w;return o}""")
     ok('worms come out of the ground, not out of the muck',r==[0,1,1],r)
+def notch(g):
+    r=g.evaluate("""async()=>{const {below}=await import('./src/screen.js');return [below(47,true,true),below(50,true,true),below(59,true,true),below(20,true,true),below(47,true,false),below(0,false,true),getComputedStyle(document.documentElement).getPropertyValue('--t').trim()]}"""); ok('only an app on an iPhone with a notch, held upright, moves down',r[:6]==[24,24,0,0,0,0] and r[6]=='0px',r)
 def signs(g):
     r=g.evaluate("""()=>{const G=__game,S=G.surv,C=S.care,A=S.c.animals(),h=()=>C.el.querySelector('h2').textContent,o=[],R=G.rider.pos;S.busy=0;S.closePanel();C.H=LU;C.P=null;C.draw();o.push(h());const D=S.dogs.add({sex:'m',g:S.dogs.genes(),age:3,tame:1,trust:3,fed:1,name:'Rufus',x:R.x+1,z:R.z})||S.dogs.mine.at(-1);for(const P of [{k:'dog',o:D},{k:'goat',o:A.goats.find(g=>g.sex==='f'&&!g.kid)},{k:'ox',o:S.plains.oxen.find(q=>q.sex==='m')},{k:'hen',o:S.hens.make(1,R.x,R.z,{tame:1,name:'Berta'})}]){C.P=P;C.draw();o.push(h())}C.P=null;C.H=null;S.hens.L.pop();S.dogs.drop(D);S.call.H=LU;S.call.L=[LU];S.call.draw();o.push(S.call.el.querySelector('.who').textContent);S.call.shut();return o}""")
     ok('the sign stands on every page',len(r)==6 and r[0].startswith('Luna ♀') and 'Rufus ♂' in r[1] and '♀' in r[2] and '♂' in r[3] and 'Berta ♀' in r[4] and '♀' in r[5],r)
@@ -28,5 +30,5 @@ def nature(g):
     r=g.evaluate("""async()=>{const {topple}=await import('./src/topple.js'),run=(rv,y,tall)=>{const b={p:{x:0,y,z:0},rv,dead:.01,fall:-1},L=[];for(let i=0;i<60;i++){b.dead+=1/30;if(b.rv){b.rv.vy-=14/30;b.p.y+=b.rv.vy/30;if(b.p.y<=.1){b.p.y=.1;b.rv=null}}L.push(topple(b,.1,1/30,tall))}return [L[0],L[9],L.at(-1),Math.max(...L.map((v,i)=>i?Math.abs(v-L[i-1]):0)),b.p.y].map(v=>+v.toFixed(2))};return [run(null,0,1.1),run(null,.5,.4),run({vy:1},4,.4)]}""")
     q=g.evaluate("""async()=>{const {onSight,firstSight}=await import('./src/firstsight.js'),c={...__game.surv.c,playing:()=>true,toast(){},combo:()=>null},m=c.me(),o={pos:{x:m.x+300,z:m.z}};onSight(o,'grown');onSight(o,'grown');const a=firstSight(c,.1);o.pos.x=m.x+3;const b=firstSight(c,.1);return [a,b,firstSight(c,40)||firstSight(c,.1)]}"""); ok('news of an animal waits until she sees it, and comes once',q==[None,'grown',None],q)
     ok('a body tips over, it does not snap',all(abs(q[0])<.25 and q[2]==-1.5 and q[3]<.5 and abs(q[4]-.1)<.02 for q in r),r)
-def both(g): go(g); signs(g); learn(g); chicks(g); shovel(g); nature(g)
+def both(g): go(g); notch(g); signs(g); learn(g); chicks(g); shovel(g); nature(g)
 run(both,390,664); done()

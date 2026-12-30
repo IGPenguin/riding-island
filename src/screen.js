@@ -18,10 +18,14 @@ export const high = () => innerHeight;
 }
 /** for the speed test: every height the browser knows, and the one that is really drawn */
 export const sizes = () => { const q = getComputedStyle(document.documentElement), n = k => parseInt(q.getPropertyValue(k)) || 0; return `${standalone() ? 'app' : 'browser'} · high: screen ${screen.height}, inner ${innerHeight}, visual ${Math.round(visualViewport?.height || 0)}, client ${document.documentElement.clientHeight}, used ${$('view').clientHeight} · safe ${n('--t')}/${n('--b')}`; };
+/** since iOS 26 an app on the home screen is blurred under the status bar, some 15 px further down than a notch (44 to 50 px) says, and no page can switch
+ * that off: everything moves below it. With a Dynamic Island (59 px and more) it is clear already */
+export const below = (inset, upright, app) => app && upright && inset >= 40 && inset <= 54 ? 24 : 0;
 /** Chrome, Firefox and Edge on the iPhone already keep the page clear of the notch, but still report it: without this, everything moves in twice */
 export function edges() {
   document.documentElement.dataset.notch = (window.orientation ?? window.screen.orientation?.angle) === -90 || window.screen.orientation?.angle === 270 ? 'r' : 'l';
   const app = /CriOS|FxiOS|EdgiOS|GSA\/|DuckDuckGo/.test(navigator.userAgent) && !standalone(), side = app && innerWidth > innerHeight; for (const k of ['--l', '--r']) side ? root.setProperty(k, '0px') : root.removeProperty(k); side ? root.setProperty('--b', 'min(8px, env(safe-area-inset-bottom, 0px))') : root.removeProperty('--b');
+  const e = document.createElement('i'); e.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)'; document.body.append(e); const t = below(e.offsetHeight, innerHeight > innerWidth, standalone()); e.remove(); t ? root.setProperty('--t', `calc(env(safe-area-inset-top, 0px) + ${t}px)`) : root.removeProperty('--t');
 }
 /** the button in the settings: a real switch where the browser has one, a short explanation on the iPhone */
 export function fullButton(toast) {
