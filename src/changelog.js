@@ -1,7 +1,7 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
-  ['v0.38.3', '30 Dec 2026', 'IGPenguin', 'A clear compass', [
+  ['v0.38.4', '30 Dec 2026', 'IGPenguin', 'A clear compass', [
     'On an iPhone with a notch the compass is no longer blurred by the system',
   ]],
   ['v0.38.2', '30 Dec 2026', 'IGPenguin', 'He or she', [
