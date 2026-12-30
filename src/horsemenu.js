@@ -8,7 +8,7 @@ import { MILD, slide } from './dye.js';
 import { GEAR } from './care.js';
 import { BARDING } from './barding.js';
 import { FINERY, BURIED, PLACES, iconOf, has, put, strip } from './finery.js';
-import { TOGS, TOG_ITEMS } from './togs.js';
+import { TOGS, TOG_ITEMS, HANGS } from './togs.js';
 import { MELEE_EQ, RANGED_EQ, EQUIP_INFO } from './wardrobe.js';
 import { ICON } from './icons.js';
 import { hearts } from './bond.js';
@@ -37,6 +37,7 @@ const I = {
   t2: P('M9.500 3h5M9.500 3C8 7 8 11 8 15h8c0-4 0-8-1.500-12M11 15V5M13.500 15V5'),
   t3: P('M10 2c-4 5-5 12-4 18M12 2c-1 5-2 12 0 18M14 2c3 5 4 12 3.500 18M10 2h4M3 22h18'),
 };
+const TOG_RING = P('M12 2v6M8.500 4l3.500 4 3.500-4M12 8c-4.500 1.500-6.500 5-6 9.500h12c.5-4.500-1.500-8-6-9.500zM5 17.500h14v3H5z');
 const SLOTS = [
   ['head', 'Head'], ['mane', 'Mane'], ['garland', 'Garland'], ['barding', 'Armour'], ['collar', 'Breast collar'],
   ['saddle', 'Saddle'], ['bag', 'Saddlebags'], ['cloth', 'Blanket'], ['bloom', 'Mane flowers'], ['tail', 'Tail'],
@@ -326,8 +327,8 @@ export class HorseMenu {
   }
   /** a piece from togs.js: on or off, and one line about what it does */
   tog(H, id) {
-    const g = this.s.togs, q = TOGS[id], on = H.tk?.[q.at] === q.n, have = on || g.has(id), bare = id === 'hlantern' && !H.tk?.s;
-    return this.row(svg(TOG_ITEMS[id][1]).replace('<svg', '<svg class="i"'), q.name, bare ? 'It hangs from the saddle. That comes first.' : have ? q.say : q.from, on, !have || bare, () => { g.put(H, id, !on); this.draw(); });
+    const g = this.s.togs, q = TOGS[id], on = H.tk?.[q.at] === q.n, have = on || g.has(id), bare = HANGS.has(q.at) && !H.tk?.s;
+    return this.row(svg(TOG_ITEMS[id][1]).replace('<svg', '<svg class="i"'), q.name, bare ? q.at === 'st' ? 'They hang from the saddle. That comes first.' : 'It hangs from the saddle. That comes first.' : have ? q.say : q.from, on, !have || bare, () => { g.put(H, id, !on); this.draw(); });
   }
   more(id) {
     const m = this.E('button', 'more', 'Make tack');
@@ -357,6 +358,9 @@ export class HorseMenu {
         this.row(ic(I.none), 'Bareback', 'Just the coat and my knees.', !T.s, false, () => { if (T.s) this.putPiece(H, 's', 'saddle', false); this.draw(); }),
         this.row(ic(I.saddle), 'Western saddle', T.s || have ? this.fx(['Gallop speed', 'Camp pack']) : s.items.oldsaddle ? 'Eva’s old one needs mending first.' : s.done.mended ? 'I have none. Wood, hide and horsehair.' : 'None yet. There may be one in that old house inland.', !!T.s, !T.s && !have, () => { if (T.s) this.putPiece(H, 's', 'saddle', false); else if (have) this.putPiece(H, 's', 'saddle', true); else s.care.lack('saddle'); this.draw(); }),
         this.tog(H, 'hlantern'),
+        this.E('p', 'hint', 'Stirrups'),
+        this.row(ic(TOG_RING), 'Leather rings', T.s ? 'They came with the saddle. Nothing wrong with them.' : 'They come with the saddle.', !!T.s && !T.st, !T.s, () => { if (T.s && T.st) s.togs.ring(H); this.draw(); }),
+        ...['pegs', 'hoods', 'blocks'].map(id => this.tog(H, id)),
         this.more(s.items.oldsaddle ? 'mend' : 'saddle'),
       ];
     }

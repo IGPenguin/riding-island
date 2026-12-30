@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { furNoise, lamp } from './hair.js';
 import { BUMP, kitMat } from './dress.js';
+import { treadShape } from './stirrups.js';
 const V = THREE.Vector3, { sin, cos, min, max, abs, PI, hypot, exp } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 
 let SKIN = null;
@@ -87,20 +88,22 @@ function seat() {
   return SEAT = S.geo();
 }
 /** fender and stirrup, hanging from (0, 0, 0) down to the tread at y = -.50 */
-function stirrup() {
-  if (STIR) return STIR; const S = new Sheets(), w = v => .024 + .036 * ss(.05, .32, v) - .040 * ss(.55, .82, v);
+const stirrup = () => STIR ??= ringOn(new Sheets()).geo();
+export function ringOn(S) {
+  const w = v => .024 + .036 * ss(.05, .32, v) - .040 * ss(.55, .82, v);
   S.add(8, 16, (u, v) => { const x = u * 2 - 1, y = -.02 - v * .375; return [.004 + .010 * sin(v * PI) - .012 * x * x, y, x * w(v)]; }, (u, v) => { const e = abs(u * 2 - 1); return sh(LEA, e > .8 ? .55 : 1.25 + .3 * sin(v * 9)); }); S.add(8, 16, (u, v) => { const x = 1 - u * 2, y = -.02 - v * .375; return [-.002 + .010 * sin(v * PI) - .012 * x * x, y, x * w(v)]; }, sh(LEA, .8));
   S.add(4, 2, (u, v) => [(u - .5) * .010, -.385 - v * .035, 0 + (v - .5) * 0 + (u < .5 ? -.013 : .013)], sh(DARK, 1.2));
   const loop = v => { const a = v * 6.2832; return [sin(a) * .060 * (1 - .18 * max(0, cos(a))), -.462 + cos(a) * .054 * (cos(a) < 0 ? .72 : 1)]; }; S.add(8, 30, (u, v) => { const a = u * 6.2832, [cx, cy] = loop(v), d = sin(v * 6.2832), c = cos(v * 6.2832), wd = .011 + .016 * ss(.2, -.6, c); return [cx + d * cos(a) * .0062, cy + c * cos(a) * .0062, sin(a) * wd]; }, (u, v) => cos(v * 6.2832) < -.55 ? sh([.20, .13, .075], .9, 0) : sh(WORN, .95), true);
-  return STIR = S.geo();
+  return S;
 }
 /** everything for one horse. Returns the saddle group (placed by the horse) and its stirrups */
 export function saddle() {
   const G = new THREE.Group(), mat = SEAT_MAT ??= kitMat(), m = new THREE.Mesh(seat(), mat); m.castShadow = m.receiveShadow = true; G.add(m);
-  const hang = [-1, 1].map(s => { const p = new THREE.Group(), k = new THREE.Mesh(stirrup(), mat), f = new THREE.Group(); k.castShadow = k.receiveShadow = true; p.position.set(s * .268, 1.548, .095); p.rotation.z = s * .165; k.scale.x = s; f.position.set(s * .004, -.500, 0); p.add(k, f); G.add(p); p.foot = f; return p; }); return { group: G, hang, stirrups: hang.map(p => p.foot) };
+  const hang = [-1, 1].map(s => { const p = new THREE.Group(), k = new THREE.Mesh(stirrup(), mat), f = new THREE.Group(); k.castShadow = k.receiveShadow = true; p.position.set(s * .268, 1.548, .095); p.rotation.z = s * .165; k.scale.x = s; f.position.set(s * .004, -.500, 0); p.add(k, f); G.add(p); p.foot = f; p.tread = k => { p.children[0].geometry = treadShape(k, stirrup()); }; return p; }); return { group: G, hang, stirrups: hang.map(p => p.foot) };
 }
 let SEAT_MAT = null;
 
+export { Sheets };
 const BRASS = [.58, .44, .16, 2], CREAM = [.50, .42, .30, 0];
 /** half of the horse's round behind the saddle: from the spine down over the flank, and how much narrower it is further forward */
 const FLANK = [[0, 1.650], [.050, 1.648], [.100, 1.638], [.150, 1.612], [.205, 1.572], [.255, 1.528], [.292, 1.460], [.313, 1.400], [.328, 1.340], [.337, 1.280], [.339, 1.220], [.337, 1.160]], FAR = FLANK.reduce((a, p, i) => { a.push(i ? a[i - 1] + hypot(p[0] - FLANK[i - 1][0], p[1] - FLANK[i - 1][1]) : 0); return a; }, []), wide = z => .86 + .14 * ss(-.28, -.46, z) + .05 * ss(-.44, -.60, z);

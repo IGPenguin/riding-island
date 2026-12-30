@@ -62,7 +62,7 @@ export class Horse {
     this.lods = [this.coat, this.hair].map((m, i) => { const as = I => { const g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(INDEX.get(I) || INDEX.set(I, new THREE.BufferAttribute(I, 1)).get(I)); return g; }; return [m, m.geometry, as(lod[i]), lod[i + 2] ? as(lod[i + 2]) : m.geometry, as(lod[i + 4])]; });
     { const ball = this.ball = new THREE.Sphere(this.root.position, 3.1); this.root.traverse(m => { if (m.isMesh) { m.userData.ball = ball; m.frustumCulled = true; } }); } /* one question for all its parts: is this horse in the picture, or in the box of the shadows */
     this.bagWep = Array.isArray(bw) ? { weapon: bw[0] || null, ranged: bw[1] || null } : { weapon: null, ranged: null };
-    this.motion = new Motion(this.bone, gltf); this.grow(age); if (tacked) this.tack(Array.isArray(tk) ? { c: tk[0], b: tk[1], s: tk[2], k: tk[3], ar: tk[4] || 0, sb: tk[5] || 0, fm: tk[6] || 0, fs: tk[7] || 0, fb: tk[8] || 0, fl: tk[9] || 0, fy: tk[10] || 0, rg: tk[11] || 0, ln: tk[12] || 0 } : { c: cl, b: 1, s: 1, k: 1, ar: 0, sb: 0 }); /* horses from before the tack had to be earned keep what they wore */
+    this.motion = new Motion(this.bone, gltf); this.grow(age); if (tacked) this.tack(Array.isArray(tk) ? { c: tk[0], b: tk[1], s: tk[2], k: tk[3], ar: tk[4] || 0, sb: tk[5] || 0, fm: tk[6] || 0, fs: tk[7] || 0, fb: tk[8] || 0, fl: tk[9] || 0, fy: tk[10] || 0, rg: tk[11] || 0, ln: tk[12] || 0, st: tk[13] || 0 } : { c: cl, b: 1, s: 1, k: 1, ar: 0, sb: 0 }); /* horses from before the tack had to be earned keep what they wore */
     if (tacked && Array.isArray(hi)) for (const k of hi) if (Object.hasOwn(this.tk, k)) this.hideTack(k, true);
   }
   /** foals are smaller, longer in the leg and rounder in the head; greys are born dark and turn white */
@@ -162,13 +162,14 @@ export class Horse {
   setCloth(i) { if (i < 0) return this.tk && this.tack({ c: -1 }); this.cloth = i; if (this.tk && this.tk.c !== i) return this.tack({ c: i }); const c = CLOTHS[i] || CLOTHS[0]; this.uCa.value.set(c[1]); this.uCb.value.set(c[2]); }
   /** blanket, skirts, straps and bridle move with her skin; the saddle sits on her back and its stirrups swing */
   tack(T) {
-    this.tame = true; const was = this.tk; this.tk = { c: -1, b: 0, s: 0, k: 0, ar: 0, sb: 0, fm: 0, fs: 0, fb: 0, fl: 0, fy: 0, rg: 0, ln: 0, ...this.tk, ...T }; this.gear();
+    this.tame = true; const was = this.tk; this.tk = { c: -1, b: 0, s: 0, k: 0, ar: 0, sb: 0, fm: 0, fs: 0, fb: 0, fl: 0, fy: 0, rg: 0, ln: 0, st: 0, ...this.tk, ...T }; this.gear();
     for (const k in T) if (was && T[k] !== was[k]) delete this.hid[k]; /* a new piece is seen */ this.showTack();
   }
   /** a hidden piece does its work all the same: tk is what it wears, seen is what the eye gets */
   hideTack(k, on) { if (on) this.hid[k] = 1; else delete this.hid[k]; this.showTack(); }
   showTack() {
     const K = this.seen = { ...this.tk }; for (const k in this.hid) K[k] = k === 'c' ? -1 : 0; if (!K.s) K.k = K.sb = K.ln = 0;
+    for (const p of this.hangG || []) p.tread(K.st || 0);
     this.uTk.value.set(K.fs || K.rg ? .3 : K.c >= 0 ? 1 : K.ar ? .3 : 0, K.s ? 1 : 0, K.b === 2 ? 3 : K.b ? 2 : 1, K.k ? 1 : 0); if (K.c >= 0) this.setCloth(K.c);
     this.saddle = K.s ? this.saddleG : null; this.hang = K.s ? this.hangG : null; this.stirrups = K.s ? this.stirG : null; this.saddleG.visible = !!K.s; this.bits.visible = !!K.b; for (const r of this.bits.children) r.visible = r.userData.b === K.b; this.knot.visible = !K.b; this.reins.material = K.b ? this.leather : this.hemp; this.reinR = K.b ? [.0035, .0085] : [.0088, .0088];
     if (this.saddleBagG) this.saddleBagG.visible = !!(K.s && K.sb);

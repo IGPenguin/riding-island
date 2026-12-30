@@ -6,6 +6,7 @@ import { level } from './bond.js';
 import { nature } from './nature.js';
 import { bodyOf } from './body.js';
 import { isZebra } from './zebra.js';
+import { TREADS } from './stirrups.js';
 const { sin, cos, min, max, hypot, atan2, abs, PI } = Math, clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
 /** WARN: from here on it says so. STAY: below this she keeps her seat. PUSH: seconds of hard riding after the warning. REST: seconds until the next one */
 export const WARN = .50, STAY = .36, PUSH = 2.2, REST = 240;
@@ -47,7 +48,9 @@ export class Buckoff {
   land(q) {
     const s = this.s, c = this.c, H = q.H, [now, y] = this.bad(H), x = clamp(max(q.x || 0, now, q.x ? 0 : .6), 0, 1), why = q.why || y; this.fear = 0; this.cool = REST; H.warn = 0; H.led = 0;
     if (x * (1 - 2 * s.ward.k('seat')) < STAY) { H.sour = .35; s.body.halt = 1.2; c.input.toggleGallop = false; s.body.say('Still up here. I’d like to say I meant that.', H, 3600); return; }
-    const k = clamp((x - .45) / .5, 0, 1); H.sour = .2; H.huff = why === 'fright' ? 0 : 1; const me = c.me(), from = { x: me.x, z: me.z }; this.pain = { t: .66, dmg: lerp(.10, .25, k), from: { x: me.x - sin(H.yaw), z: me.z - cos(H.yaw) } }; c.throwOff(); this.bolt(H, lerp(5, 60, k * k), from); c.sound.whinny(.9);
+    const k = clamp((x - .45) / .5, 0, 1); H.sour = .2; H.huff = why === 'fright' ? 0 : 1; const me = c.me(), from = { x: me.x, z: me.z }; this.pain = { t: .66, dmg: lerp(.10, .25, k), from: { x: me.x - sin(H.yaw), z: me.z - cos(H.yaw) } };
+    const soft = H.tk?.s && TREADS[H.tk.st]?.fall; if (soft) { this.pain.dmg *= soft; if (!s.flags.pegfall) { s.flag('pegfall'); setTimeout(() => c.playing() && s.body.say('My boots were out of the pegs before I knew it. It could have been worse.', H, 3600), 6500); } }
+    c.throwOff(); this.bolt(H, lerp(5, 60, k * k), from); c.sound.whinny(.9);
     s.log('thrown'); if (H.huff) s.log('huff', H.name); s.hbook.write(H, FELL[why][1]); s.dirty = true; setTimeout(() => c.playing() && s.body.say(FELL[why][0], H, 4200), 1500); setTimeout(() => { if (H.huff > .5) s.body.say('Food, a hand, the brush. Or we walk home. I’m not getting up there now.', H, 5600); else if (!H.ridden) s.body.say('NAME has stopped, over there, and is looking back. I could whistle.', H, 4200); }, 8000);
   }
   /** never the last of her */

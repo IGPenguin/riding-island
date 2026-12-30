@@ -231,7 +231,7 @@ export class Wardrobe {
   /** does she have something on her head that wind and horses can take? */
   get hatted() { const h = this.w.head; return HATS.has(h) && this.own(h); }
   /** all she wears together: 0 for nothing special. Never more than a quarter, up or down */
-  k(does) { return (this.sum[does] || 0) + (this.s.potions?.k(does) || 0); }
+  k(does) { return (this.sum[does] || 0) + (this.s.potions?.k(does) || 0) + (this.s.togs?.tread(does) || 0); }
   add() { const S = this.sum = {}, w = this.w; for (const [slot] of SLOTS) { const f = WEAR[w[slot]]?.[5]; for (const q in f) S[q] = (S[q] || 0) + f[q]; } for (const q in BARE) if (!w[q] && !(q === 'legs' && WHOLE.has(w.top))) S.swim = (S.swim || 0) + BARE[q]; if (!w.feet) S.foot = (S.foot || 0) - .08; for (const q in S) S[q] = max(-.25, min(q === 'def' ? .55 : .25, S[q])); }
   put(id) {
     if (EQUIP_INFO[id]) { const slot = EQUIP_INFO[id][0]; this.w[slot] = id; this.s.tool = id; this.s.dirty = true; return; }

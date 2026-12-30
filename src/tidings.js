@@ -6,11 +6,17 @@ export class Tidings {
   constructor(s) { this.s = s; this.t = 0; this.dug = -1; }
   get c() { return this.s.c; }
   update(dt) {
-    if ((this.t -= dt) > 0) return; this.t = .5; const s = this.s, P = s.pirates; if (!P || !this.c.playing() || s.rest) return; const r = P.raid, me = this.c.me();
+    if ((this.t -= dt) > 0) return; this.t = .5; this.drums();
+    const s = this.s, P = s.pirates; if (!P || !this.c.playing() || s.rest) return; const r = P.raid, me = this.c.me();
     if (r !== this.r) { if (this.r) this.over(this.r); this.r = r; this.quiet = 0; this.near = 0; this.cried = this.reared = false; }
     const n = P.treasures.filter(m => m.dug).length; if (this.dug >= 0 && n > this.dug) s.log('hoard'); this.dug = n; if (!r) return;
     this.last = r.crew.map(p => p.state); if (r.wary || r.fought) this.quiet = -1; else if (this.quiet >= 0 && /march|bury|camp/.test(r.phase) && r.crew.some(p => hyp(p.pos.x - me.x, p.pos.z - me.z) < 42)) this.near += .5;
     this.bird(r, me); if (r.alarm) this.horses(r); const p = P.all().find(p => p.carried || p.stowedOn); if (p && s.seen.volcano && !s.flags.heavy) { s.flag('heavy'); this.c.think?.('Heavy. And the mountain has been smoking all day, as if it were waiting for something.', 5000); }
+  }
+  /** nothing before she knows of them, more the closer they are, and silence once they sail away or nobody of them stands */
+  drums() {
+    const s = this.s, r = s.pirates?.raid, me = this.c.me(), L = r?.crew.filter(p => !down(p)) || []; let k = 0; if (r?.noticed && r.phase !== 'out' && L.length && this.c.playing() && !s.rest) { const d = Math.min(...L.map(p => p.onBoat ? hyp(r.bx - me.x, r.bz - me.z) : hyp(p.pos.x - me.x, p.pos.z - me.z))); k = Math.min(1, Math.max(0, (400 - d) / 260)) * (r.alarm ? 1 : r.phase === 'sail' ? .7 : .5); }
+    this.c.sound.raid?.(k < .04 ? 0 : k, !!r?.alarm);
   }
   /** it sits high and looks far */
   bird(r, me) {

@@ -2,6 +2,7 @@
 // Each does what it would do for a real horse, the bad side too. How it looks: rugs.js.
 import * as THREE from 'three';
 import { fresh } from './island.js';
+import { TREADS } from './stirrups.js';
 import { bodyOf } from './body.js';
 import { FINERY, put as fine } from './finery.js';
 import { saddleLamp } from './rugs.js';
@@ -12,18 +13,26 @@ export const TOGS = {
   rainrug: { at: 'rg', n: 1, name: 'Rain rug', say: 'Dry, clean and in a good mood in the rain. Too warm in the sun.', from: 'I have none. Sailcloth, coconut fat, horsehair.', need: { cloth: 3, coconut: 2, hair: 2 }, note: 'Waxed sailcloth. Rain runs off' },
   furrug: { at: 'rg', n: 2, name: 'Fur blanket', say: 'From the ears to the tail. Warm nights, a good rest. Much too warm for the sun or a gallop.', from: 'I have none. A lot of fur, and sailcloth.', need: { fur: 8, cloth: 2, hair: 2 }, note: 'Ears to tail, for cold nights' },
   hlantern: { at: 'ln', n: 1, name: 'Saddle lantern', say: 'Light for a night ride, and both hands free.', from: 'I have none. Thin hide, wood, coconut fat.', need: { hide: 1, wood: 1, coconut: 1 }, note: 'Hangs from the saddle. Both hands free' },
+  pegs: { at: 'st', n: 1, name: 'Foot pegs', say: 'My boots are out at once, so a fall hurts less. Not much to hold on to in a buck.', from: 'I have none. A log and horsehair.', need: { wood: 1, hair: 2 }, note: 'Two ropes and a peg, to stand on' },
+  hoods: { at: 'st', n: 2, name: 'Hooded stirrups', say: 'Boots sit firm and safe under thick hide. Heavy, though, and it shows over a jump.', from: 'I have none. Hide, a good piece of it.', need: { hide: 2, hair: 1 }, note: 'Hide over the toes. A firm seat' },
+  blocks: { at: 'st', n: 3, name: 'Carved stirrups', say: 'Broad enough to stand on for a steady shot, and pretty. As heavy as they look.', from: 'I have none. Two logs, hide, patience.', need: { wood: 2, hide: 1 }, note: 'Broad wood with a rose. Steady for the bow' },
   sidepull: { at: 'b', n: 2, name: 'Side-pull bridle', say: 'No bit, so trust grows faster. Turns and stops a little softer.', from: 'I have none. Hide and horsehair.', need: { hide: 1, hair: 3 }, note: 'A bridle without a bit. Kinder, less sharp' },
 };
 const ICO = {
   flymask: P('M7 8 5.500 2.500 10 6h4l4.500-3.500L17 8l-2 11c-1.500 2-4.500 2-6 0zM9 6.500l6 8M15 6.500l-6 8M7.500 10.500l6 7M16.500 10.500l-6 7') + '<circle cx="8.500" cy="10.500" r="1.300"/><circle cx="15.500" cy="10.500" r="1.300"/>',
   rainrug: P('M4 10c5-2.500 11-2.500 16 0l1 8.500c-2.500 1-4.700 1.300-6.700 1.400L12 17l-2.300 2.900c-2-.1-4.200-.4-6.700-1.400zM12 8.200V17M8.500 2 7 5.200M13 1.800l-1.500 3.200M17.500 2 16 5.200'), furrug: P('M3 21v-9c3-3 8-2 11-4l3.500-5L21 6l-3 8v7zM14 8l4 6M6 12.500l1 2M10 11.500l1 2M6 17l1 2M10.500 16l1 2M15 16l1 2M17 6l1.500 1.500'),
   hlantern: P('M9 7.500h6l1.500 3v8.500l-1.500 2H9l-1.500-2v-8.500zM7.500 10.500h9M7.500 19h9M12 7.500V4M12 4a1.800 1.800 0 1 1 1.700-1.200M12 12.500c1.500 1.800 1.800 2.600 1.800 3.300a1.800 1.800 0 0 1-3.600 0c0-.7.300-1.500 1.800-3.300z'),
+  pegs: P('M12 2v5M12 7c-4 1-6 3-6 6v5M12 7c4 1 6 3 6 6v5') + '<rect x="3" y="17.500" width="18" height="3.500" rx="1.700"/>',
+  hoods: P('M12 2v5M7 9c3-2.500 7-2.500 10 0l3.500 8c.5 2.500-1.500 4-4 4h-9c-2.500 0-4.500-1.500-4-4zM7 9l-2.700 6M17 9l2.700 6M5.500 14.500c4 1.500 9 1.500 13 0') + '<circle cx="12" cy="18" r="1.200"/>',
+  blocks: P('M12 2v3.500M5 20.500V13c0-9 14-9 14 0v7.500zM8.500 17v-4c0-4 7-4 7 0v4zM5 17h14') + '<circle cx="12" cy="18.800" r=".8"/><circle cx="6.700" cy="13" r=".7"/><circle cx="17.300" cy="13" r=".7"/>',
   sidepull: P('M7 3c4-1.500 7 0 8 3l3 9c.6 2-1 4-3 3.500L8 16M7 3 5.500 9 8 16M6 8l9-1.500M7.300 13.700l9-3M7.700 15.200l9.200-3.100') + '<circle cx="12.500" cy="13" r="1.700"/>' + P('M12 14.700c-1.500 4-4 5.500-7.500 5.500'),
 };
 const IDS = Object.keys(TOGS);
+/** these hang from the saddle and come off with it */
+export const HANGS = new Set(['ln', 'st']);
 export const TOG_ITEMS = Object.fromEntries(IDS.map(k => [k, [TOGS[k].name, ICO[k]]]));
 export const TOG_NOTES = Object.fromEntries(IDS.map(k => [k, TOGS[k].say + ' It goes on from the horse’s own page.']));
-export const TOG_MAKE = IDS.map(id => ({ id, g: 'Horse', n: 1, need: TOGS[id].need, note: TOGS[id].note, ...(id === 'hlantern' ? { when: s => !!s.done.mended } : {}) }));
+export const TOG_MAKE = IDS.map(id => ({ id, g: 'Horse', n: 1, need: TOGS[id].need, note: TOGS[id].note, ...(HANGS.has(TOGS[id].at) ? { when: s => !!s.done.mended } : {}) }));
 /** how the side-pull compares: with a bit 1.06 and 1.10, with the halter .90 and .74 (main.js) */
 export const SOFT = { turn: .98, brake: .92, trust: 1.3, sour: .8 };
 export const NIGHT = .5;
@@ -50,10 +59,10 @@ export class Togs {
   put(H, id, on) {
     const s = this.s, c = this.c, q = TOGS[id], T = H.tk; if (H.age < 3 || !T || wears(H, id) === !!on) return false;
     if (!on) { this.back(id); H.tack({ [q.at]: 0 }); c.sound.rustle(); return this.done(H); }
-    if (q.at === 'ln' && !T.s) { c.note('It hangs from the saddle. That comes first.', 2600); return false; } if (!this.has(id)) { this.lack(id); return false; }
+    if (HANGS.has(q.at) && !T.s) { c.note(q.at === 'st' ? 'They hang from the saddle. That comes first.' : 'It hangs from the saddle. That comes first.', 2600); return false; } if (!this.has(id)) { this.lack(id); return false; }
     for (const o of IDS) if (o !== id && TOGS[o].at === q.at && wears(H, o)) this.put(H, o, false); if (q.at === 'b' && H.tk.b === 1) s.horseMenu.putPiece(H, 'b', 'bridle', false);
     if ((q.at === 'rg' || q.at === 'fy') && H.tk.ar) s.horseMenu.putBarding(H, 0); for (const f of FINERY) if (H.tk[f.at] === f.n && this.clash(q, f)) fine(s, H, f, false);
-    if (!s.ward?.all) s.items[id]--; H.tack({ [q.at]: q.n }); c.sound.burst(420, .10, .18, 'lowpass', 1, 170); c.sound.rustle(); if (q.at !== 'ln') H.motion?.do?.('shake'); return this.done(H);
+    if (!s.ward?.all) s.items[id]--; H.tack({ [q.at]: q.n }); c.sound.burst(420, .10, .18, 'lowpass', 1, 170); c.sound.rustle(); if (!HANGS.has(q.at)) H.motion?.do?.('shake'); return this.done(H);
   }
   /** masks, veil and visor lie where the net would; plumes and the browband sit above it. A shabrack lies where the rug would, a breast piece under the fur */
   clash(q, f) { return q.at === 'fy' ? f.at === 'fm' && f.ic !== 'plume' && f.id !== 'hf_jewelband' : q.at === 'rg' && (f.at === 'fs' || q.n === 2 && f.at === 'fb'); }
@@ -63,10 +72,14 @@ export class Togs {
     const s = this.s, now = H.tk.b | 0; if (n === now) return; if (n === 1 && !this.has('bridle')) return s.care.lack('bridle'); if (n === 2) return this.put(H, 'sidepull', true);
     if (now === 2) this.put(H, 'sidepull', false); if (now === 1 || n === 1) s.horseMenu.putPiece(H, 'b', 'bridle', n === 1);
   }
+  /** back to the rings the saddle came with */
+  ring(H) { for (const id of IDS) if (TOGS[id].at === 'st') this.put(H, id, false); }
   strip(H) { const L = this.worn(H); for (const id of L) this.put(H, id, false); return L; }
   /** something else was put on over it, or the saddle is gone: then this comes off */
-  settle(H) { const T = H.tk; if (!T) return; for (const id of IDS) { if (!wears(H, id)) continue; const q = TOGS[id]; if (q.at === 'ln' ? !T.s : (q.at === 'rg' || q.at === 'fy') && (T.ar || (T.fm || T.fs || T.fb) && FINERY.some(f => T[f.at] === f.n && this.clash(q, f)))) this.put(H, id, false); } }
+  settle(H) { const T = H.tk; if (!T) return; for (const id of IDS) { if (!wears(H, id)) continue; const q = TOGS[id]; if (HANGS.has(q.at) ? !T.s : (q.at === 'rg' || q.at === 'fy') && (T.ar || (T.fm || T.fs || T.fb) && FINERY.some(f => T[f.at] === f.n && this.clash(q, f)))) this.put(H, id, false); } }
   // ---- what it does ----
+  /** in the saddle the stirrups count like something she wears */
+  tread(does) { const H = this.c.ridden?.(); return H?.tk?.s && TREADS[H.tk.st]?.[does] || 0; }
   /** once for each kind, at the moment it proves itself */
   once(k, H, t, ms = 3800) { const s = this.s, f = 'tog_' + k; if (s.flags[f] || !this.c.playing() || s.rest || this.quiet > 0) return; s.flag(f); this.quiet = 25; s.body.say(t, H, ms); }
   update(dt, t) {
@@ -84,6 +97,7 @@ export class Togs {
     if (T?.fy && w.night > NIGHT) H.fearT = (H.fearT ?? 40) - dt; if (!near) return;
     if (T?.fy && w.night > NIGHT && H.speed > 1) s.body.hint('mask', H, 'NAME trips over nothing at all. The fly mask, in the dark. That was me.'); else if (T?.fy && H.fly_ > .35) this.once('fly', H, 'The flies have given up on NAME. Now they are trying me.');
     if (rg && hot > .45 && b.hot > .5) s.body.hint('rug', H, rg === 1 ? 'NAME is cooking under that rug. The rain is over.' : 'NAME is wearing somebody’s winter. It should come off.'); else if (rg === 1 && w.rain > .35 && !H.shed_) this.once('rain', H, 'The rain runs off NAME. It has to go somewhere, so it goes down my neck.'); else if (rg === 2 && w.night > NIGHT && !hot) this.once('fur', H, 'Warm from the ears to the tail. NAME looks like a sofa, and does not mind.');
+    if (T?.st > 1 && T.s && H.ridden && H.speed > 5) this.once('st' + T.st, H, T.st === 2 ? 'NAME turned very suddenly there. My boots, for once, stayed where they were.' : 'I can stand up in these, like in a doorway. The bow will like that.');
     if (T?.b === 2 && H.ridden && H.speed > 1.5) this.once('pull', H, 'No iron in the mouth. NAME chews on nothing, and thinks well of me.');
   }
   /** the free edge of the cloth moves with the wind and with the gallop, and lies close beside a saddle */

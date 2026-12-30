@@ -1,6 +1,11 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.26.1', '30 Dec 2026', 'IGPenguin', 'Drums for a sail, stirrups, and a polite push', [
+    'A brown sail brings quiet drums, and silence when it leaves',
+    'Every horse takes a nudge in its own way: the shy one jumps aside, the proud one leans back first, a friend moves at a touch',
+    'New stirrups to make: foot pegs, hoods of thick hide, and carved wood with a rose',
+  ]],
   ['v0.26.0', '30 Dec 2026', 'IGPenguin', 'A cart, and a horse that pulls it', [
     'The old cart by the trail can be mended. It takes boards, wood and palm leaves',
     'A horse backs between the shafts, and then I lead it or ride. It turns wide and it rattles',
