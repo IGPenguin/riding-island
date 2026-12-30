@@ -1,6 +1,7 @@
 // The wild dogs. Their great-grandparents came off a ship, like everybody here. A small pack sleeps near the old bones; after dark it comes to see what there is.
 // Hens and goats that run loose are supper, a fence, a fire or a torch is a reason to think twice, and raw meat is an argument. Whoever is fed often enough by
 // the same hand begins to wait for it, and one evening walks home with her. A dog that is hers keeps the others away. Two of them make more.
+import { sign } from './genes.js';
 import * as THREE from 'three';
 import { Dog } from './dog.js';
 import { cross, pure, blood, BREEDS } from './dogbody.js';
@@ -88,7 +89,7 @@ export class Dogs {
   /** what she would say it is. Dogs from old saves have no papers, only a colour */
   kind(D) { const f = D.g.f, n = f ? blood(D.g) : `${D.coat} dog`, one = !f || f.filter(v => v > .09).length < 2; return n[0].toUpperCase() + n.slice(1) + (one && D.age < 3 ? ' puppy' : ''); }
   /** her dogs in the book of animals */
-  rows() { const C = { ginger: '#b5642c', sand: '#cfa873', red: '#8e4526', black: '#2b2725', brown: '#5f4128', grey: '#85827c', gold: '#d3a350', tan: '#a9713c' }; return this.mine.map(D => [[C[D.g.c] || C.brown, D.g.w > .3 ? '#eee6d6' : C[D.g.c] || C.brown], `${D.name}, ${this.kind(D).toLowerCase()}`, [this.s.knack.of(D), D.mode === 'guard' ? 'on guard' : ''].filter(Boolean).join(' · ')]); }
+  rows() { const C = { ginger: '#b5642c', sand: '#cfa873', red: '#8e4526', black: '#2b2725', brown: '#5f4128', grey: '#85827c', gold: '#d3a350', tan: '#a9713c' }; return this.mine.map(D => [[C[D.g.c] || C.brown, D.g.w > .3 ? '#eee6d6' : C[D.g.c] || C.brown], `${D.name} ${sign(D)}, ${this.kind(D).toLowerCase()}`, [this.s.knack.of(D), D.mode === 'guard' ? 'on guard' : ''].filter(Boolean).join(' · ')]); }
   christen(x) { const used = this.L.map(D => D.name), l = (x === 'f' ? GIRLS : BOYS).filter(n => !used.includes(n)); return pick(l.length ? l : ['Dog']); }
   feed(D) { const k = this.food(); if (!k) return; this.start('feed', D, 1.7, () => { const s = this.s; s.items[k]--; s.dirty = true; D.fed = 1; D.happy = 200; D.love++; this.hearts(D); s.log('dogfeed', D.name); s.save(); }); this.on.k0 = k; }
   stroke(D) { const roll = D.love > 3 && rnd() < .6; this.start('pet', D, roll ? 4.6 : 3.2, () => { D.love++; this.s.tricks.ease(D, 40); D.happy = max(D.happy, 90); this.hearts(D); this.s.log('pet'); if (roll && !this.s.flags.belly) { this.s.flag('belly'); this.c.toast(`${D.name} has a belly, and it is all mine.`, 2800); } }); this.on.roll = roll; }

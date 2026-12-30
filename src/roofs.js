@@ -1,5 +1,6 @@
 // Built and standing roofs that keep the rain off: the old house (cabin and porch), stables with a roof, tents and palm shelters.
 // Shared between CPU splashes/dampness/audio and GPU rain streaks, veils and ground wetness.
+import { updateIndoors } from './indoors.js';
 import * as THREE from 'three';
 import { height } from './island.js';
 const { sin, cos, abs, min, max, hypot } = Math, clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp;
@@ -20,7 +21,7 @@ const pool = []; let scanT = 0, dampK = 1, hushK = 0;
 /** collects up to MAX closest roofs around me, and updates shelter dryness + quiet rain audio */
 export function updateRoofs(dt, me, sights, surv, sound) {
   if ((scanT -= dt) <= 0) {
-    scanT = .30; pool.length = 0;
+    scanT = .30; pool.length = 0; updateIndoors(me, sights, surv);
     const put = (cx, cz, yaw, hw, hl, ridgeY, slope, offZ = 0) => {
       const c = cos(yaw), s = sin(yaw), x = cx + offZ * s, z = cz + offZ * c, d = hypot(x - me.x, z - me.z);
       if (d < 90) pool.push([d, x, z, c, s, hw, hl, ridgeY, slope]);

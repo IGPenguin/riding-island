@@ -1,5 +1,6 @@
 // The horse's own dressing page: cloned from the Me menu (#me). The horse stands in the middle,
 // round it every piece of tack and hair style, slot by slot, with 3D orbit, zoom, dye pots, and stat tags.
+import { sign } from './genes.js';
 import * as THREE from 'three';
 import { height } from './island.js';
 import { CLOTHS } from './sights.js';
@@ -248,7 +249,7 @@ export class HorseMenu {
     const list = [H, ...this.c.herd().filter(h => h !== H && h.tame && !h.act?.hat && hypot(h.pos.x - me.x, h.pos.z - me.z) < 20).slice(0, 4)];
     M.querySelector('.who').replaceChildren(...list.map(h => {
       const b = this.E('button', h === H ? 'on' : '');
-      b.append(h.name);
+      b.append(`${h.name} ${sign(h)}`);
       const q = this.E('span', 'hts'); q.innerHTML = hearts(h); b.append(q);
       b.onclick = () => { if (h === H) return; this.H = h; s.touchHorse?.(h); this.vat = false; this.fresh_ = true; this.c.sound.tick(); this.draw(); if (this.c.mode() === 'walk' && !h.act) this.s.nature.give(h, { ...this.stay, k: 'stay', T: 30, still: 1 }); };
       return b;

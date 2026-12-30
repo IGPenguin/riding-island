@@ -23,3 +23,5 @@ export const HORSES = [
 ];
 const NAMES = { f: ['Luna', 'Amber', 'Isla', 'Willow', 'Pearl', 'Ember', 'Clover', 'Maya', 'Stella', 'Daisy', 'Nora', 'Saffron'], m: ['Shadow', 'Dune', 'Orion', 'Rusty', 'Storm', 'Finn', 'Cosmo', 'Jasper', 'Basil', 'Otis', 'Koa', 'Bruno'] };
 export const suggest = (sex, used) => { const l = NAMES[sex].filter(n => !used.includes(n)); return l.length ? l[(Math.random() * l.length) | 0] : 'Friend'; };
+/** ♀ or ♂, as a letter and never as a coloured picture */
+export const sign = q => (q.sex === 'm' ? '♂' : '♀') + '\uFE0E';

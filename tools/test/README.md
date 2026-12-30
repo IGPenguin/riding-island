@@ -61,6 +61,7 @@ The installed Chrome is used (`CHROME=/path` picks another). `SOFT=1` or `SOFT=0
 | `raid_dogs.py`, `target.py`, `bow.py`, `impact.py` | her dog in a raid; straw target and venom; the bow and bare hands; what flies meets what stands |
 | `pack_camp.py`, `beds.py`, `wildfood.py`, `roast.py`, `drink.py`, `cave_fire.py`, `bucket.py` | camp, garden, food, water |
 | `carry.py`, `carry_save.py` | how much she can carry, and where the rest goes (`WHAT="bag stores build many"`) |
+| `closeby.py` | she walks round a horse, shade inside buildings, changelog in the settings, ♀ ♂ |
 | `kennel.py`, `kennel_save.py` | dog house and goat shed (`WHAT="dog guard goats raid build"`); who lives there, and a shut gate, survive a reload |
 | `yards.py`, `yards_save.py` | chest, trough and hay rack (`WHAT="chest gear reach feed pen"`); what is in a chest survives a reload, an old and a damaged save |
 | `stable_day.py`, `stable_night.py`, `stable_ride.py`, `trees.py`, `timber.py` | the stable from first post to morning; felling; what a falling tree hits |

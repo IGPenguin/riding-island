@@ -1,6 +1,12 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.35.1', '30 Dec 2026', 'IGPenguin', 'Out of the sun', [
+    'It is shady inside every building with a roof and walls, brightest at the door',
+    'Shadows begin right at the hooves',
+    'I walk round a horse now, not into it, least of all from behind',
+    '♀ or ♂ next to the names of horses, dogs and cats, and the changelog can be opened from the settings',
+  ]],
   ['v0.35.0', '30 Dec 2026', 'IGPenguin', 'I sit on the cart now', [
     'A plank, two reins, and the horse from behind: I can drive the cart',
     'Nobody rides between the shafts any more. I walk, or I drive',
@@ -328,7 +334,7 @@ export function initChangelog() {
     modal.hidden = false;
   };
   const close = () => { modal.hidden = true; };
-  bar.onclick = open;
+  bar.onclick = open; const log = document.getElementById('oLog'); if (log) { log.textContent = `${latest?.[0] || ''} · What’s new`; log.onclick = open; }
   if (x) x.onclick = close;
   modal.addEventListener('click', e => { if (e.target === modal) close(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
