@@ -24,31 +24,33 @@ By priority, and the simplest first in each part. **S** small, **M** middling, *
 6. **M · Reading tracks** - hoofprints, paw prints and boot prints that last a while and tell who came by and how long ago. Rain washes them away. They lead to the zebra, a runaway, wild dogs, or pirates
 7. **M · Flies one can see and hear** - until now they are only a number (`flies()` in `src/togs.js`: warm, still days, near ponds). Small dark dots that circle, land and buzz: around a horse's eyes and flanks, over muck, over a dead animal. A flick of the tail, a twitch of the skin or a hand sends them up. None in rain, wind, at night or at a trot. The fly mask finally has a visible reason. Few and cheap to draw
 8. **M · From logs to the cart** - a horse learns to pull step by step: first a log on a rope, then the empty cart, then a loaded one. Too early or too heavy, and it plants its feet and won't go. Then it needs a reason: a carrot, a kind word, a pause, a friend walking ahead, less on the cart. Pushing makes it worse, practice and trust make it better, and its diary shows how far it is
-9. **M · Exotic plants from the pirates** - seeds and cuttings for the garden, like the chillies: vanilla on a pole, saffron or indigo for dye, lavender that calms horses, an orchid for my hair. To grow, use and trade on
-10. **L · Exotic animals from the pirates** - small ones in a basket, each with a use: guinea fowl raise the alarm, a peacock or silkies for feathers, a long-haired goat for wool, a mongoose against snakes and mice, a tortoise in the garden. No explosives
-11. **L · Enemies who come looking** - when the pirates hate me, crews land to search for me and my things: a warning first, torches in the hills at night, never horses, foals, cats or dogs
-12. **L · Real ragdoll for everybody, people first** - only goats and oxen have one now (`src/ragdoll.js`), hens tumble. Pirates and I fall in a fixed movement (`fallT`, `Rider.fall`): instead the body goes limp from the pose it was in, is pushed the way the blow came, folds over logs, rocks and steps, slides down slopes, floats in water, hangs loose when carried or thrown, and falls out of the saddle. Whoever survives gets up from where they lie. Looting, tying up and carrying still work. Birds go limp in a simple way already (`src/topple.js`), mice, lizards and snakes come last
+9. **M · The old one shows the young one** - a nervous horse learns faster when a calm, experienced one walks ahead: through water, past the raid drums, in front of the cart. A job for the oldest horse, and it ties the pecking order, the cart and the lessons together
+10. **M · Exotic plants from the pirates** - seeds and cuttings for the garden, like the chillies: vanilla on a pole, saffron or indigo for dye, lavender that calms horses, an orchid for my hair. To grow, use and trade on
+11. **L · Exotic animals from the pirates** - small ones in a basket, each with a use: guinea fowl raise the alarm, a peacock or silkies for feathers, a long-haired goat for wool, a mongoose against snakes and mice, a tortoise in the garden. No explosives
+12. **L · Enemies who come looking** - when the pirates hate me, crews land to search for me and my things: a warning first, torches in the hills at night, never horses, foals, cats or dogs
+13. **L · Real ragdoll for everybody, people first** - only goats and oxen have one now (`src/ragdoll.js`), hens tumble. Pirates and I fall in a fixed movement (`fallT`, `Rider.fall`): instead the body goes limp from the pose it was in, is pushed the way the blow came, folds over logs, rocks and steps, slides down slopes, floats in water, hangs loose when carried or thrown, and falls out of the saddle. Whoever survives gets up from where they lie. Looting, tying up and carrying still work. Birds go limp in a simple way already (`src/topple.js`), mice, lizards and snakes come last
 
 ## Then: small things that make the new ones deeper, and the ranch
 
 1. **S · A voice for the zebra** - high and yapping, not a horse's whinny. It calls now and then, the other one answers, and that helps to find the second one
 2. **S · Someone waits for me** - in the morning, or after a long time away, my closest horse stands at the gate and whinnies when it sees me, and the dog comes running
-3. **S · Horses feel the weather coming** - before a storm they get restless, bunch together and lift their noses; in the rain they stand with their tails to the wind, under trees if they can. Whoever watches their horse knows the forecast
-4. **S · A cat on the horse** - on cool evenings the cat climbs onto the back of a calm horse it knows and sleeps there, and the horse holds very still
-5. **S · Stripes against flies** - they hardly ever land on a zebra, and less on a zorse than on a horse, as in real life (needs the flies)
-6. **S · The pirates want a zorse** - they have never seen one and offer more than for any horse. Still my choice, still sad
-7. **S · Zorse character** - half as stubborn as a zebra, a little faster than a horse, a short bristly mane. They can have foals like any horse
-8. **S · Waiting takes practice** - after the first lesson a horse waits a minute or two, then wanders off. With practice longer, then also when the others leave or something bangs. Horses in old saves wait as they do now
-9. **S · Dogs learn it too** - Stay and guard, and Follow, are taught with bites like a horse's first two lessons. Dogs in old saves still know them
-10. **S · Hens clean up** - they scratch old heaps apart, find worms in them, and a bed close by grows better
-11. **S · Muck in the wrong place** - every heap brings flies, and too many in a pen or stall spoil the mood there. Shovelling helps at once (needs the flies)
-12. **M · Zebra herd** - once both are tame the two zebras find each other, graze together, and call when they are apart
-13. **M · Compost heap** - muck and grass rot for a few days into rich soil for the garden, and worms live in it. A use for all the muck from cows and goats
-14. **M · Milk** - a cow or goat with young that trusts me, in the morning, by hand, with a bucket. For cooking, for cheese that keeps, for kittens and orphaned foals. The young one drinks first
-15. **M · A calm evening** - by the fire, with the animals around, she looks back on the day: who learned something, who was born, who was traded away. One short scene, never the same twice
-16. **L · Watchtower** - four tall posts, a ladder, a platform with a roof. From up there sails are seen earlier, the spyglass reaches further, the bow shoots down, and a bell can hang there
-17. **L · Palisade and stone wall**, with gates - in the fence tool, drawn by walking. Sharpened logs hold dogs and pirates up for a while, stone for good
-18. **L · A cabin** for the ranch, in stages like the stable: hearth and chimney of mined stone, walls, roof, door. One room, her bed, a fire no rain can reach, cooking, the best sleep, smoke to find home by
+3. **S · Good night, horse** - when I sleep outside, my closest horse comes and lies down or dozes beside me, and in the morning I wake up to its breath in my face
+4. **S · Horses feel the weather coming** - before a storm they get restless, bunch together and lift their noses; in the rain they stand with their tails to the wind, under trees if they can. Whoever watches their horse knows the forecast
+5. **S · A cat on the horse** - on cool evenings the cat climbs onto the back of a calm horse it knows and sleeps there, and the horse holds very still
+6. **S · Stripes against flies** - they hardly ever land on a zebra, and less on a zorse than on a horse, as in real life (needs the flies)
+7. **S · The pirates want a zorse** - they have never seen one and offer more than for any horse. Still my choice, still sad
+8. **S · Zorse character** - half as stubborn as a zebra, a little faster than a horse, a short bristly mane. They can have foals like any horse
+9. **S · Waiting takes practice** - after the first lesson a horse waits a minute or two, then wanders off. With practice longer, then also when the others leave or something bangs. Horses in old saves wait as they do now
+10. **S · Dogs learn it too** - Stay and guard, and Follow, are taught with bites like a horse's first two lessons. Dogs in old saves still know them
+11. **S · Hens clean up** - they scratch old heaps apart, find worms in them, and a bed close by grows better
+12. **S · Muck in the wrong place** - every heap brings flies, and too many in a pen or stall spoil the mood there. Shovelling helps at once (needs the flies)
+13. **M · Zebra herd** - once both are tame the two zebras find each other, graze together, and call when they are apart
+14. **M · Compost heap** - muck and grass rot for a few days into rich soil for the garden, and worms live in it. A use for all the muck from cows and goats
+15. **M · Milk** - a cow or goat with young that trusts me, in the morning, by hand, with a bucket. For cooking, for cheese that keeps, for kittens and orphaned foals. The young one drinks first
+16. **M · A calm evening** - by the fire, with the animals around, she looks back on the day: who learned something, who was born, who was traded away. One short scene, never the same twice
+17. **L · Watchtower** - four tall posts, a ladder, a platform with a roof. From up there sails are seen earlier, the spyglass reaches further, the bow shoots down, and a bell can hang there
+18. **L · Palisade and stone wall**, with gates - in the fence tool, drawn by walking. Sharpened logs hold dogs and pirates up for a while, stone for good
+19. **L · A cabin** for the ranch, in stages like the stable: hearth and chimney of mined stone, walls, roof, door. One room, her bed, a fire no rain can reach, cooking, the best sleep, smoke to find home by
 
 ## Later: bigger ideas
 
