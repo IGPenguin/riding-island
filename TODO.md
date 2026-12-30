@@ -34,7 +34,7 @@ By priority, and the simplest first in each part. **S** small, **M** middling, *
 
 1. **S · A voice for the zebra** - high and yapping, not a horse's whinny. It calls now and then, the other one answers, and that helps to find the second one
 2. **S · Someone waits for me** - in the morning, or after a long time away, my closest horse stands at the gate and whinnies when it sees me, and the dog comes running
-3. **S · Good night, horse** - when I sleep outside, my closest horse comes and lies down or dozes beside me, and in the morning I wake up to its breath in my face
+3. **S · Good night, horse** - the morning is there already (`morning()` and `woke()` in `src/nature.js`: my closest horse stands over me, others lie around). Missing is the evening: when I lie down it comes over by itself, and lies down or dozes beside me before the picture goes dark. Also one that sleeps in the stable or behind a fence, from where it can
 4. **S · Horses feel the weather coming** - before a storm they get restless, bunch together and lift their noses; in the rain they stand with their tails to the wind, under trees if they can. Whoever watches their horse knows the forecast
 5. **S · A cat on the horse** - on cool evenings the cat climbs onto the back of a calm horse it knows and sleeps there, and the horse holds very still
 6. **S · Stripes against flies** - they hardly ever land on a zebra, and less on a zorse than on a horse, as in real life (needs the flies)
