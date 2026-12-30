@@ -11,6 +11,7 @@ import { campWood, plankUv } from './landcamp.js';
 import { timber } from './landwood.js';
 import { frondTexture } from './world.js';
 import { Strands } from './hitch.js';
+import { over } from './layers.js';
 import { noise } from './island.js';
 const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z), { sin, cos, min, max, abs, hypot, atan2, PI } = Math;
 /** metres. R: radius of a wheel, W: from the middle to a wheel, BED: the boards above the axle, FRONT and BACK: its ends */
@@ -104,14 +105,14 @@ class Kit {
   hide() { if (this.on) { this.on = false; this.R.mesh.visible = false; } }
   none(j) { for (let i = 0; i < 3; i++) this.Q[i].set(0, -90, 0); this.R.put(j, this.Q, 3, 0); }
   /** a point of the coat as it is now, o metres off the skin */
-  skin(H, i, o, out) { const m = H.coat, T = H.harness, sx = cos(H.yaw), sz = -sin(H.yaw), k = o + H.uBreath.value * 1.1, nx = T.N.getX(i) * k, ny = T.N.getY(i) * k, nz = T.N.getZ(i) * k; out.fromBufferAttribute(T.P, i); m.applyBoneTransform(i, out); out.applyMatrix4(m.matrixWorld); out.x += sx * nx - sz * nz; out.y += ny; out.z += sz * nx + sx * nz; return out; }
+  skin(H, i, o, out) { const m = H.coat, T = H.harness, sx = cos(H.yaw), sz = -sin(H.yaw), k = o + over(H, T.P, i) + H.uBreath.value * 1.1, nx = T.N.getX(i) * k, ny = T.N.getY(i) * k, nz = T.N.getZ(i) * k; out.fromBufferAttribute(T.P, i); m.applyBoneTransform(i, out); out.applyMatrix4(m.matrixWorld); out.x += sx * nx - sz * nz; out.y += ny; out.z += sz * nx + sx * nz; return out; }
   hook(s, z, up) { return this.B.localToWorld(this.Q[this.m++].set(s * shaftX(z), shaftY(z) + up, z)); }
   on_(i, o) { return this.skin(this.H, i, o, this.Q[this.m++]); }
   /** H stands in the shafts of `body` */
   draw(H, body) {
     this.on = true; this.H = H; this.B = body; const Q = this.Q, S = spots(H), F = L + .54, B_ = L - .43, put = (j, r) => this.R.put(j, Q, this.m, r);
     // the band over the back that carries the shafts: under a saddle it comes out from below the flap
-    if (H.tk?.s) for (const k of [0, 1]) { this.m = 0; this.hook(k ? -1 : 1, L, .034); this.on_(S.side[k], .040); this.on_(S.pad[k ? 1 : 5], .044); put(k, .0125); }
+    if (H.tk?.s) for (const k of [0, 1]) { this.m = 0; this.hook(k ? -1 : 1, L, .034); this.on_(S.side[k], .012); this.on_(S.pad[k ? 1 : 5], .013); put(k, .0125); }
     else { this.m = 0; this.hook(-1, L, .034); this.on_(S.side[1], .012); for (let i = 1; i < 6; i++) this.on_(S.pad[i], .012); this.on_(S.side[0], .012); this.hook(1, L, .034); put(0, .0135); this.none(1); }
     // the pull goes from the chest to the shafts: her breast collar, or a rope round the front where there is none
     if (H.tk?.k) { for (const k of [0, 1]) { this.m = 0; this.on_(S.chest[k][0], .016); this.m = 2; this.hook(k ? -1 : 1, F, 0); Q[1].lerpVectors(Q[0], Q[2], .5); Q[1].y -= .012; put(2 + k, .0115); } this.none(5); }

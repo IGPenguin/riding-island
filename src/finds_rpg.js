@@ -1,6 +1,8 @@
 // Legendary island finds: the Fallen Knight's skeleton & rusted plate, Excalibur in the Stone, and the Corsair's cache.
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
+import { SADDLES, saddleShape, saddleTread } from './saddles.js';
+import { kitMat } from './dress.js';
 import { height, offshore, fresh, shoreR, PLACES, CONE, noise } from './island.js';
 import { addShade, reserve, reserved, pathAt } from './shade.js';
 import { addLOD } from './world.js';
@@ -45,7 +47,7 @@ export class RpgFinds {
     this.c = s.c;
     this.group = new THREE.Group();
     s.group.add(this.group);
-    this.got = { longsword: false, shield: false, knight: false, excalibur: false, corsair: false };
+    this.got = { longsword: false, shield: false, knight: false, saddle: false, excalibur: false, corsair: false };
     this.seen = {};
     this.spots = {};
     this.pull = null;
@@ -95,13 +97,14 @@ export class RpgFinds {
     const stoneM = this.stoneM = stoneMat(bake(), 'any', { color: '#b9ad99' }), boneM = this.boneM = bone(), ironM = this.ironM = steel(), goldM = oldGold();
     const hi = PLACES.find(p => p.id === 'high') || { x: -271, z: -212 };
     this.buildKnight(this.findSpot(hi.x - 105, hi.z - 85, 85, { size: 2.4, minInland: -22, minY: 6 }), stoneM, boneM, goldM, ironM);
+    this.buildSaddle();
     const pale = limestone(bake(), false); this.buildExcalibur(this.findSpot(hi.x + 125, hi.z - 155, 85, { size: 2.8, minInland: -26, minY: 7 }), pale);
     const ca = 2.74, cr = shoreR(ca) - 28;
     this.buildCorsair(this.findSpot(cos(ca) * cr, sin(ca) * cr, 70, { size: 2.0, minInland: -18, maxInland: -58, minY: 1.8 }), pale);
 
     this.elder = new MaskFind(this);
     // clear grass/tufts where our landmarks stand
-    const pts = Object.values(this.spots);
+    const pts = Object.values(this.spots).filter(q => q !== this.spots.saddle);
     wipe((x, z, r) => pts.some(q => abs(q.x - x) < 4.5 && hypot(q.x - x, q.z - z) < 3.4 + r * .5));
     this.syncMeshes();
   }
@@ -138,6 +141,19 @@ export class RpgFinds {
     addLOD({ x, z, r: 0, near: [G], d: 210 });
   }
 
+  /** what is left of his horse: the saddle, a few steps off, where it slid down. Half in the ground, the cloth under it, and reins that lead away */
+  buildSaddle() {
+    const k = this.spots.knight, c = this.c; if (!k) return; let b = null, m = 1e9; for (let i = 0; i < 48; i++) { const a = k.yaw - .9 + i * 2.4, r = 5.1 + (i % 4) * .45, x = k.x + sin(a) * r, z = k.z + cos(a) * r, y = height(x, z); if (offshore(x, z) > -8 || fresh(x, z) < 4 || abs(y - k.y) > 1.6 || c.solids.some(o => o.r > 0 && hypot(o.x - x, o.z - z) < o.r + 1.5)) continue; const h = [0, 1, 2, 3, 4, 5].map(q => height(x + cos(q * 1.047) * .8, z + sin(q * 1.047) * .8)), e = max(...h) - min(...h) + (i < 12 ? 0 : .1); if (e < m) { m = e; b = { x, y, z }; } } if (!b) return;
+    const { x, y, z } = b, yaw = atan2(k.x - x, k.z - z) + 1.1, G = this.saddleM = new THREE.Group(), g0 = (a, d) => height(x + a * cos(yaw) + d * sin(yaw), z - a * sin(yaw) + d * cos(yaw)) - y, Q = SADDLES[1], M = kitMat(), put = (g, p) => { const o = new THREE.Mesh(g, M); o.castShadow = o.receiveShadow = true; p.add(o); return o; }; this.spots.saddle = { x, y, z, yaw }; reserve(x, z, 1.5); addShade(x, z, 1.1, .35); G.position.set(x, y, z); G.rotation.y = yaw; this.group.add(G);
+    const T = new THREE.Group(); T.rotation.set(.10, 0, 1.02); T.position.set(.02, .115, 0); G.add(T); put(saddleShape(Q), T).position.set(0, -1.70, 0); const st = put(saddleTread(Q), G); st.position.set(.30, g0(.62, .16) + .030, .10); st.rotation.set(-.35, .5, 1.50);
+    { // cloth and reins lie on the ground, whatever it does there
+      const P = [], C = [], I = [], N = 22, W = 16; for (let j = 0; j <= N; j++) for (let i = 0; i <= W; i++) { const u = i / W - .5, w = j / N - .5, a = u * .78 + .10 + .03 * sin(w * 9), d = w * .92 - .04 + .03 * sin(u * 11), f = .022 * noise(a * 9 + 3, d * 7) + .012 * sin(a * 17 + d * 6); P.push(a, g0(a, d) + .016 + max(0, f) + .05 * exp_(-((a + .05) ** 2 + d * d) * 14), d); const o = noise(a * 5 + 8, d * 5), cr = abs(u + .20) < .035 + .9 * (w + .18) ** 2 && abs(w + .18) < .17 || abs(w + .18) < .035 + .9 * (u + .20) ** 2 && abs(u + .20) < .17, t = .62 + .45 * o; C.push(...(cr ? [.34 * t, .29 * t, .21 * t] : [.140 * t, .050 * t, .036 * t]), 0); }
+      for (let j = 0; j < N; j++) for (let i = 0; i < W; i++) { const u = abs(i / W - .47) * 2, w = abs(j / N - .48) * 2, e = max(u, w); if (e > .78 && noise(i * .9 + 2, j * .7) < (e - .78) * 3.2) continue; const a = j * (W + 1) + i; I.push(a, a + W + 1, a + 1, a + 1, a + W + 1, a + W + 2); }
+      for (const s of [-1, 1]) { const b0 = P.length / 3, n = 26, L = s < 0 ? 1.45 : 1.10; for (let j = 0; j <= n; j++) { const t = j / n, a = -.16 - t * L * .80 + .10 * sin(t * 5 + s), d = .12 * s + t * L * .42 + .13 * sin(t * 4.2 + s * 2) * t, w = .011 * (j === n ? .3 : 1); for (const e of [-1, 1]) { P.push(a + e * w * .6, g0(a, d) + .020 + .05 * exp_(-t * 9), d + e * w); C.push(.070, .036, .022, 1); } if (j < n) { const q = b0 + j * 2; I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); g.computeVertexNormals(); put(g, G); }
+    addLOD({ x, z, r: 0, near: [G], d: 90 }); wipe((px, pz, r) => abs(px - x) < 3 && hypot(px - x, pz - z) < .95 + r * .5);
+  }
+
   // ---- 2. a sword in a stone, in a ring of older stones ----
   buildExcalibur(spot, stoneM) {
     const { x, y, z } = spot, c = this.c, q = dice(1717); this.spots.excalibur = { x, y, z }; reserve(x, z, 5.4); addShade(x, z, 4.0, .30); c.solids.push({ x, z, r: .88 });
@@ -165,6 +181,7 @@ export class RpgFinds {
     if (this.longswordM) this.longswordM.visible = !this.got.longsword;
     if (this.shieldM) this.shieldM.visible = !this.got.shield;
     if (this.knightArmorM) this.knightArmorM.visible = !this.got.knight;
+    if (this.saddleM) this.saddleM.visible = !this.got.saddle;
     if (this.knightBox) this.knightBox.lid.rotation.x = this.got.knight ? -1.7 : 0;
     if (this.excaliburM) {
       this.excaliburM.visible = !this.got.excalibur;
@@ -208,6 +225,10 @@ export class RpgFinds {
     s.save();
   }
 
+  takeSaddle() {
+    if (this.got.saddle) return; const s = this.s, c = this.c, p = this.spots.saddle; this.got.saddle = this.seen.saddle = true; s.busy = .9; s.hands?.take?.(p.x, p.y + .25, p.z, () => this.syncMeshes(), 'open'); s.add('sd_knight'); c.sound.creak?.(); c.sound.thud?.(); c.toast('His saddle. High in front, high behind, and made for staying put. It goes on from a horse’s own page.', 4600); s.save();
+  }
+
   pullExcalibur() {
     if (this.got.excalibur || this.pull) return;
     const s = this.s, c = this.c, p = this.spots.excalibur, R = c.rider;
@@ -245,6 +266,8 @@ export class RpgFinds {
       if (!this.got.shield) near(k.x, k.z, 2.5, 'Take the knight’s shield', () => this.takeShield());
       if (!this.got.knight) near(k.x, k.z, 2.6, 'Take the knight’s armour', () => this.takeKnightArmour());
     }
+    const sd = this.spots.saddle;
+    if (sd && !this.got.saddle && abs(sd.x - R.x) < 3 && abs(sd.z - R.z) < 3) near(sd.x, sd.z, 2.0, 'Take the old saddle', () => this.takeSaddle());
     const e = this.spots.excalibur;
     if (e && !this.got.excalibur && !this.pull && abs(e.x - R.x) < 4 && abs(e.z - R.z) < 4) {
       near(e.x, e.z, 2.3, 'Pull the sword', () => this.pullExcalibur());
@@ -256,7 +279,7 @@ export class RpgFinds {
   }
 
   update(dt, t) {
-    const s = this.s, c = this.c, me = c.me(); this.elder.update(me); this.elder.scare(me, dt);
+    const s = this.s, c = this.c, me = c.me(); this.elder.update(me); this.elder.scare(me, dt); this.horseless(me, dt);
     for (const id of ['knight', 'excalibur', 'corsair']) {
       const p = this.spots[id];
       if (p && !this.seen[id] && hypot(p.x - me.x, p.z - me.z) < 44) {
@@ -310,11 +333,20 @@ export class RpgFinds {
     }
   }
 
+  /** he had a horse. She thinks of it when she stands there, or some day later if she was here before there was a saddle to see */
+  horseless(me, dt) {
+    const p = this.spots.saddle, s = this.s, c = this.c; if (!p || this.got.saddle || !c.playing() || s.rest) return; const d = hypot(p.x - me.x, p.z - me.z);
+    if (d < 4.5 && !this.seen.saddle && c.mode() === 'walk') { this.seen.saddle = true; c.toast('A saddle, and no horse. The girth isn’t torn. Somebody undid it.', 4600); }
+    else if (this.got.knight && !this.seen.saddle && !s.flags.horseless && d > 60 && (this.hlT = (this.hlT ?? 240) - dt) < 0) { s.flag('horseless'); c.toast('A knight, and no horse. I took his armour and never looked round for the saddle.', 4800); }
+  }
+
   // ---- compass & map markers ----
   marks(add) {
     this.elder.marks(add);
     const k = this.spots.knight;
     if (k && this.seen.knight && (!this.got.longsword || !this.got.shield || !this.got.knight)) add('stones', k.x, k.z, 'Fallen knight', '#d8cfc0', 2);
+    const sd = this.spots.saddle;
+    if (sd && !this.got.saddle && (this.seen.saddle || this.s.flags.horseless)) add('stones', sd.x, sd.z, 'The knight’s saddle', '#c9a27a', 2);
     const e = this.spots.excalibur;
     if (e && this.seen.excalibur && !this.got.excalibur) add('goal', e.x, e.z, 'Sword in the stone', '#ffd966', 2);
     const co = this.spots.corsair;
@@ -343,6 +375,7 @@ export class RpgFinds {
       this.got.longsword = !!d.got.longsword;
       this.got.shield = !!d.got.shield;
       this.got.knight = !!d.got.knight;
+      this.got.saddle = !!d.got.saddle;
       this.got.excalibur = !!d.got.excalibur;
       this.got.corsair = !!d.got.corsair;
     }

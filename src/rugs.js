@@ -5,34 +5,31 @@ import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { furNoise, lamp } from './hair.js';
 import { BUMP } from './dress.js';
 import { BELLY } from './tack.js';
+import { layers, cloth, BREATHE, COVER } from './layers.js';
 import { sky } from './island.js';
 const V = THREE.Vector3, { abs, max, min, sin, cos, sign, PI, hypot } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const GET = ['getX', 'getY', 'getZ', 'getW'], F = (a, n) => new THREE.Float32BufferAttribute(a, n);
 /** the lower face is drawn a little shorter than it was modelled, see face() in horse.js */
 const FACE = 'if(bp.z>1.18){float e=max(0.,(bp.z-1.141)*.62-(bp.y-2.048)*.78-.22)*.17;transformed.y+=e*.78;transformed.z-=e*.62;}';
 
-let RUG = null, MASK = null;
+let RUG = [], MASK = null;
 /** 0 what covers it, 1 the straps under the belly */
 const OFF = [.0205, .0115];
-/** half as wide as the body is, at its widest, every ten centimetres: below that the cloth hangs straight down */
-function widest(P) { const W = new Array(22).fill(0), at = z => min(21, max(0, (z + 1) * 10)); for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < 1.02 || y > 1.5) continue; const k = Math.round(at(P.getZ(i))); W[k] = max(W[k], abs(P.getX(i))); } for (let n = 0; n < 2; n++) W.forEach((w, k) => { W[k] = max(w, ((W[k - 1] ?? w) + (W[k + 1] ?? w)) / 2); }); return z => { const q = at(z), k = Math.floor(q), f = q - k; return W[k] * (1 - f) + (W[k + 1] ?? W[k]) * f; }; }
-function rugGeo(G, bones) {
-  if (RUG) return RUG; const P = G.attributes.position, N = G.attributes.normal, A = G.attributes.skinIndex, W = G.attributes.skinWeight, ix = G.index.array, wide = widest(P), map = new Map(), pos = [], nor = [], bp = [], dr = [], si = [], sw = [], idx = [];
+function rugGeo(G, bones, saddled) {
+  if (RUG[saddled]) return RUG[saddled]; const P = G.attributes.position, N = G.attributes.normal, A = G.attributes.skinIndex, W = G.attributes.skinWeight, ix = G.index.array, B = cloth(G, bones, saddled), map = new Map(), pos = [], nor = [], bp = [], dr = [], si = [], sw = [], idx = [];
   const inside = [(x, y, z, nx) => z < 1.12 && y > .97 && !(z > .9 && y < 1.35) && !(z > 1.0 && y < 1.62) && !(y < 1.30 && nx * sign(x) < -.12 && z < .3), (x, y, z) => y < 1.22 && y > .80 && z > -.36 && z < .10 && abs(x) < .335];
-  /* what hangs down follows the hips and the chest, not the leg underneath: the thigh swings inside it */
-  const id = n => bones.findIndex(b => b.name === n), home = bones.map(b => /^Hind_/.test(b.name) ? id('Hips') : /^Front_/.test(b.name) ? id('Chest') : -1), skin = (i, k, y) => { const M = new Map(), hang = k ? 0 : ss(1.42, 1.17, y) * .92, add = (j, w) => w > 0 && M.set(j, (M.get(j) || 0) + w); for (const g of GET) { const j = A[g](i), w = W[g](i), m = home[j] < 0 ? 0 : hang; add(j, w * (1 - m)); if (m) add(home[j], w * m); } const L = [...M].sort((a, b) => b[1] - a[1]).slice(0, 4), s = L.reduce((a, q) => a + q[1], 0) || 1; for (let n = 0; n < 4; n++) { si.push(L[n]?.[0] || 0); sw.push((L[n]?.[1] || 0) / s); } };
-  const vid = (i, k) => { const key = i * 2 + k; let v = map.get(key); if (v === undefined) { map.set(key, v = pos.length / 3); const x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = [N.getX(i), N.getY(i), N.getZ(i)]; pos.push(x + n[0] * OFF[k], y + n[1] * OFF[k], z + n[2] * OFF[k]); nor.push(...n); bp.push(x, y, z, k); const kn = ss(-.62, -.48, z) * ss(-.05, -.15, z), w0 = wide(z), w1 = w0 + kn * max(0, .356 - w0); /* room for the knee of the hind leg, which comes far forward in a gallop */ dr.push(k ? 0 : sign(x) * max(0, w1 - abs(x)) * (ss(1.30, 1.14, y) * (1 - kn) + ss(1.48, 1.32, y) * kn) * ss(.52, .36, z) * ss(-.92, -.76, z)); skin(i, k, y); } return v; };
+  const vid = (i, k) => { const key = i * 2 + k; let v = map.get(key); if (v === undefined) { map.set(key, v = pos.length / 3); const c = [P.getX(i), P.getY(i), P.getZ(i)], p = k ? c : B.p.subarray(i * 3, i * 3 + 3), n = k ? [N.getX(i), N.getY(i), N.getZ(i)] : B.n.subarray(i * 3, i * 3 + 3); pos.push(p[0] + n[0] * OFF[k], p[1] + n[1] * OFF[k], p[2] + n[2] * OFF[k]); nor.push(...n); bp.push(...c, k); dr.push(k ? 0 : B.dr[i]); if (k) for (const g of GET) { si.push(A[g](i)); sw.push(W[g](i)); } else { si.push(...B.si.subarray(i * 4, i * 4 + 4)); sw.push(...B.sw.subarray(i * 4, i * 4 + 4)); } } return v; };
   for (const k of [0, 1]) for (let t = 0; t < ix.length; t += 3) if ([0, 1, 2].every(q => { const i = ix[t + q]; return inside[k](P.getX(i), P.getY(i), P.getZ(i), N.getX(i)); })) idx.push(vid(ix[t], k), vid(ix[t + 1], k), vid(ix[t + 2], k));
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', F(pos, 3)); g.setAttribute('normal', F(nor, 3)); g.setAttribute('bp', F(bp, 4)); g.setAttribute('dr', F(dr, 1)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', F(sw, 4)); g.setIndex(idx); return RUG = g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', F(pos, 3)); g.setAttribute('normal', F(nor, 3)); g.setAttribute('bp', F(bp, 4)); g.setAttribute('dr', F(dr, 1)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', F(sw, 4)); g.setIndex(idx); return RUG[saddled] = g;
 }
 const RUGDRAW = `
-varying vec4 vB;uniform vec4 uRug,uWet,uTk;uniform highp sampler3D uFur;float ro,me;${BUMP}
+varying vec4 vB;uniform vec4 uRug,uWet,uTk;uniform highp sampler3D uFur;float ro,me;${BUMP}${COVER}
 float sq(vec2 p,vec2 a,vec2 b,vec2 c){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.),e=length(p-a-d*t);d=c-b;t=clamp(dot(p-b,d)/dot(d,d),0.,1.);return min(e,length(p-b-d*t));}
 float rnd(vec2 p){return fract(sin(dot(p,vec2(41.3,17.7)))*4375.5);}
 vec3 leather(float d,vec4 n){vec3 c=vec3(.105,.045,.020)*(1.25+.7*n.r);return c*(1.-.5*smoothstep(-.004,0.,d));}`;
 /* sd: outside the piece where above 0 */
 const RUGPAINT = `float hH=0.;{vec3 b=vB.xyz,c=vec3(.1);float ax=abs(b.x),sd=1.;ro=.6;me=0.;vec4 n=cn(b*30.),n2=cn(b*110.),n3=cn(b*7.);bool fur=uRug.x>1.5;
-  if(vB.w>.5){ /* straps under the belly; a girth does the same */
+  if(vB.w<.5&&under(b))discard;if(vB.w>.5){ /* straps under the belly; a girth does the same */
     if(uTk.y>.5&&!fur)discard;float d=min(abs(b.z+.13),fur?abs(b.z-.03):1.);if(fur)d=min(d,abs(b.z+.29));d-=.0145;if(d>0.||uTk.y>.5&&b.z>-.2)discard;c=fur?vec3(.40,.33,.23)*(.6+.5*n.r)*(.85+.15*sin(b.x*900.)):leather(d,n);ro=fur?.95:.5;hH=-smoothstep(-.005,0.,d)*.002;
   }else{
     float tail=-min(length(vec3(ax,b.y-1.500,b.z+.945))-.094,max(max(ax-.074,b.y-1.500),b.z+.80));
@@ -53,20 +50,20 @@ const RUGPAINT = `float hH=0.;{vec3 b=vB.xyz,c=vec3(.1);float ax=abs(b.x),sd=1.;
       if(e<.019){float z=e/.019;c=leather(-.02,n)*(1.-.4*smoothstep(.8,1.,z));c=mix(c,vec3(.44,.36,.24),smoothstep(.0014,.0005,abs(e-.0145))*step(0.,sin((b.y-b.z)*640.))*.6);hH=sqrt(max(0.,1.-pow(z*2.-1.,2.)))*.0026;ro=.48;}
       float wet=uWet.w,bd=cn(b*vec3(260.,150.,260.)).r;c*=mix(1.,.74,wet);ro=mix(ro,.20,wet);hH+=wet*smoothstep(.66,.80,bd)*.0016*clamp(1.4-length(fwidth(b))*260.,0.,1.);
     }
-    { /* what buckles over it: girth, breast collar */ float d=1.;if(uTk.y>.5)d=max(abs(b.z-.235)-.030,b.y-1.34);if(uTk.w>.5&&fur)d=min(d,sq(b.zy,vec2(.30,1.50),vec2(.52,1.335),vec2(.76,1.235))-.0165);if(d<0.){c=leather(d,n);c=mix(c,vec3(.44,.36,.24),smoothstep(.0014,.0005,abs(d+.005))*step(0.,sin((b.y-b.z)*800.))*.7);hH=.004-smoothstep(-.005,0.,d)*.004;ro=.46;}else c*=1.-.35*smoothstep(.012,.0,d); }
+    { /* what buckles over it: girth, breast collar */ float d=1.;if(uTk.y>.5)d=max(abs(b.z-.235)-.030,b.y-1.34);if(uTk.w>.5&&fur)d=min(d,min(sq(b.zy,vec2(.215,1.564),vec2(.30,1.50),vec2(.52,1.335)),sq(b.zy,vec2(.30,1.50),vec2(.52,1.335),vec2(.76,1.235)))-.0165);if(d<0.){c=leather(d,n);c=mix(c,vec3(.44,.36,.24),smoothstep(.0014,.0005,abs(d+.005))*step(0.,sin((b.y-b.z)*800.))*.7);hH=.004-smoothstep(-.005,0.,d)*.004;ro=.46;}else c*=1.-.35*smoothstep(.012,.0,d); }
     if(fur)c*=mix(1.,.80,uWet.w);
   }
   if(!gl_FrontFacing)c*=.42;diffuseColor.rgb=c;}`;
-/** one mesh for one horse. rug: which one (1 rain, 2 fur), what the wind does with its edge, how much it may hang out beside the saddle */
+/** one mesh for one horse. rug: which one (1 rain, 2 fur), what the wind does with its edge. saddle(on): there is one on it */
 export function rugs(src, geo, uWet, uTk, uBelly = { value: 0 }) {
   const uRug = { value: new THREE.Vector4(1, 0, 1, 0) }, m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = s => {
-    lamp(s); Object.assign(s.uniforms, { uRug, uWet, uTk, uBelly, uWindT: sky.uTime, uFur: { value: furNoise() } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bp;attribute float dr;varying vec4 vB;uniform vec4 uRug;uniform float uWindT;' + BELLY)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nfloat hang=dr*mix(1.,uRug.z,smoothstep(-.17,-.03,bp.z));objectNormal=normalize(mix(objectNormal,vec3(sign(bp.x),.06,0.),clamp(abs(hang)*9.,0.,.85)));')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvB=bp;if(bp.w<.5){transformed.x+=hang;transformed+=normal*(uRug.x>1.5?.0060*smoothstep(.24,.34,abs(bp.z)):0.);
-        float lo=smoothstep(1.24,1.04,bp.y)*step(.05,abs(dr))*uRug.y;transformed.x+=sign(bp.x)*lo*(.012+.014*sin(bp.z*13.+uWindT*9.));}transformed=belly(transformed);`);
+    lamp(s); Object.assign(s.uniforms, { uRug, uWet, uTk, uBelly, uWindT: sky.uTime, uFur: { value: furNoise() } }, layers(uBelly));
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bp;attribute float dr;varying vec4 vB;uniform vec4 uRug;uniform float uWindT;' + BELLY + BREATHE)
+      
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvB=bp;if(bp.w<.5){transformed+=normal*(uRug.x>1.5?.0060*smoothstep(.24,.34,abs(bp.z)):0.);
+        float lo=smoothstep(1.24,1.04,bp.y)*step(.05,abs(dr))*uRug.y;transformed.x+=sign(bp.x)*lo*(.012+.014*sin(bp.z*13.+uWindT*9.));}transformed+=breathe(bp.xyz,normal);transformed=belly(transformed);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + RUGDRAW).replace('#include <color_fragment>', RUGPAINT).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=ro;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);');
-  }; m.customProgramCacheKey = () => 'rugs1'; const q = new THREE.SkinnedMesh(rugGeo(geo, src.skeleton.bones), m); q.bind(src.skeleton, src.bindMatrix); q.receiveShadow = true; q.visible = false; q.rug = uRug.value; return q;
+  }; m.customProgramCacheKey = () => 'rugs2'; const q = new THREE.SkinnedMesh(rugGeo(geo, src.skeleton.bones, 0), m); q.saddle = on => { q.geometry = rugGeo(geo, src.skeleton.bones, on ? 1 : 0); }; q.bind(src.skeleton, src.bindMatrix); q.receiveShadow = true; q.visible = false; q.rug = uRug.value; return q;
 }
 
 // ---- the fly mask: one can see the eyes through it, and so can the horse ----

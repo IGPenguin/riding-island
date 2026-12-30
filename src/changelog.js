@@ -1,6 +1,11 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.33.0', '30 Dec 2026', 'IGPenguin', 'A knight’s saddle, and one for a queen', [
+    'The knight had a horse once. Its saddle still lies near him',
+    'Pirates bury royal saddles, now and then. Velvet, in four colours, and good friends sell me one',
+    'Saddle, blanket, rug and armour lie one on top of the other now, and nothing pokes through',
+  ]],
   ['v0.32.0', '30 Dec 2026', 'IGPenguin', 'Goats ride along', [
     'Goats, dogs, cats and hens ride on the cart. One tap up, one tap down',
     'Wild goats from the plains no longer have to walk all the way home. Pirates take animals straight off the cart',

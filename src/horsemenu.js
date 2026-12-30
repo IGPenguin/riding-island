@@ -9,6 +9,7 @@ import { GEAR } from './care.js';
 import { BARDING } from './barding.js';
 import { FINERY, BURIED, PLACES, iconOf, has, put, strip } from './finery.js';
 import { TOGS, TOG_ITEMS, HANGS } from './togs.js';
+import { SADDLES, SADDLE_ITEMS, SADDLE_ID, saddleItem, putSaddle } from './saddles.js';
 import { MELEE_EQ, RANGED_EQ, EQUIP_INFO } from './wardrobe.js';
 import { ICON } from './icons.js';
 import { hearts } from './bond.js';
@@ -132,7 +133,7 @@ export class HorseMenu {
     const T = H.tk || { c: -1 };
     if (this.hasTack(H)) {
       this.bare[H.id] = { c: T.c, b: T.b, s: T.s, k: T.k, ar: T.ar || 0, sb: T.sb || 0, hid: Object.keys(H.hid), togs: s.togs.strip(H), fine: FINERY.filter(f => T[f.at] === f.n) };
-      strip(s, H);
+      this.bare[H.id].sk = T.s ? saddleItem(H) : ''; strip(s, H);
       if (T.sb) this.putSaddlebag(H, false);
       if (T.ar) this.putBarding(H, 0);
       if (T.k) s.care.wear(H, 'k', 'collar');
@@ -143,7 +144,7 @@ export class HorseMenu {
     } else {
       const q = this.bare[H.id] || { b: 1, s: 1, k: 1, ar: 0, sb: 0, c: Object.keys(s.cloths).map(Number)[0] ?? -1 };
       if (q.b === 1 && (s.items.bridle > 0 || s.ward?.all)) this.putPiece(H, 'b', 'bridle', true);
-      if (q.s && (s.items.saddle > 0 || s.ward?.all)) this.putPiece(H, 's', 'saddle', true);
+      if (q.s && SADDLE_ID[q.sk] && (s.items[q.sk] > 0 || s.ward?.all)) putSaddle(s, H, q.sk); else if (q.s && (s.items.saddle > 0 || s.ward?.all)) this.putPiece(H, 's', 'saddle', true);
       if (q.k && H.tk.s && (s.items.collar > 0 || s.ward?.all)) this.putPiece(H, 'k', 'collar', true);
       if (q.sb && H.tk.s && (s.items.saddlebag > 0 || s.ward?.all)) this.putSaddlebag(H, true);
       if (q.ar && (s.items[BARDING[q.ar]?.id] > 0 || s.ward?.all)) this.putBarding(H, q.ar);
@@ -209,6 +210,7 @@ export class HorseMenu {
   putPiece(H, key, id, on) {
     const s = this.s;
     if (s.ward?.all) {
+      if (key === 's') H.tk.sk = on ? SADDLE_ID[id]?.k || 0 : 0;
       if (on) {
         if (key === 'k' && !H.tk.s) return this.c.note('It buckles to the saddle. That comes first.', 2600);
         H.tack({ [key]: 1 }); this.c.sound.creak();
@@ -330,6 +332,11 @@ export class HorseMenu {
     const g = this.s.togs, q = TOGS[id], on = H.tk?.[q.at] === q.n, have = on || g.has(id), bare = HANGS.has(q.at) && !H.tk?.s;
     return this.row(svg(TOG_ITEMS[id][1]).replace('<svg', '<svg class="i"'), q.name, bare ? q.at === 'st' ? 'They hang from the saddle. That comes first.' : 'It hangs from the saddle. That comes first.' : have ? q.say : q.from, on, !have || bare, () => { g.put(H, id, !on); this.draw(); });
   }
+  /** the saddles from elsewhere, as far as she has them. The royal one is one row, with its colours under it */
+  saddles(H, T, all, ic) {
+    const s = this.s, own = q => q && (all || T.s && T.sk === q.k || s.items[q.id] > 0), on = q => !!T.s && T.sk === q.k, go = (q, off) => { putSaddle(s, H, off ? '' : q.id); this.draw(); }, L = SADDLES.filter(q => own(q) && !q.royal), R = SADDLES.filter(q => own(q) && q.royal), out = L.map(q => this.row(ic(SADDLE_ITEMS[q.id][1]), q.name, q.say, on(q), false, () => go(q, on(q))));
+    if (R.length) { const q = R.find(on) || R[0]; out.push(this.row(ic(SADDLE_ITEMS[q.id][1]), R.length > 1 ? on(q) ? q.name : 'Royal saddle' : q.name, q.say, on(q), false, () => go(q, on(q)))); if (R.length > 1) { const G = this.E('div', 'ends'); for (const c of R) { const b = this.E('button', on(c) ? 'on' : '', c.royal[0].toUpperCase() + c.royal.slice(1)); b.setAttribute('aria-pressed', on(c)); b.onclick = () => go(c); G.append(b); } out.push(G); } } return out;
+  }
   more(id) {
     const m = this.E('button', 'more', 'Make tack');
     m.onclick = () => { this.s.closePanel(); this.s.toggle(true); this.s.page('Make', id); this.s.mk = 'Horse'; this.s.sig = ''; this.s.ui(true); };
@@ -356,7 +363,8 @@ export class HorseMenu {
       const have = all || s.items.saddle > 0;
       return [
         this.row(ic(I.none), 'Bareback', 'Just the coat and my knees.', !T.s, false, () => { if (T.s) this.putPiece(H, 's', 'saddle', false); this.draw(); }),
-        this.row(ic(I.saddle), 'Western saddle', T.s || have ? this.fx(['Gallop speed', 'Camp pack']) : s.items.oldsaddle ? 'Eva’s old one needs mending first.' : s.done.mended ? 'I have none. Wood, hide and horsehair.' : 'None yet. There may be one in that old house inland.', !!T.s, !T.s && !have, () => { if (T.s) this.putPiece(H, 's', 'saddle', false); else if (have) this.putPiece(H, 's', 'saddle', true); else s.care.lack('saddle'); this.draw(); }),
+        this.row(ic(I.saddle), 'Western saddle', T.s && !T.sk || have ? this.fx(['Gallop speed', 'Camp pack']) : s.items.oldsaddle ? 'Eva’s old one needs mending first.' : s.done.mended ? 'I have none. Wood, hide and horsehair.' : 'None yet. There may be one in that old house inland.', !!T.s && !T.sk, !(T.s && !T.sk) && !have, () => { if (T.s && !T.sk) this.putPiece(H, 's', 'saddle', false); else if (have) putSaddle(s, H, 'saddle'); else s.care.lack('saddle'); this.draw(); }),
+        ...this.saddles(H, T, all, ic),
         this.tog(H, 'hlantern'),
         this.E('p', 'hint', 'Stirrups'),
         this.row(ic(TOG_RING), 'Leather rings', T.s ? 'They came with the saddle. Nothing wrong with them.' : 'They come with the saddle.', !!T.s && !T.st, !T.s, () => { if (T.s && T.st) s.togs.ring(H); this.draw(); }),
@@ -442,7 +450,7 @@ export class HorseMenu {
     }
     if (slot === 'cloth') {
       const own = CLOTHS.map((_, i) => i).filter(i => all || s.cloths[i]);
-      const out = [this.row(ic(I.none), 'None', 'The saddle on the bare coat.', T.c < 0, false, () => { H.setCloth(-1); c.sound.rustle(); s.dirty = true; s.save(); this.draw(); })];
+      const out = [...(T.s && H.lay?.own ? [this.E('p', 'hint', 'This saddle has a cloth of its own. The blanket shows again without it.')] : []), this.row(ic(I.none), 'None', 'The saddle on the bare coat.', T.c < 0, false, () => { H.setCloth(-1); c.sound.rustle(); s.dirty = true; s.save(); this.draw(); })];
       for (const i of own) {
         const [nm, a, b] = CLOTHS[i];
         const sw = `<span class="sw" style="background:linear-gradient(90deg,${a} 22%,${b} 22% 32%,${a} 32% 68%,${b} 68% 78%,${a} 78%)"></span>`;

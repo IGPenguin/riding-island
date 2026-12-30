@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { furNoise, lamp } from './hair.js';
 import { BUMP } from './dress.js';
 import { BELLY } from './tack.js';
+import { layers, cloth, BREATHE, COVER } from './layers.js';
 import { nature } from './nature.js';
 import { trophies } from './trophies.js';
 const { max, min, abs } = Math, P = d => `<path d="${d}"/>`;
@@ -49,14 +50,14 @@ export const strip = (s, H, keep = '') => { for (const f of FINERY) if (worn(H, 
 
 const PART = [(x, y, z) => { if (z < .95 || y < 1.45) return false; const a = z - 1.08, b = y - 2.12, t = a * .62 - b * .78; return t > -.12 && t < .66; }, (x, y, z) => z > -.78 && z < .30 && y > .86, (x, y, z) => z > .20 && z < 1.05 && y > .95 && y < 1.70, (x, y) => y > .10 && y < .62], OFF = [.0125, .0265, .0240, .0100];
 let SHELL = null;
-function shell(G) {
-  if (SHELL) return SHELL; const A = G.attributes, Q = A.position, N = A.normal, ix = G.index.array, get = ['getX', 'getY', 'getZ', 'getW'], pos = [], nor = [], bp = [], bn = [], si = [], sw = [], idx = []; PART.forEach((inside, k) => { const map = new Map(), vid = i => { let v = map.get(i); if (v === undefined) { map.set(i, v = pos.length / 3); const x = Q.getX(i), y = Q.getY(i), z = Q.getZ(i), n = [N.getX(i), N.getY(i), N.getZ(i)]; pos.push(x + n[0] * OFF[k], y + n[1] * OFF[k], z + n[2] * OFF[k]); nor.push(...n); bn.push(...n); bp.push(x, y, z, k); for (const g of get) { si.push(A.skinIndex[g](i)); sw.push(A.skinWeight[g](i)); } } return v; }; for (let t = 0; t < ix.length; t += 3) if ([0, 1, 2].every(q => inside(Q.getX(ix[t + q]), Q.getY(ix[t + q]), Q.getZ(ix[t + q])))) idx.push(vid(ix[t]), vid(ix[t + 1]), vid(ix[t + 2])); });
+function shell(G, bones) {
+  if (SHELL) return SHELL; const B = cloth(G, bones), A = G.attributes, Q = A.position, N = A.normal, ix = G.index.array, get = ['getX', 'getY', 'getZ', 'getW'], pos = [], nor = [], bp = [], bn = [], si = [], sw = [], idx = []; PART.forEach((inside, k) => { const map = new Map(), vid = i => { let v = map.get(i); if (v === undefined) { map.set(i, v = pos.length / 3); const c = [Q.getX(i), Q.getY(i), Q.getZ(i)], p = k === 1 ? B.p.subarray(i * 3, i * 3 + 3) : c, n = k === 1 ? B.n.subarray(i * 3, i * 3 + 3) : [N.getX(i), N.getY(i), N.getZ(i)]; pos.push(...n.map((q, j) => p[j] + q * OFF[k])); nor.push(...n); bn.push(...n); bp.push(...c, k); if (k === 1) { si.push(...B.si.subarray(i * 4, i * 4 + 4)); sw.push(...B.sw.subarray(i * 4, i * 4 + 4)); } else for (const g of get) { si.push(A.skinIndex[g](i)); sw.push(A.skinWeight[g](i)); } } return v; }; for (let t = 0; t < ix.length; t += 3) if ([0, 1, 2].every(q => { const i = ix[t + q], x = Q.getX(i), y = Q.getY(i); return inside(x, y, Q.getZ(i)) && !(k === 1 && y < 1.30 && N.getX(i) * Math.sign(x) < -.12); /* not on the inside of the thigh */ })) idx.push(vid(ix[t]), vid(ix[t + 1]), vid(ix[t + 2])); });
   const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', F(pos, 3)); g.setAttribute('normal', F(nor, 3)); g.setAttribute('bp', F(bp, 4)); g.setAttribute('bn', F(bn, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', F(sw, 4)); g.setIndex(idx); return SHELL = g;
 }
 /** the opening between the lids, measured on the model: down the face and out of it, less than 0 inside */
 const EYE = 'float eyeD(float t,float v){vec2 p=vec2(t-.253,v-.0465),a=vec2(.0325,.0190);float k=length(p/a);return k<.05?-.018:k*(k-1.)/length(p/(a*a));}';
 const DRAW = `${EYE}
-varying vec4 vB;varying vec3 vBn;uniform vec4 uFine,uWet;uniform highp sampler3D uFur;float ro,me,hH;vec3 cc;${BUMP}
+varying vec4 vB;varying vec3 vBn;uniform vec4 uFine,uWet;uniform highp sampler3D uFur;float ro,me,hH;vec3 cc;${BUMP}${COVER}
 float thin(float w){return smoothstep(1.4,.45,w);}
 const vec3 GO=vec3(.66,.42,.10),SI=vec3(.62,.63,.64),PE=vec3(.80,.76,.70);
 float sq(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}
@@ -141,7 +142,7 @@ const LATER = `
       vec2 E=vec2(b.z+.475,dn-.300)/.118;E.x*=mix(1.,.94,sg);float br=smoothstep(.20,.42,n2.r*.6+n.g*.4);vec2 wE=E+(vec2(n.g,n.b)-.5)*.10;float s=skull((wE-vec2(0.,-.66))*2.05);if((bones(wE*.98)||s>.5&&s<1.5)&&br>.12){cc=mix(cc,vec3(.62,.58,.48)*(.75+.35*n2.g),.92*br);hH+=.0010;}
       float tw=.5+.5*sin((b.z*.9-b.y)*430.+e*380.);if(e<.0150){float z=e/.0150*2.-1.;cc=vec3(.42,.32,.19)*(.40+.75*tw*(1.-z*z*.5));ro=.95;hH=.0056*sqrt(max(0.,1.-z*z))+tw*.0018;}
     }else if(dn>low&&dn<low+.070&&b.z<.198&&b.z>-.666){float c=.0205,x=b.z+(dn-low)*.10*sin(b.z*60.),id=floor(x/c),f=(fract(x/c)-.5)*c,ln=.044+.024*fract(sin(id*12.9)*43.7),y=dn-low;float w=y<.012?.0048:y<.020?.0074:.0052+.030*max(0.,y-.030);if(y<ln&&abs(f)<w){on=true;float z=f/w,tw=.5+.5*sin(y*(y<ln-.016?620.:30.)+z*2.6);cc=vec3(.42,.32,.19)*(.38+.70*tw)*(1.-.45*z*z);if(y>.012&&y<.020)cc*=1.2;ro=.95;hH=.0052*sqrt(max(0.,1.-z*z));}}
-  }else if(k>1.5&&k<2.5&&uFine.z>3.5){if(b.z<.285)discard;float Y=b.z<.52?mix(1.500,1.335,(b.z-.30)/.22):b.z<.76?mix(1.335,1.235,(b.z-.52)/.24):1.235-.10*(b.z-.76),an=atan(b.x,b.z-.42),R=length(vec2(b.x,b.z-.42)),sl=b.z<.52?.80:.92,dy=(Y-b.y)*sl;
+  }else if(k>1.5&&k<2.5&&uFine.z>3.5){if(b.z<(uSd>.5?.225:.285))discard;float Y=b.z<.52?mix(1.500,1.335,(b.z-.30)/.22):b.z<.76?mix(1.335,1.235,(b.z-.52)/.24):1.235-.10*(b.z-.76),an=atan(b.x,b.z-.42),R=length(vec2(b.x,b.z-.42)),sl=b.z<.52?.80:.92,dy=(Y-b.y)*sl;
     if(uFine.z<4.5){if(abs(dy)<.0125){on=true;cc=vec3(.090,.040,.020)*(1.+.8*n.r);ro=.55;hH=-smoothstep(.0085,.0125,abs(dy))*.0022;if(abs(abs(dy)-.0085)<.0011&&fract(an*R*95.)<.6)cc=vec3(.44,.35,.21);}} /* the skulls and teeth hang from it */
     else if(uFine.z>5.5){float f=fract(an*R/.0170),id=floor(an*R/.0170),h=fract(sin(id*12.9)*43.7),tip=.036+.016*h;if(abs(dy)<.0135){on=true;plait(vec2(an*R,dy),.0088,.10+.40*n3.g,n2.g);if(abs(dy)>.0112)cc*=.55;} /* a plait with leaf tips under it; discs and shells are in trophies.js */
       else if(dy>0.&&dy<tip&&abs(f-.5)<.47*(1.-pow(dy/tip,2.2))){on=true;cc=mix(vec3(.075,.130,.028),vec3(.42,.33,.15),clamp(h*.6+dy*14.-.2,0.,1.))*(.55+.5*n2.g)*(1.-.4*smoothstep(.07,.0,abs(f-.5)));ro=.62;hH=.0014*(1.-abs(f-.5)*2.);}}
@@ -155,7 +156,7 @@ const LATER = `
     if(uFine.w<3.5){cc=vec3(.080,.036,.018)*(.9+.9*n.r);ro=.7;hH=(n2.r-.5)*.0012;if(e<.006)cc*=.55;} /* hide under the splints */
     else{float q=(b.y-u*.4881+.004*sin(b.y*60.))/.046,f=fract(q),nap=n2.r*.5+n.g*.5,fo=sin(f*22.+n.r*5.);cc=vec3(.300,.026,.022)*(.55+.75*nap)*(1.+.14*fo);ro=.93;hH=(1.-pow(abs(f*2.-1.),4.))*.0034+fo*.0007;cc*=mix(.38,1.,smoothstep(0.,.10,f));if(abs(f-.80)<.045||abs(f-.92)<.020)cc=vec3(.52,.44,.30)*(.6+.5*nap);if(e<.0040)cc*=.6;}
   }else `;
-const PAINT = `{vec3 b=vB.xyz,bn_=normalize(vBn);float k=vB.w,ax=abs(b.x);cc=vec3(.1);ro=.6;me=0.;hH=0.;vec4 n=cn(b*30.),n2=cn(b*95.),n3=cn(b*8.);bool on=false;${LATER}if(k<.5){float w=uFine.x;if(w<.5)discard;vec2 r=vec2(b.z-1.08,b.y-2.12);float t=r.x*.62-r.y*.78,v=r.x*.78+r.y*.62;
+const PAINT = `{if(vB.w>.5&&vB.w<2.5&&under(vB.xyz))discard;vec3 b=vB.xyz,bn_=normalize(vBn);float k=vB.w,ax=abs(b.x);cc=vec3(.1);ro=.6;me=0.;hH=0.;vec4 n=cn(b*30.),n2=cn(b*95.),n3=cn(b*8.);bool on=false;${LATER}if(k<.5){float w=uFine.x;if(w<.5)discard;vec2 r=vec2(b.z-1.08,b.y-2.12);float t=r.x*.62-r.y*.78,v=r.x*.78+r.y*.62;
     if(w<1.5||w>2.5&&w<3.5){ /* a plate down the face */
       float hw=.047+.016*smoothstep(.10,.20,t)+.020*smoothstep(.25,.33,t)-.024*smoothstep(.36,.50,t),sd=max(max(max(ax-hw,.058+ax*.32-t),t-.498+ax*ax*14.),.035-v),c1=t-.050+v*(v<0.?.80:.30),c2=t-.405+v*.10,st=min(max(abs(c1),b.y-2.150),abs(c2))-.0090;
       if(sd<0.){on=true;float e=-sd;vec2 q=vec2(b.x,(t-.352)*.92);float l=length(q),a=atan(q.x,-q.y);
@@ -186,7 +187,7 @@ const PAINT = `{vec3 b=vB.xyz,bn_=normalize(vBn);float k=vB.w,ax=abs(b.x);cc=vec
         if(w>2.5){float s=skull((p-vec2(0.,-.22))*1.45);if(s>.5&&s<1.5||s<.5&&bones(p-vec2(0.,.42))){cc=vec3(.76,.72,.62)*(.75+.35*n2.r);ro=.85;hH=.0022;}}}
       if(w>3.5&&length(E)<.62){float l=length(E),a=atan(E.x,-E.y);if(l<.60&&abs(a)<2.2){float rib=.5+.5*cos(a*9.);cc=PE*(.55+.5*rib);me=0.;ro=.26;hH=.004*rib;}if(l<.17)pearl(E*.078,.0125);}
     }else if(dn>low&&dn<low+.034&&b.z<.200&&b.z>-.668){float f=fract((b.z+dn*.04*sin(b.z*90.))*150.);if(f<.62){on=true;metal(w>2.5&&w<3.5?SI:GO,.40+.75*sin(f/.62*3.14),.40);me=.7;hH=.002;}}
-  }else if(k<2.5){float w=uFine.z;if(w<.5||b.z<.285)discard;float Y=b.z<.52?mix(1.500,1.335,(b.z-.30)/.22):b.z<.76?mix(1.335,1.235,(b.z-.52)/.24):1.235-.10*(b.z-.76),an=atan(b.x,b.z-.42),R=length(vec2(b.x,b.z-.42)),sl=b.z<.52?.80:.92,dy=(Y-b.y)*sl;
+  }else if(k<2.5){float w=uFine.z;if(w<.5||b.z<(uSd>.5?.225:.285))discard;float Y=b.z<.52?mix(1.500,1.335,(b.z-.30)/.22):b.z<.76?mix(1.335,1.235,(b.z-.52)/.24):1.235-.10*(b.z-.76),an=atan(b.x,b.z-.42),R=length(vec2(b.x,b.z-.42)),sl=b.z<.52?.80:.92,dy=(Y-b.y)*sl;
     if(w<1.5||w>2.5){float cell=.196,id=floor(an/cell+.5),da=(an-id*cell)*R;vec2 p=vec2(da,dy);bool big=abs(id)<.5;float r0=big?.034:.0240;vec2 q=p-vec2(0.,big?.010:0.);float l=length(q),a=atan(q.x,-q.y);
       if(w<1.5){if(l<r0){on=true;float x=l/r0,ray=.5+.5*cos(a*(big?16.:12.));metal(GO,.55+.55*(x>.84?1.:ray*step(.34,x)+.25),.23);hH=x>.84?.0052:.0024+.0034*ray*step(.34,x);if(gem(q,vec2(r0*.30),big?vec3(.62,.012,.045):mod(id,2.)<.5?vec3(.02,.10,.55):vec3(.62,.012,.045)))hH+=.003;}
         else if(abs(dy)<.0085){on=true;cc=vec3(.21,.022,.020)*(1.+.5*n.r);ro=.55;hH=.001;if(abs(dy)>.0058){metal(GO,.85,.3);}}
@@ -210,8 +211,8 @@ const RAISED = `if(bp.w<.5&&uFine.x>1.5&&uFine.x<9.5){float t=(bp.z-1.08)*.62-(b
 /** one mesh for one horse. fine: which piece in each of the four places */
 export function finery(src, geo, uWet, uBelly = { value: 0 }) {
   const uFine = { value: new THREE.Vector4() }, m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = s => {
-    lamp(s); Object.assign(s.uniforms, { uFine, uWet, uBelly, uFur: { value: furNoise() } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bp;attribute vec3 bn;uniform vec4 uFine;varying vec4 vB;varying vec3 vBn;' + EYE + BELLY).replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;vBn=bn;transformed=belly(transformed);' + RAISED);
+    lamp(s); Object.assign(s.uniforms, { uFine, uWet, uBelly, uFur: { value: furNoise() } }, layers(uBelly));
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 bp;attribute vec3 bn;uniform vec4 uFine;varying vec4 vB;varying vec3 vBn;' + EYE + BELLY + BREATHE).replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=bp;vBn=bn;transformed+=breathe(bp.xyz,bn);transformed=belly(transformed);' + RAISED);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + DRAW).replace('#include <color_fragment>', PAINT).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(ro,ro*.7,uWet.w);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumped(normal,hH);');
-  }; m.customProgramCacheKey = () => 'finery5'; const q = new THREE.SkinnedMesh(shell(geo), m); q.bind(src.skeleton, src.bindMatrix); q.receiveShadow = true; q.visible = false; q.fine = uFine; q.belly = uBelly; const F = uFine.value, set = F.set; F.set = (x, y, z, w) => { set.call(F, x, y, z, w); trophies(q, { fm: x, fs: y, fb: z, fl: w }); return F; }; return q;
+  }; m.customProgramCacheKey = () => 'finery6'; const q = new THREE.SkinnedMesh(shell(geo, src.skeleton.bones), m); q.bind(src.skeleton, src.bindMatrix); q.receiveShadow = true; q.visible = false; q.fine = uFine; q.belly = uBelly; const F = uFine.value, set = F.set; F.set = (x, y, z, w) => { set.call(F, x, y, z, w); trophies(q, { fm: x, fs: y, fb: z, fl: w }); return F; }; return q;
 }

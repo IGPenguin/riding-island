@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { ropeMat } from './tack.js';
 import { timber } from './landwood.js';
+import { over } from './layers.js';
 import { campWood, lashing } from './landcamp.js';
 import { height, sky } from './island.js';
 import { PREMUL } from './fxparts.js';
@@ -47,13 +48,13 @@ export class Hitch {
   knot(r) { const g = new THREE.TorusKnotGeometry(.026, .0105, 40, 7, 2, 3), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i), u.getX(i) * .4); const m = new THREE.Mesh(mergeGeometries([turn(r + .006).rotateY(PI / 2 + .05).translate(-.022, 0, 0), turn(r + .009).rotateY(PI / 2 - .04), turn(r + .006).rotateY(PI / 2 + .03).translate(.022, 0, 0), g.rotateY(.7).translate(.004, r + .022, 0)]), rope()); m.castShadow = true; return m; }
   hide() { this.group.visible = false; }
   /** a point of the coat as it is now, o off the skin, and a little more while it breathes in */
-  skin(H, i, o, out) { const m = H.coat, T = H.trace, sx = cos(H.yaw), sz = -sin(H.yaw), k = o + H.uBreath.value * 1.1, nx = T.N.getX(i) * k, ny = T.N.getY(i) * k, nz = T.N.getZ(i) * k; out.fromBufferAttribute(T.P, i); m.applyBoneTransform(i, out); out.applyMatrix4(m.matrixWorld); out.x += sx * nx - sz * nz; out.y += ny; out.z += sz * nx + sx * nz; return out; }
+  skin(H, i, o, out) { const m = H.coat, T = H.trace, sx = cos(H.yaw), sz = -sin(H.yaw), k = o + over(H, T.P, i) + H.uBreath.value * 1.1, nx = T.N.getX(i) * k, ny = T.N.getY(i) * k, nz = T.N.getZ(i) * k; out.fromBufferAttribute(T.P, i); m.applyBoneTransform(i, out); out.applyMatrix4(m.matrixWorld); out.x += sx * nx - sz * nz; out.y += ny; out.z += sz * nx + sx * nz; return out; }
   /** H: the horse. S: where the stick is. T: 0 slack .. 1 tight. A: the knot on the load, E: the edge of the load the rope runs over, or null. collar: from the chest, or else from the girth. her: who holds the long lines, on which side (hs) */
   draw(H, S, dir, T, A, E, collar, her, hs) {
     this.group.visible = true; const R = this.ropes, L = this.L, sp = spots(H), z = H.size, sx = cos(H.yaw), sz = -sin(H.yaw), fx = sin(H.yaw), fz = cos(H.yaw), bx = cos(dir), bz = -sin(dir), from = collar ? 0 : 2, at = (o, x, y, f) => o.set(H.pos.x + (sx * x + fx * f) * z, H.pos.y + y * z, H.pos.z + (sz * x + fz * f) * z);
     for (const k of [0, 1]) { const s = k ? -1 : 1, G = sp.side[k]; let m = 0; for (let i = from; i < G.length; i++) { this.skin(H, G[i], .013, L[m]); m++; }
       // behind the loins it runs free, outside the thigh, to the end of the stick
-      const e = L[m + 1].set(S.x + bx * .315 * s, S.y, S.z + bz * .315 * s), a = L[m - 1], w = L[m].lerpVectors(a, e, .45); w.y -= (1 - T) * .16; const lat = ((w.x - H.pos.x) * sx + (w.z - H.pos.z) * sz) * s, need = .335 * z; if (lat < need) { w.x += sx * s * (need - lat); w.z += sz * s * (need - lat); } R.put(k, L, m + 2); }
+      const e = L[m + 1].set(S.x + bx * .315 * s, S.y, S.z + bz * .315 * s), a = L[m - 1], w = L[m].lerpVectors(a, e, .45); w.y -= (1 - T) * .16; const lat = ((w.x - H.pos.x) * sx + (w.z - H.pos.z) * sz) * s, need = (H.seen?.rg ? .405 : .335) * z; if (lat < need) { w.x += sx * s * (need - lat); w.z += sz * s * (need - lat); } R.put(k, L, m + 2); }
     { let m = 0; this.skin(H, sp.side[1][5], .020, L[m++]); for (const i of sp.over) this.skin(H, i, .011, L[m++]); this.skin(H, sp.side[0][5], .020, L[m++]); R.put(2, L, m, .0095); }
     { let m = 0; L[m++].copy(A); if (E) L[m++].copy(E); const a = L[m - 1], n = 3; for (let i = 1; i <= n; i++) { const t = i / (n + 1), p = L[m++].lerpVectors(a, S, t); p.y -= sin(t * PI) * (1 - T) * .10; p.y = max(p.y, height(p.x, p.z) + .012); } L[m++].copy(S); R.put(3, L, m); }
     // the long lines: from the bit past the shoulder, through the stirrup, and back to her hands. The one on the far side goes round behind the quarters

@@ -14,6 +14,7 @@ import { PUFF } from './fxparts.js';
 import { JEWELS } from './jewels.js';
 import { BURIED, has as onHorse } from './finery.js';
 import { Torches } from './torches.js';
+import { chestSaddle } from './saddleloot.js';
 
 const V = THREE.Vector3, { sin, cos, abs, min, max, hypot: hyp, atan2, PI, exp } = Math, TAU = PI * 2;
 const { clamp, lerp } = THREE.MathUtils, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -163,6 +164,7 @@ export class Pirates {
   awardTreasureLoot(x, y, z) {
     if (this.s.standing?.returned(x, y, z)) return;
     const s = this.s, c = this.c, L = this.hoard(), out = [], draw = l => { if (l.length) out.push(...L.splice(L.indexOf(pick(l)), 1)); }; draw(L.filter(q => !q.horse)); draw(L.filter(q => q.horse)); while (out.length < CHEST && L.length) draw(L); const got = out.map(q => { this.found.add(q.id); if (q.wear) return this.giveCloth(q.id); s.add(q.id, 1); return q.name; });
+    { const q = chestSaddle(s, rnd); if (q) got.push(q.name); }
     const gold = 3 + Math.round(12 * max(0, s.ward.k('luck'))) + ((rnd() * 5) | 0) + (CHEST - out.length) * 5; if (out.some(q => q.jewel || q.fine)) { const B = s.bird; if (B?.friend && B.st !== 'none') setTimeout(() => B.squawk('Shiny!'), 1800); } if (out.some(q => q.jewel) && out.some(q => q.fine)) this.once('jewel', 'Real gold. One thing for me, and one for whoever carries me.', 4600); if (!L.some(q => q.jewel || q.fine)) s.deeds.hit('crownjewels');
     s.add('bolts', 8); s.add('bandage', 2); s.add('cloth', 2); s.add('gold', gold); c.fx.burst(x, y + .5, z, 18, true); c.toast(`${got.length ? got.join(', ') + ', ' : ''}${gold} gold, bolts, bandages and cloth. Somebody will miss this.`, 4200);
   }

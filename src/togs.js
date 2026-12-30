@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { fresh } from './island.js';
 import { TREADS } from './stirrups.js';
+import { saddleFx, SADDLES } from './saddles.js';
 import { bodyOf } from './body.js';
 import { FINERY, put as fine } from './finery.js';
 import { saddleLamp } from './rugs.js';
@@ -79,7 +80,7 @@ export class Togs {
   settle(H) { const T = H.tk; if (!T) return; for (const id of IDS) { if (!wears(H, id)) continue; const q = TOGS[id]; if (HANGS.has(q.at) ? !T.s : (q.at === 'rg' || q.at === 'fy') && (T.ar || (T.fm || T.fs || T.fb) && FINERY.some(f => T[f.at] === f.n && this.clash(q, f)))) this.put(H, id, false); } }
   // ---- what it does ----
   /** in the saddle the stirrups count like something she wears */
-  tread(does) { const H = this.c.ridden?.(); return H?.tk?.s && TREADS[H.tk.st]?.[does] || 0; }
+  tread(does) { const H = this.c.ridden?.(); return (H?.tk?.s && TREADS[H.tk.st]?.[does] || 0) + saddleFx(H, does, this.c.weather.wet); }
   /** once for each kind, at the moment it proves itself */
   once(k, H, t, ms = 3800) { const s = this.s, f = 'tog_' + k; if (s.flags[f] || !this.c.playing() || s.rest || this.quiet > 0) return; s.flag(f); this.quiet = 25; s.body.say(t, H, ms); }
   update(dt, t) {
@@ -97,6 +98,7 @@ export class Togs {
     if (T?.fy && w.night > NIGHT) H.fearT = (H.fearT ?? 40) - dt; if (!near) return;
     if (T?.fy && w.night > NIGHT && H.speed > 1) s.body.hint('mask', H, 'NAME trips over nothing at all. The fly mask, in the dark. That was me.'); else if (T?.fy && H.fly_ > .35) this.once('fly', H, 'The flies have given up on NAME. Now they are trying me.');
     if (rg && hot > .45 && b.hot > .5) s.body.hint('rug', H, rg === 1 ? 'NAME is cooking under that rug. The rain is over.' : 'NAME is wearing somebody’s winter. It should come off.'); else if (rg === 1 && w.rain > .35 && !H.shed_) this.once('rain', H, 'The rain runs off NAME. It has to go somewhere, so it goes down my neck.'); else if (rg === 2 && w.night > NIGHT && !hot) this.once('fur', H, 'Warm from the ears to the tail. NAME looks like a sofa, and does not mind.');
+    if (T?.s && T.sk && H.ridden) { if (SADDLES[T.sk]?.royal && w.wet > .5) this.once('velvet', H, 'Velvet and rain. One of them wins, and it isn’t the velvet.'); else if (T.sk === 1 && H.speed > 7) this.once('knight', H, 'I couldn’t fall out of this if I tried. NAME would like me to be lighter, though.'); }
     if (T?.st > 1 && T.s && H.ridden && H.speed > 5) this.once('st' + T.st, H, T.st === 2 ? 'NAME turned very suddenly there. My boots, for once, stayed where they were.' : 'I can stand up in these, like in a doorway. The bow will like that.');
     if (T?.b === 2 && H.ridden && H.speed > 1.5) this.once('pull', H, 'No iron in the mouth. NAME chews on nothing, and thinks well of me.');
   }

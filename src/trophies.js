@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { furNoise, lamp } from './hair.js';
 import { BELLY } from './tack.js';
+import { layers, BREATHE, COVER } from './layers.js';
 const V = THREE.Vector3, { min, max, abs, sin, cos, PI, sign, hypot, atan2 } = Math, v = (x, y, z) => new V(x, y, z), UP = v(0, 1, 0), ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, BONE = lin('#d9cba8'), OLD = lin('#a08a62'), DARK = lin('#1d1410'), GOLD = lin('#d9a53a'), HORN = lin('#4a3b2c'), TIP = lin('#120e0b'), RED = lin('#8c1c1c'), GREEN = lin('#5f7a2c'), STRAW = lin('#b79a5c'), LEATHER = lin('#3a2012'), mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
 /** down the face and out of it, as in the shader, to metres */
@@ -116,16 +117,17 @@ const legs = L => [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([x, z]) => { const l
 /** feathers and leaves. They hang on the spring of the mane: the air at a gallop lays them back, a nod of the head shakes them */
 function softMat(q, U) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .78 }); m.onBeforeCompile = s => {
-    lamp(s); s.uniforms.uFur = { value: furNoise() }; s.uniforms.uFall = U?.uFall || { value: v(0, -.55, 0) }; s.uniforms.uHair = U?.uHair || { value: new THREE.Vector4(1, 0, 0, 0) }; s.uniforms.uBelly = q.belly;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aS;varying vec4 vS;varying vec3 vTr;uniform vec3 uFall;uniform vec4 uHair;' + BELLY).replace('#include <begin_vertex>', `#include <begin_vertex>
-      vTr=position;vS=aS;if(position.y<1.7)transformed=belly(transformed);if(aS.w!=0.){float bk=clamp(-uFall.z*.42,-.15,1.),nd=clamp((uFall.y+.55)*.5,-1.,1.),fl=sin(uHair.z*(4.+fract(aS.z)*4.)+aS.z*40.+position.x*20.)*(.08+.16*min(uHair.w,1.)+.12*bk);
+    lamp(s); s.uniforms.uFur = { value: furNoise() }; s.uniforms.uFall = U?.uFall || { value: v(0, -.55, 0) }; s.uniforms.uHair = U?.uHair || { value: new THREE.Vector4(1, 0, 0, 0) }; s.uniforms.uBelly = q.belly; Object.assign(s.uniforms, layers(q.belly));
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aS;varying vec4 vS;varying vec3 vTr;uniform vec3 uFall;uniform vec4 uHair;' + BELLY + BREATHE).replace('#include <begin_vertex>', `#include <begin_vertex>
+      vTr=position;vS=aS;if(position.y<1.7){transformed+=breathe(position,normal);transformed=belly(transformed);}if(aS.w!=0.){float bk=clamp(-uFall.z*.42,-.15,1.),nd=clamp((uFall.y+.55)*.5,-1.,1.),fl=sin(uHair.z*(4.+fract(aS.z)*4.)+aS.z*40.+position.x*20.)*(.08+.16*min(uHair.w,1.)+.12*bk);
       transformed+=position.z<0.?aS.w*(vec3(0.,.30,-.80)*(bk+abs(fl))+vec3(sign(position.x)*(.25*bk+.6*abs(fl)+.4*abs(nd)),.3*nd,.5*fl)):aS.w*(vec3(0.,.78,-.62)*clamp(bk+nd*.3+fl*.6,-.5,1.)+vec3(fl*.4+clamp(uFall.x,-1.,1.)*.2,0.,0.));}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vS;varying vec3 vTr;uniform highp sampler3D uFur;').replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vS;varying vec3 vTr;uniform highp sampler3D uFur;' + COVER).replace('#include <color_fragment>', `#include <color_fragment>
+      if(vTr.z<0.&&(under(vTr)||uSd>.5&&vTr.z>(uSd<1.5?-.412:-.312)))discard; /* leaves behind a saddle cloth begin behind it */
       {float k=floor(vS.z),sd=fract(vS.z)*37.,u=abs(vS.x),y=vS.y;vec4 a=texture(uFur,vTr*55./32.),b=texture(uFur,vTr*190./32.);if(k<.5)diffuseColor.rgb*=.62+.42*a.r+.30*b.g;else if(k>1.5&&k<2.5)diffuseColor.rgb*=(.58+.40*a.r+.30*b.g)*(1.-.35*smoothstep(.12,.0,u))*(.90+.16*sin(vS.x*22.));
       else{float s=y-u*.10,q=s*(k>3.5&&k<4.5?47.:13.)+sd,h=fract(sin(floor(q)*12.9+step(0.,vS.x)*4.)*43.7),sl=abs(fract(q)-.5),wd=smoothstep(.45,.12,sl);if(k>3.5&&k<4.5?u>.70+.30*wd*(.35+.65*h):h>.62&&u>.45&&sl>.5-.10*(u-.35))discard;
         float ba=.5+.5*sin(s*430.+sd);diffuseColor.rgb*=(.62+.22*mix(.5,ba,smoothstep(1.2,.4,fwidth(s)*70.))+.34*a.r)*(1.-.22*u*step(k,3.5));if(k>2.5&&k<3.5){float bar=smoothstep(-.15,.25,sin(s*26.+sd));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.60,.42)*(.6+.5*a.r),bar*.75*smoothstep(.12,.25,y));}
         if(k>4.5)diffuseColor.rgb+=vec3(.006,.013,.036)*pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),1.5)*2.;diffuseColor.rgb=mix(diffuseColor.rgb,k>4.5?vec3(.004):vec3(.55,.45,.30),smoothstep(.075,.035,u)*.55*(1.-y*.7));if(!gl_FrontFacing)diffuseColor.rgb*=.86;} }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vS.z>5.?.42:roughness;');
-  }; m.customProgramCacheKey = () => 'plume'; return m;
+  }; m.customProgramCacheKey = () => 'plume2'; return m;
 }
 let RAW = null, METAL = null; const mat = metal => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: metal ? .30 : .66, metalness: metal ? .88 : 0 }); m.onBeforeCompile = s => { lamp(s); s.uniforms.uFur = { value: furNoise() }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTr;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTr=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTr;uniform highp sampler3D uFur;').replace('#include <color_fragment>', '#include <color_fragment>\n{vec4 a=texture(uFur,vTr*55./32.),b=texture(uFur,vTr*190./32.);diffuseColor.rgb*=.62+.42*a.r+.30*b.g;}'); }; m.customProgramCacheKey = () => 'trophy'; return m; };
 /** which shape belongs to which piece: place and number, as in FINERY */

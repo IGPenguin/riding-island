@@ -6,13 +6,14 @@ import { JEWELS } from './jewels.js';
 import { FINERY, PLACES } from './finery.js';
 import { FLOOR } from './sloop.js';
 import { ICON } from './icons.js';
+import { SADDLE_WARES } from './saddleloot.js';
 import { key } from './standing.js';
 import { Livestock } from './livestock.js';
 const { hypot, min, max, ceil, floor, random, PI, cos, sin } = Math, clamp = (x, a, b) => max(a, min(b, x)), P = d => `<path d="${d}"/>`, svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, pick = L => L[(random() * L.length) | 0];
 /** only for friends, never in a chest one digs up: id, how good a friend, what it is worth in coins, how many at once (0: there is one, and then it is hers) */
 export const UNIQUE = [['silkscarf', 2, 12, 0], ['bosunpipe', 2, 18, 0], ['hf_signal', 3, 22, 0], ['sundaycoat', 4, 34, 0], ['spice', 2, 9, 3], ['tyrian', 2, 13, 1]];
 /** rare goods that another module makes: { id, step, v, name, line (their tale), why, icon, owned(s), give(s) -> what she thinks of it } */
-export const WARES = [], ware = id => WARES.find(w => w.id === id);
+export const WARES = [...SADDLE_WARES], ware = id => WARES.find(w => w.id === id);
 /** what they say about where it comes from. None of it is evidence */
 const TALE = { silkscarf: '“It was wound round a barrel. They paid duty on the barrel.”', bosunpipe: '“From a bosun who had eleven ships. He’s deaf now. That’s how good it is.”', hf_signal: '“Every flag from a ship that had run out of things to say.”', sundaycoat: '“The captain’s. He wore it for bad news, and for cake.”', spice: '“From a hill so far south that the stars hang upside down. Don’t rub your eyes.”', tyrian: '“Sea snails. Ten thousand of them, in a hot town, and everybody lives upwind.”', chart: '“My uncle drew it. He could draw. He couldn’t find his way back.”' };
 export const KEEP = { items: { spice: ['Long pepper', P('M4 20c1-5 3-9 7-12.500M11 7.500c2.500-2.500 6-3.500 9-3-.5 3.500-2.500 6.500-5.500 8.500-3 2-6.500 2.500-10.500 7M11 7.500c.5 2.500 1.500 4.300 3.500 5.500M13.500 8.500l1.500 1.500M16.500 6.500l1.500 1.500M9.500 11.500l1.500 1.500')], tyrian: ['Snail purple', P('M12 20.500c-5 0-8-2.500-8-6 0-4 3.500-7 8-7 4 0 7 2.500 7 5.500 0 2.700-2.300 4.500-5 4.500-2.300 0-4-1.300-4-3.200 0-1.600 1.200-2.700 2.800-2.700 1.300 0 2.200.8 2.200 1.800M12 7.500C11.500 5 9.500 3.500 7 3.500M17 8.500 20 5M12 20.500c3.500 0 6-.7 8.500-2.500')], bosunpipe: ['Bosun’s pipe', P('M3 7.500h9.500c1.500 0 2 .8 2.500 1.800M3 7.500v2.300h9M12 9.800c0 3 1.600 5.200 4 5.200a3.700 3.700 0 1 0-1-5.700M16.500 11.200h.01M5.500 9.800v4.500M4 14.300h3')] }, notes: { spice: 'One of these in the pot, and any dish is better and works for longer. Not for horses.', tyrian: 'One pot of it dyes one thing the colour of emperors. People notice what it is on.', bosunpipe: 'My whistle carries over the hills with it. Every horse of mine hears it, not only the last one.' } };
