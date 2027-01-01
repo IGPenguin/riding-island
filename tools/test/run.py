@@ -30,7 +30,7 @@ SUITES = {
     'animals': ('dogs, cats, hens and small game', ['feeding', 'SIDE=1 feeding', 'knacks', 'coop', 'hens', 'WHAT="kittens save" cats', 'WHAT="feed guard" dogs', 'fence', 'pals', 'bandana', 'small_game', 'flamingo', 'nudge', 'manners', 'WHAT="learn button save fetch" tricks']),
     'herds': ('oxen, goats and the plains, mice', ['WHAT="tame breed" cattle', 'WHAT="kick mice" cattle', 'WHAT=dog cattle', 'WHAT="map run bull" plains', 'WHAT="pen rope hunt save" plains']),
     'combat': ('weapons, blows, wounds, the bow', ['combat breath blows feel guard', 'combat dodge lock stun wounds fall carry far', 'combat ride pad mine beasts brawl', 'combat hud round saddle bull first', 'target', 'bow', 'start_range range']),
-    'raids': ('pirates: how they come, fight, drop, are saved', ['WHAT=sims SEEDS="3 11" pirates', 'WHAT=manners pirates', 'WHAT="rule treasure" pirates', 'WHAT="save blades" pirates', 'raid_dogs', 'torches', 'raidmusic', 'combat guard brawl']),
+    'raids': ('pirates: how they come, fight, drop, are saved', ['WHAT=sims SEEDS="3 11" pirates', 'WHAT=manners pirates', 'WHAT="rule treasure" pirates', 'WHAT="save blades" pirates', 'loot', 'raid_dogs', 'torches', 'raidmusic', 'combat guard brawl']),
     'parley': ('standing with the pirates, the talk, the trade', ['WHAT="standing approach" parley', 'WHAT="talk trade potion" parley', 'WHAT="rules leave" livestock', 'WHAT="horses farewell grief" livestock', 'WHAT="chilli trade" exotics']),
     'camp': ('building, cooking, garden, stable, wood', ['plan', 'hearth', 'pack_camp', 'beds', 'wildfood', 'roast', 'yards', 'yards_save', 'WHAT="dog guard" kennel', 'WHAT="goats raid build" kennel', 'kennel_save', 'WHAT="bag stores" carry', 'WHAT="build many" carry', 'carry_save', 'stable_day', 'stable_night', 'stable_ride', 'bucket', 'trees', 'timber', 'shake', 'drink', 'cave_fire', 'craft', 'worms']),
     'world': ('ground, plants, weather, light, and what is left out of the picture', ['seen', 'ISLE=1 seen 5 10', 'skies', 'roofs', 'cave_rain', 'trees', 'impact']),
@@ -44,21 +44,21 @@ SUITES = {
 }
 RELEASE = ['RING=1 DOGS=1 STABLE=1 monkey 91 7', 'HORSE=1 monkey 7 5', 'FAMILY=1 monkey 23 5', 'haul', 'cart', 'WHAT=save cart', 'home', 'parrot', 'flow', 'curious_horse', 'odds', 'tiny', 'snakes', 'WHAT="send replay" report']
 BY_HAND = '''chain stroke layout play strips grid fight player joints arms poses horse_poses agility gaits run_angles body mouth hair hoof living family barding barding_motion
-    horsebook roundpen bond_pace dogbody dogmoves stable_views stable_life tour from_above effects first_days'''.split()
+    horsebook males roundpen bond_pace dogbody dogmoves stable_views stable_life tour from_above effects first_days'''.split()
 # the first pattern that fits decides
 src = lambda names: ' '.join(f'src/{n}.js' for n in names.split())
 PATHS = [
     (src('clothes trim wardrobe dress stuffs skirt jewels boots belts cape dye armour face mask'), 'clothes'),
     (src('herhair hairdo scalp helms'), 'hair'),
     (src('standing parley parleytext parleymove barter livestock grief chilli'), 'parley'),
-    (src('pirates crew crewmove sloop tidings torches') + ' assets/pirate.glb', 'raids parley'),
+    (src('pirates lootcard crew crewmove sloop tidings torches') + ' assets/pirate.glb', 'raids parley'),
     (src('combat vitals weapons'), 'combat raids'), (src('blows arms archery range ragdoll bang'), 'combat'),
     (src('ridingwhip buckoff horse gait mane hair mouth hoof nature life trust bond rides moments flow sense way genes footing agility kick zebra family eyes') + ' assets/horse*', 'horse'),
     (src('care tack stirrups saddles saddleloot layers barding finery trophies togs rugs horsemenu horsebook body ails healer legwork salt potions greens') + ' tools/test/layers.js', 'care'),
     (src('ground school roundpen whip haul hitch leads cart cartshape driver aboard deck'), 'lessons'),
     (src('animals goat* ox* plains cattle mice ranch'), 'herds'),
     (src('dog* cat catbody cats hen* coop knack pals bandana smalls smallgame tiny snake birds flocks parrot wildlife tricks nudge'), 'animals'),
-    (src('yards yardwood chest trough carry kennel shed'), 'camp'), (src('indoors'), 'care camp'), (src('males muck topple firstsight'), 'care'), (src('plan built'), 'camp ui'), (src('hearth'), 'camp'), (src('camp landcamp tent stable* bucket cook roast farm wildfood herbs forage flint timber roots yard sticks drink fishing roofs lights craft shack'), 'camp'),
+    (src('yards yardwood chest trough carry kennel shed'), 'camp'), (src('indoors'), 'care camp'), (src('males'), 'care animals'), (src('muck topple firstsight'), 'care'), (src('plan built'), 'camp ui'), (src('hearth'), 'camp'), (src('camp landcamp tent stable* bucket cook roast farm wildfood herbs forage flint timber roots yard sticks drink fishing roofs lights craft shack'), 'camp'),
     (src('islet isle*'), 'islet'),
     (src('finds_rpg maskfind'), 'places islet'),
     (src('reef* oldlight idasboat courier temple cave puzzles boons hunt spyglass apple sights rockhorse volcano crater remains coffer boxes tide wreckage props odds'), 'places'),

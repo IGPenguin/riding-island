@@ -1,5 +1,5 @@
 // What the sea brings: crates, barrels and now and then a chest, drifting in overnight. More after a storm.
-import { fold } from './castaway.js';
+import { fold, TIN } from './castaway.js';
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { height, shoreR, waterY, smooth as ss } from './island.js';
@@ -45,16 +45,16 @@ export class Tide {
     for (const q of this.list) if (q.x !== undefined && !q.open) { const k = q.L.k, axe = this.s.items.axe; if (k === 'chest') near(q.x, q.z, 1.9, 'Open the chest', () => this.openIt(q)); else near(q.x, q.z, 1.9, axe ? `Chop the ${k} open` : `Look at the ${k}`, () => axe ? this.s.chop({ x: q.x, z: q.z, hit: () => this.blow(q) }, q.G.position.y + .5) : this.s.c.think('Nailed shut. I need an axe.', 2600)); }
   }
   /** the axe goes to work on it */
-  blow(q) { const b = q.box ??= { G: q.G, need: q.L.k === 'barrel' ? 4 : 3, done: () => { q.open = 1; const g = Object.keys(q.L.give); this.s.crack.pile(q.x, q.z, I => this.goods(I, g, q.L.meal), 'Take what was inside', () => { this.list.splice(this.list.indexOf(q), 1); this.gain(q); this.s.add('boards', 1); }); } }; b.x = q.x; b.z = q.z; b.y = q.G.position.y; q.stop = q.o; this.s.crack.blow(b); }
+  blow(q) { const b = q.box ??= { G: q.G, need: q.L.k === 'barrel' ? 4 : 3, done: () => { q.open = 1; const g = Object.keys(q.L.give); this.s.crack.pile(q.x, q.z, I => this.goods(I, g, q.L.meal), 'Take what was inside', () => { this.list.splice(this.list.indexOf(q), 1); this.gain(q, 1); }); } }; b.x = q.x; b.z = q.z; b.y = q.G.position.y; q.stop = q.o; this.s.crack.blow(b); }
   /** a few honest things on straw */
   goods(I, g, meal) { const s = this.s, cloth = this.M.sack ??= new THREE.MeshStandardMaterial({ color: '#cdbf9c', roughness: 1 }); if (g.includes('cloth') || g.includes('fur')) for (let i = 0; i < 3; i++) s.mesh(fold(.46 - i * .03, .060, .34 - i * .02, i), cloth, I).position.set(-.06, .03 + i * .056, 0); if (g.includes('grass') || g.includes('banana')) { const q = new THREE.SphereGeometry(.20, 18, 14), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * (1.1 + .2 * Math.max(0, -y * 4)), Math.max(-.15, y * 1.25), p.getZ(i) * .9); } q.computeVertexNormals(); s.mesh(q.translate(.12, .15, .05), cloth, I); } if (g.includes('arrows')) for (let i = 0; i < 5; i++) { const q = s.mesh(s.arrowGeo(), s.arrowM, I); q.position.set(.26 + i * .03, .04, 0); q.rotation.y = .1 * i; } if (meal) { const L = []; for (const [x, z] of [[-.2, .24], [0, .27]]) L.push(new THREE.CylinderGeometry(.08, .08, .15, 16).translate(x, .075, z)); s.mesh(mergeGeometries(L), this.M.iron, I); } }
   openIt(q) {
     const s = this.s, c = s.c, L = q.L; q.open = 1; q.op = 0; s.busy = .7; s.reach?.(q.x, q.G.position.y + .5, q.z); c.sound.creak?.(); c.sound.thud(); for (let i = 0; i < 14; i++) c.fx.emit(q.x, q.G.position.y + .5, q.z, rr(-1.2, 1.2), rr(1, 2.6), rr(-1.2, 1.2), .03, .9, [.80, .66, .34], .9, 6); q.gone = 1; this.gain(q);
   }
-  gain(q) {
-    const s = this.s, c = s.c, L = q.L; for (const k in L.give) s.add(k, L.give[k]); for (let i = 0; i < (L.n || 0); i++) s.meals.push({ name: L.meal[0], food: L.meal[1], kinds: 1 }); this.n++; s.log('washed', L.name.replace(/’/g, "'")); c.sound.tada(false); s.card(`<svg viewBox="0 0 24 24">${ICONS[L.k]}</svg>`, L.name, L.note, L.k === 'chest' ? 'A rare find!' : 'From the sea', 5200); s.dirty = true; s.save();
+  /** boards: what is left of the box itself */
+  gain(q, boards = 0) {
+    const s = this.s, c = s.c, L = q.L; s.lootcard.take(() => { const g = { ...L.give, boards: (L.give.boards || 0) + boards }; for (const k in g) if (g[k]) s.add(k, g[k]); for (let i = 0; i < (L.n || 0); i++) s.meals.push({ name: L.meal[0], food: L.meal[1], kinds: 1 }); if (L.n) s.lootcard.note({ name: L.meal[0], icon: TIN, n: L.n, say: 'A meal, ready to eat.' }); }, { title: L.name, wait: L.k === 'chest' ? 450 : 0 }); this.n++; s.log('washed', L.name.replace(/’/g, "'")); c.sound.tada(false); c.toast(L.note, 4200); s.dirty = true; s.save();
   }
   data() { return { n: this.n, s: this.storm || 0, d: this.day, l: this.list.filter(q => !q.gone).map(q => [+q.a.toFixed(3), +q.o.toFixed(1), q.i]) }; }
   load(d) { if (!d) return; this.n = d.n || 0; this.storm = d.s || 0; this.day = d.d; for (const [a, o, i] of d.l || []) if (LOOT[i]) this.add(a, o, i); }
 }
-const ICONS = { crate: '<path d="M4 7h16v13H4zM4 11.300h16M4 15.700h16M7 7v13M17 7v13"/>', barrel: '<path d="M7 3h10c2.500 6 2.500 12 0 18H7C4.500 15 4.500 9 7 3zM5.700 8h12.600M5.700 16h12.600M12 3v18"/>', chest: '<path d="M3 11h18v9H3zM3 11c0-7 18-7 18 0M10.500 10v4h3v-4M7 6v14M17 6v14"/>' };

@@ -31,7 +31,7 @@ export const armed = s => { const t = s.tool; return t !== 'stick' && (!!WEAPONS
 export class Standing {
   constructor(s) {
     this.s = s; this.c = s.c; this.v = 0; this.last = ''; this.day = 0; this.t = 0; this.listen = [];
-    this.owed = []; this.marks = []; this.back = []; this.paid = []; this.dug = new WeakMap(); this.kept = null;
+    this.owed = []; this.marks = []; this.back = []; this.paid = []; this.caught = []; this.dug = new WeakMap(); this.kept = null;
     this.parley = new Parley(s, this); this.barter = new Barter(s, this);
   }
   // ---- the number ----
@@ -87,8 +87,9 @@ export class Standing {
       if (this.v >= 8 && !q.mate && !q.broken && !r.fought && r.phase !== 'sail') q.mate = 1;
     }
     for (const m of P.treasures) {
-      const was = this.dug.get(m), k = key(m); if (was === undefined) { this.dug.set(m, m.dug); continue; } if (q?.saw && r.mound === m && !this.marks.includes(k)) this.marks.push(k); if (m.dug === was) continue; this.dug.set(m, m.dug); if (!m.dug) continue;
-      if (this.paid.includes(k)) continue; if (this.back.some(b => b[0] === k)) { this.back = this.back.filter(b => b[0] !== k); this.add(-4, 'dug'); continue; } if (r && eyes && this.ashore(r).some(p => hypot(p.pos.x - m.x, p.pos.z - m.z) < 60)) q.mate ? this.hurt(q, -25, 'robbed') : this.add(-14, 'dug'); else this.owed.push(this.marks.includes(k) ? 10 : 4);
+      const was = this.dug.get(m), k = key(m), now = m.dug ? m.full ? 1 : 2 : 0; if (was === undefined) { this.dug.set(m, now); continue; } if (q?.saw && r.mound === m && !this.marks.includes(k)) this.marks.push(k); if (now === was) continue; this.dug.set(m, now); if (!now || this.paid.includes(k) || this.caught.includes(k)) continue;
+      const B = this.back.find(b => b[0] === k); if (B?.[1]) { if (now === 2) { this.back = this.back.filter(b => b !== B); this.add(-4, 'dug'); } continue; }
+      /* digging before their eyes is settled there and then, a theft nobody sees once the chest is empty */ if (r && eyes && this.ashore(r).some(p => hypot(p.pos.x - m.x, p.pos.z - m.z) < 60)) { this.caught.push(k); q.mate ? this.hurt(q, -25, 'robbed') : this.add(-14, now === 1 || !was ? 'dug' : 'chest'); } else if (now === 2) { this.back = this.back.filter(b => b !== B); this.owed.push(this.marks.includes(k) ? 10 : 4); }
     }
     if (this.marks.length > 40) this.marks.splice(0, 20);
   }
@@ -97,7 +98,7 @@ export class Standing {
   /** they look where the old chests were */
   found(P, r) {
     const n = this.owed.reduce((a, b) => a + b, 0); this.owed = []; if (n) { this.add(-n, 'empty', this.v > -45 ? -45 : -100); const p = this.ashore(r)[0]; if (p && hypot(p.pos.x - this.c.me().x, p.pos.z - this.c.me().z) < 60) this.c.toast('They have looked where the last chest was. Now they are looking at the footprints.', 4200); }
-    if (this.back.length) { const full = P.treasures.filter(m => !m.dug && this.back.some(b => b[0] === key(m))); if (full.length) { this.add(16 * full.length, 'returned', 20); this.c.toast('They have found their chest where they left it, and full. One of them scratches his head.', 4200); } this.back = []; }
+    if (this.back.length) { const full = P.treasures.filter(m => !m.dug && this.back.some(b => b[0] === key(m))); if (full.length) { this.add(16 * full.length, 'returned', 20); this.c.toast('They have found their chest where they left it, and full. One of them scratches his head.', 4200); } this.back = this.back.filter(b => b[1] && P.treasures.some(m => m.full && b[0] === key(m))); }
   }
   /** a boat has gone: who ran, and got away with it */
   over(r) { const L = r.crew.filter(p => p.flee && p.state === 'alive').length; if (r.fought && L) this.add(min(4, 2 * L), 'spared', 0); this.parley.over(r); this.barter.over(r); }
@@ -108,14 +109,20 @@ export class Standing {
     for (const p of r.crew) { p.alerted = false; p.windup = p.swingT = p.aimT = 0; p.sus = .3; p.calmT = 0; } r.wary = 0; r.press = 0; r.fought = 0; q.truce = 1; q.warned = 0; this.add(14, 'peace', -4); s.pirates.voice(this.ashore(r)[0] || r.crew[0], .5); this.c.toast(`${w[0].toUpperCase()}${w.slice(1)}, in the sand between us. They look at it, then at me. The blades go down.`, 4600); s.save();
   }
   free(p) { const s = this.s; s.busy = .9; s.hands.take(p.pos.x, p.pos.y + .2, p.pos.z, () => { if (p.state !== 'tied') return; p.state = 'alive'; for (const o of p.ropes || []) { o.geometry.dispose(); p.root.remove(o); } p.ropes = null; p.std.st = 'alive'; p.flee = 1; p.daze = 0; p.fallT = 0; p.staggerT = 1.2; p.thud = 0; p.droppedWep = true; p.hp = max(p.hp, p.maxHp * .4); this.c.sound.rustle(); this.add(6, 'freed', 6); this.c.toast(p.look?.man === false ? 'She rubs her wrists, looks at me for a long moment, and runs.' : 'He rubs his wrists, looks at me for a long moment, and runs.', 3800); s.save(); }); }
-  refill(m) { const s = this.s; s.pay({ gold: REFILL }); s.spade(m.x, m.z, () => { m.dug = false; m.seen = true; m.chestM.visible = false; m.moundM.scale.y = 1; m.sticksM.visible = true; this.dug.set(m, false); this.back.push([key(m), REFILL]); this.c.toast('A dozen coins, sand on top, and their pole back up. Let them wonder.', 4200); s.save(); }); }
+  /** empty: coins go in. Never opened: everything is still there, and counts as returned only if they had seen her dig */
+  refill(m) {
+    const s = this.s, full = m.full; if (!full) s.pay({ gold: REFILL }); s.spade(m.x, m.z, () => {
+      const k = key(m), saw = this.caught.includes(k); m.dug = m.full = false; m.seen = true; m.chestM.visible = false; s.pirates.shut(m.chestM); m.moundM.scale.y = 1; m.sticksM.visible = true; this.dug.set(m, 0); this.caught = this.caught.filter(q => q !== k); this.back = this.back.filter(b => b[0] !== k); if (!full) this.back.push([k, REFILL]); else if (saw) this.back.push([k, 0]);
+      this.c.toast(full ? 'Sand on top, and their pole back up. I never even looked inside.' : 'A dozen coins, sand on top, and their pole back up. Let them wonder.', 4200); s.save();
+    });
+  }
   /** the coins she put back herself come out again, and nothing else */
-  returned(x, y, z) { const k = key({ x, z }), b = this.back.find(q => q[0] === k); if (!b) return false; this.s.add('gold', b[1]); this.c.fx.burst(x, y + .5, z, 10, true); this.c.toast('My own coins. I had given them away, and I have changed my mind.', 3400); return true; }
+  returned(x, y, z) { const k = key({ x, z }), b = this.back.find(q => q[0] === k); if (!b?.[1]) return false; this.s.add('gold', b[1]); this.c.fx.burst(x, y + .5, z, 10, true); this.c.toast('My own coins. I had given them away, and I have changed my mind.', 3400); return true; }
   actions(near, R) {
     const s = this.s, P = s.pirates, r = P?.raid, I = s.items; if (!P) return; const q = r && this.meet(r), L = r && !/sail|out/.test(r.phase) ? this.ashore(r) : [];
     if (L.length && !q.truce && !q.mate && !this.armed && (this.step < 0 || r.fought || q.warned) && this.pay()) { const d = min(...L.map(p => hypot(p.pos.x - R.x, p.pos.z - R.z))); if (d > 2 && d < 26) near(R.x, R.z, 1, 'Offer peace', () => this.peace(r), 1); }
     if (r && !/sail|out/.test(r.phase)) for (const p of r.crew) if (p.state === 'tied' && !p.carried && !p.stowedOn && !p.thrown) near(p.pos.x, p.pos.z, 1.9, 'Cut loose', () => this.free(p), 1);
-    if (this.v < 0 && I.shovel > 0 && I.gold >= REFILL) for (const m of P.treasures) if (m.dug && !L.length) near(m.x, m.z, 2.4, 'Refill it', () => this.refill(m), 2);
+    if (this.v < 0 && I.shovel > 0 && I.gold >= REFILL) for (const m of P.treasures) if (m.dug && !L.length) near(m.x, m.z, 2.4, 'Refill it', () => this.refill(m), m.full ? 1 : 2);
   }
   /** what the big button does among people one can talk to */
   action(R) { return [...this.parley.list(R), ...this.barter.list(R)].sort((a, b) => a.d - b.d)[0] || null; }
@@ -127,10 +134,10 @@ export class Standing {
   }
   // ---- kept ----
   data() {
-    const r = this.s.pirates?.raid, q = r && r.phase !== 'out' ? r.par : null, n = a => +a.toFixed(1), o = { v: n(this.v), d: this.day, w: this.last, o: this.owed, m: this.marks, b: this.back, p: this.paid, t: this.parley.data(), u: this.barter.data() }; if (q) o.r = JSON.parse(JSON.stringify({ ...q, sp: undefined })); return o;
+    const r = this.s.pirates?.raid, q = r && r.phase !== 'out' ? r.par : null, n = a => +a.toFixed(1), o = { v: n(this.v), d: this.day, w: this.last, o: this.owed, m: this.marks, b: this.back, p: this.paid, c: this.caught, t: this.parley.data(), u: this.barter.data() }; if (q) o.r = JSON.parse(JSON.stringify({ ...q, sp: undefined })); return o;
   }
   load(d) {
-    if (!d || typeof d !== 'object') return; const L = (a, f) => Array.isArray(a) ? a.filter(f).slice(-60) : []; this.v = Number.isFinite(+d.v) ? clamp(+d.v, -100, 100) : 0; this.day = +d.d || 0; this.last = WHY[d.w] ? d.w : ''; this.owed = L(d.o, Number.isFinite); this.marks = L(d.m, q => typeof q === 'string'); this.paid = L(d.p, q => typeof q === 'string'); this.back = L(d.b, q => typeof q?.[0] === 'string' && Number.isFinite(q[1]));
+    if (!d || typeof d !== 'object') return; const L = (a, f) => Array.isArray(a) ? a.filter(f).slice(-60) : []; this.v = Number.isFinite(+d.v) ? clamp(+d.v, -100, 100) : 0; this.day = +d.d || 0; this.last = WHY[d.w] ? d.w : ''; this.owed = L(d.o, Number.isFinite); this.marks = L(d.m, q => typeof q === 'string'); this.paid = L(d.p, q => typeof q === 'string'); this.caught = L(d.c, q => typeof q === 'string'); this.back = L(d.b, q => typeof q?.[0] === 'string' && Number.isFinite(q[1]));
     this.kept = d.r && typeof d.r === 'object' ? d.r : null; this.parley.load(d.t); this.barter.load(d.u);
   }
 }

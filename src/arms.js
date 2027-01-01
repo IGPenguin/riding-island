@@ -118,7 +118,7 @@ const MAKE = {
     // the guard is one beaten sheet: a dished plate that narrows into the bow over her knuckles
     of(turned([[.0665, .004], [.0675, .031, .040, .010], [.0705, .0335, .043, .011], [.0745, .0335, .043, .011], [.0750, .004]], 20, 2), ...IRON),
     of(strip([[0, .0705, .046], [0, .052, .070], [0, .012, .080], [0, -.036, .069], [0, -.066, .036], [0, -.077, .008]], s => lerp(.021, .0065, ss(0, .75, s)), .0021, 20), ...IRON),
-    of(blade({ y0: .072, y1: .775, w: t => (t < .80 ? lerp(.0160, .0200, t / .8) : .0200 * sqrt(max(0, 1 - ((t - .80) / .20) ** 2.2))), c: t => .052 * t * t - .010 * ss(.78, 1, t), th: t => lerp(.0040, .0020, t), f: .0034, d: .45, f1: .72, bev: .70, one: 1 }), ...STEEL)]; },
+    of(blade({ y0: .072, y1: .775, w: t => (t < .80 ? lerp(.0160, .0200, t / .8) : .0200 * sqrt(max(0, 1 - ((t - .80) / .20) ** 2.2))), c: t => .010 * ss(.78, 1, t) - .052 * t * t, th: t => lerp(.0040, .0020, t), f: .0034, d: .45, f1: .72, bev: .70, one: 1 }), ...STEEL)]; },
   /** gilt: the one out of a chest, gold from end to end */
   scimitar(gilt) { const BRASS_ = gilt ? GILT : BRASS; return [
     of(turned([[-.074, .0125, .0150, -.010], [-.052, .0140, .0165, -.004], [-.010, .0135, .0160], [.030, .0145, .0172], [.064, .0130, .0155]], 12, 4), gilt ? '#1f2f4a' : '#4c201c', STRAP, 0, .74),
@@ -127,7 +127,7 @@ const MAKE = {
     of(strip([[.0085, .050, 0], [.0070, .080, 0], [.0050, .112, 0]], s => .0075 * (1 - s * .9), .0018, 6), ...BRASS_), of(strip([[-.0085, .050, 0], [-.0070, .080, 0], [-.0050, .112, 0]], s => .0075 * (1 - s * .9), .0018, 6), ...BRASS_),
     ...(gilt ? [-1, 1].flatMap(s => [of(ring(.0072, .0016, 0, 1, 1, 1).rotateZ(PI / 2).translate(s * .0118, .0745, 0), ...GILT), of(ball(.0066, s * .0118, .0745, 0, .62), ...RUBY)]).concat(of(ball(.0078, 0, -.094, .026), ...RUBY)) : []),
     // slim at the hilt, widest where it is about to end, as a blade that is meant to be drawn across
-    of(blade({ y0: .076, y1: .835, n: 34, w: t => (t < .70 ? lerp(.0150, .0168, t / .7) : lerp(.0168, .0205, ss(.70, .78, t)) * sqrt(max(0, 1 - ((t - .70) / .30) ** 2.6))), c: t => .014 * sin(t * PI) * -.6 + .135 * t ** 2.4, th: t => lerp(.0040, .0017, t), f: .0026, d: .40, f1: .66, bev: .72, one: 1 }), ...(gilt ? GILT : ['#767c83', METAL, .90, .34]))]; },
+    of(blade({ y0: .076, y1: .835, n: 34, w: t => (t < .70 ? lerp(.0150, .0168, t / .7) : lerp(.0168, .0205, ss(.70, .78, t)) * sqrt(max(0, 1 - ((t - .70) / .30) ** 2.6))), c: t => .0084 * sin(t * PI) - .135 * t ** 2.4, th: t => lerp(.0040, .0017, t), f: .0026, d: .40, f1: .66, bev: .72, one: 1 }), ...(gilt ? GILT : ['#767c83', METAL, .90, .34]))]; },
   goldscimitar: () => MAKE.scimitar(1),
   machete() { return [
     of(skin(dense([[-.078, .0125, .0185, -.004], [-.062, .0135, .0225, -.003], [-.030, .0125, .0178, 0], [.020, .0128, .0182, 0], [.062, .0125, .0200, 0]], 4).map(([y, a, b, z]) => Array.from({ length: 12 }, (_, j) => { const f = (j + .5) / 12 * 2 * PI, x = cos(f), q = sin(f); return v(sign(x) * abs(x) ** .55 * a, y, z + sign(q) * abs(q) ** .7 * b); }))), ...WALNUT),

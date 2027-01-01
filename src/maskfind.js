@@ -47,9 +47,9 @@ export class MaskFind {
   take(k) {
     if (this.got[k]) return; const s = this.s, c = this.c, p = this.at; this.got[k] = this.seen = true; s.busy = .7; c.sound.rustle?.();
     s.hands?.take?.(p.x, p.y + (k === 'mask' ? 1.2 : .95), p.z, () => { }, 'open'); this.sync();
-    if (k === 'mask') { s.ward?.got('woodmask', true); c.sound.chime?.(.08); c.toast('Under the grin he is grinning too. I take only the wooden one.', 4200); }
-    else if (s.keeps('pike')) { s.add('wood', 2); s.add('cloth', 2); c.toast('I have a pike. This one gives me two good bits of wood, and its rag.', 4000); }
-    else { s.add('pike'); if (s.ward && !s.ward.w.weapon) s.ward.equip('pike'); c.toast('He lets go of the pike, one finger after the other.', 4000); }
+    if (k === 'mask') { s.ward?.got('woodmask', true); s.lootcard.show([{ id: 'woodmask' }]); c.sound.chime?.(.08); c.toast('Under the grin he is grinning too. I take only the wooden one.', 4200); }
+    else if (s.keeps('pike')) { s.lootcard.take(() => { s.add('wood', 2); s.add('cloth', 2); }); c.toast('I have a pike. This one is firewood, and its rag.', 3400); }
+    else { s.lootcard.take(() => s.add('pike')); if (s.ward && !s.ward.w.weapon) s.ward.equip('pike'); c.toast('He lets go of the pike, one finger after the other.', 4000); }
     s.save();
   }
   actions(near, R) { const p = this.at; if (hypot(p.x - R.x, p.z - R.z) > 4) return; if (!this.got.mask) near(p.x, p.z, 2.5, 'Take the mask', () => this.take('mask')); if (!this.got.pike) near(p.x, p.z, 2.4, 'Take the pike', () => this.take('pike')); }

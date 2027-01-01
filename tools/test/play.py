@@ -30,7 +30,7 @@ def launch(p):
     return p.chromium.launch(executable_path=exe,args=['--ignore-gpu-blocklist']+(['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'] if SOFT else ['--use-angle=metal'] if sys.platform=='darwin' else []))
 def indoors(c):
     """a test never reaches anybody outside: no report may land among the real ones"""
-    c.route(re.compile(r'https?://(?!localhost|127\.0\.0\.1)'),lambda r: r.abort())
+    c.route(re.compile(r'https?://(?!localhost|127\.0\.0\.1)'),lambda r: r.abort()); c.add_init_script('performance.setResourceTimingBufferSize(2000)') # a browser remembers 250 files, the game has more
 def run(fn,w=844,h=390,touch=True,url=None,scale=1,storage=None,expect=None):
     """expect: errors that belong to the test"""
     url=url or URL; held=turn()

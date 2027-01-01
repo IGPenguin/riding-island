@@ -49,7 +49,7 @@ export class Barter {
     if (p !== r.lug) return false; const C = r.chest.position; if (!p.has) { p.lug = true; if (W.go(p, C.x, C.z, 1.7, .75, dt)) { p.has = true; if (r.fire) W.putOut(r); } } else W.toBoat(p, r, dt, 1.45); return true;
   }
   /** true: it stands in the boat again */
-  stow(r) { const q = r.par, L = r.lug; if (!q?.open) return false; if (this.on || r.phase === 'camp') this.lid(r); else if (r.chest.userData.lid.rotation.x) { r.chest.userData.lid.rotation.x = 0; r.chest.userData.goldMound.visible = false; } if (!(r.phase === 'out' || L?.porter && L.onBoat)) return false; const C = r.chest, B = r.boat.group; C.position.set(0, FLOOR + .01, .42).applyMatrix4(B.matrixWorld); C.rotation.set(0, r.boatYaw + PI / 2, 0); C.visible = B.visible; return true; }
+  stow(r) { const q = r.par, L = r.lug; if (!q?.open || r.chestLooted || this.s.pirates.opening?.C === r.chest) return false; if (this.on || r.phase === 'camp') this.lid(r); else if (r.chest.userData.lid.rotation.x) { r.chest.userData.lid.rotation.x = 0; r.chest.userData.goldMound.visible = false; } if (!(r.phase === 'out' || L?.porter && L.onBoat)) return false; const C = r.chest, B = r.boat.group; C.position.set(0, FLOOR + .01, .42).applyMatrix4(B.matrixWorld); C.rotation.set(0, r.boatYaw + PI / 2, 0); C.visible = B.visible; return true; }
   lid(r) { const me = this.c.me(), C = r.chest, near = hypot(C.position.x - me.x, C.position.z - me.z) < 5.5, u = C.userData, to = near ? -1.85 : 0; u.lid.rotation.x += (to - u.lid.rotation.x) * .08; if (Math.abs(u.lid.rotation.x) < .01) u.lid.rotation.x = 0; u.goldMound.visible = u.lid.rotation.x < -.02; }
   /** what lies in it for her this time */
   stock(r) {

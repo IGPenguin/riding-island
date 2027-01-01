@@ -199,7 +199,7 @@ export class Weapons {
     if (m && m.visible) {
       if (id === 'stick') return out.set(0, 0, lerp(-.10, .32, frac)).applyMatrix4(m.matrixWorld);
       if (WEAPONS[id].move === 'chop' || WEAPONS[id].move === 'pick') return out.set(.10 * frac, .30, 0).applyMatrix4(m.matrixWorld);
-      return out.set(0, id === 'pike' || id === 'trident' ? lerp(1.12, 1.50, frac) : lerp(.10, len, frac), id === 'scimitar' || id === 'goldscimitar' ? .13 * frac ** 2.4 : id === 'cutlass' ? .05 * frac ** 2 : 0).applyMatrix4(m.matrixWorld);
+      return out.set(0, id === 'pike' || id === 'trident' ? lerp(1.12, 1.50, frac) : lerp(.10, len, frac), id === 'scimitar' || id === 'goldscimitar' ? -.13 * frac ** 2.4 : id === 'cutlass' ? -.05 * frac ** 2 : 0).applyMatrix4(m.matrixWorld);
     }
     this.c.rider.hand(0, out);
     out.y += .22;

@@ -55,7 +55,7 @@ export class Reef {
     const c = this.w.clams[i], f = this.f, { sound, toast } = this.c; if (c.got) return; c.got = true; f.p |= 1 << i; c.snap = 1; this.reach = { x: c.x + REEF.x, y: c.y + .22, z: c.z + REEF.z, t: .85 }; const n = [0, 1, 2, 3, 4].filter(k => f.p >> k & 1).length; sound.chime(n * .06); setTimeout(() => sound.burst(260, .16, .4, 'lowpass', 1, 120), 420); this.burst(10, .2, c);
     toast(n === 1 ? 'A pearl. It had been in there longer than I have been here.' : n === 5 ? 'Five. Now they go round my neck.' : ['', '', 'Two. I already stay down longer than at first.', 'Three.', 'Four. One more, and it is a string.'][n], 3200); this.s.log?.('pearl'); if (n === 5) this.necklace(true); this.s.dirty = true;
   }
-  takeBell() { const f = this.f, B = this.bell.position; f.b = 1; this.bell.visible = false; this.reach = { x: B.x + REEF.x, y: B.y, z: B.z + REEF.z, t: .9 }; this.ring(.5); this.s.items.bell = 1; this.c.toast('The ship\'s bell. At camp everybody would hear it.', 3600); this.s.log?.('bell'); this.s.dirty = true; this.burst(14, .3, B); }
+  takeBell() { const f = this.f, B = this.bell.position; f.b = 1; this.bell.visible = false; this.reach = { x: B.x + REEF.x, y: B.y, z: B.z + REEF.z, t: .9 }; this.ring(.5); this.s.items.bell = 1; this.s.lootcard?.show([{ id: 'bell' }]); this.c.toast('The ship\'s bell. At camp everybody would hear it.', 3600); this.s.log?.('bell'); this.s.dirty = true; this.burst(14, .3, B); }
   /** a ship's bell: a few tones that do not quite agree, dying slowly */
   ring(v = 1) { const S = this.c.sound, c = S.ctx; if (!c) return; const t = c.currentTime; for (const [f, a, d] of [[523, .30, 3.4], [1046 * 1.003, .22, 2.4], [1254, .16, 1.9], [1568 * 1.01, .10, 1.3], [2093 * 1.02, .07, .9], [2794, .04, .5]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(a * v * .5, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(S.master); o.start(t); o.stop(t + d + .05); } }
   grab() { this.f.t = 1; this.tow = { t: 0, from: this.p.clone() }; this.c.sound.rustle?.(); this.say('tow', 'She does not mind me.', 2400); this.s.log?.('turtle'); }
@@ -129,5 +129,5 @@ export class Reef {
     const f = (cam.aspect < 1 ? 68 : 56) + ss(2, 3.2, this.v.length()) * 4 + (this.tow ? 4 : 0); if (abs(cam.fov - f) > .02) { cam.fov = damp(cam.fov, f, 3, dt); cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
   }
   /** five pearls on a string round her neck */
-  necklace(now) { const R = this.c.rider; if (this.neck || !R.chest) return; const m = this.neck = pearls(R); m.userData.asIs = 1; m.layers.enable(LAYER); const W = this.c.surv?.()?.ward; if (now) { this.c.sound.chime(.3); W?.got('pearls', true); } else W?.strung(); }
+  necklace(now) { const R = this.c.rider; if (this.neck || !R.chest) return; const m = this.neck = pearls(R); m.userData.asIs = 1; m.layers.enable(LAYER); const W = this.c.surv?.()?.ward; if (now) { this.c.sound.chime(.3); W?.got('pearls', true); this.s.lootcard?.show([{ id: 'pearls' }]); } else W?.strung(); }
 }

@@ -201,16 +201,16 @@ export class RpgFinds {
     this.got.longsword = true;
     this.seen.knight = true;
     if (this.longswordM) this.longswordM.visible = false;
-    s.add('longsword');
+    s.lootcard.take(() => s.add('longsword'));
     if (s.ward && !s.ward.w.weapon) s.ward.equip('longsword');
     c.sound.chime?.(.08);
     c.sound.rustle?.();
-    c.toast('A knight’s longsword. Heavy, well-balanced, and still sharp.', 3800);
+    c.toast('He kept it sharp to the end.', 2800);
     s.save();
   }
 
   takeShield() {
-    if (this.got.shield) return; const s = this.s, c = this.c, p = this.spots.knight; this.got.shield = this.seen.knight = true; this.syncMeshes(); s.busy = .6; s.hands?.take?.(p.x, p.y + .4, p.z, () => { }, 'open'); s.add('kiteshield'); c.sound.thud?.(); c.toast('His shield. Every dent is a day he came home.', 3800); s.save();
+    if (this.got.shield) return; const s = this.s, c = this.c, p = this.spots.knight; this.got.shield = this.seen.knight = true; this.syncMeshes(); s.busy = .6; s.hands?.take?.(p.x, p.y + .4, p.z, () => { }, 'open'); s.lootcard.take(() => { s.add('kiteshield'); s.lootcard.note({ id: 'kiteshield', n: 0, tags: ['▲ Strong guard', '▲ Parry'] }); }); c.sound.thud?.(); c.toast('His shield. Every dent is a day he came home.', 3800); s.save();
   }
 
   takeKnightArmour() {
@@ -219,14 +219,14 @@ export class RpgFinds {
     this.got.knight = true;
     this.seen.knight = true;
     this.syncMeshes(); c.sound.creak?.(); s.busy = .8; s.hands?.take?.(this.spots.knight.x, this.spots.knight.y + .6, this.spots.knight.z, () => { }, 'open');
-    for (const id of KNIGHT_SET) s.ward?.got(id, true, true);
+    s.lootcard.take(() => { for (const id of KNIGHT_SET) { s.ward?.got(id, true, true); s.lootcard.note(id); } }, { title: 'The knight’s armour' });
     c.sound.tada?.(false);
-    c.toast('Rusted plate, mail, and a great helm. He won’t be needing them. I’ll try them on later.', 4200);
+    c.toast('He won’t be needing it. I’ll try it on later.', 3200);
     s.save();
   }
 
   takeSaddle() {
-    if (this.got.saddle) return; const s = this.s, c = this.c, p = this.spots.saddle; this.got.saddle = this.seen.saddle = true; s.busy = .9; s.hands?.take?.(p.x, p.y + .25, p.z, () => this.syncMeshes(), 'open'); s.add('sd_knight'); c.sound.creak?.(); c.sound.thud?.(); c.toast('His saddle. High in front, high behind, and made for staying put. It goes on from a horse’s own page.', 4600); s.save();
+    if (this.got.saddle) return; const s = this.s, c = this.c, p = this.spots.saddle; this.got.saddle = this.seen.saddle = true; s.busy = .9; s.hands?.take?.(p.x, p.y + .25, p.z, () => this.syncMeshes(), 'open'); s.lootcard.take(() => s.add('sd_knight')); c.sound.creak?.(); c.sound.thud?.(); c.toast('His saddle. It goes on from a horse’s own page.', 3400); s.save();
   }
 
   pullExcalibur() {
@@ -249,11 +249,9 @@ export class RpgFinds {
     c.sound.creak?.();
     s.hands?.take?.(p.x, p.y + .36, p.z, () => {
       if (this.corsairLoot) this.corsairLoot.visible = false;
-      s.ward?.got('corsaircoat', true);
-      s.add('gold', 12);
-      s.add('bandage', 2);
+      s.lootcard.take(() => { s.ward?.got('corsaircoat', true); s.lootcard.note('corsaircoat'); s.add('gold', 12); s.add('bandage', 2); }, { title: 'The corsair’s chest', wait: 250 });
       c.sound.chime?.(.12);
-      c.toast('A corsair’s longcoat, twelve gold coins, and clean bandages.', 4000);
+      c.toast('A corsair who folded his bandages.', 2800);
       s.save();
     }, 'open');
   }
@@ -315,7 +313,7 @@ export class RpgFinds {
           const a = i / 24 * PI * 2, sp = .7 + Math.random() * 1.4;
           c.fx?.emit(ex.x, ex.y + 1.15, ex.z, cos(a) * sp, .8 + Math.random() * 1.6, sin(a) * sp, .048, 1.3, [2.8, 2.3, 1.0], .95, 1.2);
         }
-        s.add('excalibur');
+        s.lootcard.take(() => s.add('excalibur'));
         s.ward?.equip('excalibur');
         s.tool = 'excalibur';
         s.deeds?.hit?.('excalibur');

@@ -1,6 +1,13 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.40.0', '1 Jan 2027', 'IGPenguin', 'Look what I found', [
+    'Whatever I loot shows for a moment on a card: picture, name and what it does. Chests, pirates, crates on the beach and the old graves and wrecks',
+    'A treasure chest comes out of the sand shut. Opening it is another thing to do: the lid goes up, and only then it is mine. It stays empty afterwards',
+    'A chest I leave shut stays full, also over night, and can go back under the sand as it is',
+    'Stallions, bulls, billy goats, dogs and tomcats are made smaller, closer to the belly and in the colour of their own coat',
+    'Cutlass and scimitar curve the right way: the edge on the outside of the arc, the tip up',
+  ]],
   ['v0.39.1', '1 Jan 2027', 'IGPenguin', 'One ring of buttons', [
     'One big button and a single ring round it. The extra one outside is gone',
     'The big button loads the cart, lifts the dog up, plants and takes the pirate off the horse, whatever is in front of me. With a tool in hand a tap does it, holding uses the tool',
