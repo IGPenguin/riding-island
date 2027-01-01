@@ -36,7 +36,7 @@ SUITES = {
     'world': ('ground, plants, weather, light, and what is left out of the picture', ['seen', 'ISLE=1 seen 5 10', 'skies', 'roofs', 'cave_rain', 'trees', 'impact']),
     'islet': ('Coral Islet from end to end', ['WHAT="swim play" islet', 'WHAT="finds rpg" islet', 'WHAT="save old" islet', 'WHAT=solved islet']),
     'places': ('landmarks and finds, the reef, the far shores', ['WHAT="climb light" shores', 'WHAT="boat page" shores', 'reef', 'landmarks', 'knightsaddle', 'painted_wall', 'temple_play', 'hunt', 'WHAT=film courier', 'apple', 'spyglass']),
-    'ui': ('every screen upright and sideways, texts, buttons', ['any_screen up 393x671 main', 'any_screen side 725x331 main', 'texts', 'pad', 'TALL=1 pad', 'lure', 'call', 'tidy', 'journal', 'built', 'SIDE=1 journal', 'SIDE=1 tidy']),
+    'ui': ('every screen upright and sideways, texts, buttons', ['any_screen up 393x671 main', 'any_screen side 725x331 main', 'texts', 'pad', 'TALL=1 pad', 'lure', 'slots', 'SIDE=1 slots', 'call', 'tidy', 'journal', 'built', 'SIDE=1 journal', 'SIDE=1 tidy']),
     'title': ('title, settings, reports, frames, the home screen of an iPhone', ['title 0', 'title 1', 'title flow', 'webapp', 'frames', 'WHAT="text page keys" report']),
     'saves': ('old, damaged and moved saves', ['broken', 'save_from_smaller_island look', 'WHAT=saves courier', 'WHAT="save old" islet', 'WHAT=save pirates', 'WHAT=save parley', 'WHAT="save horsesave" livestock', 'WHAT=save exotics']),
     'story': ('the chapters played through, and who Eva is', ['story_1_6', 'story_7_8', 'free_days', 'first_night', 'eva', 'start_range start']),

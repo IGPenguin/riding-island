@@ -1,6 +1,12 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.39.1', '1 Jan 2027', 'IGPenguin', 'One ring of buttons', [
+    'One big button and a single ring round it. The extra one outside is gone',
+    'The big button loads the cart, lifts the dog up, plants and takes the pirate off the horse, whatever is in front of me. With a tool in hand a tap does it, holding uses the tool',
+    'Two things to do on one spot, like load and unload: the other one is at the upper left, where packing up and the shield are',
+    'Taking a pirate from behind works whichever way I face, also with a weapon lying at my feet',
+  ]],
   ['v0.39.0', '1 Jan 2027', 'IGPenguin', 'Something to eat?', [
     'Food for any animal is on the big button, and the button shows what it is: meat for a stray dog, fish for a cat, corn for the hens. With a tool in hand a tap offers, holding uses the tool',
     'Every animal can have a new name, in the diary and with the pencil on its own page. Goats can have one, too',

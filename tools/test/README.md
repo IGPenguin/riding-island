@@ -70,7 +70,7 @@ The installed Chrome is used (`CHROME=/path` picks another). `SOFT=1` or `SOFT=0
 | `islet.py`, `shores.py`, `reef.py`, `courier.py` | Coral Islet; lighthouse and boat; diving; the frigate bird (`WHAT`) |
 | `landmarks.py [habrt]`, `painted_wall.py`, `temple_play.py`, `hunt.py`, `apple.py`, `spyglass.py`, `parrot.py` | riddles, relics, bottles, the apple tree, the glass, the macaw |
 | `any_screen.py TAG phone main`, `texts.py` | every screen and every text, measured (`all all`: every size) |
-| `pad.py`, `lure.py`, `call.py`, `webapp.py`, `frames.py`, `title.py 0\|1\|flow`, `report.py` | buttons; menu of orders; iPhone home screen; 60 and 30 frames; title; reports |
+| `pad.py`, `slots.py`, `lure.py`, `call.py`, `webapp.py`, `frames.py`, `title.py 0\|1\|flow`, `report.py` | buttons; menu of orders; iPhone home screen; 60 and 30 frames; title; reports |
 | `broken.py`, `save_from_smaller_island.py look` | damaged saves and failing parts; saves from before the island grew |
 | `story_1_6.py`, `story_7_8.py`, `free_days.py`, `first_night.py`, `eva.py` | the chapters; the days after; a night; nobody says Eva too early |
 | `perf.py` | draw calls and triangles, with a limit |

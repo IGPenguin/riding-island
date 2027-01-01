@@ -79,8 +79,7 @@ export class Cart {
     const s = this.s, P = this.wreck, T = this.on, c = this.c; if (P) { near(P.x, P.z, P.r + .6, 'Mend the cart', () => this.mend()); return; } this.pileActions(near, R0); if (!this.is || abs(R0.x - this.x) > 14 || abs(R0.z - this.z) > 14) return; const p = this.p[0];
     if (T) { if (T.p === 'go' && abs(this.v) < .12) for (const e of [1, -1]) { this.at(e * .95, 1.25, p); near(p.x, p.z, 1.25, 'Unhitch the cart', () => this.off()); } }
     else if (!this.haul.on) { this.at(0, 1.9, p); const H = this.mate(); if (H) near(p.x, p.z, 2.3, 'Hitch the cart', () => this.hitch(H)); }
-    if (abs(this.v) > .1 || T && T.p !== 'go') return; if (this.aboard.actions(near)) return; this.at(0, BACK - .45, p); if (this.goods) near(p.x, p.z, 1.25, this.box ? 'Unload into the chest' : 'Unload the cart', () => this.unload());
-    { const k = this.most(); if (k) near(p.x, p.z, 1.45, `Load ${WORD[k]}`, () => this.put(k), 1); }
+    if (abs(this.v) > .1 || T && T.p !== 'go') return; if (this.aboard.actions(near)) return; this.at(0, BACK - .45, p); const k = this.most(); if (k) near(p.x, p.z, 1.45, `Load ${WORD[k]}`, () => { this.loadT = c.time(); this.put(k); }, 0, k); if (this.goods && !(c.time() - this.loadT < 1.6)) /* one tap too many must not throw it all off again */ near(p.x, p.z, 1.25, this.box ? 'Unload into the chest' : 'Unload the cart', () => this.unload(), k ? 1 : 0);
     if (this.fits('log') > this.fly.length && this.close) { const l = this.loose_(); if (l.length) for (const q of l) { const g = q.G.position; near(lerp(g.x, R0.x, .35), lerp(g.z, R0.z, .35), 1.6, l.length > 1 ? 'Load the logs' : 'Load the log', () => this.logs(q)); } }
   }
   /** the big button in the saddle, when the two of them stand in front of it: she gets down for that */
