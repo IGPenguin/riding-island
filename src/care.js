@@ -222,7 +222,7 @@ body.grooming .pad,body.grooming .left,body.grooming .low,body.grooming .right,b
   // ---- every frame ----
   /** while the page about a small one is open: it stays, and the camera shows both of them */
   withPal(dt) {
-    const P = this.P, s = this.s, c = this.c, me = c.me(), D = P.o, p = P.pos, ang = a => Math.atan2(Math.sin(a), Math.cos(a)); if (s.panel !== 'care') { this.P = null; return; } if (D.dead || D.snatch || hyp(p.x - me.x, p.z - me.z) > (P.k === 'parrot' ? 16 : 8) || c.mode() !== 'walk') return s.closePanel(); if (P.k === 'dog' && !D.job && D.mode !== 'guard' && D.st !== 'held') { D.st = 'near'; D.wt = Math.min(D.wt, .3); }
+    const P = this.P, s = this.s, c = this.c, me = c.me(), D = P.o, p = P.pos, ang = a => Math.atan2(Math.sin(a), Math.cos(a)); if (s.panel !== 'care') { this.P = null; return; } if (D.dead || D.snatch || hyp(p.x - me.x, p.z - me.z) > (P.k === 'parrot' ? 24 : 8) || c.mode() !== 'walk') return s.closePanel(); if (P.k === 'dog' && !D.job && D.mode !== 'guard' && D.st !== 'held') { D.st = 'near'; D.wt = Math.min(D.wt, .3); }
     if (this.pals.sig(P) !== this.psig) this.draw(); if (P.k === 'parrot' && hyp(p.x - me.x, p.z - me.z) < 1.2) return; c.lookAt(p.x, p.z, .3, .10); const y = c.camYaw(), a = ang(Math.atan2(p.x - me.x, p.z - me.z) - y), w = (a < 0 ? -1 : 1) * Math.min(1.45, Math.max(.95, Math.abs(a))); if (Math.abs(a - w) > .01) c.look(y + (a - w) * Math.min(1, dt * 3.5));
   }
   update(dt, t) {

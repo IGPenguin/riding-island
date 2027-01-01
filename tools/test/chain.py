@@ -12,7 +12,7 @@ MARK = """()=>{const G=__game,S=G.surv,own=o=>Object.keys(o).filter(k=>typeof o[
 RESET = """()=>{const Z=__zero,G=__game,S=G.surv,T=f=>{try{f()}catch(e){}},step=n=>{for(let i=0;i<n;i++)G.step(1/30)};
  for(const [o,had] of Z.fn)for(const k of Object.keys(o))if(typeof o[k]==='function'&&!had.includes(k))T(()=>{delete o[k]});
  T(()=>{G.input.stick=null;G.input.keys.clear();G.input.toggleGallop=G.input.gallop=G.input.lasso=G.input.crouchB=G.input.blockB=false;G.input.tap={}});
- T(()=>S.panel&&S.closePanel());T(()=>S.open&&S.toggle(false));T(()=>S.plan.stop());T(()=>S.ranch.stop());T(()=>S.ward.shut?.());T(()=>S.pirates.despawnRaid(true));T(()=>S.leads.freeAll());
+ T(()=>S.panel&&S.closePanel());T(()=>S.open&&S.toggle(false));T(()=>S.plan.stop());T(()=>S.ranch.stop());T(()=>S.ward.shut?.());T(()=>S.pirates.despawnRaid(true));T(()=>S.leads.freeAll());T(()=>{S.bird.told={};S.bird.load({})});
  S.rest=null;S.petting=null;S.busy=0;S.aiming=false;S.swing=0;T(()=>{if(G.mode==='ride'){G.input.tap.mount=1;step(110)}});T(()=>S.agility.clear());
  for(const b of [...S.builds])T(()=>S.camp.remove(b));for(const q of [...S.ranch.segs])T(()=>S.ranch.drop(q));T(()=>{S.camp.packed.length=0;S.camp.saddle()});
  for(const [k,v] of Z.map)S[k]=structuredClone(v);T(()=>Object.assign(S.diary,structuredClone(Z.D)));T(()=>{Object.assign(S.ward,structuredClone(Z.ward));S.ward.show()});S.tool=Z.tool;S.food=Z.food;T(()=>{S.vitals.hp=1});

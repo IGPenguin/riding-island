@@ -6,8 +6,9 @@ import { Chest } from './chest.js';
 import { Feeders } from './trough.js';
 import { Kennel } from './kennel.js';
 import { Shed } from './shed.js';
+import { Aviary } from './aviary.js';
 const { sin, cos, min, max, hypot } = Math, P = d => `<path d="${d}"/>`;
-const FROM = { wood: 'chop down a tree', boards: 'split wood' };
+const FROM = { wood: 'chop down a tree', boards: 'split wood', fronds: 'cut them off a palm' };
 /** after: the older thing it stands behind on the Make page. back: what is left of it after it is taken down. bare: no plants within this many metres */
 export const YARD = [
   { id: 'chest', name: 'Chest', need: { boards: 6 }, g: 'Camp', note: 'Near it, I build and cook from it', after: 'bench', back: { boards: 4 }, most: 4, bare: .75, log: 'a chest', no: 'Four chests. I would only forget what is where.' },
@@ -15,6 +16,7 @@ export const YARD = [
   { id: 'hayrack', name: 'Hay rack', need: { wood: 5 }, g: 'Ranch', note: 'Grass for four, off the ground', after: 'trough', back: { wood: 3 }, most: 4, bare: 1.3, slope: .40, long: 1.1, log: 'a hay rack', steep: 'Too steep for something on four legs.', no: 'Four racks. They can share.' },
   { id: 'doghouse', name: 'Dog house', need: { boards: 6, fronds: 3 }, g: 'Ranch', note: 'A name over the door, and a guard inside', after: 'coop', back: { boards: 4 }, most: 4, bare: 1.0, mow: [.2, .3], slope: .30, long: .60, deep: .65, log: 'a dog house', steep: 'Too steep. He would roll out of bed.', no: 'Four dog houses. That’s a village.' },
   { id: 'goatshed', name: 'Goat shed', need: { boards: 10, wood: 4, fronds: 6 }, g: 'Ranch', note: 'Dry at night and in the rain, with a gate', after: 'doghouse', back: { boards: 7, wood: 2 }, most: 3, bare: 2.2, mow: [1.4, .8], slope: .45, long: 1.75, deep: 1.15, log: 'a goat shed', steep: 'Too steep, even for goats.', no: 'Three goat sheds. Enough opinions under one roof.' },
+  { id: 'parrothome', name: 'Parrot home', need: { wood: 5, boards: 2, fronds: 4 }, g: 'Ranch', note: 'Perches, swings and a bowl, for five', after: 'goatshed', back: { wood: 3, boards: 1 }, most: 1, bare: 1.0, mow: [.5, .5], slope: .45, long: .70, deep: .70, log: 'a parrot home', steep: 'Too steep. Everything would roll out of the bowl.', no: 'One is enough. They are loud enough in one place.' },
 ].map(r => ({ ...r, build: 1, yard: 1 }));
 const BY = Object.fromEntries(YARD.map(r => [r.id, r]));
 export const YARD_ICONS = {
@@ -22,6 +24,7 @@ export const YARD_ICONS = {
   trough: P('M2.500 8h19l-2 8h-15zM6 16l-1.500 5M18 16l1.500 5M5 11.500c1.500-1.200 3-1.200 4.500 0s3 1.200 4.500 0 3-1.200 4.500 0'),
   doghouse: P('M4 20.500v-9L12 4l8 7.500v9zM2.500 13 12 4l9.500 9M9 20.500v-5c0-4 6-4 6 0v5M9 10h6'),
   goatshed: P('M2 11.500 12 5l10 6.500M4 10.500v9.500M20 10.500v9.500M4 15.500h5M15 15.500h5M9 13v7M15 13v7M9 16h6M9 18.500h6'),
+  parrothome: P('M12 6v15.500M9 21.500h6M3 7.500 12 2.500l9 5M5 13h14M15.500 17.500H12M8 7v3.500M16 7v3.500M6.500 10.500h3M14.500 10.500h3'),
   hayrack: P('M4 7l6.500 9L7 21M20 7l-6.500 9L17 21M10.500 16h3M6 7c1-3 3-1.500 3.500-3 1 1 2-1 3 .3 1.500-1 2 .7 3 .2.500 1.500 2 .5 2.500 2.500M7.500 12h9'),
 };
 /** puts them among the recipes, each behind its older relative */
@@ -30,7 +33,7 @@ export function arrange(L) { for (const r of YARD) L.splice(L.findIndex(q => q.i
 export const at = (b, x, z, o = {}) => { const c = cos(b.yaw), s = sin(b.yaw); o.x = b.x + x * c + z * s; o.z = b.z - x * s + z * c; return o; };
 export const to = (b, p, o = {}) => { const c = cos(b.yaw), s = sin(b.yaw), X = p.x - b.x, Z = p.z - b.z; o.x = X * c - Z * s; o.z = X * s + Z * c; return o; };
 export class Yards {
-  constructor(s) { this.s = s; this.c = s.c; this.chest = s.chest = new Chest(this); this.feed = new Feeders(this); this.kennel = new Kennel(this); this.shed = new Shed(this); this.own = { chest: this.chest, trough: this.feed, hayrack: this.feed, doghouse: this.kennel, goatshed: this.shed }; this.tk = 0; this.said = -1e9; this.day = 0; this.rain = 0; }
+  constructor(s) { this.s = s; this.c = s.c; this.chest = s.chest = new Chest(this); this.feed = new Feeders(this); this.kennel = new Kennel(this); this.shed = new Shed(this); this.aviary = new Aviary(this); this.own = { chest: this.chest, trough: this.feed, hayrack: this.feed, doghouse: this.kennel, goatshed: this.shed, parrothome: this.aviary }; this.tk = 0; this.said = -1e9; this.day = 0; this.rain = 0; }
   recipe(id) { return BY[id]; }
   /** all of one kind that stand */
   of(id) { return this.s.builds.filter(b => b.id === id && b.yd); }
@@ -56,13 +59,13 @@ export class Yards {
   down(b) { const s = this.s, c = this.c; s.busy = .7; this.own[b.id].gone?.(b); s.camp.remove(b); for (const [k, n] of Object.entries(BY[b.id].back)) s.add(k, n); c.sound.chop(); c.sound.thud(); s.dirty = true; s.save(); }
   // ---- every frame ----
   update(dt) {
-    const s = this.s, n = s.diary?.page.n; if (!s.rest) this.rain = this.c.weather.rain; if (this.day && n > this.day) { this.feed.night(this.rain); this.kennel.night(); this.shed.night(); } this.day = n;
-    this.chest.update(dt); this.feed.update(dt); this.kennel.update(dt); this.shed.update(dt); if ((this.tk -= dt) > 0) return; this.tk = 1.1; const m = this.c.me(); for (const b of s.builds) if (b.yd) b.G.visible = hypot(b.x - m.x, b.z - m.z) < 240; this.idea(m);
+    const s = this.s, n = s.diary?.page.n; if (!s.rest) this.rain = this.c.weather.rain; if (this.day && n > this.day) { this.feed.night(this.rain); this.kennel.night(); this.shed.night(); this.aviary.night(); } this.day = n;
+    this.chest.update(dt); this.feed.update(dt); this.kennel.update(dt); this.shed.update(dt); this.aviary.update(dt); if ((this.tk -= dt) > 0) return; this.tk = 1.1; const m = this.c.me(); for (const b of s.builds) if (b.yd) b.G.visible = hypot(b.x - m.x, b.z - m.z) < 240; this.idea(m);
   }
   /** one thought about what is missing here, long apart, and only when nothing else is going on */
   idea(m) {
     const s = this.s, c = this.c, T = c.time(); if (T < this.said || !c.playing() || s.rest || s.panel || s.open || s.busy > 0 || s.ranch.mode || c.mode() !== 'walk' || s.diary.page.n < 2 || s.dogs.raid || s.pirates?.raid || s.combat?.inCombat?.()) return;
-    for (const k of [this.feed, this.kennel, this.shed, this.chest]) { const q = k.idea(m); if (!q || s.flags['yard_' + q[0]]) continue; s.flag('yard_' + q[0]); this.said = T + 240; c.toast(q[1], 4400); return; }
+    for (const k of [this.feed, this.kennel, this.shed, this.aviary, this.chest]) { const q = k.idea(m); if (!q || s.flags['yard_' + q[0]]) continue; s.flag('yard_' + q[0]); this.said = T + 240; c.toast(q[1], 4400); return; }
   }
   /** somewhere she lives: her camp or her ranch is near */
   home(p, r = 30) { const { camp, ranch } = this.s.camp.places(); return [camp, ranch].some(h => h && hypot(h.x - p.x, h.z - p.z) < r); }

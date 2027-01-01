@@ -1,4 +1,4 @@
-// Strangers on the beach are news. The parrot sees the sail first, horses dislike the noise of iron, the spyglass counts heads, and the diary has an opinion.
+// Strangers on the beach are news. The parrot sees the sail first (lookout.js), horses dislike the noise of iron, the spyglass counts heads, and the diary has an opinion.
 import { level } from './bond.js';
 import { height } from './island.js';
 const { hypot: hyp, atan2 } = Math, down = p => p.state !== 'alive' || p.carried || p.stowedOn || p.thrown;
@@ -8,10 +8,10 @@ export class Tidings {
   update(dt) {
     if ((this.t -= dt) > 0) return; this.t = .5; this.drums();
     const s = this.s, P = s.pirates; if (!P || !this.c.playing() || s.rest) return; const r = P.raid, me = this.c.me();
-    if (r !== this.r) { if (this.r) this.over(this.r); this.r = r; this.quiet = 0; this.near = 0; this.cried = this.reared = false; }
+    if (r !== this.r) { if (this.r) this.over(this.r); this.r = r; this.quiet = 0; this.near = 0; this.reared = false; }
     const n = P.treasures.filter(m => m.dug).length; if (this.dug >= 0 && n > this.dug) s.log('hoard'); this.dug = n; if (!r) return;
     this.last = r.crew.map(p => p.state); if (r.wary || r.fought) this.quiet = -1; else if (this.quiet >= 0 && /march|bury|camp/.test(r.phase) && r.crew.some(p => hyp(p.pos.x - me.x, p.pos.z - me.z) < 42)) this.near += .5;
-    this.bird(r, me); if (r.alarm) this.horses(r); const p = P.all().find(p => p.carried || p.stowedOn); if (p && s.seen.volcano && !s.flags.heavy) { s.flag('heavy'); this.c.think?.('Heavy. And the mountain has been smoking all day, as if it were waiting for something.', 5000); }
+    if (r.alarm) this.horses(r); const p = P.all().find(p => p.carried || p.stowedOn); if (p && s.seen.volcano && !s.flags.heavy) { s.flag('heavy'); this.c.think?.('Heavy. And the mountain has been smoking all day, as if it were waiting for something.', 5000); }
   }
   /** nothing before she knows of them, more the closer they are, and silence once they sail away, nobody of them stands, or friends come */
   drums() {
@@ -26,11 +26,6 @@ export class Tidings {
     if (O) { const good = O.mood > (was === 'merry' ? .7 : 1.4) || O.end === 'good'; return this.tone = good ? ['merry', 1, Math.min(.75, .25 + .16 * O.mood), 0] : ['wary', 1, 0, Math.min(1, Math.max(0, .15 - O.mood * .38))]; }
     if (q.mate) { const k = near(9, was ? 85 : 70); return this.tone = k > .04 ? ['merry', .30 + .70 * k, Y.sit || S.barter.on ? 1 : d < 8 ? .62 : .30, 0] : ['']; }
     if (!q.warned && (Y.hail || q.talked || r.wary && !S.armed) && S.step > -2 && d < (was ? 24 : 17)) return this.tone = ['wary', .55 + .45 * near(5, 24), 0, r.wary && !Y.hail ? .5 : q.cold ? .4 : .1]; return this.tone = [''];
-  }
-  /** it sits high and looks far */
-  bird(r, me) {
-    const s = this.s, B = s.bird; if (this.cried || r.phase !== 'sail' || r.noticed || !B?.friend || B.st === 'none' || s.panel || this.c.weather.night > .6 || hyp(r.bx - me.x, r.bz - me.z) > 340) return; this.cried = true; r.noticed = 1; r.spotted = true;
-    B.squawk('Sail! Sail!'); B.sound(1, 3); if (!B.goal && hyp(r.landX - me.x, r.landZ - me.z) < 170) B.scout({ k: 's', x: r.landX, z: r.landZ, id: 'sail' + s.diary.page.n }); setTimeout(() => this.c.playing() && this.c.toast(s.flags.birdsail ? `${B.name} is counting them. Out loud.` : `${B.name} saw it before I did. A black sail.`, 3400) || s.flag('birdsail'), 1500);
   }
   /** her own shy away from a fight; who trusts her with four hearts stays and glares */
   horses(r) {

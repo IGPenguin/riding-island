@@ -1,6 +1,13 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.41.0', '1 Jan 2027', 'IGPenguin', 'That is not a shoulder, that is a harbour', [
+    'More parrots: green, blue, yellow, and once in a while a rare deep blue one. The next one dares two days after the last got its name, five at most',
+    'One has my shoulder, the others fly along. Who sits up there is on each parrot’s own page',
+    'A parrot home, under Make and Ranch: perches, swings, a roof and a bowl. Every parrot can stay there or come with me',
+    'A parrot sees pirates from anywhere, shouts, and flies ahead of me to where they land, round water and steep ground. Close to them it goes no further',
+    'A pirate who has to swim stays in one piece',
+  ]],
   ['v0.40.0', '1 Jan 2027', 'IGPenguin', 'Look what I found', [
     'Whatever I loot shows for a moment on a card: picture, name and what it does. Chests, pirates, crates on the beach and the old graves and wrecks',
     'A treasure chest comes out of the sand shut. Opening it is another thing to do: the lid goes up, and only then it is mine. It stays empty afterwards',

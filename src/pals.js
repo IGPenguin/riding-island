@@ -27,14 +27,14 @@ export class Pals {
     this.each((k, o, p, r) => { const d = hyp(p.x - me.x, p.z - me.z), on = k === 'parrot' && d < .6; if (on && this.s.care.nigh || d > (was?.o === o ? r * 1.6 : r)) return; const e = on ? 9 : d + (d > .5 ? ang(Math.atan2(p.x - me.x, p.z - me.z) - y) * .8 : 0) - (was?.o === o ? .5 : 0); if (e < m) { m = e; b = { k, o, p, pos: p, e }; } }); return b;
   }
   /** everybody within reach of a few steps, the closest first */
-  around(R = 6) { const me = this.c.me(), L = []; if (this.c.mode() === 'walk') this.each((k, o, p) => { const d = hyp(p.x - me.x, p.z - me.z); if (d < R) L.push({ k, o, p, pos: p, e: d, d }); }); return L.sort((a, b) => a.d - b.d); }
+  around(R = 6) { const me = this.c.me(), L = []; if (this.c.mode() === 'walk') this.each((k, o, p) => { const d = hyp(p.x - me.x, p.z - me.z); if (d < (k === 'parrot' ? 18 : R) && o.st !== 'none') L.push({ k, o, p, pos: p, e: d, d }); }); return L.sort((a, b) => a.d - b.d); }
   /** ♀ or ♂. A hen's kind says it */
   sign(P) { const D = P.o; return P.k === 'hen' ? D.k === 4 ? '' : sign({ sex: D.k === 3 ? 'm' : 'f' }) : D.sex ? sign(D) : ''; }
   name(P) { return P.k === 'ox' ? this.s.cattle.who(P.o) : P.o.name || (P.k === 'goat' ? P.o.kid ? 'Kid' : P.o.sex === 'm' ? 'Billy goat' : 'Nanny goat' : P.k === 'hen' ? P.o.k === 3 ? 'Cock' : 'Hen' : cap(P.k)); }
   /** would like something from her */
   want(P) { return (P.k === 'dog' || P.k === 'cat') && P.o.fed < .3 ? 'food' : P.k === 'goat' && !P.o.kid && !P.o.brushed ? 'brush' : P.k === 'ox' && !this.s.cattle.tame(P.o) && (!P.o.brushed || !(P.o.ate >= 2) && this.s.cattle.food()) ? 'brush' : ''; }
   /** the page is drawn again when one of these changes */
-  sig(P) { const D = P.o; return `${P.k}${D.name}${Math.ceil((D.fed ?? 0) * 6)}${D.mode}${D.sulk > 0}${D.happy > 0}${D.brushed}${D.ate}${D.trust}${D.follow > 60}${!!D.job}${!!D.lead}${this.busy(P)}${!!D.trick}${P.k === 'parrot' ? D.says() + this.s.bird.treat() : ''}${s_(D)}${D.band}`; }
+  sig(P) { const D = P.o; return `${P.k}${D.name}${Math.ceil((D.fed ?? 0) * 6)}${D.mode}${D.sulk > 0}${D.happy > 0}${D.brushed}${D.ate}${D.trust}${D.follow > 60}${!!D.job}${!!D.lead}${this.busy(P)}${!!D.trick}${P.k === 'parrot' ? D.says() + this.s.bird.treat() + (D === this.s.bird.top) : ''}${s_(D)}${D.band}`; }
   busy(P) { const s = this.s, o = P.k === 'dog' ? s.dogs.on : P.k === 'cat' ? s.cats.on : null; return !!o || s.busy > 0; }
   /** what stands on it, top to bottom */
   page(P, C) {
@@ -83,8 +83,8 @@ export class Pals {
       s.items.lasso > 0 && !g.lead ? C.tile(DO.heel[1], 'Lead', 'on the rope', () => { s.closePanel(); if (s.leads.take(g)) c.sound.bleat(g.kid, .5); }) : C.tile(DO.heel[1], 'Follow', '', () => { g.follow = 90; joy(); }, g.follow > 60 ? 'no' : ''), s.bands?.tile(P, C)]];
   }
   parrot(P, C, w, li) {
-    const s = this.s, B = s.bird, b = P.o, f = B.treat(), home = b.mode === 'home', go = m => () => { s.closePanel(); B.order(b, m); }; li('Colour', cap(b.colour)); li('Lives', home ? 'In the parrot house' : 'Wherever I go');
-    return [b.says(), [C.tile(C.icon(f || 'banana'), 'Feed', f ? C.name(f).toLowerCase() : 'fruit or corn', this.free(P, () => f && B.feed_(b)), f ? '' : 'no', s.items[f]), C.tile(DO.heel[1], 'Come with me', home ? '' : 'does already', go('come'), home ? '' : 'no'), C.tile(DO.guard[1], 'Stay home', home ? 'does already' : B.home ? '' : 'needs a house', B.home && !home ? go('home') : () => { }, B.home && !home ? '' : 'no')], null, B.home || home ? '' : 'A parrot house is in my Make pages, under Ranch.'];
+    const s = this.s, B = s.bird, b = P.o, f = B.treat(), home = b.mode === 'home', go = m => () => { s.closePanel(); B.order(b, m); }; li('Colour', cap(b.colour)); li('Lives', home ? 'In the parrot home' : 'Wherever I go');
+    return [b.says(), [C.tile(C.icon(f || 'banana'), 'Feed', f ? C.name(f).toLowerCase() : 'fruit or corn', this.free(P, () => f && B.feed_(b)), f ? '' : 'no', s.items[f]), C.tile(DO.heel[1], home ? 'Come with me' : 'My shoulder', !home && b === B.top ? 'sits there' : '', home || b !== B.top ? go('come') : () => { }, !home && b === B.top ? 'no' : ''), C.tile(DO.guard[1], 'Stay home', home ? 'does already' : B.home ? '' : 'needs a home', B.home && !home ? go('home') : () => { }, B.home && !home ? '' : 'no')], null, B.home || home ? '' : 'A parrot home is in my Make pages, under Ranch.'];
   }
   ox(P, C, w, li) { return this.s.cattle.page(P, C, li, f => this.free(P, f)); }
   hen(P, C, w, li) {

@@ -146,7 +146,7 @@ export class Ranch {
     for (const k of ['dog', 'cat']) { const R = s[k + 's'].rows(); s[k + 's'].mine.forEach((o, i) => one({ k, o }, ...R[i])); }
     for (const o of s.cattle.mine) one({ k: 'ox', o }, ['#7a5233', '#e8dcc8'], `${s.cattle.who(o)} ${sign(o)}`, `${o.kid ? 'calf' : o.sex === 'm' ? 'bull' : 'cow'}${s.cattle.tame(o) ? '' : ' · puts up with me'}`);
     const G = this.goats().filter(g => g.pen || g.friend); if (G.length) many('goat', ['#efe6d6', '#7a5233'], `${G.length} goat${G.length > 1 ? 's' : ''} of mine`, G.map(g => g.name).filter(Boolean).join(', '), G, g => `${goatCoat(g.g).name.toLowerCase()}${g.kid ? ' kid' : ''}`);
-    if (s.bird.mine) { for (const o of s.bird.mine) one({ k: 'parrot', o }, o.css, `${o.name} ${sign(o)}`, `${o.colour} macaw${o.mode === 'home' ? ' · lives in the parrot house' : ''}`); if (!s.bird.mine.length) { const q = s.bird.row(); if (q) el.append(row(['#c4230f', '#1f63b8'], ...q)); } } else { const q = s.bird.row(); if (q) el.append(row(['#c4230f', '#1f63b8'], ...q)); }
+    { for (const o of s.bird.mine) one({ k: 'parrot', o }, o.css, `${o.name} ${sign(o)}`, `${o.colour} macaw${o.mode === 'home' ? ' · lives in the parrot home' : ''}`); const q = !s.bird.mine.length && s.bird.row(); if (q) el.append(row(['#c4230f', '#1f63b8'], ...q)); }
     { const q = s.hens.row(), L = s.hens.mine.filter(b => b.k !== 4); if (q) many('hen', ['#8a4722', '#e8b65a'], ...q, L, b => b.k === 3 ? 'a rooster with opinions' : 'lays an egg where she lives'); }
     if (!el.children.length) { const e = document.createElement('p'); e.textContent = 'Nobody yet.'; el.append(e); }
     el.append(...gone);
