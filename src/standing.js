@@ -115,7 +115,7 @@ export class Standing {
     const s = this.s, P = s.pirates, r = P?.raid, I = s.items; if (!P) return; const q = r && this.meet(r), L = r && !/sail|out/.test(r.phase) ? this.ashore(r) : [];
     if (L.length && !q.truce && !q.mate && !this.armed && (this.step < 0 || r.fought || q.warned) && this.pay()) { const d = min(...L.map(p => hypot(p.pos.x - R.x, p.pos.z - R.z))); if (d > 2 && d < 26) near(R.x, R.z, 1, 'Offer peace', () => this.peace(r), 1); }
     if (r && !/sail|out/.test(r.phase)) for (const p of r.crew) if (p.state === 'tied' && !p.carried && !p.stowedOn && !p.thrown) near(p.pos.x, p.pos.z, 1.9, 'Cut loose', () => this.free(p), 1);
-    if (this.v < 0 && I.shovel > 0 && I.gold >= REFILL) for (const m of P.treasures) if (m.dug && !L.length) near(m.x, m.z, 2.4, 'Refill it', () => this.refill(m), 1);
+    if (this.v < 0 && I.shovel > 0 && I.gold >= REFILL) for (const m of P.treasures) if (m.dug && !L.length) near(m.x, m.z, 2.4, 'Refill it', () => this.refill(m), 2);
   }
   /** what the big button does among people one can talk to */
   action(R) { return [...this.parley.list(R), ...this.barter.list(R)].sort((a, b) => a.d - b.d)[0] || null; }

@@ -1,6 +1,13 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.39.0', '1 Jan 2027', 'IGPenguin', 'Something to eat?', [
+    'Food for any animal is on the big button, and the button shows what it is: meat for a stray dog, fish for a cat, corn for the hens. With a tool in hand a tap offers, holding uses the tool',
+    'Every animal can have a new name, in the diary and with the pencil on its own page. Goats can have one, too',
+    'Hold the button with the animal’s face to pick any other friend close by',
+    'The diary only tells about a horse, renames it and sets my whistle. Blankets and tack are on the horse’s own page',
+    'Whoever gets a name is he or she at a glance',
+  ]],
   ['v0.38.4', '30 Dec 2026', 'IGPenguin', 'A clear compass', [
     'On an iPhone with a notch the compass is no longer blurred by the system',
   ]],

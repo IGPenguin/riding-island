@@ -55,7 +55,7 @@ The installed Chrome is used (`CHROME=/path` picks another). `SOFT=1` or `SOFT=0
 | `journal.py` | what stays visible while the journal is open, hold for the map |
 | `issues.py` | small things people have reported, so that they stay fixed: add yours here |
 | `plan.py`, `clean_hoof.py`, `saddle_feet.py` | the pale picture before something is built; the pick on the sole; boots in the stirrups (each with pictures) |
-| `bandana.py`, `coop.py`, `hens.py [body]`, `fence.py`, `pals.py`, `small_game.py`, `snakes.py`, `tiny.py`, `odds.py` | what dogs, goats and oxen wear; hens; dogs and fences; the page of an animal; hunting; the smallest ones; odds and ends |
+| `bandana.py`, `coop.py`, `hens.py [body]`, `fence.py`, `pals.py`, `feeding.py`, `small_game.py`, `snakes.py`, `tiny.py`, `odds.py` | what dogs, goats and oxen wear; hens; dogs and fences; the page of an animal; hunting; the smallest ones; odds and ends |
 | `combat.py [part ...]` | every weapon, guard, dodge, stun, wounds, saddle, on touch, keys and pad |
 | `WHAT="look far fight raid sims manners rule treasure save blades cost" pirates.py` | the crews; `sims` plays whole raids (`SEEDS`, `PLANS`) |
 | `raid_dogs.py`, `target.py`, `bow.py`, `impact.py` | her dog in a raid; straw target and venom; the bow and bare hands; what flies meets what stands |

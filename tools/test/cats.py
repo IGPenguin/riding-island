@@ -19,7 +19,7 @@ def fn(g):
     if 'feed' in WHAT:
         home(9); I=[]; T(g,"Z.L.forEach((D,i)=>{if(D.pos.distanceTo(R.pos)>11){const p=Z.free(R.pos,6,9);D.on=null;D.pos.set(p.x,0,p.z)}})"); wait(g,1)
         for k in range(70):
-            l=ev("()=>{if(S.busy>0||Z.on)return null;const D="+NEAR+";if(D){R.yaw=Math.atan2(D.pos.x-R.pos.x,D.pos.z-R.pos.z);G.camSet(R.yaw)}const a=(()=>{const a=S.action();return S.lure||a})();if(a&&/Put down|sniff/.test(a.label)){a.run();return a.label}return null}"); wait(g,1.5)
+            l=ev("()=>{if(S.busy>0||Z.on)return null;const D="+NEAR+";if(D){R.yaw=Math.atan2(D.pos.x-R.pos.x,D.pos.z-R.pos.z);G.camSet(R.yaw)}const a=(()=>{const a=S.action();return S.lure||a})();if(a&&/^Offer|sniff/.test(a.label)){a.run();return a.label}return null}"); wait(g,1.5)
             if l and 'Put' in l: T(g,"const y=R.yaw+3.14;R.pos.x+=Math.sin(y)*2.6;R.pos.z+=Math.cos(y)*2.6;R.pos.y=G.land.height(R.pos.x,R.pos.z)")
             if l or k%8==0: print(k,l,st(),ev("say.splice(0)"))
             if k%6==3: dcam(g,NEAR,.9,1.5); I.append(grab(g))

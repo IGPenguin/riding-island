@@ -8,7 +8,7 @@ export class Leads {
   /** the camera steps back a little when a horse walks along */
   get room() { const a = this.active; return a.some(l => l.A.neck || l.A.rig.ox) ? 1.7 : a.length ? .6 : 0; }
   get active() { return this.list.filter(l => !l.tie); }
-  name(A) { return A.neck ? (A.tame ? A.name : 'the wild horse') : A.rig.ox ? A.name ? A.name : A.kid ? 'the calf' : A.sex === 'm' ? 'the bull' : 'the ox' : A.kid ? 'the kid' : 'the goat'; }
+  name(A) { return A.neck ? (A.tame ? A.name : 'the wild horse') : A.rig.ox ? A.name ? A.name : A.kid ? 'the calf' : A.sex === 'm' ? 'the bull' : 'the ox' : A.name || (A.kid ? 'the kid' : 'the goat'); }
   can(A) { return !A.dead && !A.lead && !A.ride && A.ward !== 1 && (A.neck ? A !== this.c.ridden() && A.age >= 1 : true); }
   neck(A, out = new V()) { if (A.neck) return A.neck[1].getWorldPosition(out).add(new V(0, -.08, 0)); const s = A.root.scale.x; if (A.rig.ox) return A.B.neck.getWorldPosition(out).add(new V(Math.sin(A.yaw) * .05 * s, .045 * s, Math.cos(A.yaw) * .05 * s)); return out.set(A.pos.x + Math.sin(A.yaw) * .36 * s, A.root.position.y + .70 * s, A.pos.z + Math.cos(A.yaw) * .36 * s); }
   take(A, quiet) {
