@@ -1,6 +1,7 @@
 // The horse in the rocks. The Red Arch is a body and four legs; a crag on the beach is a neck and a head, a stack in the surf is a tail.
 // They stand far apart, and only from one spot on the sand do they come together. Somebody noticed that long ago and painted it so.
 import * as THREE from 'three';
+import { spent } from './spare.js';
 import { height, noise, fbm, smooth as ss } from './island.js';
 import { addShade } from './shade.js';
 import { inSurf } from './ocean.js';
@@ -40,7 +41,7 @@ function daub(ray, eye, B, meshes) {
   for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(392 + i * 14, 122 - 7 * Math.sin((i + .5) / 9 * Math.PI) + 4, 2.6, 0, 7); x.fill(); }
   // two thousand winters
   let sd = 77; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 9000; i++) { x.globalAlpha = r() * .75; x.beginPath(); x.arc(r() * 800, r() * 369, .3 + r() * r() * 2.3, 0, 7); x.fill(); } x.globalCompositeOperation = 'source-over';
-  const T = new THREE.CanvasTexture(cv); T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 8; const P = [], N = [], U = [], A = [0, 1, 2].map(() => new V()), F = B[2].clone().negate(), nn = new V(), d = new V(), uv = p => { d.copy(p).sub(eye); const z = d.dot(F); return [(CX + d.dot(B[0]) / z * FL) / 800, 1 - (CY - d.dot(B[1]) / z * FL) / 369]; };
+  const T = spent(new THREE.CanvasTexture(cv)); T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 8; const P = [], N = [], U = [], A = [0, 1, 2].map(() => new V()), F = B[2].clone().negate(), nn = new V(), d = new V(), uv = p => { d.copy(p).sub(eye); const z = d.dot(F); return [(CX + d.dot(B[0]) / z * FL) / 800, 1 - (CY - d.dot(B[1]) / z * FL) / 369]; };
   for (const m of meshes) { const g = m.geometry, p = g.attributes.position, n = g.attributes.normal, I = g.index; for (let i = 0; i < I.count; i += 3) { nn.set(0, 0, 0); for (let k = 0; k < 3; k++) { A[k].fromBufferAttribute(p, I.getX(i + k)); d.fromBufferAttribute(n, I.getX(i + k)); nn.add(d); } d.copy(A[0]).sub(eye); if (nn.dot(d) > -d.length() * .25) continue; const u = A.map(uv); if (u.every(q => q[0] < .22) || u.every(q => q[0] > .95) || u.every(q => q[1] < .1)) continue; for (let k = 0; k < 3; k++) { d.fromBufferAttribute(n, I.getX(i + k)); P.push(A[k].x + d.x * .02, A[k].y + d.y * .02, A[k].z + d.z * .02); N.push(d.x, d.y, d.z); U.push(...u[k]); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
   const m = new THREE.MeshStandardMaterial({ map: T, transparent: true, opacity: .78, depthWrite: false, roughness: 1, color: '#efe6d2', emissive: '#ffcf87', emissiveMap: T, emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 1; o.userData.live = true; return o;

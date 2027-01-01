@@ -30,7 +30,7 @@ python3 tools/test/run.py release        # everything, only before a big release
 | `title` | 92 | title, settings, reports, frames, the home screen of an iPhone |
 | `saves` | 92 | old, damaged and moved saves |
 | `story` | 97 | the chapters played through, and who Eva is |
-| `perf` | 44 | draw calls and triangles at thirteen places |
+| `perf` | 55 | draw calls and triangles at thirteen places, the page Graphics, memory |
 
 Smoke is part of every run and of these times. The files behind each suite are in `PATHS` in `run.py`.
 

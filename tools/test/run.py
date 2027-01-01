@@ -46,10 +46,10 @@ SUITES = {
     'islet': ('Coral Islet from end to end', ['WHAT="swim play" islet', 'WHAT="finds rpg" islet', 'WHAT="save old" islet', 'WHAT=solved islet']),
     'places': ('landmarks and finds, the reef, the far shores', ['WHAT="climb light" shores', 'WHAT="boat page" shores', 'reef', 'landmarks', 'knightsaddle', 'painted_wall', 'temple_play', 'hunt', 'WHAT=film courier', 'apple', 'spyglass']),
     'ui': ('every screen upright and sideways, texts, buttons', ['any_screen up 393x671 main', 'any_screen side 725x331 main', 'texts', 'pad', 'TALL=1 pad', 'lure', 'errands', 'slots', 'SIDE=1 slots', 'call', 'tidy', 'journal', 'built', 'SIDE=1 journal', 'SIDE=1 tidy']),
-    'title': ('title, settings, reports, frames, the home screen of an iPhone', ['title 0', 'title 1', 'title flow', 'webapp', 'frames', 'WHAT="text page keys" report']),
+    'title': ('title, settings, reports, frames, the home screen of an iPhone', ['title 0', 'title 1', 'title flow', 'webapp', 'frames', 'WHAT="text page keys" report', 'blackbox']),
     'saves': ('old, damaged and moved saves', ['broken', 'save_from_smaller_island look', 'WHAT=saves courier', 'WHAT="save old" islet', 'WHAT=save pirates', 'WHAT=save parley', 'WHAT="save horsesave" livestock', 'WHAT=save exotics', 'parrot_save']),
     'story': ('the chapters played through, and who Eva is', ['story_1_6', 'story_7_8', 'free_days', 'first_night', 'eva', 'start_range start']),
-    'perf': ('draw calls and triangles at thirteen places', ['perf']),
+    'perf': ('draw calls and triangles at thirteen places, the page Graphics and the memory', ['perf', 'gfx']),
 }
 RELEASE = ['RING=1 DOGS=1 STABLE=1 monkey 91 7', 'HORSE=1 monkey 7 5', 'FAMILY=1 monkey 23 5', 'haul', 'cart', 'WHAT=save cart', 'home', 'WHAT=first parrot', 'flow', 'curious_horse', 'odds', 'tiny', 'snakes', 'WHAT="send replay" report']
 BY_HAND = '''chain stroke layout play strips grid fight player joints arms poses horse_poses agility gaits run_angles body mouth hair hoof living family barding barding_motion
@@ -72,15 +72,15 @@ PATHS = [
     (src('finds_rpg maskfind'), 'places islet'),
     (src('reef* oldlight idasboat courier temple cave puzzles boons hunt spyglass apple sights rockhorse volcano crater remains coffer boxes tide wreckage props odds'), 'places'),
     (src('island earth soil shade grass flora land landpack landwood leaf rock rocktop overgrown world ocean sky skies clouds weather fx* effects air see ridge impact toss matter grain bake dressing marks'), 'world perf'),
-    (src('post pace rate lamp bench warm loading'), 'world perf'),
+    (src('post pace rate lamp bench warm loading gfx spare'), 'world perf'),
     (src('hud map icons verb think mutter tips call pointer tidy remedy'), 'ui'), (src('screen input') + ' index.html', 'ui title'),
-    (src('report reporttext telemetry replay') + ' manifest.webmanifest tools/report/*', 'title'),
+    (src('report reporttext telemetry replay blackbox') + ' manifest.webmanifest tools/report/*', 'title'),
     (src('migrate savecode safe'), 'saves title'),
     (src('errands'), 'ui story'), (src('story quest lore eva eve castaway'), 'story'),
     (src('music shanty'), 'raids'), (src('audio ambience'), ''), (src('deeds'), 'ui'),
     (src('rider hands'), 'clothes combat'), ('assets/rider*', 'clothes hair'),
     (src('survival'), 'saves camp'), (src('main'), 'ui horse'),
-    ('*.md src/changelog.js .gitignore tools/publish.sh tools/stamp.py tools/check.sh tools/test/run.py', ''),
+    ('*.md src/changelog.js .gitignore tools/publish.sh tools/stamp.py tools/check.sh tools/phone.py tools/test/run.py', ''),
 ]
 WRONG = re.compile(r'^\s*(BAD|NOT|ERR|FAIL|FAILED|PROBLEM|Traceback)\b|^\s*!!|PAGEERR|^NOT READY|^(problems|errors:) *\[.+\]|Error: ')
 

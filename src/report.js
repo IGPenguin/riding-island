@@ -5,11 +5,16 @@ import { TYPES, MOST, oneLine, wrong, accept } from './reporttext.js';
 import { recentEvents, stateOf, nearbyOf, envInfo, glance } from './telemetry.js';
 import { encode } from './replay.js';
 /** the address of the web app made from tools/report/Code.gs */
-const SEND_TO = 'https://script.google.com/macros/s/AKfycbx0IWoYiz36dtVMKD6n97dwZYOo17GU34wpPhTzkZa9sCixwyZQjIZTXSGvloUD0BbPoQ/exec';
+export const SEND_TO = 'https://script.google.com/macros/s/AKfycbx0IWoYiz36dtVMKD6n97dwZYOo17GU34wpPhTzkZa9sCixwyZQjIZTXSGvloUD0BbPoQ/exec';
 const ISSUE = /^https:\/\/github\.com\/IGPenguin\/riding-island\/issues\/\d+$/, PAUSE = 30000, PATIENCE = 25000, $ = id => document.getElementById(id);
 const ASK = { bug: 'What does not work, and what was I doing?', visual: 'What looks wrong, and where?', other: 'What is not so in real life, or makes no sense?', idea: 'What should be on the island?' };
 const NO = { words: 'Two words at least, please.', rude: 'Please say it without swear words.', long: 'That is too long. A thousand letters will do.', type: 'Pick what it is about.', busy: 'Too many reports at once.' };
-const build = () => /\.github\.io$/.test(location.hostname) && new URL(import.meta.url).searchParams.get('v') || 'dev';
+export const build = () => /\.github\.io$/.test(location.hostname) && new URL(import.meta.url).searchParams.get('v') || 'dev';
+/** to the script that makes the issue. Gives its answer, or { error } */
+export async function deliver(to, p) {
+  const stop = new window.AbortController(), clock = setTimeout(() => stop.abort(), PATIENCE); /* plain text needs no question beforehand, which a Google script could not answer */
+  try { const r = await fetch(to, { method: 'POST', body: JSON.stringify(p), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', credentials: 'omit', referrerPolicy: 'no-referrer', signal: stop.signal }); return r.ok ? await r.json() : { error: 'server' }; } catch { return { error: navigator.onLine === false ? 'offline' : 'silent' }; } finally { clearTimeout(clock); }
+}
 export class Report {
   constructor(s) {
     this.s = s; this.to = SEND_TO; this.kind = 'bug'; this.code = ''; this.shot = null; this.failed = this.busy = false; this.sentAt = -PAUSE; const T = $('bugText');
@@ -57,8 +62,7 @@ export class Report {
   fit() { const w = wrong(this.kind, $('bugText').value); if (w) { this.say(NO[w]); $('bugText').focus(); return null; } if ($('bugSave').checked && !this.code) { this.say('One moment, the save code is not ready.'); return null; } return this.report(); }
   async send() {
     if (this.busy) return; const p = this.fit(); if (!p) return; const left = Math.ceil((this.sentAt + PAUSE - performance.now()) / 1000); if (left > 0) return this.say(`One at a time. The next in ${left} seconds.`);
-    this.busy = true; this.say(''); this.ui(); const stop = new window.AbortController(), clock = setTimeout(() => stop.abort(), PATIENCE); let a = null; /* plain text needs no question beforehand, which a Google script could not answer */
-    try { const r = await fetch(this.to, { method: 'POST', body: JSON.stringify(p), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', credentials: 'omit', referrerPolicy: 'no-referrer', signal: stop.signal }); a = r.ok ? await r.json() : { error: 'server' }; } catch { a = { error: navigator.onLine === false ? 'offline' : 'silent' }; } clearTimeout(clock); this.busy = false;
+    this.busy = true; this.say(''); this.ui(); const a = await deliver(this.to, p); this.busy = false;
     if (a?.ok === true) { this.sentAt = performance.now(); this.done(); return this.say('Sent. Thank you!', a.url); }
     if (['words', 'rude', 'long', 'type'].includes(a?.error)) { this.say(NO[a.error]); return this.ui(); } this.stay(p); this.say(a?.error === 'offline' ? 'No connection. The report is kept here for later.' : a?.error === 'busy' ? `${NO.busy} It is kept here for later.` : 'It did not go through. It is kept here, try again.');
   }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { spent } from './spare.js';
 import { mergeGeometries, mergeVertices } from '../lib/utils/BufferGeometryUtils.js';
 import { leafTex, soft, leafDepth, dried } from './leaf.js';
 import { uShade, uMid, pathAt, addShade, groundTile, reserved, isBare, noiseTex, racing } from './shade.js';
@@ -182,7 +183,7 @@ export function makePalms(solids, crowns = []) {
     let y = 6; while (!boots && y < H - 6) { const th = R(1.6, 4.4), a1 = R(0, 6.28), a2 = R(0, 6.28), am = R(1.5, 6), am2 = R(.5, 2.4), A = R(.30, .75), gap = Array.from({ length: 17 }, () => q()), Y = x => y + am * Math.sin(x / W * 6.2832 + a1) + am2 * Math.sin(x / W * 18.85 + a2), line = (o, w, col, b) => { for (let k = 0; k < 16; k++) { if (gap[k] < b) continue; c.strokeStyle = col(A * (.55 + .45 * gap[k])); c.lineWidth = w * (.6 + .6 * gap[k + 1]); c.beginPath(); for (let e = 0; e <= 4; e++) { const x = (k + e / 4) * W / 16; e ? c.lineTo(x, Y(x) + o) : c.moveTo(x - 1, Y(x) + o); } c.stroke(); } };
       line(-th * 1.6, th * 3.2, a => bump ? `rgba(210,210,210,${a * .5})` : `rgba(196,184,160,${a * .32})`, 0); line(th * .5, th, a => bump ? `rgba(24,24,24,${a * .9})` : `rgba(52,41,31,${a * .62})`, .16); line(th * 1.8, th * 1.5, a => bump ? `rgba(60,60,60,${a * .5})` : `rgba(84,70,55,${a * .30})`, .2); y += R(12, 26) * (q() < .18 ? 1.9 : 1); }
     for (let i = 0; i < 46; i++) { const x = R(0, W), y = R(0, H), h = R(30, 170); c.strokeStyle = bump ? 'rgba(8,8,8,.6)' : `rgba(26,19,13,${R(.25, .6)})`; c.lineWidth = R(.7, 2); wrap(x, X => { c.beginPath(); c.moveTo(X, y); c.lineTo(X + R(-4, 4), y + h * .5); c.lineTo(X + R(-6, 6), y + h); c.stroke(); }); } });
-  const barks = [0, 1].map(b => [tex(drawBark(b, 0), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }), Object.assign(new THREE.CanvasTexture(drawBark(b, 1)), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })]), bark = barks[0][0];
+  const barks = [0, 1].map(b => [tex(drawBark(b, 0), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }), Object.assign(new THREE.CanvasTexture(drawBark(b, 1)), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })].map(spent)), bark = barks[0][0];
   const sway = 'float k=clamp(position.y/uBend.x,0.,1.25);transformed+=lw*g*k*k*.62;';
   const spots = []; const FALL = [];
   const add = (x, z, s) => { if (pathAt(x, z) > .12 || reserved(x, z, 1.2) || racing(x, z, .4) || spots.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 6.5)) return; spots.push([x, z, s]); };

@@ -29,6 +29,7 @@ Two people build this, each with their own Claude Code. `gh api user -q .login` 
 ```sh
 python3 tools/serve.py                 # http://localhost:8124 (+ LAN URL for phone)
 tools/check.sh                         # run after every edit (silence = ok)
+python3 tools/phone.py                 # address for a real phone; then `phone.py run file.js` runs there
 python3 tools/test/run.py              # only the tests your changes need (--list, or name suites)
 python3 tools/test/<script>.py         # one test, or pictures to look at (tools/test/out/)
 tools/publish.sh "what changed"        # check, stamp version, commit, push, wait for Pages
@@ -55,10 +56,14 @@ tools/publish.sh "what changed"        # check, stamp version, commit, push, wai
 - **Rider hands**: `R.hold(hand, position, frame|palm, shape, elbow)` in `src/hands.js`.
 - **Procedural assets**: Shapes, textures, and audio are generated in code (`horse.glb` and `rider*.glb` are the only model files). Wood uses `oldWood(color)` (`src/matter.js`) or `campWood()` (`src/landcamp.js`) with `src/grain.js` UVs (`paint()` in `src/props.js` drops UVs).
 - **Saves** (`riding-island.save`): Always backwards-compatible - never rename/drop fields, default new ones (`tools/test/run.py saves`). New games archive old saves via `keepOld()` (`save.before*`).
+- **Graphics choices**: `src/gfx.js` (Settings, Picture, More) holds presets and every step; `Lean` in it goes lighter after a visit that broke off (out of memory). `src/pace.js` only moves sharpness, grass and distance.
+- **Crash reports**: `src/blackbox.js` keeps a few facts in the phone's memory; after a visit that broke off the next one makes a GitHub issue, if none with the same words is open (or closed for that version). Only from the live site.
 - **Performance**: Mobile-bound (~150-200 draw calls, 0.4-0.55M tris; `tools/test/perf.py`, in-game Cog → Speed `src/bench.js`). Merge/instance geometry, cull distant objects, avoid per-frame allocations, no new full-screen passes.
 
 ## Traps
 
+- After loading `spare()` lets go of static vertex lists (`src/spare.js`): `.array` still works but reads back from the card, so never do it every frame. Large static normals are `Int8` with four numbers a point: use `getX`, not `array[i * 3]`. `spent()` canvases are gone after upload.
+- Leaf edges need `alphaToCoverage`: `post.main.samples` never below 2. The picture has no alpha (`R11F_G11F_B10F`).
 - `material.clone()` drops `onBeforeCompile` - cloned `matter.js` materials become plain.
 - Some blocks are single-line: use `/* */` instead of `//` inside one-line blocks.
 - `THREE.MathUtils.smoothstep(x, a, b)` requires `a < b` with `x` first; `smooth(a, b, x)` in `src/island.js` has `x` last. Both are aliased `ss` - check imports.

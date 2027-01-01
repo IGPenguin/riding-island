@@ -76,6 +76,8 @@ const fr = x => x - Math.floor(x), h1 = (x, y) => { const q = [fr(x * .1031), fr
 export const VENTS = Array.from({ length: 9 }, (_, i) => { const a = h1(i, 51) * 6.2832, r = 30 + 98 * h1(i, 52); return [Math.cos(a) * r, Math.sin(a) * r]; });
 /** the old flows again, for the loose blocks along their edges: r0, r1 where each starts and stops, at(r) its direction, wide(r) half its width */
 export const FLOWS = Array.from({ length: NF }, (_, I) => { const q = h1(I, 3), q2 = h1(I, 8), q3 = h1(I, 14), A = I * .2856 + q * .28 + .2, r0 = 16 + 80 * q2 * q2, r1 = Math.min(190, r0 + 42 + 70 * q3), t = r => (r - r0) / (r1 - r0), sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }; return { r0, r1, at: r => A + (.14 * Math.sin(r * .034 + I * 2) + .06 * Math.sin(r * .09 + I * 5) + .022 * Math.sin(r * .23 + I * 3)) * sm(8, 60, r), wide: r => (1.5 + 3.2 * t(r) + 6.6 * t(r) ** 2 * (.4 + .6 * q3) + 2.2 * t(r) * (.5 + .5 * Math.sin(r * .15 + I * 4 + 2 * Math.sin(r * .07 + I)))) * (.8 + .7 * q) }; });
+/** dots each way in the picture of the volcano */
+export const BAKED = { cone: 1536 };
 const out = { tiles: null, cone: null, stain: null };
 /** the pictures, made on first use */
 export function bake(renderer) {
@@ -85,7 +87,7 @@ export function bake(renderer) {
   const L = { value: 0 }, m = mk(TILES, { L }), A = step(S), U = { t: { value: A.texture }, k: { value: 1 }, e: { value: 1 / S }, raw: { value: 0 }, wrap_: { value: 1 } }, n = mk(SLOPE, U);
   for (let i = 0; i < LAYERS; i++) { L.value = i; draw(m, A); U.k.value = [7, 7, 8, 9, 6, 5, 9, 1][i]; U.raw.value = i === FOAM ? 1 : 0; draw(n, rt, i); }
   { const gl = renderer.getContext(), T = gl.TEXTURE_2D_ARRAY; renderer.state.bindTexture(T, renderer.properties.get(t).__webglTexture); gl.generateMipmap(T); renderer.state.unbindTexture(); } // three only knows how to shrink flat pictures
-  const N = 1536, B = step(N), G = { value: new THREE.Vector3(...GULLY) }, fin = N => new THREE.WebGLRenderTarget(N, N, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }), c0 = mk(CONE, { G }, { PART: 0 }), c1 = mk(CONE, { G, t: { value: B.texture } }, { PART: 1 }), r0 = fin(N), r1 = fin(768);
+  const N = BAKED.cone, B = step(N), G = { value: new THREE.Vector3(...GULLY) }, fin = N => new THREE.WebGLRenderTarget(N, N, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }), c0 = mk(CONE, { G }, { PART: 0 }), c1 = mk(CONE, { G, t: { value: B.texture } }, { PART: 1 }), r0 = fin(N), r1 = fin(N / 2);
   draw(c0, B); Object.assign(U.t, { value: B.texture }); U.k.value = 7.14 * N / VSPAN * .5; U.e.value = 1 / N; U.raw.value = U.wrap_.value = 0; draw(n, r0); draw(c1, r1); out.tiles = t; out.cone = r0.texture; out.stain = r1.texture; for (const q of [m, n, c0, c1, A, B]) q.dispose();
   quad.geometry.dispose(); renderer.setRenderTarget(had); renderer.shadowMap.autoUpdate = auto; renderer.toneMapping = tm; return out;
 }

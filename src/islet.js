@@ -1,6 +1,7 @@
 // Coral Islet: a second island across a strait off the northeast shore. A crag of pale limestone, a spring in a green hollow, a lagoon behind a reef, a windy side
 // where the sea leaves things, and the Tidebell Shrine, put up by the same people as the temple. What grows there is in isleplan.js, the ground in island.js.
 import * as THREE from 'three';
+import { spent } from './spare.js';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { twoIslands, ISLET, ISLE_WAY, onIslet, isletUV, isletOffshore, offshore, height, noise, smooth as ss, sky, SPRING, waterY, GLSL_WAVES } from './island.js';
 import { addLOD, near as eachStep } from './world.js';
@@ -54,7 +55,7 @@ function carving() {
       cut(x => { x.save(); x.translate(X, 292); x.stroke(P('M-46 0C-42 44-20 54 0 54S42 44 46 0M-56 0H56M-14 54-20 84M14 54 20 84M-30 84H30')); x.stroke(P('M0-4V-34M-34-36C-32-72 32-72 34-36-12-30 12-30-34-36M-18-6C-20-14-18-18-20-22M18-6C20-14 18-18 20-22')); x.restore(); }, 6.500); cut(x => { x.save(); x.translate(X, 292); x.stroke(P('M0-84V-98M-34-74-44-86M34-74 44-86')); x.restore(); }, 4); });
     cut(x => { x.save(); x.translate(256, 480); x.scale(1.15, 1.15); x.stroke(P('M-10-66A10 10 0 0 1 10-66M-22-54C-34-20-34 14-54 38H54C34 14 34-20 22-54ZM-46 22H46M0 38V58')); x.beginPath(); x.arc(0, 60, 8, 0, 7); x.fill(); x.restore(); }, 7); for (const s of [-1, 1]) cut(x => { for (const r of [92, 122, 152]) { x.beginPath(); x.arc(256, 484, r, s > 0 ? -.55 : PI - .55, s > 0 ? .55 : PI + .55); x.stroke(); } }, 4.500);
     cut(x => { for (const y of [622, 700]) { x.beginPath(); for (let i = 0; i <= 80; i++) x.lineTo(62 + i / 80 * 388, y + 9 * sin(i * .55 + y)); x.stroke(); } }, 5.500); for (const [X, s] of [[164, 1], [342, -1]]) cut(x => { x.save(); x.translate(X, 660); x.scale(s * 1.35, 1.35); x.stroke(P('M-46 12C-34-14 2-26 34-6L48-4 34 4C10-4-14 0-30 14L-34 26-44 12-58 12ZM-2-16-8-30 12-17')); x.restore(); }, 4.500); };
-  draw(c.getContext('2d'), false); draw(b.getContext('2d'), true); const T = k => { const t = new THREE.CanvasTexture(k); t.anisotropy = 4; return t; }, m = T(c), n = T(b); m.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: m, bumpMap: n, bumpScale: 5, roughness: .92 });
+  draw(c.getContext('2d'), false); draw(b.getContext('2d'), true); const T = k => { const t = spent(new THREE.CanvasTexture(k)); t.anisotropy = 4; return t; }, m = T(c), n = T(b); m.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: m, bumpMap: n, bumpScale: 5, roughness: .92 });
 }
 
 export class Islet {

@@ -1,6 +1,14 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.43.0', '1 Jan 2027', 'IGPenguin', 'Lighter on its feet', [
+    'About a quarter less work for the phone in every picture, upright and sideways, and it looks the same',
+    'The picture adapts sooner when frames come late, and asks again how fast the phone is after it was turned',
+    'A lot less memory. If the phone still runs out of it, the island comes back a little lighter by itself',
+    'Settings, Picture, More: sharpness, distance, grass, shadows, edges, glow and textures, each by itself',
+    'Fewer fireflies and butterflies',
+    'After a crash the next visit reports it by itself, once, if nobody has yet. No names and no save go along, and the settings have a switch for it',
+  ]],
   ['v0.42.0', '1 Jan 2027', 'IGPenguin', 'Corn, at last', [
     'Corn grows wild now, in a few rare places, and it comes back after I pick it. Barrels and crates from the sea bring some too, more often when I have none left',
     'Among hens with empty pockets I remember what they like, and where I have seen some growing',

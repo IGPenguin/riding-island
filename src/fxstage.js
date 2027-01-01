@@ -10,7 +10,7 @@ import { dryAt } from './roofs.js';
 const SMOKE = [.3, .3, .3], SPARK = [4, 1.5, .3], R = Math.random, r_ = () => Math.random() - .5, hyp = Math.hypot, WHITE = [1, 1, 1], SAND = [.86, .74, .555], LEAVES = [[.42, .33, .12], [.30, .34, .09], [.50, .36, .16], [.24, .30, .08], [.38, .22, .10]];
 /** fireflies: each has a bush it stays with, wanders about it and shines in its own rhythm. Those left behind find a new place near her */
 class Flies {
-  constructor(n = 230) {
+  constructor(n = 90) {
     this.n = n; this.i = 0; this.d = new Float32Array(n * 4).fill(-999); this.s = Float32Array.from({ length: n * 4 }, R); const g = new THREE.BufferGeometry(); this.at = new THREE.BufferAttribute(this.d, 4); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('at', this.at); g.setAttribute('seed', new THREE.BufferAttribute(this.s, 4));
     this.mesh = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...sky, uOn: this.on = { value: 0 } }, vertexShader: `attribute vec4 at,seed;uniform float uTime,uOn;uniform vec4 uPx;varying float vB;void main(){float t=uTime*(.35+.3*seed.w)+seed.x*60.;vec3 p=at.xyz+vec3(sin(t)+.5*sin(t*2.3+seed.y*9.),.30*sin(t*1.7+seed.z*7.)+.12*sin(t*4.1),cos(t*.8+seed.z*5.)+.5*sin(t*1.9+seed.x*8.))*(.5+.8*seed.w);
       float c=fract(uTime/(1.9+2.6*seed.y)+seed.z),b=smoothstep(0.,.05,c)*exp(-max(0.,c-.10)*5.5);vec4 m=viewMatrix*vec4(p,1.);float z=-m.z;vB=b*uOn*at.w*smoothstep(34.,22.,z)*smoothstep(.5,1.5,z);float s=.170*projectionMatrix[1][1]*.5/(z*uPx.y);gl_PointSize=vB<.01?0.:clamp(s*2.,7.,80.);gl_Position=vB<.01?vec4(2.,2.,2.,1.):projectionMatrix*m;}`,
