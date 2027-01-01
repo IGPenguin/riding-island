@@ -32,7 +32,7 @@ export class Macaw {
   /** how it is right now, for the book of animals */
   says() {
     const n = this.own.dark; switch (this.st) {
-      case 'hers': case 'dock': case 'home': return n ? 'sleeps on my shoulder' : 'sits on my shoulder'; case 'lead': return 'wants me to follow it'; case 'scout': return 'has seen something'; case 'perch': return n ? 'sleeps close by' : 'sits close by'; case 'eat': return 'is eating, and wants no advice';
+      case 'hers': case 'dock': case 'home': return n ? 'sleeps on my shoulder' : 'sits on my shoulder'; case 'lead': return 'wants me to follow it'; case 'scout': return 'has seen something'; case 'tease': return 'is being a menace'; case 'perch': return n ? 'sleeps close by' : 'sits close by'; case 'eat': return 'is eating, and wants no advice';
       case 'tree': return n ? 'sleeps in a palm' : 'waits in a palm'; case 'roost': return n ? 'sleeps at home' : 'sits at home, in charge of the perches'; case 'round': return 'flies a round over its home'; case 'away': return 'is on its way home'; case 'none': return 'is on its way to me';
     } return this.mode === 'home' ? 'is busy at home' : 'flies along with me';
   }
@@ -86,6 +86,7 @@ export class Macaw {
       case 'hers': this.ride(dt, t, me, E.M, v, night); break;
       case 'circle': { const a = this.T * 1.25 + b.id, r = 3.2 + this.slot * .9; this.at.set(me.x + cos(a) * r + E.vx * .5, me.y + 4.6 + this.slot * .7 + .5 * sin(a * 1.7), me.z + sin(a) * r + E.vz * .5); this.go(this.at, dt, max(6.5, v + 3), 0, true); if (this.T > 2.4 && o.claim !== this && this.tame) { this.st = 'flank'; this.T = 0; } else if (this.T > 2.4 && this.welcome) this.toHer(); else if (this.T > 7 && !this.welcome) this.leave(18); break; }
       case 'scout': this.show(dt, t, me); break;
+      case 'tease': if (!s.mates.parrot(this, dt)) this.up(); break;
       case 'lead': o.lookout.fly(this, dt, t, E); break;
       case 'flank': this.flank(dt, t, E, d); break;
       case 'perch': this.sit(dt, t, me); if (this.welcome && this.T > 1.6 && night < .72) this.toHer(); else if (this.fright > 0) this.up(); else if (!o.airy) this.leave(12); else if (d > 30 || d > 16 && v > 1 || d > 7 && v > 2.5) { this.st = 'flank'; this.T = 0; b.v.set(sin(b.yaw), 2.4, cos(b.yaw)); } else if (night > .6) this.leave(10); else if (this.T > this.stay) { this.stay += 20; if (this.spot(3.4 + this.slot * 1.5)) this.fly('perch'); } break;

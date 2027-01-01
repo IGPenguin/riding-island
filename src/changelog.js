@@ -1,6 +1,18 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.44.0', '1 Jan 2027', 'IGPenguin', 'Everybody is up to something', [
+    'Horses that don’t know each other meet nose to nose. Sometimes with a squeal, sometimes one gives way, and after a few times they are settled',
+    'They run together for no reason, jump together when one is frightened, play, box, bite each other’s bottoms, and stand tails to the wind in the rain. A friend stays with one that lies down or is hurt',
+    'Dogs, cats, goats, calves, hens, horses and the parrot play: catch, tug of war, a paw on the nose, one worm for everybody, and “catch me” from just above',
+    'When I come near they look up. Some ask me to join, and if I run or crouch I am it',
+    'Parrots, hens, goats, oxen and loose horses help themselves to what is ripe, never to all of it. A fence, a dog, a cat or quick feet help',
+    'Gulls like my fish. What they drop I can take back, if the cat isn’t faster',
+    'A wild billy goat lowers his head before he runs, the bull warns only once, and a horse that doesn’t trust me yet kicks if I stand behind it. Ears flat and a leg up come first',
+    'Wild herds walk to the water, and their young ones play when I keep my distance',
+    'Puppies and kittens take their time: a new dog or cat settles in first, and then carries them for some days',
+    'Gulls no longer disappear for good when I come too close too soon',
+  ]],
   ['v0.43.0', '1 Jan 2027', 'IGPenguin', 'Lighter on its feet', [
     'About a quarter less work for the phone in every picture, upright and sideways, and it looks the same',
     'The picture adapts sooner when frames come late, and asks again how fast the phone is after it was turned',

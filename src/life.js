@@ -8,7 +8,7 @@ const { sin, cos, hypot, atan2, abs, PI, min, max } = Math, R = Math.random, wra
 const PAIRS = [[2, 4], [5, 3]];
 export class Life {
   constructor() { this.wait = 6; this.watchT = 0; this.dir = { x: 0, y: 0, z: 0 }; this.gT = 0; }
-  calm(H, me, v) { const d = hypot(H.pos.x - me.x, H.pos.z - me.z); return !(H.scare > 0) && !(H.bolt > 0) && !(H.calmed > 0) && !H.lead && !(H.flee > 0) && !H.with && !(H.away > 0) && !H.greet && !H.first && H.ward !== 1 && !(H.nosy > 0) && !(H.nerve > .3) && !H.ridden && !H.air && !(H.swim > .1) && !(H.depth > .15) && !(H.comeT > 0) && !(H.arrived > 0) && !H.act && d > (v > 3.1 ? 24 : 10.5) * (H.tame ? H.task?.k === 'lie' ? .9 : .45 : 1); }
+  calm(H, me, v) { const d = hypot(H.pos.x - me.x, H.pos.z - me.z); return !(H.scare > 0) && !(H.bolt > 0) && !(H.calmed > 0) && !H.lead && !(H.flee > 0) && !H.with && !(H.away > 0) && !H.greet && !H.first && H.ward !== 1 && !(H.nosy > 0) && !(H.nerve > .3) && !H.ridden && !H.air && !(H.swim > .1) && !(H.depth > .15) && !(H.comeT > 0) && !(H.arrived > 0) && !H.act && (H.task?.k === 'own' && H.tame || d > (v > 3.1 ? 24 : 10.5) * (H.tame ? H.task?.k === 'lie' ? .9 : .45 : 1)); }
   step(dt, t, g) {
     this.g = g; const { herd, me } = g; this.near = null; let nd = 99;
     for (const H of herd) {
@@ -38,7 +38,7 @@ export class Life {
   takes(H) { return !!H.task; }
   /** how fast and which way, for a horse that has something to do */
   drive(H, dt) {
-    const T = H.task, L = H.motion.life; T.t += dt; let v = 0, dir = null; const o = T.o; let gz = 0;
+    const T = H.task, L = H.motion.life; T.t += dt; let v = 0, dir = null; const o = T.o; let gz = 0; if (T.k === 'own') { T.gz = 0; if (T.t > T.T) { this.end(H); return [0, null]; } const q = T.f(H, T, dt) || [0, null]; H.graze += ((H.task === T ? T.gz : 0) - H.graze) * min(1, dt * 3.5); return q; }
     if (T.k === 'watch') { L.alertW = 1; if ((T.n -= dt) < 0) { T.n = 4 + R() * 5; T.y = H.yaw + (R() - .5) * 1.8; } dir = T.y; if (abs(wrap(dir - H.yaw)) < .25) dir = null; if (T.t > T.T) this.end(H); }
     else if (T.k === 'lie') { if (T.t < T.T) { L.lieW || H.motion.do('lie'); L.nap = this.g.night > .4 && T.t > 9 ? 1 : 0; } else { this.end(H); } }
     else if (T.k === 'roll') { if (T.t < 3.2) { if (!T.p) { T.p = 1; H.motion.do('paw', { len: 3.1 }); } } else if (!T.q) { T.q = 1; H.motion.do('roll'); } else if (T.t > 5 && !L.lieW && L.lie < .02) this.end(H); }

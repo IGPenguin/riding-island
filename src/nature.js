@@ -65,7 +65,7 @@ export class Nature {
   /** the tack came off: a horse rolls */
   bare(H) { if (H.act) this.end(H); H.miss = 0; setTimeout(() => { if (!H.ridden && !H.lead && !H.act && !H.dressed && this.s.c.life.flat(H)) this.give(H, { k: 'roll' }); }, 5200); }
   // ---- doing things ----
-  free(H) { return H.tame && !H.wild && !H.ridden && !H.lead && !(H.flee > 0) && !H.with && !(H.away > 0) && !(H.comeT > 0) && !H.air && !(H.swim > .1) && !(H.depth > .6) && !H.act && !(H.huff > 0) && H.rearT < 0; }
+  free(H) { return H.tame && !H.wild && H.task?.k !== 'own' && !H.ridden && !H.lead && !(H.flee > 0) && !H.with && !(H.away > 0) && !(H.comeT > 0) && !H.air && !(H.swim > .1) && !(H.depth > .6) && !H.act && !(H.huff > 0) && H.rearT < 0; }
   give(H, A) { const L = this.s.c.life; if (H.task) L.end(H); A.t = 0; A.p = 0; H.act = A; H.to = null; H.arrived = 0; return A; }
   end(H) { const A = H.act; if (!A) return; if (A.k === 'stall' && !A.done && this.s.stable.leave(H, A)) return; H.act = null; H.pivot = 0; if (A.k === 'trick') this.s.tricks.calm(H); const L = H.motion.life; L.at = null; L.lowW = 0; L.lieW = 0; L.nap = 0; H.sulk = 0; H.rest = 5 + R() * 8; H.spot = H.pos.clone(); if (A.hat) this.hatBack(H, A.hat); }
   go(H, x, z, stop, v = 1.6) { const dx = x - H.pos.x, dz = z - H.pos.z, d = hypot(dx, dz); return d <= stop ? null : [d > 14 ? max(v, 5) : d > 7 ? max(v, 2.9) : min(v, .4 + d * .75), atan2(dx, dz)]; }
