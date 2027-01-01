@@ -107,3 +107,5 @@ The installed Chrome is used (`CHROME=/path` picks another). `SOFT=1` or `SOFT=0
 - `SPAN` in `src/shade.js` is the size of every picture of the island. Anything outside it has no paths, shade or grass.
 - New save fields must be optional: old saves are opened by the newest code. `src/migrate.js` is only for moved terrain.
 - Look at a picture after every visual change.
+
+Traps in tests: `H.tack({})` changes nothing, `H.tack({ b: 0, s: 0 })` takes bridle and saddle off. Landmarks count as seen as soon as she stands near one, so move her away first. `tools/test/run.py` again only runs what has not passed yet.

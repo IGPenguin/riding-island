@@ -66,6 +66,14 @@ function sunflower(seed) {
     face(17, R * 1.02, .13, .000, [.88, .50, .015], .09); face(15, R * .92, .13, .008, [.98, .64, .03], 0); const m0 = p.length / 3; p.push(...up(0, 0, .012)); c.push(.10, .055, .018); for (const [r, d, k] of [[.22, .020, .8], [.42, .022, 1.5], [.54, .004, .9]]) for (let e = 0; e < 14; e++) { p.push(...up(R * r, e / 14 * TAU, d)); const j = k * (e % 2 ? 1 : .8); c.push(.115 * j, .060 * j, .018 * j); } for (let e = 0; e < 14; e++) { const f = (e + 1) % 14; ix.push(m0, m0 + 1 + e, m0 + 1 + f); for (const k of [0, 14]) { const u = m0 + 1 + k; ix.push(u + e, u + 14 + e, u + f, u + f, u + 14 + e, u + 14 + f); } } for (let e = 0; e < 9; e++) strap(P, C, I, new V(at.x, at.y - .01, at.z - .005), R * .75, .020, e / 9 * TAU, .25, -.3, G, 1); }
   return [made(P, C, I), made(p, c, ix)];
 }
+/** a few stalks that got away from the garden: long leaves that hang over, a tassel, and a cob at the side. Second: the cobs */
+function corn(seed) {
+  const q = dice(seed), P = [], C = [], I = [], F = []; for (let i = 0; i < 3; i++) { const a = i * 2.1 + .3, r = i ? .20 : 0, H = [1.72, 1.50, 1.32][i], x = cos(a) * r, z = sin(a) * r, top = stem(P, C, I, new V(x, 0, z), H, .017, a, 1.56, .03, [.17, .22, .07], 4, .6), lx = (top.x - x) / H, lz = (top.z - z) / H;
+    for (let k = 0; k < 8; k++) { const h = H * (.10 + k * .105), b = a + k * PI + (k % 2) * .5 + k * .2, dry = k < 2; strap(P, C, I, new V(x + lx * h, h, z + lz * h), .66 - abs(k - 4) * .06, .034, b, 1.2 - .03 * k, 2.1, dry ? [.36, .28, .11] : [.115, .20, .045], 6); }
+    for (let k = 0; k < 6; k++) strap(P, C, I, new V(top.x, top.y - .01, top.z), .21, .007, k * 1.05, k ? 1.15 : 1.5, k ? .9 : .2, [.46, .35, .15], 3);
+    const h = H * .47, b = a + 1.2, g = ball(.027, 3.5, [.86, .58, .09], 0, 0, 0, .25, 8, 7); g.rotateZ(-.38).translate(.062, h, 0).rotateY(-b).translate(x + lx * h, 0, z + lz * h); F.push(g.toNonIndexed()); for (const s of [-1, 1]) strap(P, C, I, new V(x + lx * h + cos(b) * .02, h - .09, z + lz * h + sin(b) * .02), .17, .026, b + s * 1.1, 1.3, -.1, [.20, .27, .09], 3); }
+  return [made(P, C, I), mergeGeometries(F)];
+}
 /** how many patches, plants in one, how far apart, what she says it is, where it likes to be: 0 no, 1 yes */
 export const WILD = {
   carrot: { n: 13, k: 5, r: 1.9, gives: 2, label: 'Dig up wild carrots', make: carrot, likes: (x, z, g) => g * (1 - share('jungle', x, z) * .9) },
@@ -77,6 +85,7 @@ export const WILD = {
   daisy: { n: 10, k: 7, r: 1.5, gives: 2, label: 'Pick daisies', make: daisy, fruit: 1, petal: 1, likes: (x, z, g) => g * (1 - share('jungle', x, z)) * (1 - share('dune', x, z)) },
   bluebell: { n: 9, k: 6, r: 1.5, gives: 1, label: 'Pick purple bells', make: bells, fruit: 1, petal: 1, likes: (x, z, g) => min(1, share('jungle', x, z) * 1.3 + .25 * g) },
   blueberry: { n: 9, k: 4, r: 1.6, gives: 3, label: 'Pick blueberries', make: blueberry, fruit: 1, likes: (x, z, g) => min(1, .35 * g + share('high', x, z)) * (1 - share('dune', x, z)) },
+  corn: { n: 4, k: 3, r: 1.5, gives: 1, label: 'Pick the wild corn', make: corn, fruit: 1, likes: (x, z, g) => g * (1 - share('jungle', x, z)) * (1 - share('dune', x, z)) }, // rare, and last: whoever comes earlier keeps their places
 };
 let M = null; export const greens = () => M ??= { leaf: glow(windy(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .72 }), 'transformed+=lw*g*.16*position.y*position.y;'), .30), fruit: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .30, side: THREE.DoubleSide }) };
 const SHAPE = {}; export const shapeOf = k => SHAPE[k] ??= [WILD[k].make(k.length * 31 + 7)].flat();
@@ -86,7 +95,7 @@ export class WildFood {
   grow() {
     const dec = (g, cell) => { const P = g.attributes.position, I = g.index ? g.index.array : Uint32Array.from({ length: P.count }, (_, i) => i), J = rough(g, I, cell); if (J.length < 18 || J.length >= I.length * .82) return g; const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(P.count > 65535 ? new Uint32Array(J) : new Uint16Array(J), 1)); q.computeBoundingSphere(); return q; };
     const s = this.s, solids = s.c.solids, o = new THREE.Object3D(), all = []; let sd = 4211; for (const k in WILD) {
-      const W = WILD[k], q = dice(sd += 97), [body, fruit] = shapeOf(k), m = greens(), bA = [], bB = [], sh = k === 'berry' || k === 'tomato' || k === 'rose' || k === 'sunflower' || k === 'blueberry'; let n = 0; for (let t = 0; t < 2600 && n < W.n; t++) {
+      const W = WILD[k], q = dice(sd += 97), [body, fruit] = shapeOf(k), m = greens(), bA = [], bB = [], sh = k === 'berry' || k === 'tomato' || k === 'rose' || k === 'sunflower' || k === 'blueberry' || k === 'corn'; let n = 0; for (let t = 0; t < 2600 && n < W.n; t++) {
         const x = -640 + q() * 1140, z = -500 + q() * 1000, g = grassAt(x, z); if (offshore(x, z) > -14 || fresh(x, z) < 4 || hypot(x, z) < CONE.R + 6 || g < .5 || pathAt(x, z) > .05 || reserved(x, z, 3) || q() > W.likes(x, z, g) || abs(height(x + 1.5, z) - height(x - 1.5, z)) + abs(height(x, z + 1.5) - height(x, z - 1.5)) > 1.1 || all.some(p => hypot(p.x - x, p.z - z) < (p.k === k ? 95 : 26))) continue;
         const L = []; for (let i = 0; i < W.k * 3 && L.length < W.k; i++) { const a = i * 2.4 + q(), r = W.r * sqrt((i + .4) / W.k) * q.r(.6, 1), X = x + cos(a) * r, Z = z + sin(a) * r; if (solids.some(e => abs(e.x - X) < 3 && hypot(e.x - X, e.z - Z) < (e.r || .3) + .55) || reserved(X, Z, 1)) continue; L.push([X, height(X, Z) - .012, Z, W.same ? q.r(-.25, .25) : q.r(0, TAU), q.r(.86, 1.2)]); if (k !== 'carrot') for (let j = 0; j < (W.fruit ? 5 : 1); j++) s.c.mow?.(X + (j ? cos(j * 1.57) * .42 : 0), Z + (j ? sin(j * 1.57) * .42 : 0)); } if (L.length < 2) continue; n++; all.push({ x, z, k });
         const inst = (g, mat) => { const M = new THREE.InstancedMesh(g, mat, L.length); L.forEach(([X, Y, Z, a, e], i) => { o.position.set(X, Y, Z); o.rotation.set(0, a, 0); o.scale.setScalar(e); o.updateMatrix(); M.setMatrixAt(i, o.matrix); }); return M; }, A = inst(body, m.leaf), B = fruit ? inst(fruit, W.petal ? m.leaf : m.fruit) : null /* a head moves with its stem */, T = B || A; bA.push(A); if (B) bB.push(B);
@@ -97,9 +106,14 @@ export class WildFood {
     }
     this.at = all;
   }
+  /** the nearest ripe one of these kinds that she can know about: a patch she has passed before, or one in sight */
+  known(kinds, me) {
+    const s = this.s, W = s.flags.patches || [], L = this.at.filter((p, i) => kinds.includes(p.k) && (W.includes(i) || hypot(p.x - me.x, p.z - me.z) < 45)); let b = null, m = 300;
+    for (const p of L) { const d = hypot(p.x - me.x, p.z - me.z); if (d < m && s.forage.spots.some(q => q.id === p.k && !(q.back > 0) && hypot(q.x - p.x, q.z - p.z) < 4)) { m = d; b = p; } } return b;
+  }
   /** the first time she sees one of each: a word about it, and a pin */
   update(dt) {
-    if ((this.t = (this.t || 0) - dt) > 0) return; this.t = .7; const s = this.s, c = s.c, me = c.me(); if (!c.playing() || s.panel || s.open || s.rest || c.mode() === 'trans') return; for (const p of this.at) { const f = 'wf_' + p.k; if (s.flags[f] || hypot(p.x - me.x, p.z - me.z) > 11) continue; s.flag(f); c.toast({ carrot: 'White lace on long stalks. Under that sits a carrot.', garlic: 'I can smell it before I see it. Wild garlic!', tomato: 'Tomatoes! Somebody’s garden got away.', berry: 'Brambles. The black ones are ripe, the thorns too.', rose: 'Roses, out here? Somebody planted those. Red as anything.', daisy: 'Daisies. I pulled one to pieces. It said yes.', bluebell: 'Purple bells. I shook one. Nothing.', blueberry: 'Blueberries! My teeth won’t keep the secret.', sunflower: 'Sunflowers. All looking the same way, like at the theatre.' }[p.k], 4000); s.pointer.at('wf', p.x, p.z, { up: .9, r: 3, T: 40 }); return; }
+    if ((this.t = (this.t || 0) - dt) > 0) return; this.t = .7; const s = this.s, c = s.c, me = c.me(); if (!c.playing() || s.panel || s.open || s.rest || c.mode() === 'trans') return; const W = s.flags.patches ??= []; this.at.forEach((p, i) => { if (!W.includes(i) && hypot(p.x - me.x, p.z - me.z) < 16) W.push(i); }); for (const p of this.at) { const f = 'wf_' + p.k; if (s.flags[f] || hypot(p.x - me.x, p.z - me.z) > 11) continue; s.flag(f); c.toast({ carrot: 'White lace on long stalks. Under that sits a carrot.', garlic: 'I can smell it before I see it. Wild garlic!', tomato: 'Tomatoes! Somebody’s garden got away.', berry: 'Brambles. The black ones are ripe, the thorns too.', rose: 'Roses, out here? Somebody planted those. Red as anything.', daisy: 'Daisies. I pulled one to pieces. It said yes.', bluebell: 'Purple bells. I shook one. Nothing.', blueberry: 'Blueberries! My teeth won’t keep the secret.', corn: 'Corn, all by itself. It must have walked here.', sunflower: 'Sunflowers. All looking the same way, like at the theatre.' }[p.k], 4000); s.pointer.at('wf', p.x, p.z, { up: .9, r: 3, T: 40 }); return; }
   }
 }
 export { strap, stem, made };

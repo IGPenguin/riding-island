@@ -1,6 +1,16 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.42.0', '1 Jan 2027', 'IGPenguin', 'Corn, at last', [
+    'Corn grows wild now, in a few rare places, and it comes back after I pick it. Barrels and crates from the sea bring some too, more often when I have none left',
+    'Among hens with empty pockets I remember what they like, and where I have seen some growing',
+    'I only know what I have seen: no more pins and compass signs for places I have never been to. The diary says which way to explore instead',
+    'Crates and barrels from the sea hold less, and more of what the island doesn’t have',
+    'A horse pulls a tree home about twice as fast, and the log slides round palms instead of hanging on them',
+    'Bringing a whole tree home tells me the next step all the way, and when I am close enough to undo the knot',
+    'Any line in the diary can stand on the picture now, also those that may stay open',
+    'Many more things to do in the diary: parrots, dogs, cats and their young, treasure, the islet, the cart, and everything that can be built. Three at a time, whatever fits',
+  ]],
   ['v0.41.0', '1 Jan 2027', 'IGPenguin', 'That is not a shoulder, that is a harbour', [
     'More parrots: green, blue, yellow, and once in a while a rare deep blue one. The next one dares two days after the last got its name, five at most',
     'One has my shoulder, the others fly along. Who sits up there is on each parrot’s own page',

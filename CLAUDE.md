@@ -18,6 +18,7 @@ Two people build this, each with their own Claude Code. `gh api user -q .login` 
 - **Interconnected systems, no dead objects**: Systems must feed into each other. Every object/item in the world should have real utility (crafting, cooking, feeding, dyeing, direct use, etc.).
 - **Multi-platform first**: Optimize gameplay, controls, and UI for phone (portrait `390×664` and landscape `725×331` CSS px on iPhone Chrome), gamepad, and keyboard (Mac & Windows). Always verify both phone orientations.
 - **Minimal documentation**: Keep docs ultra-minimal; skip comments and doc files wherever the code is self-explanatory. Do not add new markdown docs unless asked.
+- **Token-lean tooling**: Tests, scripts and everything else that is not the game cost as few tokens as possible. Design them to be silent when all is well, to print only the cause when it is not (short, each one once), to tell a broken setup from a broken game, to sort out their own setup and hiccups, and never to repeat what has passed. If one wastes a run, fix the tool, not just the run.
 - **Built for Claude Code & co-development**: Keep features cleanly isolated in focused modules under `src/` with narrow integration points so multiple people and Claude Code sessions can work in parallel without merge conflicts.
 - **Parallel subagents**: Spawn and perform work in subagents where efficient for multitasking when it adds no significant extra token cost.
 - **Gear does what it would do in real life**: Attributes follow from what a thing is for. Horse boosts only on riding gear, jewels and gowns give charm but cost stealth, armour protects and weighs. No stat just to fill a slot (`tools/test/wardrobe.py` checks it).
@@ -83,6 +84,7 @@ tools/publish.sh "what changed"        # check, stamp version, commit, push, wai
 - **One boot, many tests**: a boot costs 7-13 s, a reload just as much. `chain.py` runs tests one after another in one game and resets the island in between (`RESET`). A test that fails there runs again in its own game, and only that counts.
 - So a test must set up what it needs itself and never rely on a fresh island. State that leaks into the next test: add it to `RESET`. Tests with `reload`, `storage=` or their own page get their own boot by themselves.
 - Passed tests are skipped until a file behind them changes; `--all` runs them anyway.
+- Spend few tokens here: finish the edits, then run it once. It prints only what failed and a last line, finds `.venv` by itself and tries dropped connections again.
 - Browsers side by side follow the machine (5 on ten cores, 3 on an M1 Air, 2 with 8 GB); `BROWSERS=n` overrides. Do not start more by hand, and do not edit `src/` while tests run.
 - New `src/` file: add it to `PATHS`. New check: end it with `done()` and put it into one suite in `run.py`, pictures into `BY_HAND`; keep a suite near 90 s.
 - `run.py release` only before big releases.

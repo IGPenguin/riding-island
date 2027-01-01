@@ -51,6 +51,11 @@ export class Hens {
   christen(k) { const used = this.L.map(b => b.name), l = (k === COCK ? BOYS : NAMES).filter(n => !used.includes(n)); return l[(rnd() * l.length) | 0] || 'Chicken'; }
   // ---- corn, or whatever else a hen would run for ----
   get seed() { return ['corn', 'sunflower', 'berry', 'blueberry', 'tomato'].find(k => this.s.items[k] > 0) || null; }
+  /** wild hens in front of her, and nothing in her pockets for them: what they like, and where some of it grows, if she has come past any */
+  bare(me) {
+    const s = this.s, c = this.c, T = c.time(); if (this.seed || this.close > 8 || T < (this.bareT || 0) || !s.flags.hens || this.held || c.mode() !== 'walk' || !c.playing() || s.panel || s.busy > 0 || !this.L.some(b => !b.tame && !b.dead && b.k !== CHICK && hyp(b.p.x - me.x, b.p.z - me.z) < 8)) return; this.bareT = T + 420; const q = s.wildfood.known(['corn', 'sunflower', 'berry', 'blueberry', 'tomato'], me);
+    c.think('Nothing in my pockets for a hen. Corn, sunflower seeds, berries, a tomato: they aren’t picky.', 4600); if (q) s.pointer.at('wf', q.x, q.z, { up: .9, r: 3, T: 90 });
+  }
   scatter() {
     const s = this.s, c = this.c, R = c.rider, y = R.yaw, h = R.pos; const k_ = this.seed; if (!k_) return; s.items[k_]--; this.cornM.material.color.set({ corn: '#f2c33c', sunflower: '#e8b020', berry: '#3a1030', blueberry: '#2c3870', tomato: '#d8321c' }[k_]); s.dirty = true; s.busy = .55; c.sound.rustle(); const g = height(h.x, h.z), n = 32; s.hands.take(h.x + sin(y) * .8, g + 1.0, h.z + cos(y) * .8, () => { for (let i = 0; i < n && this.grain.length < 60; i++) { const a = y + rr(-.62, .62), r = rr(1.1, 2.9), x = h.x + sin(a) * r, z = h.z + cos(a) * r; this.grain.push({ x, z, y: height(x, z) + .008, x0: h.x + sin(y) * .5, y0: g + 1.05, z0: h.z + cos(y) * .5, t: -rr(0, .12) }); } }, 'give');
     this.feast = 26; this.sown = c.time(); for (const b of this.L) if (hyp(b.p.x - h.x, b.p.z - h.z) < 26) { b.ate = 0; b.fed = 0; b.hear = rr(.25, .9) + hyp(b.p.x - h.x, b.p.z - h.z) * .03; } if (!s.flags.corned) s.flag('corned');
@@ -115,6 +120,7 @@ export class Hens {
     const me = c.me(), cam = c.camera.position, mover = c.mode() === 'ride' ? c.horse() : c.rider, sp = abs(mover.speed || 0), ride = c.mode() === 'ride', night = W.night > .62, F = this.F; for (const f of F) f.begin();
     if ((this.nearT -= dt) < 0) { this.nearT = 1.1; const a = this.L.reduce((q, b) => hyp(b.p.x - me.x, b.p.z - me.z) < hyp(q.p.x - me.x, q.p.z - me.z) ? b : q), r = this.L.filter(b => hyp(b.p.x - me.x, b.p.z - me.z) < 90); this.near = r.length ? c.solids.filter(o => r.some(b => abs(o.x - b.p.x) < 9 && abs(o.z - b.p.z) < 9)) : []; this.close = hyp(a.p.x - me.x, a.p.z - me.z);
       if (this.close < 15 && !s.flags.hens && c.playing() && !s.panel) { s.flag('hens'); s.log('hens'); this.say('Chickens! Eva’s, or their great-great-grandchildren.', .2); if (this.seed) this.say(`I wonder what they’d do for ${{ corn: 'a little corn', berry: 'a few berries', blueberry: 'a few berries', tomato: 'a tomato' }[this.seed]}.`, 6); } }
+    this.bare(me);
     for (const b of [...this.L]) {
       if (b.ride?.of.hen(b.ride, dt)) { this.show(b); continue; }
       if (b === this.held) { this.carry(dt); continue; } if (b.snatch) { b.t += dt; b.amp = .9; b.fold = .25; b.ph = (b.ph + dt * 26) % 6.2832; b.roll = .35 * sin(b.t * 9); b.act = LOOK; this.show(b); if (!b.snatch) b.roll = 0; continue; } if (b.roll && b.act !== BATH) b.roll = 0; if (b.dead) { this.lie(b, dt); continue; } const d = hyp(b.p.x - me.x, b.p.z - me.z), dc = hyp(b.p.x - cam.x, b.p.z - cam.z); if (d > 95 && dc > 95) { if (b.up) { b.up = 0; b.act = LOOK; } continue; } if (b.wn !== undefined && !b.tame) s.nests.sit(b, dt, d); if (s.coop?.mind(b, dt)) { if (dc < 80 && !b.inn) this.show(b); continue; } this.live(b, dt, t, d, me, sp, ride, night); if (dc < 80) this.show(b); }

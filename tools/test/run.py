@@ -4,11 +4,20 @@ run.py                looks at what git says has changed and picks the suites, s
 run.py clothes hair   these suites and smoke; the name of a script picks its lines
 run.py release        everything, before a big release
 run.py --list         the suites, what is in them and which files lead to them
+With nobody watching (no terminal) it only prints what went wrong, and the last line.
 Without names it leaves out what has passed since the files behind it were last touched; --all runs it again all the same.
 Most tests share a running game (chain.py). One that fails there gets a game of its own, and only that counts."""
-import fnmatch, glob, json, os, re, shlex, signal, socket, subprocess, sys, threading, time
+import fnmatch, glob, importlib.util, json, os, re, shlex, signal, socket, subprocess, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.environ.get('OUT', HERE + '/out')
 HUNG = 45; LIMIT = 200; LAST = OUT + '/last.json'
+def equipped():
+    """any python3 will do to start this: without the packages it goes on with the one in .venv"""
+    lack = [m for m in ('playwright', 'cv2', 'numpy') if not importlib.util.find_spec(m)]; py = ROOT + '/.venv/bin/python'
+    if not lack: return
+    if os.path.exists(py) and not os.environ.get('VENV_TRIED'): os.execve(py, [py, *sys.argv], {**os.environ, 'VENV_TRIED': '1'})
+    sys.exit(f"nothing was tested, {', '.join(lack)} missing: python3 -m venv .venv && .venv/bin/pip install playwright opencv-python numpy")
+
+
 def browsers():
     """as many as this machine carries: five on ten cores, three on an M1 Air, two with little memory. BROWSERS=n decides otherwise"""
     try: gb = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 2 ** 30
@@ -36,7 +45,7 @@ SUITES = {
     'world': ('ground, plants, weather, light, and what is left out of the picture', ['seen', 'ISLE=1 seen 5 10', 'skies', 'roofs', 'cave_rain', 'trees', 'impact']),
     'islet': ('Coral Islet from end to end', ['WHAT="swim play" islet', 'WHAT="finds rpg" islet', 'WHAT="save old" islet', 'WHAT=solved islet']),
     'places': ('landmarks and finds, the reef, the far shores', ['WHAT="climb light" shores', 'WHAT="boat page" shores', 'reef', 'landmarks', 'knightsaddle', 'painted_wall', 'temple_play', 'hunt', 'WHAT=film courier', 'apple', 'spyglass']),
-    'ui': ('every screen upright and sideways, texts, buttons', ['any_screen up 393x671 main', 'any_screen side 725x331 main', 'texts', 'pad', 'TALL=1 pad', 'lure', 'slots', 'SIDE=1 slots', 'call', 'tidy', 'journal', 'built', 'SIDE=1 journal', 'SIDE=1 tidy']),
+    'ui': ('every screen upright and sideways, texts, buttons', ['any_screen up 393x671 main', 'any_screen side 725x331 main', 'texts', 'pad', 'TALL=1 pad', 'lure', 'errands', 'slots', 'SIDE=1 slots', 'call', 'tidy', 'journal', 'built', 'SIDE=1 journal', 'SIDE=1 tidy']),
     'title': ('title, settings, reports, frames, the home screen of an iPhone', ['title 0', 'title 1', 'title flow', 'webapp', 'frames', 'WHAT="text page keys" report']),
     'saves': ('old, damaged and moved saves', ['broken', 'save_from_smaller_island look', 'WHAT=saves courier', 'WHAT="save old" islet', 'WHAT=save pirates', 'WHAT=save parley', 'WHAT="save horsesave" livestock', 'WHAT=save exotics', 'parrot_save']),
     'story': ('the chapters played through, and who Eva is', ['story_1_6', 'story_7_8', 'free_days', 'first_night', 'eva', 'start_range start']),
@@ -67,13 +76,16 @@ PATHS = [
     (src('hud map icons verb think mutter tips call pointer tidy remedy'), 'ui'), (src('screen input') + ' index.html', 'ui title'),
     (src('report reporttext telemetry replay') + ' manifest.webmanifest tools/report/*', 'title'),
     (src('migrate savecode safe'), 'saves title'),
-    (src('story quest lore eva eve castaway'), 'story'),
+    (src('errands'), 'ui story'), (src('story quest lore eva eve castaway'), 'story'),
     (src('music shanty'), 'raids'), (src('audio ambience'), ''), (src('deeds'), 'ui'),
     (src('rider hands'), 'clothes combat'), ('assets/rider*', 'clothes hair'),
     (src('survival'), 'saves camp'), (src('main'), 'ui horse'),
     ('*.md src/changelog.js .gitignore tools/publish.sh tools/stamp.py tools/check.sh tools/test/run.py', ''),
 ]
 WRONG = re.compile(r'^\s*(BAD|NOT|ERR|FAIL|FAILED|PROBLEM|Traceback)\b|^\s*!!|PAGEERR|^NOT READY|^(problems|errors:) *\[.+\]|Error: ')
+
+# the connection to our own little server, not the game. Only this is worth a second try
+LINE = re.compile(r'net::ERR_(INVALID_HTTP_RESPONSE|EMPTY_RESPONSE|CONNECTION_\w+|SOCKET_NOT_CONNECTED|NETWORK_CHANGED)')
 
 
 def changed():
@@ -148,15 +160,16 @@ def remembered():
 
 def tell(line, secs, wrong, last, bad, note=''):
     with LOCK:
-        print(f"{'BAD' if wrong else 'ok ':4}{line:60}{secs:4.0f} s{note}", *('      ' + l[:300] for l in wrong), sep='\n' if wrong else '', flush=True)
+        like = SAME.setdefault(tuple(wrong), line); text = ['the same as ' + like] if wrong and like != line else [l[:300] for l in wrong[:6]] + ([f'and {len(wrong) - 6} more'] if len(wrong) > 6 else [])
+        if wrong or sys.stdout.isatty(): print(f"{'BAD' if wrong else 'ok ':4}{line:60}{secs:4.0f} s{note}", *('      ' + l for l in text), sep='\n' if wrong else '', flush=True)
         last[line] = {'ok': not wrong, 'secs': round(secs), 'at': time.time() - secs}; json.dump(last, open(LAST, 'w'), indent=0)
         if wrong: bad.append(line)
 
 
-LOCK = threading.Lock()
+LOCK = threading.Lock(); SAME = {}
 
 
-def one(line, port, last, bad, note=''):
+def one(line, port, last, bad, note='', dropped=False):
     words = shlex.split(line); env = dict(w.split('=', 1) for w in words if '=' in w); args = [w for w in words if '=' not in w]
     tag = re.sub(r'\W+', '_', line).strip('_')[:60]; out = f'{OUT}/{tag}'; log = f'{out}/log.txt'; os.makedirs(out, exist_ok=True)
     env = {**os.environ, 'OUT': out, 'PORT': str(port), 'BROWSERS': str(BROWSERS), 'PYTHONUNBUFFERED': '1', 'RUNNER': '1', **env}
@@ -174,6 +187,7 @@ def one(line, port, last, bad, note=''):
     s = open(log, errors='replace').read(); wrong = [l for l in s.splitlines() if WRONG.search(l)]
     if why: wrong.append('the browser never started' if why == 'hung' else why)
     elif p.returncode and not wrong: wrong = s.splitlines()[-3:]
+    if wrong and not dropped and all(LINE.search(l) for l in wrong): return one(line, port, last, bad, note + '  (again, the connection had dropped)', True)
     tell(line, time.time() - t, wrong, last, bad, note + (f'  (browser started {go + 1} times)' if go else ''))
 
 
@@ -218,6 +232,7 @@ def server():
 
 
 def main():
+    equipped()
     names = [a.lstrip('-') for a in sys.argv[1:]]; again = 'all' in names; names = [n for n in names if n != 'all']
     homeless()
     if 'list' in names:

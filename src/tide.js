@@ -4,16 +4,20 @@ import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { height, shoreR, waterY, smooth as ss } from './island.js';
 const V = THREE.Vector3, hyp = Math.hypot, rr = (a, b) => a + Math.random() * (b - a), pick = l => l[(Math.random() * l.length) | 0];
-/** kind, what is inside, what she thinks of it */
+/** does she have any, or is any growing? */
+const out = (s, k) => !(s.got(k) > 0) && !s.farm.P.some(p => p.k === k);
+/** kind, what is inside, what she thinks of it. more: how much likelier when she needs it. A save knows them by number: new ones at the end */
 const LOOT = [
-  { w: 5, k: 'crate', name: 'Ship’s stores', give: { boards: 3, cloth: 2 }, note: 'Everything a sailmaker needs, except a ship.' },
-  { w: 4, k: 'crate', name: 'Tinned peaches', give: { boards: 1 }, meal: ['Tinned peaches', .6], n: 2, note: 'The label says 1871. The peaches say nothing.' },
-  { w: 4, k: 'barrel', name: 'A barrel of oats', give: { grass: 14 }, note: 'Somebody on that ship had a horse. I hope it can swim.' },
-  { w: 4, k: 'crate', name: 'Hunting supplies', give: { arrows: 10, fur: 3 }, note: 'Ten good arrows, wrapped in something soft.' },
-  { w: 3, k: 'barrel', name: 'Dried apples', give: { treat: 0, banana: 4 }, meal: ['Dried apples', .4], n: 1, note: 'For the horses. Mostly for the horses.' },
-  { w: 3, k: 'crate', name: 'Somebody’s luggage', give: { fur: 5, cloth: 2 }, note: 'Two blankets, one shoe. I’ll look out for the other shoe.' },
-  { w: 1.6, k: 'chest', name: 'The captain’s chest', give: { cloth: 4, boards: 6, arrows: 12, fur: 4 }, meal: ['Captain’s fruitcake', .9], n: 1, note: 'And a letter, still dry, for a lady in Lisbon. I’ll keep it that way.' },
-].map(l => { delete l.give.treat; return l; });
+  { w: 5, k: 'crate', name: 'Ship’s stores', give: { cloth: 2 }, note: 'Everything a sailmaker needs, except a ship.' },
+  { w: 3, k: 'crate', name: 'Tinned peaches', give: {}, meal: ['Tinned peaches', .6], n: 2, note: 'The label says 1871. The peaches say nothing.' },
+  { w: 3, k: 'barrel', name: 'A barrel of oats', give: { grass: 6 }, note: 'Somebody on that ship had a horse. I hope it can swim.' },
+  { w: 3, k: 'crate', name: 'Hunting supplies', give: { arrows: 4, fur: 1 }, note: 'Four good arrows, wrapped in something soft.' },
+  { w: 3, k: 'barrel', name: 'Dried apples', give: { apple: 2 }, meal: ['Dried apples', .4], n: 1, note: 'For the horses. Mostly for the horses.' },
+  { w: 3, k: 'crate', name: 'Somebody’s luggage', give: { fur: 2, cloth: 1 }, note: 'Two blankets, one shoe. I’ll look out for the other shoe.' },
+  { w: 1.6, k: 'chest', name: 'The captain’s chest', give: { cloth: 3, arrows: 5, fur: 2 }, meal: ['Captain’s fruitcake', .9], n: 1, note: 'And a letter, still dry, for a lady in Lisbon. I’ll keep it that way.' },
+  { w: 4, more: s => out(s, 'corn') ? 4 : 1, k: 'barrel', name: 'Seed corn', give: { corn: 3 }, note: 'Three cobs, bone dry. One of them goes into the ground.' },
+  { w: 3, more: s => out(s, 'corn') ? 2 : 1, k: 'crate', name: 'The cook’s crate', give: { corn: 1, garlic: 2, salt: 1 }, note: 'Half a soup, and no cook.' },
+];
 export class Tide {
   constructor(s, woodMat, mat) {
     this.s = s; this.list = []; this.n = 0; this.group = new THREE.Group(); s.group.add(this.group); const W = this.M = { a: woodMat('#a5896a'), b: woodMat('#7d6650'), d: mat('#241a12', 1), iron: new THREE.MeshStandardMaterial({ color: '#4a4540', roughness: .55, metalness: .6 }) };
@@ -26,7 +30,7 @@ export class Tide {
   }
   /** a new thing at angle a round the shore, o metres out */
   add(a, o, i = null, open = 0) {
-    if (this.list.length > 5) return; if (i === null) { const T = LOOT.reduce((q, l) => q + l.w, 0); let u = Math.random() * T; i = LOOT.findIndex(l => (u -= l.w) < 0); if (i < 0) i = 0; } const L = LOOT[i], G = this.make[L.k](), q = { a, o, i, L, G, open, ph: Math.random() * 9, yaw: a * 7 % 6, stop: rr(-3.4, -1.6), t: 0, tilt: rr(-.16, .16), lean: rr(-.2, .2) }; if (open) this.lid(q, 1); this.group.add(G); this.list.push(q); return q;
+    if (this.list.length > 5) return; if (i === null) { const W = LOOT.map(l => l.w * (l.more?.(this.s) ?? 1)); let u = Math.random() * W.reduce((q, w) => q + w, 0); i = W.findIndex(w => (u -= w) < 0); if (i < 0) i = 0; } const L = LOOT[i], G = this.make[L.k](), q = { a, o, i, L, G, open, ph: Math.random() * 9, yaw: a * 7 % 6, stop: rr(-3.4, -1.6), t: 0, tilt: rr(-.16, .16), lean: rr(-.2, .2) }; if (open) this.lid(q, 1); this.group.add(G); this.list.push(q); return q;
   }
   lid(q, k) { const L = q.G.lid, e = k * k * (3 - 2 * k); if (q.L.k === 'chest') { L.rotation.x = -e * 1.85; L.position.z = -e * .27; L.position.y = q.G.H + Math.sin(e * 1.5) * .05; } else { L.position.set(-e * .52, q.G.H * (1 - e * .52) + Math.sin(k * Math.PI) * .28, e * .1); L.rotation.z = e * 1.15; } }
   /** overnight */
@@ -47,7 +51,7 @@ export class Tide {
   /** the axe goes to work on it */
   blow(q) { const b = q.box ??= { G: q.G, need: q.L.k === 'barrel' ? 4 : 3, done: () => { q.open = 1; const g = Object.keys(q.L.give); this.s.crack.pile(q.x, q.z, I => this.goods(I, g, q.L.meal), 'Take what was inside', () => { this.list.splice(this.list.indexOf(q), 1); this.gain(q, 1); }); } }; b.x = q.x; b.z = q.z; b.y = q.G.position.y; q.stop = q.o; this.s.crack.blow(b); }
   /** a few honest things on straw */
-  goods(I, g, meal) { const s = this.s, cloth = this.M.sack ??= new THREE.MeshStandardMaterial({ color: '#cdbf9c', roughness: 1 }); if (g.includes('cloth') || g.includes('fur')) for (let i = 0; i < 3; i++) s.mesh(fold(.46 - i * .03, .060, .34 - i * .02, i), cloth, I).position.set(-.06, .03 + i * .056, 0); if (g.includes('grass') || g.includes('banana')) { const q = new THREE.SphereGeometry(.20, 18, 14), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * (1.1 + .2 * Math.max(0, -y * 4)), Math.max(-.15, y * 1.25), p.getZ(i) * .9); } q.computeVertexNormals(); s.mesh(q.translate(.12, .15, .05), cloth, I); } if (g.includes('arrows')) for (let i = 0; i < 5; i++) { const q = s.mesh(s.arrowGeo(), s.arrowM, I); q.position.set(.26 + i * .03, .04, 0); q.rotation.y = .1 * i; } if (meal) { const L = []; for (const [x, z] of [[-.2, .24], [0, .27]]) L.push(new THREE.CylinderGeometry(.08, .08, .15, 16).translate(x, .075, z)); s.mesh(mergeGeometries(L), this.M.iron, I); } }
+  goods(I, g, meal) { const s = this.s, cloth = this.M.sack ??= new THREE.MeshStandardMaterial({ color: '#cdbf9c', roughness: 1 }); if (g.includes('cloth') || g.includes('fur')) for (let i = 0; i < 3; i++) s.mesh(fold(.46 - i * .03, .060, .34 - i * .02, i), cloth, I).position.set(-.06, .03 + i * .056, 0); if (['grass', 'apple', 'corn'].some(k => g.includes(k))) { const q = new THREE.SphereGeometry(.20, 18, 14), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * (1.1 + .2 * Math.max(0, -y * 4)), Math.max(-.15, y * 1.25), p.getZ(i) * .9); } q.computeVertexNormals(); s.mesh(q.translate(.12, .15, .05), cloth, I); } if (g.includes('arrows')) for (let i = 0; i < 5; i++) { const q = s.mesh(s.arrowGeo(), s.arrowM, I); q.position.set(.26 + i * .03, .04, 0); q.rotation.y = .1 * i; } if (meal) { const L = []; for (const [x, z] of [[-.2, .24], [0, .27]]) L.push(new THREE.CylinderGeometry(.08, .08, .15, 16).translate(x, .075, z)); s.mesh(mergeGeometries(L), this.M.iron, I); } }
   openIt(q) {
     const s = this.s, c = s.c, L = q.L; q.open = 1; q.op = 0; s.busy = .7; s.reach?.(q.x, q.G.position.y + .5, q.z); c.sound.creak?.(); c.sound.thud(); for (let i = 0; i < 14; i++) c.fx.emit(q.x, q.G.position.y + .5, q.z, rr(-1.2, 1.2), rr(1, 2.6), rr(-1.2, 1.2), .03, .9, [.80, .66, .34], .9, 6); q.gone = 1; this.gain(q);
   }
