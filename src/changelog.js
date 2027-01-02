@@ -1,6 +1,17 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.48.0', '2 Jan 2027', 'IGPenguin', 'What the mountain wants', [
+    'The volcano takes twice as long to lose its temper, and the ground shakes every few minutes instead of every minute',
+    'When it has had enough it wants one particular thing, and the colour of its smoke says what. Eva’s page on the rim has drawings of it on the back',
+    'The right thing over the edge: it sleeps, a warm black rain makes the garden grow twice as fast for days, and something lies on the rim. The wrong thing comes back, politely',
+    'All of it stands on the list of the day, with the days that are left. If I am too late it erupts as before, and the ash is good for the beds',
+    'After its last wish there is steam at the foot of the mountain: a warm spring. It heals me, and every horse that comes in after me gets its legs back',
+    'Tails talk: high with joy, clamped down with fear, switching when something annoys them',
+    'My closest horse comes to meet me when I have been away for long, and comes over when I go to bed. The dogs come running too',
+    'Horses know about rain and storms before there is a cloud',
+    'Zebras have a voice of their own, and answer each other from far away',
+  ]],
   ['v0.47.0', '2 Jan 2027', 'IGPenguin', 'Supper for everybody', [
     'Bowls out of a coconut: supper and water for dogs and cats, for days. They come by themselves. So does a stray, and a wild pack would rather have a bowl than a hen',
     'A corn box for the hens, with a roof and a tray. Hens with enough corn lay more, chicks grow faster, and mice have noticed too',

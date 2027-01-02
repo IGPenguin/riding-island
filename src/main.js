@@ -90,7 +90,7 @@ const G = window.__game = { get horse() { return horse; }, get herd() { return h
 const blackbox = G.box = new BlackBox(store, lean.how, G);
 
 const toast = (m, ms = 2600) => think && playing && !surv?.open && !surv?.panel && !ui?.photo ? think.say(m, ms) : note(m, ms), note = (m, ms = 2600) => { const e = $('toast'); e.firstElementChild.textContent = m; e.classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => e.classList.remove('on'), ms); };
-const surfaceAt = (x, z) => { const s = offshore(x, z), h = height(x, z); if (fresh(x, z) < 1 && h < POND_Y) return { water: POND_Y, h }; if (Math.hypot(x - (ISLET.x + ISLET.pool.dx), z - (ISLET.z + ISLET.pool.dz)) < ISLET.pool.r + .5 && h < ISLET.pool.y) return { water: ISLET.pool.y, h }; if (s > -13) return { water: waterY(x, z, t), h }; return { water: -99, h }; };
+const surfaceAt = (x, z) => { const B = surv?.spring?.pool(x, z); if (B) return { water: B, h: groundAt(x, z) }; const s = offshore(x, z), h = height(x, z); if (fresh(x, z) < 1 && h < POND_Y) return { water: POND_Y, h }; if (Math.hypot(x - (ISLET.x + ISLET.pool.dx), z - (ISLET.z + ISLET.pool.dz)) < ISLET.pool.r + .5 && h < ISLET.pool.y) return { water: ISLET.pool.y, h }; if (s > -13) return { water: waterY(x, z, t), h }; return { water: -99, h }; };
 
 function onHoof(H, main) {
   return (p, i, v) => {
@@ -106,7 +106,7 @@ function onHoof(H, main) {
 function close(o, x, z) { const c = o.close ??= { l: [], x: 1e9, z: 1e9, t: 0, n: -1 }; if (c.n !== solids.length || t > c.t || t < c.t - 1 || Math.abs(c.x - x) > 2.5 || Math.abs(c.z - z) > 2.5) { c.n = solids.length; c.x = x; c.z = z; c.t = t + .5; c.l.length = 0; for (let i = 0; i < solids.length; i++) { const s = solids[i], r = 18 + s.r, dx = s.x - x, dz = s.z - z; if (dx < r && dx > -r && dz < r && dz > -r) c.l.push(s); } } return c.l; }
 /** ground height including climbable (and jumped-onto) rocks */
 function groundAt(x, z, list, curY = 1e9) {
-  let y = height(x, z); if (!list) return y;
+  let y = height(x, z) + (surv?.spring?.rise(x, z) || 0); if (!list) return y;
   for (let i = 0; i < list.length; i++) {
     const o = list[i]; if (!o.rock || !o.hTop || !o.climb && curY < o.top - .50) continue;
     if (o.form) { const h = rockTop(o, x, z, y); if (h > y) y = h; continue; }

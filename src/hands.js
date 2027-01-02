@@ -95,6 +95,7 @@ export class Hands {
     if (s.ring.on && walk && !action) { if (s.ring.on.m !== 'rope') { this.busyHand(0); this.busyHand(1); this.stow = true; } s.ring.pose(R, palm, frame); R.act += '|ring' + s.ring.on.m + (s.ring.on.d > 0 ? 1 : 0); }
     if (s.body?.g && s.body.g.p !== 'walk' && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; s.body.pose(R, v, palm); R.act += '|hoof' + s.body.g.n; }
     if (s.family?.still && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; s.family.pose(R, v, palm); R.act += '|foal' + (s.family.g ? 1 : 0); R.settle = .34; }
+    if (s.spring?.on && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; this.on.pail = 0; s.spring.pose(R, v, palm); R.act += '|bath'; R.settle = .40; }
     if (s.flint?.on && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; this.on.pail = 0; s.flint.pose(R, v, palm); R.act += '|flint' + s.flint.on.low; }
     if (s.roast?.on && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; this.on.pail = 0; s.roast.pose(R, v, palm); R.act += '|roast'; }
     if (s.haul?.tying && walk && !action) { this.busyHand(0); this.busyHand(1); this.stow = true; s.haul.pose(R, v, palm); R.act += '|' + s.haul.on.p; }
