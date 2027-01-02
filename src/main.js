@@ -188,7 +188,7 @@ function hurdles(H, ridden) {
   const fx_ = Math.sin(H.yaw), fz = Math.cos(H.yaw);
   for (const L of logs) {
     const half = L.userData.half; if (Math.abs(L.position.x - H.pos.x) + Math.abs(L.position.z - H.pos.z) > half * 1.5 + 6) continue;
-    const F = L.userData.fence; if (F && (F.open || F.ring && !ridden || (!ridden && !(H.comeT > 0)))) continue; if (F && !ridden) H.speed = Math.max(H.speed, 3.4); const c = L.worldToLocal(hA.copy(H.pos)), f = L.worldToLocal(hB.set(H.pos.x + fx_ * 1.0, H.pos.y, H.pos.z + fz * 1.0)), v = L.userData;
+    const F = L.userData.fence; if (F && (F.open || F.ring && !ridden || (!ridden && !(H.comeT > 0) && H.act?.k !== 'tag'))) continue; if (F && !ridden) H.speed = Math.max(H.speed, 3.4); const c = L.worldToLocal(hA.copy(H.pos)), f = L.worldToLocal(hB.set(H.pos.x + fx_ * 1.0, H.pos.y, H.pos.z + fz * 1.0)), v = L.userData;
     if (!ridden) { if (!H.air && H.speed > 2 && Math.abs(f.x) < half && Math.abs(f.z) < 1.1 && Math.abs(f.z) < Math.abs(c.z)) jump(H); continue; }
     const over = Math.abs(c.x) < half && Math.abs(c.z) < .5; if (over && H.air && !v.done) { v.done = t; sound.chime(.12); L.userData.built && surv.flag('cleared'); surv.log('jump'); if (H === horse) surv.flow.over(L, H); if (!surv.rides.run && !(hurdles.t > t)) hurdles.t = t + 25, toast(L.userData.fence ? 'Over the fence!' : L.userData.built ? 'Clear round!' : half > 3 ? 'Over the palm!' : 'And over!', 1300); } if (v.done && t - v.done > 3) v.done = 0;
     if (!H.air && level(H) > 3 && H.speed > 5 && Math.abs(c.x) < half && Math.abs(c.z) < 2.4 + H.speed * .10 && Math.abs(f.z) < Math.abs(c.z)) jump(H); // it knows what to do

@@ -12,7 +12,7 @@ def fn(g):
     big="()=>{S.busy=0;const A=S.action();return [A?.label||null,A?.feed||null,S.lure?.label||null]}"
     ring('empty hands')
     # the spade in hand, a bed dug: planting is on the big button, held it is still the spade
-    r=ev("()=>{Object.assign(S.items,{shovel:1,carrot:5});S.tool='shovel';const x=R.pos.x+Math.sin(R.yaw),z=R.pos.z+Math.cos(R.yaw);for(const l of [S.forage.spots,...S.forage.cells.values()])for(const q of l)if(Math.hypot(q.x-x,q.z-z)<4)q.back=1e9;S.farm.P.push(window.BED={x,y:G.land.height(x,z),z,h:2,g:0,k:null,s:0,m:0,w:1,yaw:0});for(let i=0;i<12;i++)N(1);return ("+big+")()}"); ok('a dug bed: planting, on the big button',r[0]=='Plant carrots' and r[1]=='carrot' and not r[2],r); ring('bed')
+    r=ev("()=>{Object.assign(S.items,{shovel:1,carrot:5});S.tool='shovel';const x=R.pos.x+Math.sin(R.yaw),z=R.pos.z+Math.cos(R.yaw);for(const l of [S.forage.spots,...S.forage.cells.values(),S.toss.pebbles.l])for(const q of l)if(Math.hypot(q.x-x,q.z-z)<4)q.back=1e9;S.farm.P.push(window.BED={x,y:G.land.height(x,z),z,h:2,g:0,k:null,s:0,m:0,w:1,yaw:0});for(let i=0;i<12;i++)N(1);return ("+big+")()}"); ok('a dug bed: planting, on the big button',r[0]=='Plant carrots' and r[1]=='carrot' and not r[2],r); ring('bed')
     r=ev("()=>{S.busy=0;const n=S.items.carrot;G.input.tap.act=1;G.input.lasso=true;N(2);G.input.lasso=false;N(40);return [n,S.items.carrot,BED.k]}"); ok('a tap plants',r[1]<r[0] and r[2]=='carrot',r)
     ev("()=>{S.farm.P.splice(S.farm.P.indexOf(BED),1);S.items.shovel=S.items.carrot=0;S.tool=null;N(5)}")
     # by the fire with a blade: cooking, packing up or the blade

@@ -49,7 +49,9 @@ export function feel(H, w) {
   return { T, hot: rg ? clamp((T - .62) / .5, 0, 1) : 0, cold: clamp((-T - .35) / .6, 0, 1) };
 }
 /** 0..1: how many flies there are for this horse. Warm, still days, and the edge of any pond; never in rain, wind or at a trot */
-export function flies(H, w) { const day = clamp(1 - 2 * w.night, 0, 1), sun = max(0, sin((w.tod - .25) * 2 * PI)), pond = fresh(H.pos.x, H.pos.z) < 14 ? .35 : 0; return clamp((.20 + .55 * (w.calm || 0) + .25 * sun + pond) * day * (1 - 1.6 * w.rain) * (1 - (w.gale || 0)), 0, 1); }
+export const buzzing = w => clamp(1 - 2 * w.night, 0, 1) * clamp(1 - 1.6 * w.rain, 0, 1) * (1 - (w.gale || 0));
+const STRIPES = [1, .5, .08];
+export function flies(H, w, muck = 0) { const stripes = STRIPES[(H.g?.Z || '').split('Z').length - 1] ?? 1, sun = max(0, sin((w.tod - .25) * 2 * PI)), pond = fresh(H.pos.x, H.pos.z) < 14 ? .35 : 0; return clamp((.20 + .55 * (w.calm || 0) + .25 * sun + pond + .09 * min(5, muck)) * buzzing(w), 0, 1) * stripes; }
 
 /** seconds beside her before a horse that has nothing to do gets its head free */
 const IDLE = 25, /* metres round the stable that are home */ HOME = 45;
@@ -103,7 +105,7 @@ export class Togs {
     const s = this.s, w = this.c.weather, me = this.c.me(), on = this.c.playing() && !s.rest; this.quiet = max(0, (this.quiet || 0) - dt); this.t = t;
     for (const H of this.c.herd()) {
       if (!H.tame) { if (H.flyk) H.flyk = 0; continue; } this.settle(H); const T = H.tk, d = hypot(H.pos.x - me.x, H.pos.z - me.z);
-      if ((H.togT = (H.togT || 0) - dt) <= 0) { H.togT = 2; H.shed_ = s.stable.L.some(b => s.stable.inside(b, H.pos, .3)); H.fly_ = flies(H, w); } H.flyk = H.fly_ * (T?.fy ? .15 : 1) * (H.speed > 3 ? 0 : 1); if (on) this.live(H, w, dt, d); if (T?.rg && H.rugM) this.wind(H, w, dt); if (T?.ln) this.lamp(H, w, dt, t, d);
+      if ((H.togT = (H.togT || 0) - dt) <= 0) { H.togT = 2; H.shed_ = s.stable.L.some(b => s.stable.inside(b, H.pos, .3)); H.fly_ = flies(H, w, s.buzz?.muck(H) || 0); } H.flyk = H.fly_ * (T?.fy ? .15 : 1) * (H.speed > 3 ? 0 : 1); if (on) this.live(H, w, dt, d); if (T?.rg && H.rugM) this.wind(H, w, dt); if (T?.ln) this.lamp(H, w, dt, t, d);
     }
   }
   live(H, w, dt, d) {
@@ -112,6 +114,7 @@ export class Togs {
     if (rg && H.speed > 6.5 && H.heat > .6) b.hot = min(1, b.hot + dt * (rg === 2 ? 1 : .25 + .6 * hot) / 110);
     if (cold > 0 && H.speed < 1 && s.body.on && b.s < .4) b.s = min(.4, b.s + dt * cold / 260); else if (rg === 2 && w.night > NIGHT && !cold) b.s = max(0, b.s - dt / 200);
     if (T?.fy && w.night > NIGHT) H.fearT = (H.fearT ?? 40) - dt; if (!near) return;
+    if (H.foul_ > 0) s.body.hint('foul', H, 'NAME looks at the floor, then at me. The flies like it here. NAME doesn’t.'); else if (H.g?.Z && H.fly_ < .12 && buzzing(w) > .7 && flies({ pos: H.pos }, w) > .5) this.once('stripes', H, 'Flies on everybody, and not one on NAME. So that’s what the stripes are for.');
     if (T?.fy && w.night > NIGHT && H.speed > 1) s.body.hint('mask', H, 'NAME trips over nothing at all. The fly mask, in the dark. That was me.'); else if (T?.fy && H.fly_ > .35) this.once('fly', H, 'The flies have given up on NAME. Now they are trying me.');
     if (rg && hot > .45 && b.hot > .5) s.body.hint('rug', H, rg === 1 ? 'NAME is cooking under that rug. The rain is over.' : 'NAME is wearing somebody’s winter. It should come off.'); else if (rg === 1 && w.rain > .35 && !H.shed_) this.once('rain', H, 'The rain runs off NAME. It has to go somewhere, so it goes down my neck.'); else if (rg === 2 && w.night > NIGHT && !hot) this.once('fur', H, 'Warm from the ears to the tail. NAME looks like a sofa, and does not mind.');
     if (T?.s && T.sk && H.ridden) { if (SADDLES[T.sk]?.royal && w.wet > .5) this.once('velvet', H, 'Velvet and rain. One of them wins, and it isn’t the velvet.'); else if (T.sk === 1 && H.speed > 7) this.once('knight', H, 'I couldn’t fall out of this if I tried. NAME would like me to be lighter, though.'); }
@@ -136,7 +139,7 @@ export class Togs {
   night() { for (const H of this.herd) if (H.tk?.rg === 2) { const b = bodyOf(H); b.s = 0; b.x *= .4; H.wind = 1; H.happy = max(H.happy || 0, 240); const a = this.s.healer?.ails.A.get(H.id); if (a?.l) a.k = max(0, a.k - .15); this.s.bond.add(H, 1.5, 'blanket', 300); } }
   mood(H) {
     const w = this.c.weather, T = H.tk; if (!T) return null; if (T.fy && w.night > NIGHT) return ['mask', 'can hardly see in that mask']; if (T.rg && H.hot_ > .25) return ['rug', T.rg === 1 ? 'is too warm under that rug' : 'is much too warm in all that fur'];
-    if (T.rg && w.rain > .35) return ['calm', 'is dry, and knows it']; if (H.cold_ > .4) return ['cold', w.rain > .3 ? 'is wet through' : 'is cold']; if (T.rg === 2 && w.night > NIGHT) return ['calm', 'is warm down to the tail']; return T.fy && H.fly_ > .35 ? ['calm', 'has not seen a fly all day'] : H.flyk > .6 ? ['flies', 'is busy with the flies'] : null;
+    if (T.rg && w.rain > .35) return ['calm', 'is dry, and knows it']; if (H.cold_ > .4) return ['cold', w.rain > .3 ? 'is wet through' : 'is cold']; if (T.rg === 2 && w.night > NIGHT) return ['calm', 'is warm down to the tail']; return T.fy && H.fly_ > .35 ? ['calm', 'has not seen a fly all day'] : H.foul_ > 0 ? ['foul', 'would like a cleaner floor'] : H.flyk > .6 ? ['flies', 'is busy with the flies'] : null;
   }
-  tip(H) { const k = this.mood(H)?.[0], F = t => this.s.body.fill(t, H); return k === 'mask' ? F('It’s dark. Off with the mask, until morning.') : k === 'rug' ? F('Off with it, until it rains or gets dark.') : k === 'cold' ? F(this.has('rainrug') ? 'The rain rug would help. HIS own page, Blanket.' : 'A rain rug would help: sailcloth, waxed with coconut fat. Or a roof.') : k === 'flies' ? F(this.has('flymask') ? 'The fly mask would help. HIS own page, Head.' : 'A fly mask would help: sailcloth and horsehair.') : ''; }
+  tip(H) { const k = this.mood(H)?.[0], F = t => this.s.body.fill(t, H); return k === 'mask' ? F('It’s dark. Off with the mask, until morning.') : k === 'rug' ? F('Off with it, until it rains or gets dark.') : k === 'cold' ? F(this.has('rainrug') ? 'The rain rug would help. HIS own page, Blanket.' : 'A rain rug would help: sailcloth, waxed with coconut fat. Or a roof.') : k === 'foul' ? F('Too many heaps in one place bring the flies. A shovel, and it’s better at once.') : k === 'flies' ? F(this.has('flymask') ? 'The fly mask would help. HIS own page, Head.' : 'A fly mask would help: sailcloth and horsehair.') : ''; }
 }

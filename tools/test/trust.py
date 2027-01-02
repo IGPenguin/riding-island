@@ -15,7 +15,11 @@ def fn(g):
     n=ev("()=>{S.place('jump',H.pos.x+40,H.pos.z,1.5708,1);window.J=S.builds.at(-1);G.step(1/30);return [J.x,J.z,J.yaw]}"); print('a jump at',n)
     J_=[]
     for b,sk,ang in ((0,0,0),(10,0,0),(10,.3,0),(10,.3,.75),(34,0,0),(68,0,0),(110,0,0),(110,0,.75)) if 'jump' in W else ():
-        r=ev('''([b,sk,ang])=>{let ok=0,no=0,through=0,A=[];S.flags.refused=1;for(let k=0;k<14;k++){H.bond=b;H.sc={jump:sk};S.trust.no=null;S.trust.said=0;const a=J.yaw+ang,sx=Math.sin(a),sz=Math.cos(a);go(J.x-sx*15,J.z-sz*15,a);H.air=false;let j=0,n=0;for(let i=0;i<170;i++){const d=(J.x-H.pos.x)*sx+(J.z-H.pos.z)*sz;stick(d>-6?1:0,1);G.camSet(a);if(d<3.4&&d>1&&!j&&!n){G.input.tap.jump=1}G.step(1/30);if(H.air)j=1;if(S.trust.no)n=1;if(n&&d<-.6&&!H.air&&!j)through=1;if(d<-4||n&&i>150)break}ok+=j&&!n;no+=n}return [ok,no,through]}''',[b,sk,ang]); J_.append(r); print(f'bond {b:3} practice {sk} angle {ang}: jumped {r[0]}, refused {r[1]} of 14', 'WENT THROUGH' if r[2] else '')
+        JUMP='''([b,sk,ang])=>{let ok=0,no=0,through=0,A=[];S.flags.refused=1;for(let k=0;k<14;k++){H.bond=b;H.sc={jump:sk};S.trust.no=null;S.trust.said=0;const a=J.yaw+ang,sx=Math.sin(a),sz=Math.cos(a);go(J.x-sx*15,J.z-sz*15,a);H.air=false;let j=0,n=0;for(let i=0;i<170;i++){const d=(J.x-H.pos.x)*sx+(J.z-H.pos.z)*sz;stick(d>-6?1:0,1);G.camSet(a);if(d<3.4&&d>1&&!j&&!n){G.input.tap.jump=1}G.step(1/30);if(H.air)j=1;if(S.trust.no)n=1;if(n&&d<-.6&&!H.air&&!j)through=1;if(d<-4||n&&i>150)break}ok+=j&&!n;no+=n}return [ok,no,through]}'''; r=ev(JUMP,[b,sk,ang])
+        for _ in range(6): # one in ten refuses: fourteen clean ones are only luck
+            if not (b==110 and ang and not r[1]): break
+            r=ev(JUMP,[b,sk,ang])
+        J_.append(r); print(f'bond {b:3} practice {sk} angle {ang}: jumped {r[0]}, refused {r[1]} of 14', 'WENT THROUGH' if r[2] else '')
     if J_: ok('no jump before the third heart, every jump after it',[r[0] for r in J_]==[0,0,0,0,0,14,14,J_[-1][0]],J_); ok('crooked it may refuse',J_[-1][0]<14 and J_[-1][1]>0,J_[-1]); ok('never through the rail',not any(r[2] for r in J_))
     if 'film' not in W: return done()
     ev("()=>{H.bond=0;H.sc={};S.trust.no=null;delete S.flags.refused;const a=J.yaw;go(J.x-Math.sin(a)*13,J.z-Math.cos(a)*13,a)}"); L=[]

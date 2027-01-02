@@ -1,6 +1,14 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.49.0', '2 Jan 2027', 'IGPenguin', 'Two horses out, and the flies', [
+    'A second horse that knows me comes along without a rope: gallops when we gallop, stands when we stand, grazes when we rest. It can be told to wait at home',
+    'The better two horses know each other, the closer they stay, and that grows with every ride. A friend alongside makes a nervous horse braver',
+    'Flies one can see and hear, on warm still days: round eyes and flanks, over heaps, over whatever lies dead. A tail, a toss of the head or my hand sends them up',
+    'The fly mask keeps them off the face, and one can see it',
+    'Flies hardly ever sit on a zebra, and only half as often on a zorse',
+    'Every heap brings more flies, and too many in a pen or a stall spoil the mood there. A shovel mends that at once',
+  ]],
   ['v0.48.0', '2 Jan 2027', 'IGPenguin', 'What the mountain wants', [
     'The volcano takes twice as long to lose its temper, and the ground shakes every few minutes instead of every minute',
     'When it has had enough it wants one particular thing, and the colour of its smoke says what. Eva’s page on the rim has drawings of it on the back',

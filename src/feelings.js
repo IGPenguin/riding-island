@@ -12,7 +12,7 @@ export class Feelings {
   get c() { return this.s.c; }
   /** -1: clamped down, 1: like a flag. And how often it switches */
   tail(H) {
-    const L = H.motion.life, v = H.speed || 0, k = H.act?.k; let up = 0, sw = 0; if (H.flee > 0 || H.scare > 0 || H.bolt > 0) up = v > 4 && nature(H).c !== 'shy' ? .7 : -1; else if (H.nerve > .35 || H.huff > .5) up = -.8; else if (H.sour > .25 || H.pin > .25) { sw = 1; up = -.15; } else if (k === 'zoom' || k === 'tag' || H.greet || !H.ridden && v > 7) up = .9; else if ((L.alert || 0) > .45) up = .5; else if (H.ridden && v > 9 && H.happy > 0) up = .35; L.tlW = up; if (sw && L.swT > .5) { L.swT = rr(.15, .5); L.swA = rr(.9, 1.3); } return up;
+    const L = H.motion.life, v = H.speed || 0, k = H.act?.k; let up = 0, sw = 0; if (H.flee > 0 || H.scare > 0 || H.bolt > 0) up = v > 4 && nature(H).c !== 'shy' ? .7 : -1; else if (H.nerve > .35 || H.huff > .5) up = -.8; else if (H.sour > .25 || H.pin > .25) { sw = 1; up = -.15; } else if (k === 'zoom' || k === 'tag' && v > 4 || H.greet || !H.ridden && v > 7) up = .9; else if ((L.alert || 0) > .45) up = .5; else if (H.ridden && v > 9 && H.happy > 0) up = .35; L.tlW = up; if (sw && L.swT > .5) { L.swT = rr(.15, .5); L.swA = rr(.9, 1.3); } return up;
   }
   say(t, ms = 3800) { this.c.toast(t, ms); }
   quiet() { const s = this.s, c = this.c; return c.playing() && !s.panel && !s.open && !s.rest && !(s.busy > 0) && !s.dogs.raid && !s.pirates?.raid && !c.combo(); }
