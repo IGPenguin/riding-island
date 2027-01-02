@@ -2,7 +2,7 @@
 // real hooves, horns, ears and lids. Coat, patches and eyes are drawn by the skin shader, so every goat can look different for free.
 // The coat has depth: near the camera the same body is drawn a few times, each layer a little further out and with fewer hairs left.
 import * as THREE from 'three';
-import { goatCoat } from './genes.js';
+import { goatCoat, tint } from './genes.js';
 import { furry } from './see.js';
 import { smooth as ss } from './island.js';
 import { lamp } from './hair.js';
@@ -184,7 +184,7 @@ export function dress(m, { g, sex, id: n, kid }) {
   if (W) { c('uA', pick(['#d3c4a6', '#c8b28a', '#d6cbb6', '#bda67f'], r(3))); if (r(4) < .45) warm = [.90, .78, .62]; bel = .5; }
   else if (B) { c('uA', pick(['#3a302b', '#46362e', '#332e2d', '#523c30'], r(3))); if (r(4) < .45) { face = .85; bel = .9; c('uD', pick(['#b9835a', '#cdb08a'], r(5))); } else bel = .15; }
   else { const k = floor(r(3) * 5); c('uA', ['#8d5630', '#a8703f', '#6b4029', '#8b7560', '#b98d5f'][k]); pts = [.95, .75, .9, .35, .15][k]; face = [.55, .2, .1, .95, .5][k]; bel = [.3, .5, .1, .6, .7][k]; if (k === 1 || k === 4) warm = [.92, .82, .72]; }
-  if (kid) { u.uA.value.lerp(new THREE.Color('#c9b8a2'), .07); }
+  tint(u.uA.value, n); tint(u.uD.value, n); if (kid) { u.uA.value.lerp(new THREE.Color('#c9b8a2'), .07); }
   let pat = 0, th = .52, blaze = 0; if (L.patch) { c('uB', W ? pick(['#8a5a36', '#4a3429', '#b07a4c'], r(6)) : '#cfc4b1'); const q = r(7); if (q < .55) { pat = 1; th = .47 + r(8) * .10; } else if (q < .78) { pat = 2; th = -.06 + r(8) * .10; } else { pat = 3; th = .66; } blaze = r(9); } u.uK.value.set(r(10) * 40, pat, th, blaze); u.uP.value.set(pts, face, bel, kid ? -620 : sex === 'm' ? 480 : 620); u.uW.value.set(...warm); u.uFur.value.set(kid ? 1.15 : .75 + shag * .35, shag, 0, 0); m.userData.fur = [u.uFur.value.x, shag]; return L;
 }
 /** how far forward the skin is at a spot of the face, asked of the triangles between two marks */

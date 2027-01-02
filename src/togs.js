@@ -51,6 +51,8 @@ export function feel(H, w) {
 /** 0..1: how many flies there are for this horse. Warm, still days, and the edge of any pond; never in rain, wind or at a trot */
 export function flies(H, w) { const day = clamp(1 - 2 * w.night, 0, 1), sun = max(0, sin((w.tod - .25) * 2 * PI)), pond = fresh(H.pos.x, H.pos.z) < 14 ? .35 : 0; return clamp((.20 + .55 * (w.calm || 0) + .25 * sun + pond) * day * (1 - 1.6 * w.rain) * (1 - (w.gale || 0)), 0, 1); }
 
+/** seconds beside her before a horse that has nothing to do gets its head free */
+const IDLE = 25, /* metres round the stable that are home */ HOME = 45;
 export class Togs {
   constructor(s) { this.s = s; this.c = s.c; this.tk = 0; this.p = new THREE.Vector3(); this.m4 = new THREE.Matrix4(); }
   get herd() { return this.c.herd().filter(H => H.tame); }
@@ -70,6 +72,18 @@ export class Togs {
   /** masks, veil and visor lie where the net would; plumes and the browband sit above it. A shabrack lies where the rug would, a breast piece under the fur */
   clash(q, f) { return q.at === 'fy' ? f.at === 'fm' && f.ic !== 'plume' && f.id !== 'hf_jewelband' : q.at === 'rg' && (f.at === 'fs' || q.n === 2 && f.at === 'fb'); }
   done(H) { const s = this.s; H.togT = 0; s.camp.saddle(); s.dirty = true; s.save(); return true; }
+  /** does somebody need its head: rider, rope, cart, round pen, or she is choosing a bridle */
+  holds(H) { const s = this.s; return !!(H.ridden || H.lead || s.cart?.on?.H === H || s.haul.on?.H === H || s.ring.on?.H === H || s.horseMenu.H === H); }
+  /** is this horse where it lives: in its pen, at a stable, or round the camp of somebody who has none. Everywhere else is a trip */
+  home(H) { const s = this.s, near = b => Math.hypot(b.x - H.pos.x, b.z - H.pos.z) < HOME, L = s.stable.L.filter(b => b.stage > 3); if (H.pen || L.some(near)) return true; if (L.length) return false; const p = s.camp.places(), h = p.ranch || p.camp; return !!h && near(h); }
+  /** on when she needs it, and on for the whole trip, however far she walks off. At home off when somebody would really do it: she stands beside a horse that is done for now, it goes into its box, or nobody is looking */
+  dress(H, dt, seen) {
+    if (!H.tk) return false; const s = this.s, c = this.c, was = !H.off, first = H.held === undefined, on = this.holds(H); H.held = on ? IDLE : Math.max(0, (H.held || 0) - dt); if (on ? was : !was) return was;
+    const me = c.me(), d = Math.hypot(H.pos.x - me.x, H.pos.z - me.z), box = H.act?.k === 'stall', by = d < 2.2 && c.mode() === 'walk' && !s.panel && !s.hands.reach && !(s.busy > 0);
+    if (!on && first && (H.hg === 1 || H.hg !== 0 && !this.home(H))) return true;
+    if (!on && !first) { if (box ? !by && !(H.act.p > 0) : !(!H.held && by) && !(d > 12 && (!seen || d > 45))) return true; if (!box && !this.home(H)) return true; }
+    if (by && !first) { const p = H.bit(Math.cos(H.yaw) * (me.x - H.pos.x) - Math.sin(H.yaw) * (me.z - H.pos.z) > 0 ? 1 : -1, new THREE.Vector3()); s.hands.take(p.x, p.y, p.z, null, 'give'); } if (d < 5 && !first) c.sound.rustle(); H.inHand(on); return on;
+  }
   /** halter 0, horsehair 1, side-pull 2, leather 3 */
   head(H, n) {
     const s = this.s, now = H.tk.b | 0; if (n === now) return; if (n === 1 && !this.has('bridle')) return s.care.lack('bridle'); if (n > 1) return this.put(H, n === 2 ? 'sidepull' : 'leatherbridle', true);

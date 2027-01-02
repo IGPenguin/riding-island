@@ -1,6 +1,13 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.45.0', '2 Jan 2027', 'IGPenguin', 'No two alike', [
+    'Every zebra has its own stripes: how many, how broad, and where they fork. The mane goes along with them',
+    'Horses, goats, oxen, dogs, cats and hens each have a shade of their own, for life. Dapples and dark legs differ from horse to horse, the white on dogs and cats a little too',
+    'A horse that is free at home wears no halter, no bridle and no reins. It could step into them',
+    'I put them on when I mount, lead or hitch it, and take them off again when it has nothing more to do or goes into its box',
+    'Out on a trip they stay on, however far I walk away',
+  ]],
   ['v0.44.0', '1 Jan 2027', 'IGPenguin', 'Everybody is up to something', [
     'Horses that don’t know each other meet nose to nose. Sometimes with a squeal, sometimes one gives way, and after a few times they are settled',
     'They run together for no reason, jump together when one is frightened, play, box, bite each other’s bottoms, and stand tails to the wind in the rain. A friend stays with one that lies down or is hurt',

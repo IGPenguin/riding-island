@@ -2,6 +2,7 @@
 // Sculpted with the same tools as the goats and in the same measure (withers at .70), so that it walks, grazes and lies down with a goat's legs, only slower.
 import * as THREE from 'three';
 import { smooth as ss } from './island.js';
+import { tint } from './genes.js';
 import { furry } from './see.js';
 import { Skin, tube, normals, melt, skinMat, GLSL_STRAND, almond, blob, rod, smin, pod, halves, seam, away, sideways, fuse, dist } from './goatbody.js';
 const { sin, cos, abs, min, max, hypot, atan2, floor, PI, sign, exp } = Math, lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp;
@@ -98,5 +99,5 @@ export function dress(m, { sex, id, g, kid }) {
   else if (T < .72) { c('uA', pick(['#7d6444', '#8c7352', '#6b5438'], r(2))); pts = sex === 'm' ? .85 : .6; ring = .6; bel = .4; }
   else if (T < .90) { c('uA', pick(['#5f3728', '#6a4231', '#2b2321'], r(2))); pat = r(4) < .5 ? 1 : 2; th = pat === 1 ? .49 + r(5) * .07 : r(5) - .5; face = r(6); pts = .25; ring = 0; bel = 0; pink = r(7) < .5 ? .7 : 0; }
   else { c('uA', '#6f4d34'); pat = 3; pts = .8; ring = .6; }
-  if (kid) { u.uA.value.lerp(new THREE.Color('#8a5f42'), pat ? .15 : .45); pts *= .35; ring *= .6; } u.uK.value.set(r(8) * 40, pat, th, face); u.uP.value.set(pts, ring, bel, pink); u.uW.value.set(1, 1, 1); u.uFur.value.set(kid ? 1.1 : 1, kid ? .3 : 1, 0, 0); m.userData.fur = [u.uFur.value.x, kid ? .3 : 1]; return { horns: true, pat };
+  tint(u.uA.value, id); tint(u.uD.value, id); if (kid) { u.uA.value.lerp(new THREE.Color('#8a5f42'), pat ? .15 : .45); pts *= .35; ring *= .6; } u.uK.value.set(r(8) * 40, pat, th, face); u.uP.value.set(pts, ring, bel, pink); u.uW.value.set(1, 1, 1); u.uFur.value.set(kid ? 1.1 : 1, kid ? .3 : 1, 0, 0); m.userData.fur = [u.uFur.value.x, kid ? .3 : 1]; return { horns: true, pat };
 }

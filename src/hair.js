@@ -3,6 +3,7 @@
 // (middle, left, right) that hang from the dock, lag, stream and swing; every lock keeps its own place between the strings.
 import * as THREE from 'three';
 import { sky } from './island.js';
+import { NECK } from './genes.js';
 const V = THREE.Vector3, { sin, cos, min, max, abs, sqrt, hypot, exp, PI } = Math, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export const KN = 9; // weights on a string
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -177,12 +178,12 @@ mat4 hs=mat4(1.);
 #endif
 transformed=hair(transformed,(hs*vec4(normal,0.)).xyz,hs);`;
 /** what a head of hair needs to know each frame. root, tip and odd are its colours: at the skin, sun-bleached at the end, and the few locks of another shade */
-export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, .45, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(1, 1, 0, 0) }, uBow: { value: 0 }, uGlow: { value: 0 }, uZeb: { value: 0 }, uTuck: { value: 0 }, /* 1: the forelock is under a mask */ uSd: { value: 0 } });
+export const hairUniforms = (o = {}) => ({ uG: { value: Array.from({ length: KN * 3 }, () => new V()) }, uHair: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(...(o.shape || [.080, .052, .45, 0])) }, uFall: { value: new V() }, uRoot: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uOdd: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(1, 1, 0, 0) }, uBow: { value: 0 }, uGlow: { value: 0 }, uZeb: { value: 0 }, uTuck: { value: 0 }, /* 1: the forelock is under a mask */ uSd: { value: 0 }, uOwn: { value: new THREE.Vector4(.5, .5, .5, .5) } });
 export function hairMaterial(U, key = '') {
   const m = new THREE.MeshStandardMaterial({ map: key === 'p' ? fine() : strands(), roughness: .72, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: .8 }); m.name = 'Hair'; m.userData.hair = U; if (key === 'p') m.defines = { ...m.defines, HERS: '' };
   m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, U, { uGT: sky.uTime }); if (key === 'p') s.uniforms.uFur = { value: furNoise() };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;' + HEAD).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + SK + '\nvNormal=normalize(normalMatrix*hairN);vT=normalize(normalMatrix*hairT);vH=vec4(aH.y,aH.z,hairA,aH.w);vNk=uZeb>.9&&aH.w>1.5?hairS:dot(position.zy-aR.zy-vec2(.60,1.5),vec2(.72,.69));');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow,uGlow,uZeb,uSd,uGT;\n#ifdef HERS\nuniform float uEnds;varying vec3 vSk;uniform highp sampler3D uFur;\n#endif\nfloat hSh,hTh;float zNeck(float s,float sd){return -42.6-s*58.+.8*sin(s*17.+sd)+.45*sin(s*39.+sd*2.);}')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;varying vec4 vH;varying float vNk;uniform vec3 uRoot,uTip;uniform vec4 uOdd,uHair;uniform float uBow,uGlow,uZeb,uSd,uGT;\n#ifdef HERS\nuniform float uEnds;varying vec3 vSk;uniform highp sampler3D uFur;\n#endif\nuniform vec4 uOwn;float hSh,hTh;' + NECK)
       .replace('#include <map_fragment>', `vec4 hx=texture2D(map,vMapUv);{
         #ifdef HERS
         bool crop=vH.w>5.5&&vH.w<5.95;float frost=smoothstep(.45,.95,vH.y)*step(.5,vMapUv.y);float rt=vH.w>5.5&&!crop?clamp(vH.w-6.,0.,1.):1.,far=clamp(fwidth(vMapUv.x)*170.-.2,0.,1.);if(rt<1.)hx.a*=smoothstep(-.45*far,.16+.45*far,rt*1.18-hx.b); /* every strand has its root in a place of its own */
@@ -210,7 +211,7 @@ export function hairMaterial(U, key = '') {
         #else
         float odd=smoothstep(-.06,.06,fract(vH.y*17.31)*.8+hx.g*.2-1.+uOdd.w);
         #endif
-        if(uZeb>.9&&vH.w<1.5){float d=smoothstep(-.3,.3,sin(zNeck(vNk,uSd))+.06+(vH.x-.55)*.5);c=mix(uRoot,uTip,max(d,smoothstep(.72,1.,vH.x)*.75));odd*=.2;}else if(uZeb>.9){float tf=smoothstep(.80,1.02,vNk+(vH.y-.5)*.16),bar=smoothstep(-.25,.25,sin(vNk*23.+uSd+sin(vNk*9.+uSd)*.8)+(vH.y-.5)*.5-.1);c=mix(uRoot,uTip,max(bar,tf));odd*=.6*tf;}c=mix(c,uOdd.rgb,odd*.80);
+        if(uZeb>.9&&vH.w<1.5){float d=smoothstep(-.3,.3,sin(zNeck(vNk,uSd,uOwn))+.06+(vH.x-.55)*.5);c=mix(uRoot,uTip,max(d,smoothstep(.72,1.,vH.x)*.75));odd*=.2;}else if(uZeb>.9){float tf=smoothstep(.80,1.02,vNk+(vH.y-.5)*.16),bar=smoothstep(-.25,.25,sin(vNk*23.+uSd+sin(vNk*9.+uSd)*.8)+(vH.y-.5)*.5-.1);c=mix(uRoot,uTip,max(bar,tf));odd*=.6*tf;}c=mix(c,uOdd.rgb,odd*.80);
         #ifdef HERS
         /* only the ends: her own blond down to the middle, then the dye. All colours: soft bands down the hair */
         if(uEnds>.5&&uBow<.5)c=mix(vec3(.300,.172,.074)*mix(1.,1.45,vH.x),uTip*mix(.8,1.,hx.g),crop?frost:smoothstep(.44,.66,vH.x+(hx.g-.5)*.22+(vH.y-.5)*.10));
@@ -218,7 +219,7 @@ export function hairMaterial(U, key = '') {
         if(uBow<0.){float zs=smoothstep(-.35,.35,sin((crop?vSk.z*120.+vSk.y*50.:vH.x*32.+vH.y*2.6)+hx.g*1.2)+.05);c=mix(c,vec3(.016,.014,.013),zs*min(1.,-uBow*1.35)*(uEnds>.5?(crop?frost:smoothstep(.46,.60,vH.x)):1.));}
         #else
         if(uBow>0.){float hu=fract(vH.y*.92+vH.x*.40);vec3 rb=clamp(abs(fract(hu+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);c=mix(c,mix(vec3(.20),rb*rb,.86)*.80,uBow);}
-        if(uBow<0.&&uZeb<.9){float zs=smoothstep(-.3,.3,vH.w<1.5||vH.w>4.5?sin(zNeck(vNk,uSd))+.06:sin(vH.x*27.+vH.y*2.4+hx.g)+.05);c=mix(c,vec3(.016,.014,.013),zs*min(1.,-uBow*1.35));}
+        if(uBow<0.&&uZeb<.9){float zs=smoothstep(-.3,.3,vH.w<1.5||vH.w>4.5?sin(zNeck(vNk,uSd,uOwn))+.06:sin(vH.x*27.+vH.y*2.4+hx.g)+.05);c=mix(c,vec3(.016,.014,.013),zs*min(1.,-uBow*1.35));}
         #endif
         
         #ifdef HERS

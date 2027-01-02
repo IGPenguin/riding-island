@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { clone as cloneSkinned } from '../lib/utils/SkeletonUtils.js';
 import { smooth as ss } from './island.js';
-import { horseCoat } from './genes.js';
+import { horseCoat, own, tone } from './genes.js';
 import { CLOTHS } from './sights.js';
 import { skins, saddle, saddleBags, ropeMat, BELLY } from './tack.js';
 import { barding } from './barding.js';
@@ -70,7 +70,7 @@ export class Horse {
   }
   /** foals are smaller, longer in the leg and rounder in the head; greys are born dark and turn white */
   grow(age) {
-    this.age = Math.min(3, Math.max(0, age)); this.size = [.52, .70, .86, 1][Math.floor(this.age)]; this.root.scale.setScalar(this.size); const c = this.look = horseCoat(this.g, this.age); this.uC.body.value.setRGB(...c.body); this.uC.pts.value.setRGB(...c.pts); this.uC.lid.value.copy(this.uC.body.value).multiplyScalar(.30).lerp(new THREE.Color(.085, .078, .074), c.grey); this.uC.k.value.set(c.points, c.dun, c.tob, c.grey); this.uC.zeb.value = this.uH.uZeb.value = c.zeb || 0; this.uH.uSd.value = this.uC.seed.value; if (c.zeb > .9 && !this.hr) this.hr = { m: 3, t: 0, d: '', e: 0, ml: .15, tl: .74 }; this.hairColour(c); { const [r, g, b] = c.body, l = Math.max(r, g, b), k = c.grey; this.uC.sheen.value.setRGB(...[r, g, b].map(q => lerp(.030 + q / (l + .02) * .055 + (l < .05 ? .035 : 0), .030, k))); } this.headK = 1 + (3 - this.age) * .055;
+    this.age = Math.min(3, Math.max(0, age)); this.size = [.52, .70, .86, 1][Math.floor(this.age)]; this.root.scale.setScalar(this.size); const c = this.look = horseCoat(this.g, this.age); c.body = tone(c.body, this.id); c.pts = tone(c.pts, this.id, .6); c.hair = tone(c.hair, this.id, .8); this.uH.uOwn.value.set(...[11, 12, 13, 14].map(k => own(this.id, k))); this.uC.body.value.setRGB(...c.body); this.uC.pts.value.setRGB(...c.pts); this.uC.lid.value.copy(this.uC.body.value).multiplyScalar(.30).lerp(new THREE.Color(.085, .078, .074), c.grey); this.uC.k.value.set(c.points, c.dun, c.tob, c.grey); this.uC.zeb.value = this.uH.uZeb.value = c.zeb || 0; this.uH.uSd.value = this.uC.seed.value; if (c.zeb > .9 && !this.hr) this.hr = { m: 3, t: 0, d: '', e: 0, ml: .15, tl: .74 }; this.hairColour(c); { const [r, g, b] = c.body, l = Math.max(r, g, b), k = c.grey; this.uC.sheen.value.setRGB(...[r, g, b].map(q => lerp(.030 + q / (l + .02) * .055 + (l < .05 ? .035 : 0), .030, k))); } this.headK = 1 + (3 - this.age) * .055;
     if (!this.hr) this.uH.uCut.value.set(...[[.26, .34, 1, 0], [.40, .55, 1, 0], [.72, .85, 0, 0], [1, 1, 0, 0]][Math.floor(this.age)]); /* a short brush of a mane, and a tail like a bottle brush */ const f = this.uFoal.value = [1, .6, .25, 0][Math.floor(this.age)], B = this.sk.bones, W = this.bind.map(p => foal(p.x, p.y, p.z, f, new V())); B.forEach((b, i) => { const u = B.indexOf(b.parent); b.position.copy(W[i]); if (u >= 0) b.position.sub(W[u]); this.sk.boneInverses[i].makeTranslation(-W[i].x, -W[i].y, -W[i].z); }); for (const [m, b] of [[this.spineInv, this.spine], [this.headInv, this.head], [this.neckInv, this.neck[0]]]) { const p = W[B.indexOf(b)]; m.makeTranslation(-p.x, -p.y, -p.z); } this.bone('Tail1').scale.setScalar(1 - .42 * f); this.motion.measure(f); male(this, 'horse', this.coat, age >= 3);
   }
   /** black hair burns brown at the ends, fair hair bleaches, and a grey keeps some dark strands from her youth */
@@ -91,32 +91,32 @@ export class Horse {
   /** the coat is painted from the genes: points, dorsal stripe, tobiano patches, dapples */
   coatShader(mat) {
     mat.onBeforeCompile = s => {
-      lamp(s); Object.assign(s.uniforms, { uFlex: this.uFlex, uBody: this.uC.body, uPts: this.uC.pts, uK: this.uC.k, uZ: this.uC.zeb, uSeed: this.uC.seed, uWet: this.uWet, uHot: this.uHot, uClean: this.uClean, uSheen: this.uC.sheen, uTail: this.uH.uRoot, uMnK: this.uMnK, uFur: { value: furNoise() } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind,vHair;varying float vMn;attribute float mn;attribute vec4 _flex;uniform vec4 uFlex;float flexK(){float r=smoothstep(.05,-.05,position.x);return mix(mix(uFlex.x,uFlex.y,r),mix(uFlex.z,uFlex.w,r),smoothstep(.02,-.16,position.z));}').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal+_flex.xyz*flexK());').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind=position;vMn=mn;transformed+=normal*_flex.w*.04*flexK();')
+      lamp(s); Object.assign(s.uniforms, { uFlex: this.uFlex, uBody: this.uC.body, uPts: this.uC.pts, uK: this.uC.k, uZ: this.uC.zeb, uSeed: this.uC.seed, uOwn: this.uH.uOwn, uWet: this.uWet, uHot: this.uHot, uClean: this.uClean, uSheen: this.uC.sheen, uTail: this.uH.uRoot, uMnK: this.uMnK, uFur: { value: furNoise() } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind,vHair;varying float vMn;attribute float mn;attribute vec4 _flex;uniform vec4 uFlex;float flexK(){float r=smoothstep(.05,-.05,position.x);return mix(mix(uFlex.x,uFlex.y,r),mix(uFlex.z,uFlex.w,r),smoothstep(.02,-.16,position.z));}').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal+_flex.xyz*flexK());').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind=position;vMn=mn;transformed+=normal*_flex.w*.04*flexK();')
         // which way the hair lies: back along the trunk, down the legs, down the neck and the face
         .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n{vec3 d=mix(vec3(0.,-1.,-.12),vec3(0.,-.42,-1.),smoothstep(.85,1.15,position.y));d=mix(d,vec3(0.,-.85,-.55),smoothstep(.55,.85,position.z));d=mix(d,vec3(0.,-.75,.62),smoothstep(1.14,1.26,position.z));d=mix(d,vec3(sign(position.x)*.25,-1.,-.25),smoothstep(-.72,-.90,position.z)*smoothstep(1.5,1.35,position.y));vHair=normalMatrix*(skinMatrix*vec4(d,0.)).xyz;}');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vBind,vHair;varying float vMn;uniform vec3 uBody,uPts,uSheen,uTail;uniform float uMnK;uniform vec4 uK,uWet;uniform float uZ;uniform vec3 uHot;uniform sampler2D uClean;uniform float uSeed;uniform highp sampler3D uFur;float wetK,satin,coatH;
+        varying vec3 vBind,vHair;varying float vMn;uniform vec3 uBody,uPts,uSheen,uTail;uniform float uMnK;uniform vec4 uK,uWet;uniform float uZ;uniform vec3 uHot;uniform sampler2D uClean;uniform float uSeed;uniform vec4 uOwn;uniform highp sampler3D uFur;float wetK,satin,coatH;
         vec3 bumpC(vec3 N,float h){vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition),a=cross(Y,N),b=cross(N,X);float d=dot(X,a);vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b);return normalize(max(abs(d),1e-12)*N-g);}
         vec4 fur(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return texture(uFur,(i+f+.5)/32.);}${STRIPES}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
-        { vec3 b=vBind;vec4 q1=fur(b*7.),q2=fur(b*21.+3.7);float w=q1.r,ax=abs(b.x);vec3 c=uBody*(.88+.24*q1.g);
-          float hind=smoothstep(-.10,-.45,b.z),leg=smoothstep(.92,.50,b.y+(w-.5)*.16),muz=smoothstep(1.40,1.55,b.z)*smoothstep(1.98,1.80,b.y),ear=smoothstep(2.17,2.27,b.y);
+        { vec3 b=vBind;vec4 q1=fur(b*7.+uSeed),q2=fur(b*21.+3.7);float w=q1.r,ax=abs(b.x);vec3 c=uBody*(.88+.24*q1.g);
+          float hind=smoothstep(-.10,-.45,b.z),leg=smoothstep(.92,.50,b.y+(w-.5)*.16+(uOwn.w-.5)*.22),muz=smoothstep(1.40,1.55,b.z)*smoothstep(1.98,1.80,b.y),ear=smoothstep(2.17,2.27,b.y);
           c*=mix(1.,.80,smoothstep(1.25,1.02,b.y)*(1.-leg)*(1.-uK.w)*.6); // the belly and the flanks are duller than the back
           c=mix(c,uPts,max(max(leg,muz*.55),ear*.8)*uK.x);
           float st=smoothstep(.055,.018,ax)*smoothstep(1.35,1.5,b.y)*step(b.z,.45),bar=smoothstep(.62,.80,sin(b.y*46.+w*3.))*smoothstep(1.05,.9,b.y)*smoothstep(.62,.75,b.y);c=mix(c,uPts*.9+.01,(st*.85+bar*.45)*uK.y);
           if(uK.z>0.){float pn=fur(b*vec3(2.3,1.7,2.3)+uSeed).b*.68+fur(b*4.6+uSeed*2.).b*.32,pt=smoothstep(.485,.515,pn+smoothstep(.62,.35,b.y)*.5-smoothstep(1.02,1.22,b.z)*.4+smoothstep(1.45,1.6,b.y)*step(b.z,.7)*.10);c=mix(c,vec3(.80,.77,.72),pt*uK.z);}
           // dapples: pale coins in a darker net, clearest on the quarters and the barrel; a good dark coat shows a breath of them too
           vec3 dp=b*17.+uSeed+(q1.rgb-.5)*1.1;float net=smoothstep(.30,.62,texture(uFur,(dp+.5)/32.).a),rg=smoothstep(.95,1.18,b.y)*smoothstep(1.05,.45,b.z)*(.35+.65*max(hind,smoothstep(.7,.3,abs(b.z-.35))));
-          if(uK.w>0.){float g=uK.w,mid=g*(1.-g)*4.;vec3 wh=mix(vec3(.44,.44,.46),vec3(.80,.78,.745),smoothstep(0.,.75,g));wh*=.93+.10*q1.b;
-            wh*=1.-(.30*rg+.05)*net;wh=mix(wh,wh*vec3(.55,.55,.58),max(leg*smoothstep(.20,.50,b.y)*.62,smoothstep(1.42,1.60,b.z)*smoothstep(2.0,1.8,b.y)*.75)*(.6+.8*w)); // knees, hocks and the nose stay grey
-            vec3 fp=b*vec3(120.,84.,96.)+1.3;float fine=1.-smoothstep(.45,1.3,fwidth(fp.y)+fwidth(fp.z)*.6);if(fine>0.){float fleck=smoothstep(.70,.86,fur(fp).r)*smoothstep(.42,.62,q1.b)*smoothstep(1.25,1.75,b.y+b.z*.22);wh=mix(wh,vec3(.34,.22,.15),fleck*.42*g*fine);} /* a flea-bitten grey: freckles of a few millimetres */ c=mix(c,wh,clamp(g+(.45-net)*mid*.6,0.,1.));}
+          if(uK.w>0.){float g=uK.w,mid=g*(1.-g)*4.;vec3 wh=mix(vec3(.44,.44,.46),vec3(.80,.78,.745),smoothstep(0.,.75,g));wh*=(.93+.10*q1.b)*(.94+.12*uOwn.z);
+            wh*=1.-(.30*rg*(.4+1.2*uOwn.y)+.05)*net;wh=mix(wh,wh*vec3(.55,.55,.58),max(leg*smoothstep(.20,.50,b.y)*.62,smoothstep(1.42,1.60,b.z)*smoothstep(2.0,1.8,b.y)*.75)*(.6+.8*w)); // knees, hocks and the nose stay grey
+            vec3 fp=b*vec3(120.,84.,96.)+1.3+uSeed;float fine=1.-smoothstep(.45,1.3,fwidth(fp.y)+fwidth(fp.z)*.6);if(fine>0.){float fleck=smoothstep(.70,.86,fur(fp).r)*smoothstep(.42,.62,q1.b)*smoothstep(1.25,1.75,b.y+b.z*.22);wh=mix(wh,vec3(.34,.22,.15),fleck*(.10+.64*uOwn.x)*g*fine);} /* a flea-bitten grey: freckles of a few millimetres */ c=mix(c,wh,clamp(g+(.45-net)*mid*.6,0.,1.));}
           else c*=1.+(.5-net)*.16*rg;
           float dockK=smoothstep(-.850,-.885,b.z)*smoothstep(.060,.042,length(vec2(ax,b.y-1.500)));c=mix(c,uTail*.8,dockK); // skin under the tail's hair
           // white that no gene in the book explains: a star, a stripe or a snip on the face, a sock or two
           {float s0=fract(uSeed*.6180+.31),s1=fract(uSeed*.3710+.17),ft=(b.z-1.08)*.62-(b.y-2.12)*.78,fv=(b.z-1.08)*.78+(b.y-2.12)*.62,j=(q2.g-.5)*.012,wm=0.;
             if(fv>.035&&ft>.10&&ft<.62){float wd=s0<.30?0.:.034*exp(-pow((ft-.235)/.040,2.));if(s0>.55)wd=max(wd,(.010+.020*s1)*smoothstep(.17,.23,ft)*smoothstep(s0>.8?.56:.44,s0>.8?.50:.36,ft));if(s1>.72)wd=max(wd,.016*exp(-pow((ft-.505)/.026,2.)));wm=smoothstep(wd+.002,wd-.005,ax+j)*step(.004,wd);}
             float sk=s1*4.,hi=step(b.z,.0),lf=step(0.,b.x),tp=.20+.16*fract(sk),on=0.;if(sk>1.)on=hi*lf;if(sk>2.)on=max(on,hi*(1.-lf));if(sk>3.4)on=max(on,(1.-hi)*lf);wm=max(wm,on*smoothstep(tp+.015,tp-.015,b.y+(w-.5)*.09+j*2.));c=mix(c,vec3(.80,.775,.73),wm*(1.-uK.w));}
-          if(uZ>0.){vec2 z=stripes(b,fur(b*2.6+uSeed).r,fur(b*9.+uSeed).g,uSeed);if(uZ>.9)c=mix(mix(vec3(.74,.70,.62)*(.90+.16*q1.g),vec3(.50,.40,.29),z.y*.34),vec3(.019,.015,.013)*(.8+.5*q1.b),z.x);else{ /* half a zebra: striped all over in a darker shade of its own coat, strongest on legs and neck, and never on its white patches */
+          if(uZ>0.){vec2 z=stripes(b,fur(b*2.6+uSeed).r,fur(b*9.+uSeed).g,uSeed,uOwn);if(uZ>.9)c=mix(mix(uBody*1.19*(.90+.16*q1.g),vec3(.50,.40,.29),z.y*.34),vec3(.019,.015,.013)*(.8+.5*q1.b),z.x);else{ /* half a zebra: striped all over in a darker shade of its own coat, strongest on legs and neck, and never on its white patches */
             float pl=smoothstep(.54,.68,c.b)*(1.-uK.w),k=max(max(leg*.92,smoothstep(.40,.72,b.z)*.80),mix(.62,.40,smoothstep(-.35,-.80,b.z)));c=max(c,vec3(.060,.046,.036));c=mix(c,mix(c*.20,vec3(.022,.016,.012),.45)+vec3(.13)*uK.w,z.x*k*(1.-pl));}}
           c=mix(c,mix(uTail*(.60+.26*q2.g),c*(.84+.08*q2.g),uK.w),smoothstep(.25,.75,vMn+(w-.5)*.5-(1.-uMnK)*.34)*.88*mix(.55,1.,uMnK)*step(uZ,.9)); // under the mane
           c*=mix(vec3(1.),vec3(.88,.84,.80),smoothstep(-.5,-1.,vMn)); // males.js
@@ -177,11 +177,14 @@ export class Horse {
   showTack() {
     const K = this.seen = { ...this.tk }; for (const k in this.hid) K[k] = k === 'c' ? -1 : 0; if (!K.s) K.k = K.sb = K.ln = 0;
     const lay = stack(this, K, skirtOf(K)); fitSaddle(this, K);
-    this.uTk.value.set(K.fs || K.rg || lay.own ? .3 : K.c >= 0 ? 1 : K.ar ? .3 : 0, K.s ? 1 : 0, K.b > 1 ? K.b + 1 : K.b ? 2 : 1, K.k ? 1 : 0); if (K.c >= 0) this.setCloth(K.c);
-    this.saddle = K.s ? this.saddleG : null; this.hang = K.s ? this.hangG : null; this.stirrups = K.s ? this.stirG : null; this.saddleG.visible = !!K.s; this.bits.visible = !!K.b; for (const r of this.bits.children) r.visible = (r.userData.b === 2) === (K.b === 2); this.knot.visible = !K.b; this.reins.material = K.b ? this.leather : this.hemp; this.reinR = K.b ? [.0035, .0085] : [.0088, .0088];
+    this.uTk.value.set(K.fs || K.rg || lay.own ? .3 : K.c >= 0 ? 1 : K.ar ? .3 : 0, K.s ? 1 : 0, 0, K.k ? 1 : 0); this.headgear(); if (K.c >= 0) this.setCloth(K.c);
+    this.saddle = K.s ? this.saddleG : null; this.hang = K.s ? this.hangG : null; this.stirrups = K.s ? this.stirG : null; this.saddleG.visible = !!K.s; for (const r of this.bits.children) r.visible = (r.userData.b === 2) === (K.b === 2); this.reins.material = K.b ? this.leather : this.hemp; this.reinR = K.b ? [.0035, .0085] : [.0088, .0088];
     if (this.saddleBagG) { this.saddleBagG.visible = !!(K.s && K.sb); this.saddleBagG.morphTargetInfluences[1] = K.fs === 6 || lay.blanket ? 1.4 : lay.k === 1 || lay.low ? 1 : 0; }
     this.setBarding(K.ar || 0); this.setFinery(K); this.setTogs(K);
   }
+  /** a loose horse wears nothing on its head: it could step into a rein or hang itself on a halter. When that changes is up to togs.js */
+  inHand(on) { if (!on !== !!this.off) { this.off = !on; this.headgear(); } }
+  headgear() { const b = this.seen.b, on = !this.off; this.uTk.value.z = !on ? 0 : b > 1 ? b + 1 : b ? 2 : 1; this.bits.visible = on && !!b; this.knot.visible = on && !b; }
   /** against weather and flies, and a light. Under the fur the mane is put away */
   setTogs(K) {
     const add = m => { this.coat.parent.add(m); m.userData.ball = this.ball; return m; }, hood = K.rg === 2; if (K.rg) { this.rugM ??= add(rugs(this.coat, this.lods[0][1], this.uWet, this.uTk, this.uBelly)); this.rugM.rug.x = K.rg; this.rugM.saddle(K.s); } if (this.rugM) this.rugM.visible = !!K.rg;
@@ -243,7 +246,7 @@ export class Horse {
   clear(p, F, gap) { let w = 0, d = 0, best = 1e9, tan = 0, nx = 0, ny = 0, nz = 0; const P = F.p, D = F.d, px = p.x, py = p.y, pz = p.z; for (let j = 0, m = F.n * 3; j < m; j += 3) { const x = px - P[j], y = py - P[j + 1], z = pz - P[j + 2], e = x * x + y * y + z * z; if (e > .20) continue; const a = D[j], b = D[j + 1], c = D[j + 2], h = x * a + y * b + z * c, t = e - h * h, r = t + e * .15 + .0012, k = 1 / (r * r); w += k; d += h * k; nx += a * k; ny += b * k; nz += c * k; if (t < best) { best = t; tan = t; } } if (!w || tan > .017) return 0; d /= w; const o = (gap - d) * ss(.017, .008, tan); if (o > 0) { const l = o / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); p.x += nx * l; p.y += ny * l; p.z += nz * l; } return o; }
   /** L, R: her left and right hand in the world, or null where the reins rest on the neck. Each runs down its own side, outside the neck, and never crosses */
   /** via: long reins, { p: the two rings on its back, w: how far she has taken them up, sag, hx hz hip: the top of the croup } */
-  updateReins(L, R, via) { if (!this.reins) return;
+  updateReins(L, R, via) { if (!this.reins || this.off) return;
     const a = this.reinGeo.attributes.position, A = tmpA, B = tmpB, J = this.rp ??= [0, 1, 2].map(() => Array.from({ length: REIN + 1 }, () => new V())), S = this.full && this.sides(), sx = Math.cos(this.yaw), sz = -Math.sin(this.yaw), T = tmpT, size = this.size || 1;
     for (let r = 0; r < 2; r++) {
       const s = r ? -1 : 1, h = r ? R : L, l = J[r]; this.bit(s, A); if (h) B.copy(h); else this.crestAt(B).y += .018; // left alone they lie over the neck, whatever the neck does

@@ -2,6 +2,7 @@
 // Sculpted with the same tools as the goats: tubes along bent lines, melted together where a leg meets the trunk; the coat is drawn in layers.
 import * as THREE from 'three';
 import { smooth as ss } from './island.js';
+import { tint } from './genes.js';
 import { furry } from './see.js';
 import { Skin, tube, normals, melt, skinMat, GLSL_STRAND, skinOf, almond, blob, rod, smin, pod, halves, seam, away, sideways, iron, fuse, dist } from './goatbody.js';
 const { sin, cos, abs, min, max, hypot, atan2, sqrt, floor, PI, sign, exp } = Math, lerp = THREE.MathUtils.lerp;
@@ -100,7 +101,7 @@ diffuseColor.rgb=col*vK.w;`;
 export const mat = () => skinMat(FRAG, 'dog', true);
 const fr = x => x - floor(x), COATS = { ginger: ['#8a6440', '#d3bc98', '#33261d'], sand: ['#b99c72', '#dfcfb4', '#54422f'], red: ['#744329', '#bd9a78', '#281b15'], black: ['#26221f', '#8a5a34', '#141211'], brown: ['#4b3526', '#7d6048', '#241a14'], grey: ['#7d766c', '#d2c8b8', '#38332e'], gold: ['#ad8f66', '#cfbd9f', '#7a6040'], tan: ['#7a5f42', '#a88d68', '#1b1614'] };
 /** g: { c: coat, w: white 0..1, s: saddle, b: brindle, m: mask, p: patches, e: 0 ears up, 1 one tips over, 2 both, 3 they hang, n: 1 broad muzzle, l: length of coat 0..1, z: size, f: which breeds, in shares } */
-export function dress(m, g, n, pup) { const u = m.userData.u, r = k => fr(sin(n * 91.7 + k * 217.3) * 43758.5453), C = COATS[g.c] || COATS.ginger; u.uA.value.set(C[0]); u.uD.value.set(C[1]); u.uC.value.set(C[2]); u.uB.value.set('#ded6c8'); u.uS.value.set(g.c === 'red' && r(9) < .5 ? '#3a1c14' : '#17120f'); u.uE.value.set(['#4c2c14', '#352110', '#5c3a1a', '#2b1a0c'][floor(r(2) * 4)]); u.uE.value.multiplyScalar(pup ? .40 : .70); u.uK.value.set(r(1) * 40, g.p ? 1 : 0, g.w || 0, g.m || 0); u.uP.value.set(g.s || 0, g.c === 'black' ? (g.l !== undefined ? (g.s ? .8 : .06) : g.s ? .1 : .55) : .85, (g.b || 0) * .62, .50 + r(4) * .08); u.uFur.value.set((pup ? 1.05 : .90 + r(5) * .25) * (g.l === undefined ? 1.05 : lerp(.62, 1.65, g.l)), 1, 0, 0); }
+export function dress(m, g, n, pup) { const u = m.userData.u, r = k => fr(sin(n * 91.7 + k * 217.3) * 43758.5453), C = COATS[g.c] || COATS.ginger; u.uA.value.set(C[0]); u.uD.value.set(C[1]); u.uC.value.set(C[2]); tint(u.uA.value, n); tint(u.uD.value, n); u.uB.value.set('#ded6c8'); u.uS.value.set(g.c === 'red' && r(9) < .5 ? '#3a1c14' : '#17120f'); u.uE.value.set(['#4c2c14', '#352110', '#5c3a1a', '#2b1a0c'][floor(r(2) * 4)]); u.uE.value.multiplyScalar(pup ? .40 : .70); u.uK.value.set(r(1) * 40, g.p ? 1 : 0, g.w > .04 ? max(.04, min(1, g.w + (r(6) - .5) * .09)) : g.w || 0, (g.m || 0) * (.8 + .2 * r(7))); u.uP.value.set(g.s || 0, g.c === 'black' ? (g.l !== undefined ? (g.s ? .8 : .06) : g.s ? .1 : .55) : .85, (g.b || 0) * .62, .50 + r(4) * .08); u.uFur.value.set((pup ? 1.05 : .90 + r(5) * .25) * (g.l === undefined ? 1.05 : lerp(.62, 1.65, g.l)), 1, 0, 0); }
 export const GENES = Object.keys(COATS), shape = g => ((g.e | 0) === 3 ? 1 : 0) + (g.n ? 2 : 0);
 /** what people once brought along, and what the island made of it. c may be a choice */
 export const BREEDS = [

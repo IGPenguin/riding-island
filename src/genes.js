@@ -13,6 +13,15 @@ export function horseCoat(g, age = 3) {
   const born = name, k = grey ? Math.min(1, age / 3) : 0; if (tob) name = name + ' pinto'; if (grey) name = k >= 1 ? `White (born ${born.toLowerCase()}${tob ? ' pinto' : ''})` : k > 0 ? `${name}, turning grey` : name;
   if (zeb) name = `Zorse, ${name.toLowerCase()}`; return { name, zeb: zeb * .42, body, pts, hair: mix(hair, [.86, .83, .76], k), grey: k, dun: dun && cr < 2 ? 1 : 0, tob: tob ? 1 : 0, points: red ? .25 : 1 };
 }
+const MOD = x => x - Math.floor(x);
+/** 0..1, drawn from an animal's number: the same for life, and nothing to save. k: which of its traits */
+export const own = (id, k) => MOD(Math.sin(id * 127.1 + k * 311.7) * 43758.5453);
+/** nobody wears quite the same shade: lighter or darker, redder or greyer; black bleaches brown. Linear colours */
+export function tone([r, g, b], id, k = 1) { const m = Math.max(r, g, b), q = k * (1 - .55 * Math.min(1, m)), l = 1 + (own(id, 21) - .5) * .68 * q, w = (own(id, 22) - .5) * .34 * q, up = Math.max(0, .06 - m) * .28 * k * own(id, 23); return [r * l * (1 + w) + up, g * l + up * .62, b * l * (1 - w) + up * .42]; }
+/** the same for a THREE.Color */
+export const tint = (c, id, k) => c.setRGB(...tone([c.r, c.g, c.b], id, k));
+/** stripes along a zebra's neck, one line for coat and mane. v: its own four numbers, .5 is the middle */
+export const NECK = 'float zF(vec4 v){return 45.+14.*v.x;}float zNeck(float s,float sd,vec4 v){return -3.08-.76*zF(v)-s*(50.+16.*v.y)+.8*sin(s*17.+sd)+.45*sin(s*39.+sd*2.);}';
 /** what a breeder would like to know: recessive or hidden genes */
 export function carries(g) { const o = [], red = !cnt(g, 'E', 'E'); if (cnt(g, 'E', 'E') === 1) o.push('red'); if (cnt(g, 'A', 'A') === 1 && !red) o.push('black'); if (red && cnt(g, 'A', 'A')) o.push('hidden bay'); if (!red && !cnt(g, 'A', 'A') && cnt(g, 'C', 'C') === 1) o.push('cream'); if (cnt(g, 'G', 'G') && cnt(g, 'C', 'C')) o.push('cream'); if (cnt(g, 'G', 'G') && cnt(g, 'D', 'D')) o.push('dun'); return o; }
 /** goats: White is dominant, then Black over brown; Spotted and Polled (no horns) are dominant too */
