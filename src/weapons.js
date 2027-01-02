@@ -72,6 +72,7 @@ export const WEAPON_ITEMS = {
   lavabow: ['Lava bow', ICON.lavabow],
   buckler: ['Driftwood buckler', ICON.buckler],
   kiteshield: ['Knight’s shield', ICON.kiteshield],
+  goldshield: ['Golden shield', ICON.goldshield], loadeddice: ['Loaded dice', ICON.loadeddice], doubloon: ['Lucky doubloon', ICON.doubloon], bosunknot: ['Bosun’s knot', ICON.bosunknot],
   bolts: ['Crossbow bolts', ICON.bolts],
   bandage: ['Bandages', ICON.bandage],
   gold: ['Gold coins', '<circle cx="9.5" cy="14" r="5.5"/><path d="M13 9.5a5.5 5.5 0 1 1 3 8.8M9.5 11.5v5M7.8 14h3.4"/>'],
@@ -136,7 +137,7 @@ export class Weapons {
       this.meshes[id] = m;
     }
     this.bucklerM = makeWeaponMesh('buckler');
-    this.kiteM = makeWeaponMesh('kiteshield'); this.kiteM.visible = false; s.group.add(this.kiteM);
+    this.kiteM = makeWeaponMesh('kiteshield'); this.kiteM.visible = false; s.group.add(this.kiteM); this.goldM = makeWeaponMesh('goldshield'); this.goldM.visible = false; s.group.add(this.goldM);
     this.bucklerM.visible = false;
     s.group.add(this.bucklerM);
     this.sheaths = {};
@@ -1035,13 +1036,13 @@ export class Weapons {
         R.hold(0, R.tor(_v2.set(-.285, .085, .10 - k)), frame(_v0.set(lerp(-.24, -.20, out), lerp(.55, -.05, out), 1).normalize(), _v1.set(.1, -1, 0)), 'sword', _v3.set(-.45, -.55, -1), true); // past the neck, never through it
         R.frown = .8 * out; return;
       }
-      if (walk || ride) strike(R, atk, { legs: walk && !(R.aloft > .03) && !(R.speed > .9 && atk.hit) ? 1 : 0, torch, shield: (s.items.buckler || s.items.kiteshield || 0) > 0, heavy: atk.kind === 'heavy' });
+      if (walk || ride) strike(R, atk, { legs: walk && !(R.aloft > .03) && !(R.speed > .9 && atk.hit) ? 1 : 0, torch, shield: !!s.ward?.shield, heavy: atk.kind === 'heavy' });
       return;
     }
 
     // held back for a heavy one
     if (this.charging > .02 && this.isMelee(T) && (s.items[T] || 0) > 0) {
-      const W = WEAPONS[T]; R.calm = 1; R.settle = .16; R.act += '|wpchg'; const A = this.pre ??= {}; A.kind = ride ? 'mounted' : 'heavy'; A.style = W.move; A.step = 0; A.two = ride || torch ? 0 : W.two || 0; A.walk = walk && R.speed < .5; A.shield = (s.items.buckler || s.items.kiteshield || 0) > 0;
+      const W = WEAPONS[T]; R.calm = 1; R.settle = .16; R.act += '|wpchg'; const A = this.pre ??= {}; A.kind = ride ? 'mounted' : 'heavy'; A.style = W.move; A.step = 0; A.two = ride || torch ? 0 : W.two || 0; A.walk = walk && R.speed < .5; A.shield = !!s.ward?.shield;
       wind(R, A, this.charging, this.s.hands?.t || 0); return;
     }
 
@@ -1099,7 +1100,7 @@ export class Weapons {
     } else if (on && !go) { // on guard
       if (R.speed < .3) { R.hips.rotation.y -= .30; R.torso.rotation.y += .06; R.head.rotation.y += .22; R.hips.position.y -= .025; }
       if (W.twoHand) { stance(R, HIGH); if (!torch) R.join(1, _v4.set(0, W.two, 0), rot(UP, -.15, _q0), 'axe', _v5.set(.75, -.75, .35)); }
-      else { stance(R, W.move === 'slash' || W.move === 'rapier' ? GUARD : READY); if (W.two && !torch) R.join(1, _v4.set(0, W.two, 0), rot(UP, -.15, _q0), 'axe', _v5.set(.75, -.75, .35)); else if (!torch) offhand(R, .25, (s.items.buckler || s.items.kiteshield || 0) > 0); }
+      else { stance(R, W.move === 'slash' || W.move === 'rapier' ? GUARD : READY); if (W.two && !torch) R.join(1, _v4.set(0, W.two, 0), rot(UP, -.15, _q0), 'axe', _v5.set(.75, -.75, .35)); else if (!torch) offhand(R, .25, !!s.ward?.shield); }
     } else if (W.twoHand) { // the long one lies on her shoulder
       R.hold(0, _v0.set(-.205, .115 + bob, .185), frame(_v1.set(-.30, .70, -.66), _v2.set(.1, .66, .72)), 'axe', _v3.set(-.7, -.8, -.4));
     } else { R.load[0] = 1; R.shape[0] = 'axe'; }
@@ -1247,12 +1248,12 @@ export class Weapons {
     }
 
     // The shield, the knight's before the driftwood one: mounted cleanly on left forearm when blocking or holding 1H melee, else stowed on back
-    const kite = s.items.kiteshield > 0, hasBuckler = kite || s.items.buckler > 0;
+    const arm = s.ward?.shield, kite = arm === 'kiteshield', hasBuckler = !!arm;
     const blocking = !!(s.combat?.blocking || s.combat?.blockK > .08);
     const oneHandMelee = this.isMelee(T) && !this.isTwoHand(T) && (s.items[T] || 0) > 0;
     const bucklerOnArm = !rest && hasBuckler && !s.torchUp && (blocking || (walk && !busy && oneHandMelee && (on || !!atk || this.charging > 0)));
     const bucklerStowed = !rest && hasBuckler && !bucklerOnArm && !light && !hid.buckler;
-    const bm = kite ? this.kiteM : this.bucklerM; (kite ? this.bucklerM : this.kiteM).visible = false;
+    this.bucklerM.visible = this.kiteM.visible = this.goldM.visible = false; const bm = kite ? this.kiteM : arm === 'goldshield' ? this.goldM : this.bucklerM;
     bm.visible = bucklerOnArm || bucklerStowed;
     if (bm.visible) {
       if (bucklerOnArm && R.J?.LeftForeArm?.b && R.J?.LeftHand?.b) {

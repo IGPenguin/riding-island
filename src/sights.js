@@ -1,5 +1,5 @@
 // Landmarks worth riding to: a red arch, an abandoned homestead with a wind pump, a painted cave,
-// a ring of old stones in the jungle, and the bones of a whale. Each one hides a saddle blanket.
+// a ring of old stones in the jungle, and the bones of a whale. What each of them leaves her is in boons.js and keepsakes.js.
 import * as THREE from 'three';
 import { Remains } from './remains.js';
 import { mergeGeometries, mergeVertices } from '../lib/utils/BufferGeometryUtils.js';
@@ -51,8 +51,8 @@ export function strata() {
 float a=RH(vec3(0.)),x=RH(vec3(e,0.,0.)),y=RH(vec3(0.,e,0.)),z=RH(vec3(0.,0.,e));vec3 n=inverseTransformDirection(normal,viewMatrix);n=normalize(n-(vec3(x,y,z)-a)*1.25*(.35+.65*fd)+vec3(0.,sLip*.42-sUnd*.95,0.));normal=normalize((viewMatrix*vec4(n,0.)).xyz);}`); }; m.customProgramCacheKey = () => 'strata'; return m;
 }
 
-/** which blanket lies where */
-export const GIFT = { home: 1, arch: 2, cave: 3, stones: 4, bones: 5, temple: 7, light: 9, boat: 10 };
+/** which blanket lies where: only where somebody had one. The others are sewn (SEWN) or come out of a pirate's chest (SHIPPED) */
+export const GIFT = { home: 1, boat: 10 }, SEWN = { 2: { cloth: 2, sunflower: 2 }, 3: { cloth: 2, blueberry: 5 }, 4: { cloth: 2, grass: 8 }, 5: { cloth: 2, coal: 2 } }, SHIPPED = [7, 9];
 export class Sights {
   constructor(solids, tools) { // tools: { cyl, box, wood, mat }
     this.group = new THREE.Group(); this.spots = {}; this.solids = solids; this.t = 0; const S = this.rock = strata(), add = (g, m, p = this.group, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; p.add(o); return o; }; this.add = add; this.T = tools;

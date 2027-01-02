@@ -2,6 +2,41 @@
 
 By priority, and the simplest first in each part. **S** small, **M** middling, **L** large.
 
+## Top priority: the adventure update
+
+Asked for and agreed with IGPenguin on 2 January 2027. Places that are dangerous and tricky, with rewards found nowhere else, in the spirit of Lara Croft and Indiana Jones, but no guns. What is common stays easy. Each part goes live by itself.
+
+**Part 1, being built**
+
+- [x] Shell of the Tidebell Shrine: solid inside, the lid opens backwards, no hard line in the glow. Trident on compass and map
+- [x] Blankets only where the story has one: folded in the Homestead, by bird at the boat. Moss, blue, bone and mustard are sewn, harbour red and deep water lie in pirate chests. Old saves keep theirs
+- [x] Instead of them (`src/keepsakes.js`): spiral stone (Old Stones), paints (Painted Cave), whalebone comb (The Bones), red bead (Red Arch), shoes of sea silver to gallop on the sea (Temple). Old saves get them too
+- [x] Horse paint is a choice, on the Mane page. Three signs, six colours, each costs what it is made of (roses, ash, coal, sunflower, blueberries, glowcaps)
+- [x] The merchant of the Old Light (`src/trader.js`): the lamp takes two coconuts and burns one night, he comes the next morning, always below the lighthouse, carries his chest up to dry sand, with a bell, a striped sail and a mark on compass and map, and leaves at dusk. Light it again and he comes again. Friendly, unarmed, his great-grandmother traded with Eva. General goods, good clothes, a saddle and the good trunk (any dress, silk stockings, heels: two pieces a visit, and royal purple or spices), no weapons and nothing that looks stolen, like crowns; he likes wool, horsehair, hides, eggs and vegetables. In old saves the lamp is out
+- [x] His rare things, one a visit: pocket watch (a small clock under the compass, takes no slot), Eva's music box (horses come to listen), a page of the ledger about her
+- [x] He asks for one animal a visit (a hen, a goat, a calm and well taught horse) and says what home it goes to. Worth far more than goods, and for a large one he brings out better things. Always her choice, with the goodbye page there is already (`src/livestock.js`)
+- [x] A slot for a shield (buckler, knight's, golden) and one for a trinket, on her page. While nobody has chosen she takes the best shield. The golden shield works, but lies nowhere yet: it belongs in the tomb
+- [ ] Sunken tomb in the empty south (about 44, 460): down a rope, a horse above pulls the slab, light over mirrors. Skeletons in armour that get up again unless they fall in the light. Golden shield (a block blinds the nearest enemy), bronze grapple (pulls weapons and shields out of hands, reaches ledges)
+- [ ] Climbing rope, made by her
+- [ ] Tests, both phone layouts, old saves, a review across everything new
+
+**Right after part 1: ten work clothes with style** - flattering and fit for the farm, each with a use (pockets, grip, warmth, riding), sold from the merchant's good trunk and a few to sew. Tasteful, no costume
+- [ ] Button-front sundress, knee length. Wrap dress with pockets. Pinafore dress over a blouse
+- [ ] Off-the-shoulder blouse. High-waisted riding breeches. Dungaree shorts
+- [ ] Waist apron with pockets. Laced leather waist belt with tool loops
+- [ ] Over-the-knee stockings for boots. Laced knee boots with a low heel
+- [ ] Makeup from the merchant, on her own page the way signs are on the horse's: always her choice, several colours (lips, eyes, cheeks), each look uses some of the pot, washes off for nothing. A little charm, so that it matters in a trade; swimming and heavy rain take it off
+
+**Part 2** - Hollow moai in the west (about -436, -8): by rope to the mouth, climb up inside, open the ears so that the wind makes it sing. A huge hawk attacks on the way. Storm feather: wind always at her back, horses tire more slowly at a gallop, her arrows fly farther, enemy arrows drift wide
+
+**Part 3** - Hidden forge in a deeper cave of the volcano, open only while he is calm: bellows and water channels. The ogre smith, overgrown and half blind, hunts by sound. Lighter (burning arrows, campfires at once) and a forge that improves one weapon
+
+**Part 4** - A second isle, wilder and about 270 m across, in the southwest (about -551, 477), some 105 m of water away; it fits the map, no save has to move. Serpent burrow: dark maze, shed skins show the way, a giant snake that feels footsteps; serpent eye (immune to venom, sees warm bodies in the dark). Broken crossing: ropes and counterweights over a chasm; bone whistle (once a night a skeleton fights for her)
+
+**Along the way, from pirates (done, in their chests)** - Loaded dice (better prices), lucky doubloon (survives one deadly blow a day), bosun's knot (the lasso reaches farther)
+
+Rules we agreed: no reward that only helps with climbing, nothing that repeats what whistle, bell or compass do already, old saves always keep what they have.
+
 ## Fix or check first
 
 - One dog on guard against three wild ones loses a goat in about one night of twenty (looked into with v0.50.1, 18 nights). Fair, or should a guard always hold?
@@ -42,7 +77,7 @@ By priority, and the simplest first in each part. **S** small, **M** middling, *
 3. **M · A use for tied pirates** - work off a debt at camp, trade for gold, or go home with a warning so that fewer come next time
 4. **M · My horse in a fight** - by hearts: comes when called, kicks whoever is behind it, stands guard; a shy one bolts. The kick is there (`src/bonk.js`), so far only against me
 5. **M · A living Coral Islet** - its own fish, a ride through the shallows, a reason to bring the horse
-6. **M · Merchant castaway** - lands now and then; gold buys rare dyes, tack, a foal's halter, treasure maps, spices. Also a lamp with coloured glass, half built already (IGPenguin's Claude has the patch, made for v0.34.0)
+6. **M · Merchant castaway** - mostly taken over by the merchant of the Old Light (top of this page). Left for him to sell: gold buys rare dyes, tack, a foal's halter, treasure maps, spices. Also a lamp with coloured glass, half built already (IGPenguin's Claude has the patch, made for v0.34.0)
 7. **L · Treasure hunts** - torn pieces of a map, the dog sniffs out the spot, the parrot gives good advice, the cart hauls the chest home
 8. **L · Occasions to dress up for** - a horse show, a dinner by the fire; charm, presence and the horse's finery are judged
 9. **L · Pirate captain** - every third or fourth raid a flagship with a named captain: a duel in stages, a rare hoard, a deed

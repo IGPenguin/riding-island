@@ -4,6 +4,7 @@ import { sign } from './genes.js';
 import * as THREE from 'three';
 import { height } from './island.js';
 import { CLOTHS } from './sights.js';
+import { SIGNS, PAINTS } from './keepsakes.js';
 import { DYES, allDyes, zebraDye, ZEBRA_POT, MANES, TAILS, tailEnd, plain, wearHair } from './mane.js';
 import { MILD, slide } from './dye.js';
 import { GEAR } from './care.js';
@@ -29,6 +30,8 @@ const I = {
   barding: GEAR.hbard_iron[1],
   bag: GEAR.saddlebag[1],
   garland: P('M3 8c3 9 15 9 18 0') + '<circle cx="5.500" cy="11.500" r="2.200"/><circle cx="12" cy="14.700" r="2.200"/><circle cx="18.500" cy="11.500" r="2.200"/>',
+  shoes: P('M6 20c-2.500-3-3-7-2.500-10C4.300 5.500 8 3 12 3s7.700 2.500 8.500 7c.5 3 0 7-2.500 10l-3-1.500c1.800-2.500 2.300-5 2-7.500-.4-3-2.500-4.500-5-4.500S7.400 8 7 11c-.3 2.500.2 5 2 7.500z'),
+  sign: P('M8 20c-2-2-3-5-3-8l2-.5 1.500 2V6h2l.5 6 .5-8h2l.5 8 1-6h2l-.5 8c0 3-1 5-2.500 6.500z'), bead: P('M12 2v5M12 17v5') + '<circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.500"/>',
   bloom: P('M5 20c0-8 3-13 9-15M14 5l4-1-1 4') + '<circle cx="8" cy="13" r="1.700"/><circle cx="10.500" cy="9" r="1.700"/><circle cx="14" cy="6" r="1.700"/>',
   m0: P('M5 5c5-2 10 0 13 5M6 5.500c0 5-1 8-2.500 11M9 5c.5 5 0 9-1.500 13M12.500 6c.5 5 .5 8-1 12M16 8c.5 4 .5 7-.5 10'),
   m1: P('M4 6c5-3 11-2 16 2M7 5.500l-1.500 3L7 11l-1.500 3L7 17l-1 3M12.500 5.500 11 8.500l1.500 2.500-1.500 3 1.500 3-1 3M18 7.500l-1.500 3L18 13l-1.500 3 1 3'),
@@ -80,7 +83,7 @@ export class HorseMenu {
 #horseMenu .more{display:block;width:100%;min-height:44px;border-radius:12px;font:600 15px/1 var(--serif);color:var(--ink2);touch-action:manipulation}
 #horseMenu .hint{margin:2px 4px 9px;font-size:13.5px;line-height:1.35;color:var(--ink2)}
 #horseMenu .pots{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:7px}#horseMenu .pots button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:66px;padding:7px 2px 6px;border-radius:12px;background:var(--surf,rgba(255,253,246,.62));box-shadow:0 0 0 1px var(--line);color:var(--ink);font:600 13px/1.1 var(--serif);touch-action:pan-y}#horseMenu .pots i{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(60,36,14,.35)}#horseMenu .pots small{font-size:11px;line-height:1.1;color:var(--ink2)}#horseMenu .pots .no{opacity:.55}#horseMenu .pots .sel{background:var(--sel,#fbd98d);box-shadow:0 0 0 2px var(--sel-ring,#d99a2a)}
-#horseMenu .ends{display:flex;gap:6px;margin-bottom:9px}#horseMenu .ends button{flex:1;min-height:40px;border-radius:20px;font:600 14px/1 var(--serif);background:var(--soft,rgba(94,64,32,.12));color:var(--ink);touch-action:manipulation}#horseMenu .ends .on{background:var(--leaf);color:#fff}
+#horseMenu .tins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:9px}#horseMenu .tins button{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:6px;align-items:center;text-align:left;min-height:44px;padding:5px 6px;border-radius:12px;background:var(--surf);box-shadow:0 0 0 1px var(--line);color:var(--ink);touch-action:manipulation}#horseMenu .tins .on{background:var(--sel);box-shadow:0 0 0 2px var(--sel-ring)}#horseMenu .tins i{grid-row:1/3;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(200,170,120,.55)}#horseMenu .tins svg{width:15px;height:15px;vertical-align:-3px;margin-right:3px;fill:none;stroke:var(--icon);stroke-width:1.6}#horseMenu .tins span{font:600 13px/1.15 var(--serif)}#horseMenu .tins small{font-size:11px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#horseMenu .ends{display:flex;gap:6px;margin-bottom:9px}#horseMenu .ends button{flex:1;min-height:40px;border-radius:20px;font:600 14px/1 var(--serif);background:var(--soft,rgba(94,64,32,.12));color:var(--ink);touch-action:manipulation}#horseMenu .ends .on{background:var(--leaf);color:#fff}
 @media(min-aspect-ratio:1/1){#horseMenu .pick{top:calc(10px + var(--et,var(--t)));bottom:calc(10px + var(--b));right:calc(10px + var(--r));width:min(37vw,310px)}#horseMenu .col{gap:min(7px,1.5vh)}#horseMenu .col.r{right:calc(20px + var(--r) + min(37vw,310px))}#horseMenu .top{max-width:calc(100vw - min(37vw,310px) - 36px - var(--l,0px) - var(--r,0px))}}
 @media(max-aspect-ratio:1/1){#horseMenu .pick{left:calc(10px + var(--l,0px));right:calc(10px + var(--r));bottom:calc(10px + var(--b));height:min(36vh,270px)}#horseMenu .col{bottom:calc(min(36vh,270px) + 18px + var(--b))}#horseMenu .col.r{right:calc(10px + var(--r))}}`;
     document.head.append(st);
@@ -303,6 +306,10 @@ export class HorseMenu {
     S.replaceChildren(...this.eye(H, this.at), ...this.rows(H, this.at, T, hr, all));
     S.scrollTop = top;
   }
+  /** six pots of colour; the chosen one is used for the next sign, or at once for the one it wears */
+  paints(H) {
+    const s = this.s, G = this.E('div', 'tins'), now = this.tin ?? H.signC ?? 0; PAINTS.forEach(([name, , col, need], k) => { const q = Object.keys(need)[0], b = this.E('button', now === k ? 'on' : ''), have = s.ward?.all ? need[q] : s.got(q); b.innerHTML = `<i style="background:${col}"></i><span></span><small></small>`; b.querySelector('span').textContent = name; b.querySelector('small').innerHTML = `<svg viewBox="0 0 24 24">${s.ICONS?.[q]?.[1] || ''}</svg>${Math.min(have, need[q])}/${need[q]}`; b.title = b.ariaLabel = `${name}, ${need[q]} ${(s.ICONS?.[q]?.[0] || q).toLowerCase()}`; b.setAttribute('aria-pressed', now === k); b.onclick = () => { this.tin = k; this.c.sound.tick(); if (H.sign && (H.signC || 0) !== k) s.keepsakes.sign(H, H.sign, k); this.draw(); }; G.append(b); }); return G;
+  }
   /** what it wears in this place: [key in H.tk, name] */
   pieces(H, slot) {
     const T = H.tk; if (!T || H.age < 3) return [];
@@ -376,6 +383,7 @@ export class HorseMenu {
     if (slot === 'fine') {
       const own = FINERY.filter(f => all || T[f.at] === f.n || s.items[f.id] > 0), found = BURIED.filter(f => all || has(s, f)).length, out = [];
       out.push(this.E('p', 'hint', !found ? 'Pirates bury fine things for horses, too. Crossed sticks, fresh sand, a shovel.' : found < BURIED.length ? `${found} of ${BURIED.length} found. The rest is still under crossed sticks somewhere.` : 'All of it. No king had a better dressed horse.'), this.E('p', 'hint', 'Bone, feathers, palm leaves: nobody buries those. I make them.'));
+      if (all || s.items.seashoes > 0) out.unshift(this.E('p', 'hint', 'On the hooves'), this.row(ic(I.shoes), 'Shoes of sea silver', H.shoes ? this.fx(['Gallops on the sea']) : 'Four, and one horse at a time.', !!H.shoes, false, () => { s.keepsakes.shoe(H); this.draw(); }));
       for (const at in PLACES) { const L = own.filter(f => f.at === at); if (!L.length) continue; out.push(this.E('p', 'hint', PLACES[at][0])); for (const f of L) { const sel = T[at] === f.n; out.push(this.row(ic(iconOf(at)), f.name, sel ? this.fx([PLACES[at][1]]) : f.say, sel, false, () => { put(s, H, f, !sel); s.save(); this.draw(); })); } }
       return out;
     }
@@ -472,17 +480,18 @@ export class HorseMenu {
       return [
         this.row(ic(I.none), 'None', 'Nothing tucked in.', !H.mf, false, () => { if (H.mf) s.care.bloom(H); this.draw(); }),
         this.row(ic(I.bloom), 'Mane flowers', H.mf ? 'Tucked in along the crest.' : all ? 'Along the crest, one by one.' : `${min(3, fl)} of 3 flowers.`, !!H.mf, !H.mf && !can, () => { if (all && !H.mf) { H.mf = 1; H.bloomG = c.bloom; H.wearMane(c.bloom); wearHair(H); c.sound.rustle(); s.dirty = true; } else s.care.bloom(H); this.draw(); }),
+        ...(all || s.items.redbead > 0 ? [this.row(ic(I.bead), 'Red stone bead', H.bead ? 'Plaited in. A brave horse.' : 'There is only one. Makes a horse brave.', !!H.bead, false, () => { s.keepsakes.bead(H); this.draw(); })] : []),
       ];
     }
     if (slot === 'mane') {
-      const stub = hr.ml < .72;
-      return MANES.map(([t, d], i) => {
+      const stub = hr.ml < .72, paint = all || s.items.ochre > 0;
+      return [...MANES.map(([t, d], i) => {
         const sel = hr.m === i, lock = i === 1 && stub || H.g.Z?.[0] === 'Z' && i !== 3;
         return this.row(ic(I['m' + i]), t, i === 1 && stub ? 'Too short to plait. It grows.' : H.g.Z?.[0] === 'Z' && i !== 3 ? 'Stripes, and a mane that does what it likes.' : sel ? 'Like this now.' : d, sel, lock, () => {
           if (i === 1 && stub) return c.note('Too short to plait. It grows a little every hour.', 2600);
           s.care.dress(H, { m: i }); setTimeout(() => this.on && this.draw(), 700);
         });
-      });
+      }), ...(paint ? [this.E('p', 'hint', 'Painted signs, on the shoulders'), this.paints(H), ...SIGNS.map(([t, d], i) => this.row(ic(i ? I.sign : I.none), t, d, (H.sign || 0) === i && (!i || (H.signC || 0) === (this.tin ?? H.signC ?? 0)), false, () => { s.keepsakes.sign(H, i, this.tin ?? H.signC ?? 0); this.draw(); }))] : [])];
     }
     // tail
     const stubT = hr.tl < .8 * tailEnd(H, 0), longer = hr.t !== 1 && hr.tl < tailEnd(H) - .01;

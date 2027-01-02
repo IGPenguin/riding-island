@@ -252,10 +252,17 @@ export class Combat {
   /** is that coming at the side she is guarding? */
   faces(p) { const R = this.c.rider; return !p || abs(wrap(atan2(p.x - R.pos.x, p.z - R.pos.z) - R.yaw)) < 1.75; }
 
+  /** the golden shield throws the light back: whoever stands nearest in front of it sees nothing for a while */
+  dazzle() {
+    const c = this.c, t = c.time(), R = c.rider; if (this.dazT > t) return; let b = null, m = 7; for (const p of this.allPirates()) { if (p.state !== 'alive' || p.onBoat || !p.pos || !this.faces(p.pos)) continue; const d = Math.hypot(p.pos.x - R.pos.x, p.pos.z - R.pos.z); if (d < m) { m = d; b = p; } } if (!b) return;
+    this.dazT = t + 7; b.blindT = 3.6; b.windup = b.swingT = b.aimT = 0; c.sound?.chime?.(.22); c.sound?.tone?.(2100, 2600, .5, .05, 'sine'); const x = R.pos.x + sin(R.yaw) * .55, z = R.pos.z + cos(R.yaw) * .55, y = R.pos.y + 1.25; for (let i = 0; i < 26; i++) { const k = i / 26, q = (Math.random() - .5) * .5; c.fx?.emit(x + (b.pos.x - x) * k + q * k, y + .3 * k + q * k * .6, z + (b.pos.z - z) * k + q * k, 0, .1, 0, .07 + .10 * k, .34, [9, 6.4, 2.2], 1, 0); }
+    if (!this.s.flags.dazzled) { this.s.flag('dazzled'); c.toast?.('He looked into it. Now he can’t find his own feet.', 3200); }
+  }
   interceptHit(attacker, dmg) {
     if (!this.blocking || !this.faces(attacker?.pos)) return false;
-    const s = this.s, c = this.c, R = c.rider, wood = (s.items?.buckler || s.items?.kiteshield || 0) > 0, W = WEAPONS[s.tool];
+    const s = this.s, c = this.c, R = c.rider, arm = s.ward?.shield, wood = !!arm, W = WEAPONS[s.tool];
     const mx = attacker?.pos ? lerp(R.pos.x, attacker.pos.x, .4) : R.pos.x + sin(R.yaw) * .5, mz = attacker?.pos ? lerp(R.pos.z, attacker.pos.z, .4) : R.pos.z + cos(R.yaw) * .5, my = R.pos.y + 1.22;
+    if (arm === 'goldshield') this.dazzle();
     const sparks = n => { for (let i = 0; i < n; i++) c.fx?.emit(mx, my, mz, (Math.random() - .5) * 3, .5 + Math.random() * 1.9, (Math.random() - .5) * 3, .010, .32, [3.6, 2.5, 1.0], 1, 7); };
     if (this.parryT > 0) {
       c.sound?.burst?.(3100, .12, .30, 'bandpass', 3.6, 1900);
@@ -268,7 +275,7 @@ export class Combat {
       if (!s.flags.parry) { s.flag('parry'); c.toast?.('Caught it. Wide open, now.', 2600); }
       return 'parry';
     }
-    const kite = s.items?.kiteshield > 0, left = kite ? .05 : wood ? .12 : W?.guard ?? .4;
+    const kite = arm === 'kiteshield' || arm === 'goldshield', left = kite ? .05 : wood ? .12 : W?.guard ?? .4;
     s.vitals?.spend?.(kite ? .10 : wood ? .08 : .13);
     this.guardCounterT = 1.15; this.shove = 1;
     c.sound?.thud?.();
@@ -297,7 +304,7 @@ export class Combat {
     if (this.carrying && (modeBlocked || dep > .82)) this.dropBody();
 
     // Block / Timed Parry input & touch button sync
-    const hasBlockGear = !!(s.weapons?.isMelee?.(s.tool) || (s.items?.buckler || s.items?.kiteshield || 0) > 0);
+    const hasBlockGear = !!(s.weapons?.isMelee?.(s.tool) || s.ward?.shield);
     const blkEl = this._blockEl ??= document.getElementById('bBlock');
     I.guard = combat && hasBlockGear && c.mode() === 'walk';
     if (blkEl) {
@@ -933,7 +940,7 @@ export class Combat {
       return;
     }
     if (this.blocking) {
-      const shield = (this.s.items?.buckler || this.s.items?.kiteshield || 0) > 0, W = WEAPONS[this.s.tool], two = W?.two && !this.s.torchUp ? W.two : 0, in_ = ss(0, .12, this.blockT), k = this.shove || 0;
+      const shield = !!this.s.ward?.shield, W = WEAPONS[this.s.tool], two = W?.two && !this.s.torchUp ? W.two : 0, in_ = ss(0, .12, this.blockT), k = this.shove || 0;
       // side on, knees bent, behind what she holds; a blow pushes her back into them
       if (R.speed < .4) { R.hips.rotation.y += (shield ? -.42 : .10) * in_; R.torso.rotation.y += (shield ? .10 : -.06) * in_; R.head.rotation.y += (shield ? .30 : -.04) * in_; }
       R.crouch(.045 * in_ + k * .05, .10, .035 + k * .06);

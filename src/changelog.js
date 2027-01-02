@@ -1,6 +1,15 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.52.0', '2 Jan 2027', 'IGPenguin', 'A striped sail', [
+    'If I light the lamp in the old lighthouse, a merchant comes the next morning. He rings a bell, carries his chest up the beach and trades until dusk. The lamp burns for a day, then I can light it again. In older games it has gone out by itself',
+    'He sells honest things: cloth, salt, clothes, a saddle, and from the good trunk a dress, silk stockings or heels. Nothing that looks stolen. His family traded with somebody here long ago, and he has the book to prove it. Each time he also asks for one animal, and pays well over the price',
+    'The old places no longer hand out blankets. Each of them keeps something of its own instead, and whoever has solved them already has it. Two blankets stay, where they belong, the others are sewn or come out of a pirate chest',
+    'With ochre from the cave I can paint a sign on a horse, on its Mane page: three signs, six colours, each from something I have to find. It washes off when I want it to',
+    'A place for a shield and a place for a trinket on my own page. I choose which shield I carry, or none',
+    'Pirate chests may hold loaded dice, a lucky doubloon or a bosun’s knot. One of them works at a time',
+    'The shell in the shrine has an inside now, and the trident is marked on the map and the compass',
+  ]],
   ['v0.51.1', '2 Jan 2027', 'IGPenguin', 'What the snake said', [
     'The snake under the apple tree talks. It has opinions, about apples, about my animals, and about the mountain, which it knows better than anybody. It comes along to the warm spring',
     'A horse that wants into the warm spring really walks in. Some of them stopped at the edge and pretended',

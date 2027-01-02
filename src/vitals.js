@@ -180,8 +180,8 @@ export class Vitals {
 
   hurt(dmg, from, opt = {}) {
     const s = this.s, c = this.c, K = s.combat;
-    if ((opt.arrow || opt.bolt) && K?.blocking && (s.items.buckler || s.items.kiteshield || 0) > 0 && K.faces(from)) { // it sticks in the wood, not in her
-      K.shove = 1; this.spend(s.items.kiteshield > 0 ? .03 : .06); c.sound.thud?.(); c.sound.burst?.(620, .08, .22, 'bandpass', 1.6, 300); c.jolt?.(.08); c.input.rumble?.(.3, 70); return;
+    if ((opt.arrow || opt.bolt) && K?.blocking && s.ward?.shield && K.faces(from)) { // it sticks in the wood, not in her
+      K.shove = 1; this.spend(s.ward.shield !== 'buckler' ? .03 : .06); c.sound.thud?.(); c.sound.burst?.(620, .08, .22, 'bandpass', 1.6, 300); c.jolt?.(.08); c.input.rumble?.(.3, 70); return;
     }
     if (this.dying || this.invuln > 0 || s.combat?.iframes > 0 || s.rest) return;
     if (dmg > 2) dmg /= 100;
@@ -190,8 +190,11 @@ export class Vitals {
       const def = clamp((s.ward?.k?.('def') || 0) + bardDef, 0, .68);
       dmg *= (1 - def);
     }
+    if (dmg >= this.hp && this.hp > .02 && s.ward?.trinket === 'doubloon' && s.done.doubloon !== s.diary?.page?.n) { // it was meant for her, and the coin was in the way
+      s.done.doubloon = s.diary?.page?.n; dmg = Math.max(0, this.hp - .12); s.dirty = true; c.sound.tone?.(1760, 1740, 1.4, .12, 'triangle'); c.sound.tone?.(2640, 2600, .9, .05, 'sine'); c.toast('Something rang, and it wasn’t me. The coin has a second dent.', 4200); this.invuln = 1.2;
+    }
     this.hp = Math.max(0, this.hp - dmg);
-    if (!opt.raw) this.invuln = opt.blocked ? .15 : .40; // three men may stand round her, they do not land three blows in one
+    if (!opt.raw) this.invuln = Math.max(this.invuln, opt.blocked ? .15 : .40); // three men may stand round her, they do not land three blows in one
     if (!opt.blocked) { const me = c.me(); c.rider.knock?.(from ? me.x - from.x : 0, from ? me.z - from.z : -1, clamp(.45 + dmg * 3.2, .5, 1.2)); this.healing = this.pulling = null; s.weapons?.uncharge?.(); }
     this.hurtFlash = opt.blocked ? .22 : .6;
     this.hurtT = 5;

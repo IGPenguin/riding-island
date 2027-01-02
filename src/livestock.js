@@ -48,7 +48,7 @@ export class Livestock {
   }
   num(n) { return ['no', 'one', 'two', 'three', 'four', 'five', 'six'][n] || String(n); }
   why(o) {
-    const { k, A } = o; if (!o.ok) return { horse: 'Her foal still drinks. Both or nobody, and it isn’t here', goat: 'Her kid still drinks. Both or nobody, and it isn’t here', ox: 'Her calf still drinks. Both or nobody, and it isn’t here' }[k];
+    const { k, A } = o; if (o.ok && this.B.guest) return this.s.trader.fits(o) ? 'That is the one he was hoping for' : k === 'horse' && this.s.trader.ask?.k === 'horse' ? 'He wants one that is grown and knows people' : 'He would find a good place for it'; if (!o.ok) return { horse: 'Her foal still drinks. Both or nobody, and it isn’t here', goat: 'Her kid still drinks. Both or nobody, and it isn’t here', ox: 'Her calf still drinks. Both or nobody, and it isn’t here' }[k];
     if (k === 'horse' && isZorse(A)) return 'They have walked round it three times. Somebody has counted the stripes'; if (k === 'horse') return A.age < 3 ? 'They have asked about the legs' : A.exp ? 'They have counted: one, and a bit' : level(A) > 3 ? 'They can see what I think of this' : 'They have been looking for a while';
     return k === 'hen' ? A.k === CHICK ? 'All fluff' : A.k === COCK ? 'Loud, and proud of it' : o.away ? 'Lays. Her chicks are at home' : 'Lays nearly every day' : k === 'goat' ? A.kid ? 'Small, and into everything' : A.sex === 'm' ? 'Smells like one' : o.L.length > 1 ? 'They go together' : 'Healthy, and knows it' : A.kid ? 'All knees' : A.exp > 0 ? 'A calf on the way' : (A.trust || 0) >= 1 ? 'Would follow anybody who carries grass' : 'Half tame';
   }
@@ -69,16 +69,16 @@ export class Livestock {
   /** fed, brushed, in a pen: somebody has looked after it */
   kept(k, A) { return k === 'horse' ? (A.fed ?? 1) > .5 && !(A.hurt > 0) : k === 'goat' ? !!(A.pen || A.brushed) : k === 'ox' ? !!(A.brushed || A.ate > 0) && (A.trust || 0) >= .5 : A.tame && A.trust > 0; }
   /** in coins. The second goat on one day is worth a little less, there is only one boat */
-  value(o) { const q = this.s.pirates.raid?.par, f = .70 + .30 * clamp(this.B.kind, 0, 1); return max(1, round(o.L.reduce((a, A) => a + this.one(o.k, A), 0) * f * .85 ** (q?.beasts?.[o.k] || 0))); }
+  value(o) { const q = this.B.r?.par, f = .70 + .30 * clamp(this.B.kind, 0, 1); return max(1, round(o.L.reduce((a, A) => a + this.one(o.k, A), 0) * f * (this.B.guest && this.s.trader.fits(o) ? 1.6 : 1) * .85 ** (q?.beasts?.[o.k] || 0))); }
   // ---- the handshake ----
   /** it is done. Returns what she says */
   give(o) {
-    const s = this.s, r = s.pirates.raid, q = r?.par; if (!q?.mate || !o.ok || !o.L.length) return null; const n = this.value(o), who = this.title(o), kept = o.L.some(A => this.kept(o.k, A)), p = this.hand(r); if (!p) return null; q.beasts ??= {}; q.beasts[o.k] = (q.beasts[o.k] || 0) + 1; q.traded = 1;
-    const T = { k: o.k, r, p, rope: null, L: o.L.map((A, i) => ({ A, i, st: 'land', t: 0 })) }; if (o.k === 'horse') this.grief.begin(o.L, r); for (const A of o.L) this.take(o.k, A); this.L.push(T); if (o.k !== 'hen') { T.rope = new Rope(); s.pirates.group.add(T.rope.group); } else T.t = 0; s.add('gold', n); const up = min((kept ? 3 : 1.5) + n / 12, 8 - (q.up || 0)); if (up > 0) { q.up = (q.up || 0) + up; this.B.st.add(up, 'trade', 90); } s.log('parley', 'trade'); if (o.k !== 'horse') s.log('sold', who);
-    s.pirates.voice(p, .4); this.c.sound.chime(.12); if (o.k === 'goat') this.c.sound.bleat?.(o.A.kid, .8); else if (o.k === 'horse') this.c.sound.snort?.(); else if (o.k === 'hen') this.c.sound.cluck(1, 3); else this.c.sound.moo?.(.6, 0, 0, 1); s.dirty = true; s.save(); return o.k === 'horse' ? this.grief.first : o.k === 'hen' ? 'He holds her the wrong way round. She’ll teach him.' : o.k === 'goat' ? 'She eats his sleeve already. They’ll get on.'.replace('She', o.A.sex === 'm' ? 'He' : 'She') : 'Slow steps, and never once in a hurry. Not even now.';
+    const s = this.s, r = this.B.r, G = this.B.guest, fit = G && s.trader.fits(o), q = r?.par; if (!q?.mate || !o.ok || !o.L.length) return null; const n = this.value(o), who = this.title(o), kept = o.L.some(A => this.kept(o.k, A)), p = this.hand(r); if (!p) return null; q.beasts ??= {}; q.beasts[o.k] = (q.beasts[o.k] || 0) + 1; q.traded = 1;
+    const T = { k: o.k, r, p, rope: null, L: o.L.map((A, i) => ({ A, i, st: 'land', t: 0 })) }; if (o.k === 'horse') this.grief.begin(o.L, r); for (const A of o.L) this.take(o.k, A); this.L.push(T); if (o.k !== 'hen') { T.rope = new Rope(); s.pirates.group.add(T.rope.group); } else T.t = 0; s.add('gold', n); const up = G ? 0 : min((kept ? 3 : 1.5) + n / 12, 8 - (q.up || 0)); if (up > 0) { q.up = (q.up || 0) + up; this.B.st.add(up, 'trade', 90); } if (!G) s.log('parley', 'trade'); if (o.k !== 'horse') s.log('sold', who);
+    if (!G) s.pirates.voice(p, .4); this.c.sound.chime(.12); if (o.k === 'goat') this.c.sound.bleat?.(o.A.kid, .8); else if (o.k === 'horse') this.c.sound.snort?.(); else if (o.k === 'hen') this.c.sound.cluck(1, 3); else this.c.sound.moo?.(.6, 0, 0, 1); s.dirty = true; s.save(); if (G) return s.trader.took(o, n, fit); return o.k === 'horse' ? this.grief.first : o.k === 'hen' ? 'He holds her the wrong way round. She’ll teach him.' : o.k === 'goat' ? 'She eats his sleeve already. They’ll get on.'.replace('She', o.A.sex === 'm' ? 'He' : 'She') : 'Slow steps, and never once in a hurry. Not even now.';
   }
   /** somebody with a hand free */
-  hand(r) { const L = this.B.st.ashore(r), n = p => this.L.filter(T => T.p === p).length * 5 + (p.torch?.on ? 3 : 0) + (p.kind === 'brute' ? 2 : 0) + (p.ranged ? 1 : 0); return L.sort((a, b) => n(a) - n(b))[0] || null; }
+  hand(r) { if (r.guest) return r.crew[0]; const L = this.B.st.ashore(r), n = p => this.L.filter(T => T.p === p).length * 5 + (p.torch?.on ? 3 : 0) + (p.kind === 'brute' ? 2 : 0) + (p.ranged ? 1 : 0); return L.sort((a, b) => n(a) - n(b))[0] || null; }
   /** out of everything that knows it */
   take(k, A) {
     const s = this.s, A_ = this.c.animals(); if (s.petting?.A === A) s.petting = null; if (A.ride?.of) A.ride.of.leave?.(A.ride, (A.pos || A.p).x, (A.pos || A.p).z); if (k === 'hen') { const H = s.hens; if (H.held === A) H.held = null; H.L.splice(H.L.indexOf(A), 1); for (const b of H.L) if (b.mum === A) b.mum = H.L.find(m => m.k < COCK && !m.dead && hypot(m.p.x - b.p.x, m.p.z - b.p.z) < 40) || null; for (const e of H.eggs) if (e.of === A) e.of = null; A.cp = null; A.inn = 0; A.snatch = null; return; }
@@ -94,13 +94,13 @@ export class Livestock {
   // ---- on the way ----
   get busy() { return this.L.length > 0; }
   /** true: the boat waits until everybody is in it, or in the water behind it */
-  waits(r) { return this.L.some(T => T.L.some(q => T.k !== 'hen' && (q.st === 'land' || q.st === 'back' || q.st === 'hop' || q.st === 'wade' && T.k === 'goat'))) && r.t < 75; }
-  swimmers() { return this.L.reduce((a, T) => a + (T.k === 'ox' || T.k === 'horse' ? T.L.length : 0), 0); }
+  waits(r) { return this.L.some(T => T.r === r && T.L.some(q => T.k !== 'hen' && (q.st === 'land' || q.st === 'back' || q.st === 'hop' || q.st === 'wade' && T.k === 'goat'))) && r.t < 75; }
+  swimmers(r) { return this.L.reduce((a, T) => a + (r && T.r !== r ? 0 : T.k === 'ox' || T.k === 'horse' ? T.L.length : 0), 0); }
   /** the arm that carries a hen */
   pose(p, M) { if (p.onBoat || p.state !== 'alive' || p.alerted || !this.L.some(T => T.k === 'hen' && T.p === p)) return; M.hold(1, v(.050, .100, .285), palm(1, v(0, 1, -.10), v(-1, .05, .15)), 'flat', v(.8, -.8, -.25)); M.act += '|hen'; }
   update(dt, t) {
-    this.grief.update(dt, t); if (!this.L.length) return; const r = this.s.pirates.raid, me = this.c.me(), cam = this.c.camera.position; if (!r || this.L.some(T => T.r !== r)) return this.clear(); if (this.swimmers() && r.phase === 'out') r.t = min(r.t, 13); // nobody rows away from somebody who swims
-    let berth = 0, swim = 0; for (let n = this.L.length - 1; n >= 0; n--) { const T = this.L[n], p = T.p; if (p.state !== 'alive' || r.alarm && !p.onBoat && T.L.some(q => q.st === 'land')) { this.free(T); this.L.splice(n, 1); continue; } if (T.k === 'hen') { T.t += dt; continue; }
+    this.grief.update(dt, t); if (!this.L.length) return; const me = this.c.me(), cam = this.c.camera.position, here = [this.s.pirates.raid, this.s.trader?.guest]; for (const T of [...this.L]) if (!here.includes(T.r)) this.clear(T); for (const r of here) if (r && this.swimmers(r) && r.phase === 'out') r.t = min(r.t, 13); // nobody rows away from somebody who swims
+    let berth = 0, swim = 0; for (let n = this.L.length - 1; n >= 0; n--) { const T = this.L[n], p = T.p, r = T.r; if (p.state !== 'alive' || r.alarm && !p.onBoat && T.L.some(q => q.st === 'land')) { this.free(T); this.L.splice(n, 1); continue; } if (T.k === 'hen') { T.t += dt; continue; }
       T.L.forEach((q, i) => { if (T.k === 'horse') this.steed(q, T, r, i ? T.L[i - 1].A : null, swim++, dt, t, me, cam); else if (T.k === 'ox') this.wade(q, T, r, i ? T.L[i - 1].A : null, swim++, dt, t, me, cam); else this.goat(q, T, r, i ? T.L[0].A : null, berth++, dt, t, me, cam); }); this.tether(T, r); }
   }
   /** at his heels, or its mother's */
@@ -149,7 +149,7 @@ export class Livestock {
   tether(T, r) { const A = T.L[0].A, p = T.p, R = T.rope; if (!R) return; const st = T.L[0].st, d = hypot(A.pos.x - this.c.me().x, A.pos.z - this.c.me().z); if (st === 'boat' || st === 'hop' || d > 90 || !p.mate) return R.hide(); const from = _b; if ((T.k === 'ox' || T.k === 'horse') && st === 'wade') { const M = r.boat.group.matrixWorld, l = _a.copy(A.pos).applyMatrix4(_m.copy(M).invert()), e = l.z > 1 ? 1 : l.z < -1 ? -1 : l.z; T.e = T.e === undefined ? e : T.e + clamp(e - T.e, -.03, .03); from.set((1 - T.e * T.e) * .85 * (l.x < 0 ? -1 : 1), .72, T.e * (LONG - .1)).applyMatrix4(M); } else { p.root.updateMatrixWorld(); from.copy(p.mate.G[1].p).applyMatrix4(p.root.matrixWorld); } const n = this.s.leads.neck(A, this.n ??= v()), g = from.distanceTo(n); R.taut(from, n, max(.04, min(.6, .9 - g * .16)), A.yaw, A.neck ? A.size : (A.rig.ox ? .60 : .42) * A.root.scale.x); }
   /** hens are drawn with the other hens (hens.js): in the crook of his arm, and on the lid of the chest once they are on their way */
   hens(H, dt) {
-    let n = 0; for (const T of this.L) if (T.k === 'hen') { const p = T.p, r = this.s.pirates.raid, on = p.onBoat && p.state === 'alive'; T.u = clamp((T.u || 0) + (on ? dt * 1.4 : -dt), 0, 1); for (const q of T.L) { const b = q.A; b.t += dt; n++; if (p.mate && p.root) { p.root.updateMatrixWorld(); _a.set(q.i ? .05 * q.i - .09 : .015, 1.17 + (q.i ? .13 : 0), q.i ? .20 : .275).applyMatrix4(p.root.matrixWorld); } else _a.copy(p.pos).setY(p.pos.y + 1.15); if (r && T.u > 0) { _b.set((n - 1.5) * .22, FLOOR + .42, .42).applyMatrix4(r.boat.group.matrixWorld); _a.lerp(_b, ss(0, 1, T.u)); _a.y += .35 * sin(T.u * PI); }
+    let n = 0; for (const T of this.L) if (T.k === 'hen') { const p = T.p, r = T.r, on = p.onBoat && p.state === 'alive'; T.u = clamp((T.u || 0) + (on ? dt * 1.4 : -dt), 0, 1); for (const q of T.L) { const b = q.A; b.t += dt; n++; if (p.mate && p.root) { p.root.updateMatrixWorld(); _a.set(q.i ? .05 * q.i - .09 : .015, 1.17 + (q.i ? .13 : 0), q.i ? .20 : .275).applyMatrix4(p.root.matrixWorld); } else _a.copy(p.pos).setY(p.pos.y + 1.15); if (r && T.u > 0) { _b.set((n - 1.5) * .22, FLOOR + .42, .42).applyMatrix4(r.boat.group.matrixWorld); _a.lerp(_b, ss(0, 1, T.u)); _a.y += .35 * sin(T.u * PI); }
       if (q.got && (T.u > 0 || p.hop) && b.p.distanceTo(_a) < 4) b.p.lerp(_a, 1 - Math.exp(-dt * 9)); else b.p.copy(_a); q.got = 1; b.yaw = T.u > .5 ? r.boatYaw + 1.2 + q.i : p.yaw + 1.3; b.low = T.u; b.fold = T.u > 0 && T.u < 1 ? .3 : 1; b.amp = T.u > 0 && T.u < 1 ? .8 : 0; b.ph = (b.ph + dt * 26) % 6.2832; if ((b.at -= dt) < 0) { b.at = .7 + rnd() * 2; b.look = (rnd() - .5) * 2.4; if (rnd() < .2 && hypot(b.p.x - this.c.me().x, b.p.z - this.c.me().z) < 30) this.c.sound.cluck(.5, 1); } b.turn += (b.look - b.turn) * min(1, dt * 9); b.nod = .05; b.pitch = b.roll = 0; if (hypot(b.p.x - this.c.me().x, b.p.z - this.c.me().z) < 120) H.F[b.k].put(b.p, b.yaw, 0, 0, b.ph, b.amp, b.fold, .22, b.nod, b.turn, 0, 0, b.s, b.hue); } } return n;
   }
   // ---- the end ----
@@ -159,7 +159,7 @@ export class Livestock {
   }
   bin(A) { this.still.delete(A); if (A.neck) { A.root.removeFromParent(); A.reins?.removeFromParent(); A.sk?.dispose(); return; } if (!A.mesh) return; A.root.removeFromParent(); A.mesh.skeleton.dispose(); A.mat.dispose(); }
   /** the sail is gone, and so are they */
-  clear() { for (const T of this.L) { T.rope?.hide(); T.rope?.group.removeFromParent(); for (const q of T.L) this.bin(q.A); } this.L.length = 0; this.still.clear(); }
+  clear(one) { for (const T of one ? [one] : this.L) { T.rope?.hide(); T.rope?.group.removeFromParent(); for (const q of T.L) this.bin(q.A); } this.L = one ? this.L.filter(T => T !== one) : []; if (!this.L.length) this.still.clear(); }
   data() { const h = this.grief.data(); return { ...(this.sold.length ? { g: this.sold.slice(-80) } : {}), ...(h ? { h } : {}) }; }
   load(d) { this.sold = Array.isArray(d?.g) ? d.g.filter(Number.isFinite) : []; this.grief.load(d?.h); }
 }
