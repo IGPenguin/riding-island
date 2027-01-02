@@ -8,7 +8,11 @@ def fn(g):
     go(g,2); pr('day'); T(g,"G.weather.tod=.775;G.weather.bake()"); go(g,3); pr('dusk')
     for k in range(8): go(g,3); pr(k)
     cam(g,5.0,2.2,8.0,0,1.2,0); I.append(grab(g)); cam(g,-1.4,1.7,4.4,-.6,1.3,0,58); I.append(grab(g))
-    T(g,"G.weather.tod=.9;G.weather.bake()"); go(g,34); pr('late'); ok('all in their stalls at night',ev("()=>A.slice(0,3).filter(h=>/p4/.test(LOC(h))).length")==3); cam(g,-.9,2.3,2.2,-.9,.5,-1.0,62); I.append(grab(g)); cam(g,4.0,2.0,3.6,3.2,.6,-.6,60); I.append(grab(g)); cam(g,6.5,2.6,9,0,1.2,0,46); I.append(grab(g))
+    T(g,"G.weather.tod=.9;G.weather.bake()"); go(g,34)
+    for _ in range(12): # one may stand guard over another for a minute first (herdlife.js)
+        if ev("()=>A.slice(0,3).every(h=>/p4/.test(LOC(h)))"): break
+        go(g,5)
+    go(g,3); pr('late'); ok('all in their stalls at night',ev("()=>A.slice(0,3).filter(h=>/p4/.test(LOC(h))).length")==3); cam(g,-.9,2.3,2.2,-.9,.5,-1.0,62); I.append(grab(g)); cam(g,4.0,2.0,3.6,3.2,.6,-.6,60); I.append(grab(g)); cam(g,6.5,2.6,9,0,1.2,0,46); I.append(grab(g))
     # to bed
     T(g,"ME(4.35,1.0,Math.PI)"); go(g,.3); print('label',ev("()=>[S.action()?.label,S.sleepy()]")); T(g,"S.action().run()"); 
     for k in range(4): go(g,1.0); (k in(1,3)) and I.append(grab(g))

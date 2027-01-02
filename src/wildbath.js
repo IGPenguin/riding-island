@@ -34,7 +34,7 @@ export class WildBath {
     const s = this.s, c = this.c, N = s.nature, L = H.motion.life, o = s.spring.on, go = (p, stop, v) => N.go(H, p.x, p.z, stop, v), d = hypot(H.pos.x - A.by.x, H.pos.z - A.by.z); A.u = (A.u || 0) + dt; L.at = null; L.alertW = 0; L.lickW = 0;
     if (A.p === 0) { if (A.t < A.wait) return [0, null]; const q = go(A.by, .8, 1.5); if (q && A.t < 90) return [min(q[0], d > 26 ? 3.2 : 1.5), q[1]]; if (q) { A.T = 0; return [0, null]; } A.p = 1; A.u = 0; c.sound.snort(); }
     if (A.p === 1) { if (A.u < 3.5) { L.alertW = 1; L.at = this.eye(); return o ? N.face(H, o.x, o.z) : [0, null]; } A.gz = 1; L.lickW = 1; if (!A.said && o) { A.said = 1; this.once('spa1', 'Somebody is coming down for the salt. Somebody with four legs.', H); } if (A.u < 3.5 + LICK) return [0, null]; A.p = 2; A.u = 0; }
-    if (A.p === 2) { const q = go(A.in, .35, .9); if (q && A.u < 14) return q; A.p = 3; A.u = 0; H.motion.do('nod'); c.sound.burst(700, .5, .10, 'bandpass', 1, 300); }
+    if (A.p === 2) { const q = go(A.in, .35, .9); if (q && A.u < 14) return q; if (q && s.spring.pool(H.pos.x, H.pos.z) === null) { this.leave(H); return [0, null]; } A.p = 3; A.u = 0; H.motion.do('nod'); c.sound.burst(700, .5, .10, 'bandpass', 1, 300); }
     if (A.p === 3 || A.p === 4) {
       L.soft = max(L.soft || 0, .7); L.nap = A.p === 3 && A.u > 25 ? .5 : 0; if (o && (A.sh = (A.sh || 0) + dt) > SHARED && !A.done) this.shared(H, A); if (A.u > SOAK) { this.leave(H); return [0, null]; }
       /* the first one comes across to see who that is: half way at first, and when it knows her right up to her face */

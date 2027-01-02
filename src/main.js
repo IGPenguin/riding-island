@@ -149,7 +149,7 @@ function driveHorse(H, dt, want, dir, opt = {}) {
 }
 /** a loose horse looks where it is going: round trees and rocks, along the water's edge, not up a cliff */
 function around(H, dir, dt) {
-  if ((H.lookT = (H.lookT || 0) - dt) > 0) return dir + (H.dodge || 0); H.lookT = .18 + Math.random() * .1; const x = H.pos.x, z = H.pos.z, h0 = height(x, z), L = 3.2 + H.speed * .75, near = [], deep = offshore(x, z) > -4 || fresh(x, z) < 1.2; for (const o of close(H, x, z)) if (!o.climb && Math.abs(o.x - x) < L + 2 && Math.abs(o.z - z) < L + 2) near.push(o);
+  if ((H.lookT = (H.lookT || 0) - dt) > 0) return dir + (H.dodge || 0); H.lookT = .18 + Math.random() * .1; const x = H.pos.x, z = H.pos.z, h0 = height(x, z), L = 3.2 + H.speed * .75, near = [], deep = offshore(x, z) > -4 || fresh(x, z) < 1.2 || H.act?.spring && H.act.p > 0 || H.task?.spa && H.task.p > 1 /* it wants in */; for (const o of close(H, x, z)) if (!o.climb && Math.abs(o.x - x) < L + 2 && Math.abs(o.z - z) < L + 2) near.push(o);
   const cost = a => { const s = Math.sin(a), c = Math.cos(a); let k = 0; for (const o of near) { const f = (o.x - x) * s + (o.z - z) * c; if (f > 0 && f < L + o.r && Math.abs((o.x - x) * c - (o.z - z) * s) < o.r + .75) k = Math.max(k, 3 - f / L); } for (const e of [.5, 1]) { const X = x + s * L * e, Z = z + c * L * e; if (!deep && (offshore(X, Z) > -4 || fresh(X, Z) < 1.2)) k += 2; if (Math.abs(height(X, Z) - h0) > L * e * .8) k += 1.5; } return k; };
   let b = 0, bc = cost(dir); if (bc > 0) for (const a of [.4, .8, 1.25, 1.8]) for (const q of (H.dodge || 0) < 0 ? [-a, a] : [a, -a]) { const c = cost(dir + q) + a * .5; if (c < bc - .01) { bc = c; b = q; } } H.dodge = b; return dir + b;
 }

@@ -1,7 +1,7 @@
 """Wild horses that bathe with her, salt by the spring, horses that steady each other, herbs and hens against flies. WHAT="wild friends herbs eaters", PICS=1"""
 import os
 from strips import *
-WHAT=os.environ.get('WHAT','wild friends herbs eaters').split(); PICS=os.environ.get('PICS')
+WHAT=os.environ.get('WHAT','wild friends herbs eaters snake').split(); PICS=os.environ.get('PICS')
 def start(g):
     setup(g); T(g,"S.save=()=>{};S.cast.look();S.diary.page.n=20;S.yards.day=20;S.dogs.done=1e9;S.healer.next=99;S.healer.d0=20;S.raiders.update=S.mates.update=()=>{};window.SAID=[];window.toast0=S.c.toast;S.c.toast=(m,t)=>{SAID.push(m);toast0(m,t)};window.C=G.wide(200,86);S.farm.D.length=0;LU.act=null;LU.bond=80;LU.pen=0;G.weather.pin?.('sun')")
 def shot(g,n,at,frm,f=40): look(g,at,frm,f); cv2.imwrite(f'{OUT}/summer_{n}.jpg',grab(g),[1,88])
@@ -70,8 +70,21 @@ def eaters(g):
         go(g,1,0); q=e("()=>[ATE,Math.hypot(LZ.p.x-S.farm.D[0].x,LZ.p.z-S.farm.D[0].z)]"); m=min(m,q[1])
         if q[0]: break
     ok('a lizard by the heap has one too',q[0]>0 and m<.5,(q,m)); e("()=>{S.farm.D.length=0;LU.act=null}")
+def snake(g):
+    e=g.evaluate
+    e("()=>{document.body.classList.remove('photo');S.seen.s_apple=1;S.flags.apple2=1;S.flags.apple3=0;S.flags.sn_hello=0;S.flags.sn_stole=0;LU.pos.set(C[0],0,C[1]);S.dogs.mine.forEach(d=>d.pos.x+=99);const p=S.c.wild.eden.p;R.pos.set(p.x+1.9,0,p.z+1.2);R.yaw=Math.atan2(-1.9,-1.2);S.wishes.want=null;S.serpent.wait=.5;window.N=()=>{S.serpent.hush();S.serpent.talk();return S.serpent.e.textContent}}"); go(g,1.2,0)
+    r=e("()=>[S.serpent.e.textContent,S.serpent.e.classList.contains('on'),!!S.flags.sn_hello]"); ok('it speaks first',r[0].startswith('You came back') and r[1] and r[2],r)
+    go(g,6,0); ok('and she has thoughts about that',e("()=>SAID.some(t=>t.startsWith('It talks'))&&!S.serpent.e.classList.contains('on')"))
+    r=e("()=>{const o=[];for(const k of ['flower','sweet','shine','apple']){S.wishes.want=k;o.push(N())}S.wishes.want=null;return o}"); ok('it knows what the smoke means',[w in t for w,t in zip(('flowers','sweet','glitters','one of mine'),r)]==[True]*4,r)
+    r=e("()=>{const o=[];for(let i=0;i<9;i++)o.push(N());return [new Set(o).size,o.map(t=>t.length).sort((a,b)=>b-a)[0]]}"); ok('never the same twice until all is said',r[0]==9 and r[1]<90,r)
+    r=e("()=>{S.serpent.hush();S.busy=0;G.step(1/30);const p=S.c.wild.eden.p;R.pos.set(p.x+.9,0,p.z+.9);G.step(1/30);S.busy=0;const l=[];S.serpent.actions((x,z,r,t)=>l.push(t),R.pos);return l}"); ok('she can ask for more',r==['Talk to the snake'],r)
+    if PICS:
+        for w,h in ((390,664),(725,331)): g.set_viewport_size({'width':w,'height':h}); g.wait_for_timeout(200); go(g,.4,e("()=>Math.atan2(S.c.wild.eden.p.x-R.pos.x,S.c.wild.eden.p.z-R.pos.z)")+(.0 if w<h else 2.6)); e("()=>{S.serpent.hush();G.think.e.classList.remove('on');S.serpent.talk();G.step(1/30);G.render()}"); g.wait_for_timeout(300); g.screenshot(path=f'{OUT}/summer_snake{w}.png')
+        g.set_viewport_size({'width':844,'height':390})
+    r=e("()=>{S.spring.place();S.spring.open();const s=S.spring.spot(0,4);R.pos.set(s.x,0,s.z);G.step(1/30);G.step(1/30);S.flags.soaked=1;return [S.serpent.warm,N(),N()]}"); ok('at the spring it talks about the spring',r[0] and len(r[1])>10,r)
+    r=e("()=>{N();R.pos.x+=40;G.step(1/30);return S.serpent.e.classList.contains('on')}"); ok('nobody shouts after her',r is False); e("()=>document.body.classList.add('photo')")
 def fn(g):
-    start(g); ALL=dict(wild=wild,friends=friends,herbs=herbs,eaters=eaters)
+    start(g); ALL=dict(snake=snake,wild=wild,friends=friends,herbs=herbs,eaters=eaters)
     for k in WHAT: g.evaluate("()=>{S.busy=0;S.panel&&S.closePanel()}"); ALL[k](g)
     done()
 run(fn,844,390)

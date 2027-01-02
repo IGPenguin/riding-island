@@ -59,7 +59,8 @@ def rough(g):
     for _ in range(20):
         go(g,2,0)
         if e("()=>LU.act?.p===2"): break
-    r=[e("()=>S.spring.pool(LU.pos.x,LU.pos.z)!==null"),e("()=>LU.depth")]; e("()=>S.spring.out()"); go(g,18,0); r.append(e("()=>S.spring.pool(LU.pos.x,LU.pos.z)!==null")); ok('the horse walks out again',r[0] and r[1]<.6 and not r[2],r)
+    why=e("()=>[LU.act?.k,LU.act?.nm,LU.act?.spring,LU.act?.p,LU.nerve,LU.scare,LU.huff,LU.lead&&1,+LU.pos.distanceTo(S.spring.at).toFixed(1),!!S.spring.on,S.wildbath.V.length,S.vitals.lying&&1,SAID.at(-1)]")
+    r=[e("()=>S.spring.pool(LU.pos.x,LU.pos.z)!==null"),e("()=>LU.depth")]; e("()=>S.spring.out()"); go(g,18,0); r.append(e("()=>S.spring.pool(LU.pos.x,LU.pos.z)!==null")); ok('the horse walks out again',r[0] and r[1]<.6 and not r[2],(r,why))
     e("()=>{const C=window.C=G.wide(200,86);S.feelings.home=()=>({x:C[0],z:C[1]})}"); r=[]
     for js in ("S.nature.give(LU,{k:'own',cart:1,T:1e9,far:2,f:()=>[0,null]})","S.nature.give(LU,S.waits.act(LU))"): e("()=>{LU.wp=undefined;LU.act=null;LU.pos.set(C[0]+15,0,C[1]);"+js+";S.busy=0;S.feelings.off=300;S.feelings.told=0;R.pos.set(C[0]-15,0,C[1]);S.feelings.tk=0}"); go(g,1.5,0); r.append(e("()=>LU.act?.cart?'cart':LU.act?.k"))
     ok('a horse before the cart, or told to wait, stays where it is',r==['cart','stay'],r)

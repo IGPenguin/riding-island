@@ -1,6 +1,12 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.51.1', '2 Jan 2027', 'IGPenguin', 'What the snake said', [
+    'The snake under the apple tree talks. It has opinions, about apples, about my animals, and about the mountain, which it knows better than anybody. It comes along to the warm spring',
+    'A horse that wants into the warm spring really walks in. Some of them stopped at the edge and pretended',
+    'When the smoke is green, my hint about it is a different one',
+    'If I pause right after the smoke has changed colour, I still get to finish the thought',
+  ]],
   ['v0.51.0', '2 Jan 2027', 'IGPenguin', 'Good company', [
     'Wild horses come to the warm spring, most of all at dawn. They lick the salt, then they walk in. If I sit still they stay, and each shared bath makes that one less shy for good. The third time it comes right up to my face',
     'Salt lies round the warm spring as well, for the taking',
