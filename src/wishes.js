@@ -5,10 +5,10 @@ import { height } from './island.js';
 const { sin, cos, min, hypot, atan2, random } = Math, rr = (a, b) => a + random() * (b - a), RIM = .83, QUIET = [6, 7, 8], NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 /** in this order the first time. tint: the smoke, and how strong; give: any one of these will do */
 export const WANTS = {
-  flower: { tint: [.98, .46, .58, .62], word: 'pink', see: 'The smoke is pink at the edges. It wasn’t yesterday.', key: 'Pink, and a flower next to it. That’s what she drew.', give: [['flower', 3]], label: 'Give it flowers', fx: [[2.4, .5, .6], [2.2, 1.7, .5], [2, 1.4, 1.8], [1.9, .6, 1.6]], cry: 'Pink! Pink!' },
-  sweet: { tint: [1.0, .76, .20, .66], word: 'yellow', see: 'Yellow smoke today. Like custard.', key: 'Yellow, and berries next to it. Something sweet, then.', give: [['banana', 2], ['berry', 5], ['blueberry', 5], ['pear', 2]], label: 'Give it something sweet', fx: [[2.4, 1.9, .4], [1.2, .2, .7]], cry: 'Yellow! Yellow!' },
-  shine: { tint: [.05, .04, .05, .80], word: 'black, with sparks in it', see: 'Black smoke, and sparks in it.', key: 'Black with sparks, and a coin next to it. Expensive taste.', give: [['gold', 3]], label: 'Give it gold', fx: [[3.4, 2.5, .6], [2.8, 1.8, .3]], cry: 'Sparks! Sparks!' },
-  apple: { tint: [.50, .86, .34, .58], word: 'pale green', see: 'The smoke is green. Thin, and green, and a bit ashamed of itself.', key: 'Green. That’s the corner that burnt. Two people were thrown out of a garden once, over something small and sweet.', give: [['apple', 1]], label: 'Give it an apple', fx: [[2.6, .3, .2], [.7, 1.6, .4]], cry: 'Green! Green!' },
+  flower: { tint: [.84, .64, .65, .46], word: 'pink', see: 'The smoke is pink at the edges. It wasn’t yesterday.', key: 'Pink, and a flower next to it. That’s what she drew.', give: [['flower', 3]], label: 'Give it flowers', fx: [[2.4, .5, .6], [2.2, 1.7, .5], [2, 1.4, 1.8], [1.9, .6, 1.6]], cry: 'Pink! Pink!' },
+  sweet: { tint: [.84, .74, .50, .46], word: 'yellow', see: 'Yellow smoke today. Like custard.', key: 'Yellow, and berries next to it. Something sweet, then.', give: [['banana', 2], ['berry', 5], ['blueberry', 5], ['pear', 2]], label: 'Give it something sweet', fx: [[2.4, 1.9, .4], [1.2, .2, .7]], cry: 'Yellow! Yellow!' },
+  shine: { tint: [.13, .12, .13, .62], word: 'black, with sparks in it', see: 'Black smoke, and sparks in it.', key: 'Black with sparks, and a coin next to it. Expensive taste.', give: [['gold', 3]], label: 'Give it gold', fx: [[3.4, 2.5, .6], [2.8, 1.8, .3]], cry: 'Sparks! Sparks!' },
+  apple: { tint: [.56, .73, .50, .50], word: 'pale green', see: 'The smoke is green. Thin, and green, and a bit ashamed of itself.', key: 'Green. That’s the corner that burnt. Two people were thrown out of a garden once, over something small and sweet.', give: [['apple', 1]], label: 'Give it an apple', fx: [[2.6, .3, .2], [.7, 1.6, .4]], cry: 'Green! Green!' },
 };
 /** it would not want these, and says so */
 const NO = [['fish', 1, 'Give it a fish'], ['meat', 1, 'Give it some meat'], ['carrot', 1, 'Give it a carrot']];
@@ -49,7 +49,11 @@ export class Wishes {
     if (!ok) { setTimeout(() => { V.burp(c.fx, c.sound); this.c.toast(['That wasn’t it. At least it was polite.', 'Back it comes. Not that, then.', 'A smoke ring, and my present with it. No.'][this.nope = ((this.nope ?? -1) + 1) % 3], 3400); }, 1300); return; }
     s.items[i] -= n; this.got[k] = (this.got[k] || 0) + 1; this.want = null; this.gift = k; this.rich = this.day + 3; V.calm(this.day); s.flag('offer'); s.log('offer'); s.dirty = true;
     setTimeout(() => { c.sound.rumble_(2.4, .45); c.toast(k === 'apple' ? 'It went quiet. All of it. Even the birds.' : 'It rumbles, low and long. If it were a horse, I’d say it sighed.', 4200); }, 1500);
-    setTimeout(() => { if (!c.playing()) return; if (c.weather.auto) c.weather.set('rain'); c.toast(k === 'apple' ? 'And now there’s steam, down at the foot of the mountain. There was never steam there.' : 'Warm rain, and black. My garden will be out of its mind.', 4600); if (k === 'apple') s.spring.open(); else this.task('vol_gift'); }, 7500); s.save();
+    this.soon = { k, t: 7.5 }; s.save();
+  }
+  /** the answer comes a little later, in the time she plays: a pause does not lose it */
+  answer(k) {
+    const s = this.s, c = this.c; if (c.weather.auto) c.weather.set('rain'); c.toast(k === 'apple' ? 'And now there’s steam, down at the foot of the mountain. There was never steam there.' : 'Warm rain, and black. My garden will be out of its mind.', 4600); if (k === 'apple') s.spring.open(); else this.task('vol_gift'); s.save();
   }
   throw_(C) { const R = this.c.rider.pos, l = hypot(R.x, R.z) || 1; for (let i = 0; i < 34; i++) this.c.fx.emit(R.x, R.y + 1.3, R.z, -R.x / l * rr(3, 7) + rr(-1, 1), rr(2.5, 5), -R.z / l * rr(3, 7) + rr(-1, 1), .05, 2.6, C[i % C.length], 1, 2.4); }
   take() {
@@ -59,7 +63,7 @@ export class Wishes {
   // ---- every frame ----
   update(dt, t) {
     const s = this.s, c = this.c, V = this.V; if (!V || !s.diary?.page) return; const W = this.want && WANTS[this.want]; V.wish(W?.tint, this.want === 'shine', dt); if (this.gift || this.G) { const G = this.G ??= this.stone(), me = c.me(); G.visible = !!this.gift && hypot(me.x, me.z) < 90; G.m.emissiveIntensity = .22 + .14 * sin((t || 0) * 1.7); }
-    if ((this.tk -= dt) > 0 || !c.playing() || s.rest) return; this.tk = 1; if (V.spent && !this.was && V.spent !== this.was) { this.rich = this.day + 1; this.ash = 1; this.task('vol_ash'); s.dirty = true; } this.was = V.spent || 0; if (this.want && (V.blow || V.spent)) { this.want = null; s.dirty = true; }
+    if (this.soon && c.playing() && (this.soon.t -= dt) < 0) { const k = this.soon.k; this.soon = null; this.answer(k); } if ((this.tk -= dt) > 0 || !c.playing() || s.rest) return; this.tk = 1; if (this.got.apple && !s.spring.opened && !this.soon) this.soon = { k: 'apple', t: 4 }; /* an older save, closed too early */ if (V.spent && !this.was && V.spent !== this.was) { this.rich = this.day + 1; this.ash = 1; this.task('vol_ash'); s.dirty = true; } this.was = V.spent || 0; if (this.want && (V.blow || V.spent)) { this.want = null; s.dirty = true; }
     if (this.ash) { const me = c.me(); if (s.farm.P.some(p => hypot(p.x - me.x, p.z - me.z) < 6)) { this.ash = 0; s.flag('ashseen'); c.toast('Ash on every bed, and everything under it has grown. It means well, in its way.', 4400); } }
     if (!this.on) { if (this.want && QUIET.includes(s.diary.ch)) this.want = null; return; } if (this.want) { if (this.read && s.diary.page.also?.includes('vol_look') && !s.diary.page.also.includes('vol_' + this.want)) this.task('vol_' + this.want); if (this.day_ !== this.day) { this.day_ = this.day; const n = this.left(); if (n !== null && n < 3) c.toast(n < 1 ? `Still ${W.word}. I don’t think it will hold another night.` : `The smoke is still ${W.word}. It’s not getting more patient.`, 4200); } return; }
     if (!this.gift && !V.blow && !V.spent && V.mood > .5 && this.day > this.last && !s.panel && !s.open && !s.busy && !s.dogs.raid && !s.pirates?.raid && c.mode() !== 'dive' && !s.rides.run) this.start();

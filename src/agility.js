@@ -43,7 +43,7 @@ export class Agility {
   /** called every on-foot frame from main.js before rider.walk */
   step(dt, t, { ground, floor, dep, S_, hot }) {
     const s = this.s, c = this.c, R = c.rider, I = c.input;
-    const blocked = !c.playing() || c.mode() !== 'walk' || s.rest || s.busy > 0 || s.panel || s.open || s.fish.on || s.ranch.mode || s.ring.on || s.cook.run || s.care.g || s.body.g || s.family.still || s.healer.sit || !!c.combo() || dep > .72;
+    const blocked = !c.playing() || c.mode() !== 'walk' || s.rest || s.busy > 0 || s.panel || s.open || s.fish.on || s.ranch.mode || s.ring.on || s.cook.run || s.care.g || s.body.g || s.family.still || s.healer.sit || s.spring?.on || !!c.combo() || dep > .72;
     if (blocked) {
       if (this.stance !== 'stand' || this.move) this.clear();
       this.smooth(dt); return false;

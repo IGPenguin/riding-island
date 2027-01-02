@@ -106,7 +106,7 @@ function onHoof(H, main) {
 function close(o, x, z) { const c = o.close ??= { l: [], x: 1e9, z: 1e9, t: 0, n: -1 }; if (c.n !== solids.length || t > c.t || t < c.t - 1 || Math.abs(c.x - x) > 2.5 || Math.abs(c.z - z) > 2.5) { c.n = solids.length; c.x = x; c.z = z; c.t = t + .5; c.l.length = 0; for (let i = 0; i < solids.length; i++) { const s = solids[i], r = 18 + s.r, dx = s.x - x, dz = s.z - z; if (dx < r && dx > -r && dz < r && dz > -r) c.l.push(s); } } return c.l; }
 /** ground height including climbable (and jumped-onto) rocks */
 function groundAt(x, z, list, curY = 1e9) {
-  let y = height(x, z) + (surv?.spring?.rise(x, z) || 0); if (!list) return y;
+  let y = height(x, z); if (!list) return y;
   for (let i = 0; i < list.length; i++) {
     const o = list[i]; if (!o.rock || !o.hTop || !o.climb && curY < o.top - .50) continue;
     if (o.form) { const h = rockTop(o, x, z, y); if (h > y) y = h; continue; }

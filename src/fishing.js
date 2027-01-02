@@ -54,7 +54,7 @@ export class Fishing {
   }
   /** is there water worth a cast in front of her, and which water */
   spot() {
-    const c = this.s.c, R = c.rider, f = [Math.sin(R.yaw), Math.cos(R.yaw)]; if (c.depth() > .85) return null; for (const d of [2.6, 4.2, 6, 8]) { const x = R.pos.x + f[0] * d, z = R.pos.z + f[1] * d, q = c.surface(x, z); if (q.water - q.h > .22) return offshore(x, z) > -6 ? 'sea' : Math.hypot(x - LAGOON.x, z - LAGOON.z) < 45 ? 'lagoon' : fresh(x, z) < 1 ? 'oasis' : null; } return null;
+    const c = this.s.c, R = c.rider, f = [Math.sin(R.yaw), Math.cos(R.yaw)]; if (c.depth() > .85 || this.s.spring?.B?.edge(...this.s.spring.B.local(R.pos.x, R.pos.z)) < 9) return null; /* nothing lives in the hot one */ for (const d of [2.6, 4.2, 6, 8]) { const x = R.pos.x + f[0] * d, z = R.pos.z + f[1] * d, q = c.surface(x, z); if (q.water - q.h > .22) return offshore(x, z) > -6 ? 'sea' : Math.hypot(x - LAGOON.x, z - LAGOON.z) < 45 ? 'lagoon' : fresh(x, z) < 1 ? 'oasis' : null; } return null;
   }
   start() { const at = this.spot(); if (!at) return this.s.c.toast(this.s.c.depth() > .85 ? 'Too deep to stand and fish.' : 'I need to stand at the water and face it.'); this.on = 'power'; this.at = at; this.t = 0; this.pw = 0; this.stick = 0; this.ui(true); }
   stop(msg) { this.on = null; this.bob.visible = this.line.visible = false; if (this.catch_) { this.s.group.remove(this.catch_); this.catch_ = null; } this.ui(false); if (msg) this.s.c.toast(msg); }

@@ -4,7 +4,7 @@ By priority, and the simplest first in each part. **S** small, **M** middling, *
 
 ## Fix or check first
 
-- `kennel` failed once at "wild dogs come": a goat was lost although the dog was on guard. Passed every time since, may be a rare real bug
+- One dog on guard against three wild ones loses a goat in about one night of twenty (looked into with v0.50.1, 18 nights). Fair, or should a guard always hold?
 - A foal that has grown up is still announced from anywhere (`family.js`). Chicks and puppies wait until she sees them (`firstsight.js`)
 - Climbing up to drive the cart lets go of any other animal on a rope
 - Cart seat: a floor-length gown pokes through its back edge, a goat's ear can brush her sleeve

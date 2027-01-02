@@ -17,7 +17,7 @@ export class Bonk {
   // ---- the billy goat ----
   billy(dt, me) {
     const s = this.s, c = this.c, G = this.g; if (!G) {
-      if ((this.rest -= dt) > 0) return; this.rest = .5; if (s.pirates?.raid || s.panel || s.busy > 0) return; const g = c.animals().goats.find(g => !g.friend && !g.kid && g.sex === 'm' && !g.pen && !g.dead && !g.hand && !g.lead && !(g.fright > 0) && !(g.lie > 0) && dist(g.pos, me) < 6.5 * (s.agility?.stealth() ?? 1)); if (!g) return; if (R() > .5) { this.rest = 60; return; }
+      if ((this.rest -= dt) > 0) return; this.rest = .5; if (s.pirates?.raid || s.panel || s.busy > 0 || s.spring?.on) return; const g = c.animals().goats.find(g => !g.friend && !g.kid && g.sex === 'm' && !g.pen && !g.dead && !g.hand && !g.lead && !(g.fright > 0) && !(g.lie > 0) && dist(g.pos, me) < 6.5 * (s.agility?.stealth() ?? 1)); if (!g) return; if (R() > .5) { this.rest = 60; return; }
       this.g = { g, h: g.hand = { want: 0, dir: null }, t: 0, p: 'warn' }; g.goal = null; g.lieW = 0; g.bleat(c.sound, .9); this.say('goat'); return;
     }
     const g = G.g, d = dist(g.pos, me), a = atan2(me.x - g.pos.x, me.z - g.pos.z); G.t += dt; const over = T => { if (g.hand === G.h) g.hand = null; g.butt = null; g.wait = rr(2, 5); this.g = null; this.rest = T; }; if (g.hand !== G.h || g.dead || c.mode() !== 'walk' || G.t > 12) return over(90);

@@ -1,6 +1,17 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.50.1', '2 Jan 2027', 'IGPenguin', 'A spring worth the walk', [
+    'The warm spring lies in the ground now, in a hollow with bays and a mineral crust that runs out into the grass. It spills over into small bowls below',
+    'It steams, by day and by night, and bubbles here and there',
+    'Ferns, flowers, boulders, three steps down, a bench, something to hang wet things on, and coconut lamps that I light when I bathe in the dark',
+    'I sit down in it properly: back against the bank, arms along the edge, feet afloat',
+    'The colours of the volcano’s smoke are much quieter',
+    'Dogs, goats and cats stop at the edge instead of walking along the bottom, horses come out again by themselves, and my bucket can be filled there',
+    'If the steam never came after the last wish, because I paused just then, it comes now',
+    'The horse before the cart, and one I told to wait, stay where they are when I come home after a long day',
+    'A knock, a raid or a jump gets me up out of the water',
+  ]],
   ['v0.50.0', '2 Jan 2027', 'IGPenguin', 'Small habits', [
     'On cool evenings a cat that knows me climbs onto the back of a calm horse and sleeps there, and the horse holds very still',
     'Waiting takes practice: after the first lesson a horse stands for a minute or two, then longer each time, later also when the others leave or something bangs. Horses that could wait already still do',

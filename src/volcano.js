@@ -45,7 +45,7 @@ export class Volcano {
   /** in how many days he will not hold any more, or null */
   due(day) { if (this.span && this.span[1] < .97) return null; for (let d = 0; d < 40; d++) if (this.level(day + d) - this.soothe > .97) return d; return null; }
   /** what he wants colours the smoke. tint: red, green, blue, how strong */
-  wish(tint, spark, dt) { const q = this.uWish.value, k = 1 - Math.exp(-dt * .35); if (tint) { const a = q.w < .02 ? 1 : k; q.x += (tint[0] - q.x) * a; q.y += (tint[1] - q.y) * a; q.z += (tint[2] - q.z) * a; } q.w += ((tint ? tint[3] : 0) - q.w) * k; this.spark = spark ? .10 : 0; }
+  wish(tint, spark, dt) { const q = this.uWish.value, k = 1 - Math.exp(-dt * .35); if (tint) { const a = q.w < .02 ? 1 : k; q.x += (tint[0] - q.x) * a; q.y += (tint[1] - q.y) * a; q.z += (tint[2] - q.z) * a; } q.w += ((tint ? tint[3] : 0) - q.w) * k; this.spark = spark ? .05 : 0; }
   /** he has been given what he wanted */
   calm(day) { this.base = day; this.soothe = 0; this.gave = day; this.fuse = undefined; this.next = 400; }
   /** something disagreed with him: a gout of sparks and one fat smoke ring */

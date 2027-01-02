@@ -72,7 +72,10 @@ export const pondEdge = a => 25 + 4 * Math.sin(2 * a + 1) + 2.2 * Math.sin(3 * a
 /** three fresh waters: the oasis at the foot of the volcano, a lagoon in the marsh, the spring on the islet. Distance to the nearest bank, negative = in the water */
 export const LAGOON = put({ k: 1.45, turn: 1.9 }, 178, -108), OASIS = put({ k: 1, turn: 0 }, 108, 4), SPRING = { k: ISLET.pool.k, turn: ISLET.pool.turn, x: ISLET.x + ISLET.pool.dx, z: ISLET.z + ISLET.pool.dz };
 const bankOf = (q, x, z) => { const X = x - q.x, Z = z - q.z; return Math.hypot(X, Z) - q.k * pondEdge(Math.atan2(Z, X) + q.turn); };
-export const fresh = (x, z) => { const d = Math.min(bankOf(OASIS, x, z), bankOf(LAGOON, x, z)); return isleNear(x, z) ? Math.min(d, bankOf(SPRING, x, z)) : d; };
+/** water that springs up later: (x, z) gives the metres to its edge, below 0 in it, like fresh() */
+let sprung = null; export const well = f => { sprung = f; };
+export const fresh = (x, z) => sprung ? Math.min(still(x, z), sprung(x, z)) : still(x, z);
+const still = (x, z) => { const d = Math.min(bankOf(OASIS, x, z), bankOf(LAGOON, x, z)); return isleNear(x, z) ? Math.min(d, bankOf(SPRING, x, z)) : d; };
 
 // ---- the lie of the land -----------------------------------------------------
 /** places with a character of their own: centre and reach in metres */
@@ -149,7 +152,10 @@ function isletHeight(x, z, s, sea) {
   if (meshI && r < R - 2.01) return onMesh(meshI, r, R, a); if (io < 0) return isleLand(x, z, io);
   return Math.max(sea, isleBed(io, a - ISLET.a)) - .9 * ss(9, 24, Math.min(s, io)) * ss(72, 50, io);
 }
-export function height(x, z) {
+/** a hollow that is dug later: (x, z, height so far) gives the height from then on. Everybody's feet ask here */
+let dug = null; export const dig = f => { dug = f; };
+export const height = (x, z) => dug ? dug(x, z, undug(x, z)) : undug(x, z);
+export function undug(x, z) {
   if (mesh) { const r = Math.hypot(x, z), a = Math.atan2(z, x), R = shoreR(a); if (r < SUM) { const s = summit(x, z); return r < SUM - 4 ? s : s + (onMesh(mesh, r, R, a) - s) * ss(SUM - 4, SUM, r); } if (r < R - 2.01) return onMesh(mesh, r, R, a); }
   const s = main(x, z), inl = -s;
   if (s > 0) return isletHeight(x, z, s, bowl(x, z, Math.max(-7, -.055 * s)));
@@ -165,7 +171,7 @@ export function height(x, z) {
   { const q = Math.hypot(x - TEMPLE.x, z - TEMPLE.z); if (q < TEMPLE.r1) h += (TEMPLE.y - h) * ss(TEMPLE.r1, TEMPLE.r0, q); } // and for the temple, with sand blown against it
   const dn = share('dune', x, z); if (dn > 0) { const u = (x * .55 + z * .84) * .185 + noise(x * .03, z * .03) * 5; h += dn * ss(16, 50, inl) * (1.4 + 2.5 * (.5 + .5 * Math.sin(u + .55 * Math.sin(u))) * (.5 + noise(x * .02 + 9, z * .02))); }
   // fresh water lies flat, with a gentle bank
-  const d = fresh(x, z); if (d < 26) { const w = ss(2, 26, d), bank = POND_Y + .1 + Math.max(0, d) * .06; h = h * w + bank * (1 - w); if (d < 1.5) h = Math.min(h, POND_Y + .19 - ss(1.5, -9, d) * 1.35); }
+  const d = still(x, z); if (d < 26) { const w = ss(2, 26, d), bank = POND_Y + .1 + Math.max(0, d) * .06; h = h * w + bank * (1 - w); if (d < 1.5) h = Math.min(h, POND_Y + .19 - ss(1.5, -9, d) * 1.35); }
   return h;
 }
 
