@@ -37,6 +37,7 @@ import { borrowed, arrive } from './replay.js';
 import { Pace } from './pace.js';
 import { rate } from './rate.js';
 import { Lamp } from './lamp.js';
+import { finer } from './thick.js';
 import { grounded } from './footing.js';
 import { idle, rounds, rooted, dots, lightly, together } from './see.js';
 import { edges, fullButton, high } from './screen.js';
@@ -427,7 +428,7 @@ function step(dt) {
     else if (life.takes(H)) { if (H.task.k === 'own') hurdles(H, false); driveHorse(H, dt, ...life.drive(H, dt)); }
     else if (H.wild) { hurdles(H, false); if (H.calmed > 0) { H.graze = damp(H.graze, 0, 3, dt); driveHorse(H, dt, 0, null); } else if (playing) wildAI(H, dt, me, loud); else { H.graze = H.greet ? .55 : 1; driveHorse(H, dt, 0, null); } }
     else if (H.comeT > 0) { hurdles(H, false); comeAI(H, dt, me); } else { H.arrived = Math.max(0, (H.arrived || 0) - dt); const [w, dir] = H.arrived > 0 || !playing ? [0, null] : surv.bond.heel(H, dt) || surv.ranch.amble(H, dt); const eat = !(H.arrived > 0 || w || !H.turf) && wantsGrass(H); H.graze = damp(H.graze, eat ? 1 : 0, w ? 4 : 1.3, dt); if (H.graze > .7) H.fed = Math.min(1, H.fed + dt / 40); driveHorse(H, dt, w, dir); }
-    const cd = H.pos.distanceTo(camera.position), vis = cd < 20 || inView(H.pos); H.root.visible = vis; H.detail(cd < 60 && (H === horse && mode !== 'walk' || cd < (touch ? 7.5 : 11)), cd > (H.fine ? 3.4 : 3.1) * dots.k, (camera.position.x - H.pos.x) * Math.sin(H.yaw) + (camera.position.z - H.pos.z) * Math.cos(H.yaw) > -.4); { const held = surv ? surv.togs.dress(H, dt, vis) : !H.off; if (H.reins) H.reins.visible = vis && held; } if (vis && cd > 70 && H !== horse && (H.skip = !H.skip)) { H.root.position.copy(H.pos); continue; } if (vis || H === horse) { H.animate(dt, t, localWind(H)); if (H.snorted) { H.snorted = 0; if (cd < 15) sound.snort(); } if (H !== horse || mode !== 'ride' && mode !== 'drive') H.updateReins(null, null); } else { H.root.position.copy(H.pos); }
+    const cd = H.pos.distanceTo(camera.position), vis = cd < 20 || inView(H.pos), near_ = finer(H, cd); H.root.visible = vis; H.detail(cd < 60 && (H === horse && mode !== 'walk' || cd < near_), cd > (H.fine ? 3.4 : 3.1) * dots.k, (camera.position.x - H.pos.x) * Math.sin(H.yaw) + (camera.position.z - H.pos.z) * Math.cos(H.yaw) > -.4); { const held = surv ? surv.togs.dress(H, dt, vis) : !H.off; if (H.reins) H.reins.visible = vis && held; } if (vis && cd > 70 && H !== horse && (H.skip = !H.skip)) { H.root.position.copy(H.pos); continue; } if (vis || H === horse) { H.animate(dt, t, localWind(H)); if (H.snorted) { H.snorted = 0; if (cd < 15) sound.snort(); } if (H !== horse || mode !== 'ride' && mode !== 'drive') H.updateReins(null, null); } else { H.root.position.copy(H.pos); }
     if (!vis && H !== horse) H.motion.unseen(H, dt);
   }
   unjam(dt); updateRider(dt); if (mode === 'ride') horse.updateReins(...surv.hands.reins());

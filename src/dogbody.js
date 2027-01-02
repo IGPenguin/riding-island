@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { smooth as ss } from './island.js';
 import { tint } from './genes.js';
 import { furry } from './see.js';
-import { Skin, tube, normals, melt, skinMat, GLSL_STRAND, skinOf, almond, blob, rod, smin, pod, halves, seam, away, sideways, iron, fuse, dist } from './goatbody.js';
+import { Skin, tube, normals, melt, skinMat, inked, GLSL_STRAND, skinOf, almond, blob, rod, smin, pod, halves, seam, away, sideways, iron, fuse, dist } from './goatbody.js';
 const { sin, cos, abs, min, max, hypot, atan2, sqrt, floor, PI, sign, exp } = Math, lerp = THREE.MathUtils.lerp;
 /** joints in the pose the body is modelled in: [x, y, z, parent] */
 export const J = { body: [0, 0, 0], neck: [0, .478, .205, 'body'], nape: [0, .552, .300, 'neck'], head: [0, .606, .362, 'nape'], jaw: [0, .582, .380, 'head'], tongue: [0, .575, .446, 'jaw'], earL: [.034, .642, .358, 'head'], earR: [-.034, .642, .358, 'head'], tipL: [.043, .686, .356, 'earL'], tipR: [-.043, .686, .356, 'earR'], t0: [0, .502, -.322, 'body'], t1: [0, .484, -.388, 't0'], t2: [0, .458, -.455, 't1'], t3: [0, .432, -.522, 't2'] };
@@ -64,9 +64,9 @@ function sculpt(pup, lo, kind) {
   const cut = K.I.length; if (!lo) for (const s of [-1, 1]) for (const [y, f, u, o, l] of [[-.012, .0185, .10, .18, .046], [-.016, .0200, -.05, .02, .050], [-.021, .0180, -.22, .16, .042], [-.018, .0215, -.14, -.16, .044]]) { const [Y] = H(y, 0), X_ = f * sn, Z = skin(X_, Y) - .0005, q = hypot(.9, u, o), b = K.n, n = 4; for (let i = 0; i <= n; i++) { const t = i / n, r = .0005 * (1 - t * .9), k = l * t * (pup ? .7 : 1) / q; for (const e of [-1, 1]) K.v([s * (X_ + .9 * k), Y + u * k - .010 * t * t + e * r, Z + o * k], [s * .2, .6, .8], [0, t], [0, 0, 0], [TOOTH, 0, 0, .30], ['head']); } for (let i = 0; i < n; i++) { const a = b + i * 2; K.I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3, a, a + 2, a + 1, a + 2, a + 3, a + 1); } }
   return { K, cut };
 }
-const LAY = [1, 2, 5, 9, 13], CACHE = {};
+const LAY = [1, 2, 3, 5, 7], CACHE = {};
 export function body(pup, level, kind = 0) {
-  const lo = level ? 0 : 1, key = (pup ? 'p' : 'a') + kind + level; if (CACHE[key]) return CACHE[key]; const raw = CACHE[(pup ? 'p' : 'a') + kind + 'raw' + lo] ??= (() => { const { K, cut } = sculpt(pup, lo, kind), f = (a, n, T = Float32Array) => new THREE.BufferAttribute(new T(a), n); return { a: { position: f(K.P, 3), normal: f(K.N, 3), uv: f(K.U, 2), comb: f(K.C, 3), kind: f(K.K, 4), skinIndex: f(K.B, 4, Uint8Array), skinWeight: f(K.W, 4) }, i: new THREE.BufferAttribute(new Uint16Array(K.I), 1), far: new THREE.BufferAttribute(new Uint16Array(K.I.slice(0, cut)), 1) }; })();
+  const lo = level ? 0 : 1, key = (pup ? 'p' : 'a') + kind + level; if (CACHE[key]) return CACHE[key]; const raw = CACHE[(pup ? 'p' : 'a') + kind + 'raw' + lo] ??= (() => { const { K, cut } = sculpt(pup, lo, kind), f = (a, n, T = Float32Array) => new THREE.BufferAttribute(new T(a), n); return { a: { position: f(K.P, 3), normal: f(K.N, 3), uv: f(K.U, 2), comb: f(K.C, 3), kind: f(K.K, 4), skinIndex: f(K.B, 4, Uint8Array), skinWeight: f(K.W, 4), ...inked(K.P) }, i: new THREE.BufferAttribute(new Uint16Array(K.I), 1), far: new THREE.BufferAttribute(new Uint16Array(K.I.slice(0, cut)), 1) }; })();
   const g = new THREE.InstancedBufferGeometry(); for (const k in raw.a) g.setAttribute(k, raw.a[k]); furry(g, (level > 2 ? raw.i : raw.far).array, level); const n = LAY[level]; g.setAttribute('lay', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: n }, (_, i) => n > 1 ? i / (n - 1) : 0)), 1)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .4, 0), 1.0); g.boundingBox = new THREE.Box3(new THREE.Vector3(-.8, 0, -.8), new THREE.Vector3(.8, 1, .8)); return CACHE[key] = g;
 }
 /** uK: its own number, patches, how much white, the mask. uP: saddle, pale underside, brindle, patches' size */

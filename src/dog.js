@@ -3,6 +3,7 @@
 import { male } from './males.js';
 import * as THREE from 'three';
 import { dots } from './see.js';
+import { thick, YOUNG } from './thick.js';
 import { J, LEG, NAMES, body, mat, dress, shape } from './dogbody.js';
 import { smooth as ss } from './island.js';
 import { height, offshore, fresh } from './deck.js';
@@ -22,7 +23,7 @@ export class Dog {
   }
   /** the full body as it was modelled, and how thick its fur is: for what it wears */
   modelled() { return body(this.pup, 4, shape(this.g)); } fluff() { return .95 * (this.g.l === undefined ? 1.05 : .62 + 1.03 * this.g.l); }
-  lod(d) { d /= Math.max(.75, dots.k); const l = d < 2.8 ? 4 : d < 5.5 ? 3 : d < 11 ? 2 : d < 20 ? 1 : 0; if (l !== this.level) { this.level = l; this.mesh.geometry = body(this.pup, l, shape(this.g)); } const n = d < 22; if (n !== this.near) { this.near = n; this.mesh.castShadow = n; } }
+  lod(d) { d /= Math.max(.75, dots.k); const f = thick(this, this.pup ? d * YOUNG : d), l = f < 2.8 ? 4 : f < 5.5 ? 3 : f < 11 ? 2 : f < 20 ? 1 : 0; if (l !== this.level) { this.level = l; this.mesh.geometry = body(this.pup, l, shape(this.g)); } const n = d < 22; if (n !== this.near) { this.near = n; this.mesh.castShadow = n; } }
   /** n barks, one after the other; the sound comes with each */
   bark(n = 1, on) { this.bkN = n; this.bk = .24; this.onBark = on; on?.(); }
   bone(k, o = new V()) { return this.B[k].getWorldPosition(o); }

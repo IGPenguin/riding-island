@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { smooth as ss } from './island.js';
 import { tint } from './genes.js';
 import { furry } from './see.js';
-import { Skin, tube, normals, melt, skinMat, GLSL_STRAND, almond, blob, rod, smin, pod, halves, seam, away, sideways, fuse, dist } from './goatbody.js';
+import { Skin, tube, normals, melt, skinMat, inked, GLSL_STRAND, almond, blob, rod, smin, pod, halves, seam, away, sideways, fuse, dist } from './goatbody.js';
 const { sin, cos, abs, min, max, hypot, atan2, floor, PI, sign, exp } = Math, lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp;
 /** the head is modelled looking down a little: the poll, and by how much */
 const HY = .700, HZ = .552, TILT = .50, CT = cos(TILT), ST = sin(TILT), H = (h, f, k = 1) => [HY + h * CT - f * k * ST, HZ + h * ST + f * k * CT];
@@ -57,7 +57,7 @@ function sculpt(kind, lo) {
 }
 const LAY = [1, 1, 2, 3, 5], CACHE = {};
 export function body(kind, level) {
-  const lo = level ? 0 : 1, key = kind + level; if (CACHE[key]) return CACHE[key]; const raw = CACHE[kind + 'raw' + lo] ??= (() => { const { K, cut } = sculpt(kind, lo), f = (a, n, T = Float32Array) => new THREE.BufferAttribute(new T(a), n); return { a: { position: f(K.P, 3), normal: f(K.N, 3), uv: f(K.U, 2), comb: f(K.C, 3), kind: f(K.K, 4), skinIndex: f(K.B, 4, Uint8Array), skinWeight: f(K.W, 4) }, I: new Uint16Array(kind === 'k' ? K.I.slice(0, cut) : K.I) }; })();
+  const lo = level ? 0 : 1, key = kind + level; if (CACHE[key]) return CACHE[key]; const raw = CACHE[kind + 'raw' + lo] ??= (() => { const { K, cut } = sculpt(kind, lo), f = (a, n, T = Float32Array) => new THREE.BufferAttribute(new T(a), n); return { a: { position: f(K.P, 3), normal: f(K.N, 3), uv: f(K.U, 2), comb: f(K.C, 3), kind: f(K.K, 4), skinIndex: f(K.B, 4, Uint8Array), skinWeight: f(K.W, 4), ...inked(K.P) }, I: new Uint16Array(kind === 'k' ? K.I.slice(0, cut) : K.I) }; })();
   const g = new THREE.InstancedBufferGeometry(); for (const k in raw.a) g.setAttribute(k, raw.a[k]); furry(g, raw.I, level); const n = LAY[level]; g.setAttribute('lay', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: n }, (_, i) => n > 1 ? i / (n - 1) : 0)), 1)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .5, 0), 1.2); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 1.3, 1)); return CACHE[key] = g;
 }
 /** uK: its own number, pattern (1 patches, 2 white along back and belly, 3 brindle), how much, how much white in the face. uP: dark points, pale ring round the nose, pale belly, pink nose */

@@ -108,9 +108,9 @@ function sculpt(kind, lo) {
   return { K, cut };
 }
 // ---- shared geometry: kind (doe, buck, kid) x detail x horned. Layers of coat are instances of the same body
-const LAY = [1, 2, 4, 7, 12], CACHE = {};
+const LAY = [1, 2, 3, 5, 8], CACHE = {};
 export function body(kind, level, horned) {
-  const lo = level ? 0 : 1, key = kind + level + (horned ? 'h' : ''); if (CACHE[key]) return CACHE[key]; const raw = CACHE[kind + 'raw' + lo] ??= (() => { const { K, cut } = sculpt(kind, lo), f = (a, n, T = Float32Array) => new THREE.BufferAttribute(new T(a), n); return { cut, all: K.I.length, a: { position: f(K.P, 3), normal: f(K.N, 3), uv: f(K.U, 2), comb: f(K.C, 3), kind: f(K.K, 4), skinIndex: f(K.B, 4, Uint8Array), skinWeight: f(K.W, 4) }, i: new THREE.BufferAttribute(new Uint16Array(K.I), 1) }; })();
+  const lo = level ? 0 : 1, key = kind + level + (horned ? 'h' : ''); if (CACHE[key]) return CACHE[key]; const raw = CACHE[kind + 'raw' + lo] ??= (() => { const { K, cut } = sculpt(kind, lo), f = (a, n, T = Float32Array) => new THREE.BufferAttribute(new T(a), n); return { cut, all: K.I.length, a: { position: f(K.P, 3), normal: f(K.N, 3), uv: f(K.U, 2), comb: f(K.C, 3), kind: f(K.K, 4), skinIndex: f(K.B, 4, Uint8Array), skinWeight: f(K.W, 4), ...inked(K.P) }, i: new THREE.BufferAttribute(new Uint16Array(K.I), 1) }; })();
   const g = new THREE.InstancedBufferGeometry(); for (const k in raw.a) g.setAttribute(k, raw.a[k]); furry(g, raw.i.array.slice(0, horned ? raw.all : raw.cut), level); const n = LAY[level]; g.setAttribute('lay', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: n }, (_, i) => n > 1 ? i / (n - 1) : 0)), 1)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .5, 0), 1.2); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 1.3, 1)); return CACHE[key] = g;
 }
 /** red: single hairs, longer than wide and tapering. green: locks. blue: soft noise. It repeats without a seam */
@@ -131,7 +131,7 @@ let FINE = null; function fineTex() {
 /** which part of a hair layer is there: soft at the edge (alpha to coverage), so that hairs are lines and not steps */
 export const GLSL_STRAND = `float hgt=st*(.78+.44*hr.g),hw_=max(fwidth(hgt)*.9,.03);if(vH>0.&&vT<4.5){if(vK.y<.0006)discard;furA=clamp((hgt-vH*THIN)/hw_+.5,0.,1.);if(furA<.08)discard;}`;
 const VERT = `
-float lift=lay*kind.y*uFur.x;vH=lay;vK=kind;vT=kind.x;vU=uv;vG=position;vN0=normal;vInk=gv3(position*5.5+uK.x)*.095+gv3(position*14.+uK.x*2.+9.)*.048+gv3(position*33.+uK.x*3.)*.018;
+float lift=lay*kind.y*uFur.x;vH=lay;vK=kind;vT=kind.x;vU=uv;vG=position;vN0=normal;vInk=(inkA.xyz*cos(uK.x)+inkB.xyz*sin(uK.x))*.0805;
 if(vT==4.){transformed-=comb*(1.-clamp(uFur.y,.25,1.6));vG=position-comb;}
 else{transformed+=normal*lift*(.62-.10*lay)+comb*uFur.x*lay*lay*.95;if(vT==0.)transformed.x+=sign(position.x)*uFur.z*smoothstep(.36,.5,position.y)*(1.-smoothstep(.10,.30,abs(position.z+.05)));}`;
 const FRAG = `
@@ -165,7 +165,18 @@ diffuseColor.rgb=col*vK.w;`;
 const SHEEN = `\n#if NUM_DIR_LIGHTS > 0\nif(vT<4.5&&dot(vTan,vTan)>1e-9){vec3 T=normalize(vTan),Hh=normalize(directionalLights[0].direction+normalize(vViewPosition));float th=dot(T,Hh)+(hr.a-.5)*.34+(hr.g-.5)*.20,sh=pow(max(0.,1.-th*th),16.);outgoingLight+=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.03))*sh*(.020+.018*vH)*(1.-bare);}\n#endif\n`;
 /** one skin program for all goats; every goat has its own colours */
 /** vInk: how far the coat's pattern has run at this point, like ink on wet paper. Every animal has its own (uK.x); worked out per corner, which costs next to nothing */
-const INK = `uniform vec4 uK;varying vec3 vInk;vec3 gh3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx)-.5;}vec3 gv3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(gh3(i),gh3(i+vec3(1,0,0)),f.x),mix(gh3(i+vec3(0,1,0)),gh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(gh3(i+vec3(0,0,1)),gh3(i+vec3(1,0,1)),f.x),mix(gh3(i+vec3(0,1,1)),gh3(i+1.),f.x),f.y),f.z);}`;
+/** how far markings stray from their line: two fields worked out once a body, which every animal blends in its own way */
+const STRAY = .0805, INK = 'attribute vec4 inkA,inkB;uniform vec4 uK;varying vec3 vInk;';
+export function inked(P) {
+  const n = P.length / 3, A = new Int8Array(n * 4), B = new Int8Array(n * 4), v = [0, 0, 0], f = x => x - floor(x), C = new Float32Array(24);
+  const add = (x, y, z, k) => {
+    const X = floor(x), Y = floor(y), Z = floor(z), e = [x - X, y - Y, z - Z].map(q => q * q * (3 - 2 * q));
+    for (let c = 0; c < 8; c++) { let a = f((X + (c & 1)) * .1031), b = f((Y + (c >> 1 & 1)) * .1030), d = f((Z + (c >> 2)) * .0973); const q = a * (b + 33.33) + b * (a + 33.33) + d * (d + 33.33); a += q; b += q; d += q; C[c * 3] = f((a + b) * d); C[c * 3 + 1] = f((a + b) * b); C[c * 3 + 2] = f((b + a) * a); }
+    for (let i = 0; i < 3; i++) { const l = (p, q, t) => p + (q - p) * t, g = c => l(C[c * 3 + i], C[c * 3 + 3 + i], e[0]); v[i] += (l(l(g(0), g(2), e[1]), l(g(4), g(6), e[1]), e[2]) - .5) * k; }
+  };
+  for (let i = 0; i < n; i++) for (const [T, o] of [[A, 7], [B, 61]]) { v.fill(0); const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (const [s, k] of [[5.5, .095], [14, .048], [33, .018]]) add(x * s + o, y * s + o, z * s + o, k); for (let c = 0; c < 3; c++) T[i * 4 + c] = Math.round(v[c] / STRAY * 127); }
+  return { inkA: new THREE.BufferAttribute(A, 4, true), inkB: new THREE.BufferAttribute(B, 4, true) };
+}
 export function skinMat(frag = FRAG, key = 'goat3', fine = true) {
   const u = { uHair: { value: fine ? fineTex() : hairTex() }, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uC: { value: new THREE.Color() }, uD: { value: new THREE.Color() }, uS: { value: new THREE.Color() }, uE: { value: new THREE.Color() }, uW: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: new THREE.Vector4() }, uP: { value: new THREE.Vector4() }, uFur: { value: new THREE.Vector4(1, 1, 0, 0) }, uFur2: { value: 0 } }, m = new THREE.MeshStandardMaterial({ roughness: .92, alphaToCoverage: fine }); m.userData.u = u; m.onBeforeCompile = s => { lamp(s); Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float lay;attribute vec3 comb;attribute vec4 kind;uniform vec4 uFur;varying vec3 vG,vN0,vCo;varying vec4 vK;varying vec2 vU;varying float vH;flat varying float vT;' + INK + (fine ? 'varying vec3 vTan;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvCo=comb;' + VERT);

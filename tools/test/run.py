@@ -65,7 +65,7 @@ PATHS = [
     (src('ridingwhip buckoff horse gait mane hair mouth hoof nature life trust bond rides herdlife moments flow sense way genes footing agility kick zebra family eyes') + ' assets/horse*', 'horse'),
     (src('care tack stirrups saddles saddleloot layers barding finery trophies togs rugs horsemenu horsebook body ails healer legwork salt potions greens') + ' tools/test/layers.js', 'care'),
     (src('ground school roundpen whip haul hitch leads cart cartshape driver aboard deck'), 'lessons'),
-    (src('animals goat* ox* plains cattle mice ranch bonk'), 'herds'),
+    (src('thick'), 'animals herds'), (src('animals goat* ox* plains cattle mice ranch bonk'), 'herds'),
     (src('dog* cat catbody cats hen* coop knack pals playmates raiders bandana smalls smallgame tiny snake birds flocks parrot wildlife tricks nudge macaw'), 'animals'),
     (src('yards yardwood chest trough carry kennel shed'), 'camp'), (src('aviary'), 'camp animals'), (src('lookout trek'), 'raids animals'), (src('indoors'), 'care camp'), (src('males'), 'care animals'), (src('muck topple firstsight'), 'care'), (src('plan built'), 'camp ui'), (src('hearth'), 'camp'), (src('camp landcamp tent stable* bucket cook roast farm wildfood herbs forage flint timber roots yard sticks drink fishing roofs lights craft shack'), 'camp'),
     (src('islet isle*'), 'islet'),

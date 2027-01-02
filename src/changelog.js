@@ -1,6 +1,13 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.46.0', '2 Jan 2027', 'IGPenguin', 'Room for the whole herd', [
+    'A yard full of horses, dogs, goats and oxen runs smoothly on a phone, and may look a little sharper',
+    'Whoever stands nearest has the thickest coat. The others share what is left, and the young ones need the least',
+    'Patches and markings have slightly different edges than yesterday. Same animals, same colours',
+    'Horses and saddles further off are drawn more simply. I looked for the difference and didn’t find it',
+    'The changelog opens with the latest few. The older ones come when asked',
+  ]],
   ['v0.45.0', '2 Jan 2027', 'IGPenguin', 'No two alike', [
     'Every zebra has its own stripes: how many, how broad, and where they fork. The mane goes along with them',
     'Horses, goats, oxen, dogs, cats and hens each have a shade of their own, for life. Dapples and dark legs differ from horse to horse, the white on dogs and cats a little too',
@@ -417,14 +424,15 @@ export function initChangelog() {
   if (!bar || !modal || !list) return;
   const latest = CHANGES[0];
   if (latest) bar.querySelector('span').textContent = latest[3];
-  let built = false;
+  let shown = 0; const PAGE = 8, older = document.createElement('button'); older.type = 'button'; older.className = 'more'; older.textContent = 'Older';
+  const more = () => {
+    older.insertAdjacentHTML('beforebegin', CHANGES.slice(shown, shown + PAGE).map(([ver, date, who, title, items]) =>
+      `<section class="ch-rel"><h3><b>${esc(ver)}</b><small>${esc(date)} · by ${esc(who)}</small></h3><p class="ch-sum">${esc(title)}</p><ul>${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>`
+    ).join('')); shown += PAGE; older.hidden = shown >= CHANGES.length;
+  };
+  older.onclick = more;
   const open = () => {
-    if (!built) {
-      built = true;
-      list.innerHTML = CHANGES.map(([ver, date, who, title, items]) =>
-        `<section class="ch-rel"><h3><b>${esc(ver)}</b><small>${esc(date)} · by ${esc(who)}</small></h3><p class="ch-sum">${esc(title)}</p><ul>${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>`
-      ).join('');
-    }
+    if (!shown) { list.append(older); more(); }
     modal.hidden = false;
   };
   const close = () => { modal.hidden = true; };

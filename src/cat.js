@@ -3,6 +3,7 @@
 import { male } from './males.js';
 import * as THREE from 'three';
 import { dots } from './see.js';
+import { thick, YOUNG } from './thick.js';
 import { J, LEG, NAMES, body, mat, dress } from './catbody.js';
 import { smooth as ss } from './island.js';
 import { height, offshore, fresh } from './deck.js';
@@ -21,7 +22,7 @@ export class Cat {
     this.age = age; const kit = age < 2, kind = this.kind = this.g.k | 0; this.size = SIZE[min(3, age)] * [1, 1.27, 1.03, 1.20][kind] * (this.sex === 'm' ? 1.05 : .96) * (.96 + .08 * fr(this.id * .618)); this.root.scale.setScalar(this.size); if (this.mesh && this.kit === kit) return; this.kit = kit; dress(this.mat, this.g, this.id, kit); if (this.mesh) { this.root.remove(this.mesh); this.mesh.skeleton.dispose(); }
     body(kit, 1, kind); /* the detailed body too, while the game loads or the night is dark: near her it would be a stutter */ const mesh = this.mesh = new THREE.SkinnedMesh(body(kit, this.level, kind), this.mat); mesh.onBeforeShadow = (r, o, c, sc, geo) => { this.lay = geo.instanceCount; geo.instanceCount = 1; geo.setDrawRange(...geo.userData.dark); }; mesh.onAfterShadow = (r, o, c, sc, geo) => { geo.instanceCount = this.lay; geo.setDrawRange(0, geo.userData.main); }; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; const B = this.B = {}, list = NAMES.map(k => { const b = B[k] = new THREE.Bone(), [x, y, z, up] = J[k]; b.position.set(x, y, z); if (up) { const q = J[up]; b.position.sub(P.set(q[0], q[1], q[2])); B[up].add(b); } return b; }); mesh.add(B.body); mesh.bind(new THREE.Skeleton(list, NAMES.map(k => new THREE.Matrix4().makeTranslation(-J[k][0], -J[k][1], -J[k][2]))), new THREE.Matrix4()); this.root.add(mesh); male(this, 'cat', mesh, !kit); B.head.scale.setScalar(kit ? 1.62 : 1.27); if (kit) B.body.scale.set(1, 1, .90); if (kind === 2) { B.nape.position.y -= .016; B.head.position.y -= .010; B.head.position.z -= .012; } /* a manul has no neck to speak of */ this.fresh = true;
   }
-  lod(d) { d /= Math.max(.75, dots.k); const l = d < 2.2 ? 4 : d < 4.5 ? 3 : d < 9 ? 2 : d < 17 ? 1 : 0; if (l !== this.level) { this.level = l; this.mesh.geometry = body(this.kit, l, this.kind); } const n = d < 20; if (n !== this.near) { this.near = n; this.mesh.castShadow = n; } }
+  lod(d) { d /= Math.max(.75, dots.k); const f = thick(this, this.kit ? d * YOUNG : d), l = f < 2.2 ? 4 : f < 4.5 ? 3 : f < 9 ? 2 : f < 17 ? 1 : 0; if (l !== this.level) { this.level = l; this.mesh.geometry = body(this.kit, l, this.kind); } const n = d < 20; if (n !== this.near) { this.near = n; this.mesh.castShadow = n; } }
   bone(k, o = new V()) { return this.B[k].getWorldPosition(o); }
   mouth(o = new V()) { this.B.head.updateWorldMatrix(true, false); return o.set(0, -.035, .094).applyMatrix4(this.B.head.matrixWorld); }
   ground(x, z) { return this.on ? this.on.y : height(x, z); }

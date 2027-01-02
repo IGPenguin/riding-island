@@ -3,6 +3,7 @@
 import { male } from './males.js';
 import * as THREE from 'three';
 import { dots } from './see.js';
+import { thick, YOUNG } from './thick.js';
 import { J, LEG, NAMES, FOOT_ as FOOT, body, skinMat, dress } from './goatbody.js';
 import { smooth as ss, sky } from './island.js';
 import { height, offshore, fresh } from './deck.js';
@@ -22,7 +23,7 @@ export class Goat {
   /** the full body as it was modelled, and how thick its fur is: for what it wears */
   modelled() { return this.rig.body(this.kind, 4, this.horned); } fluff() { return this.fur.uFur.value.x; }
   /** how much of the coat is drawn: d = metres from the camera */
-  lod(d) { d /= Math.max(.75, dots.k); const N = this.rig.near, l = d < N[0] ? 4 : d < N[1] ? 3 : d < N[2] ? 2 : d < N[3] ? 1 : 0; if (l !== this.level) { this.level = l; this.mesh.geometry = this.rig.body(this.kind, l, this.horned); } }
+  lod(d) { d = thick(this, (this.kind === 'k' ? d * YOUNG : d) / Math.max(.75, dots.k)); const N = this.rig.near, l = d < N[0] ? 4 : d < N[1] ? 3 : d < N[2] ? 2 : d < N[3] ? 1 : 0; if (l !== this.level) { this.level = l; this.mesh.geometry = this.rig.body(this.kind, l, this.horned); } }
   /** something to do while there is nothing to do */
   habit(d) { const r = rnd(), night = sky.uNight.value > .5; this.actT = 5 + rnd() * 11; if (r < (night ? .75 : .26) && d > 3.5 && !this.lieW) { this.lieW = 1; this.act = null; this.side = rnd() < .5 ? -1 : 1; this.nap = night || rnd() < .3 ? 1 : 0; this.wait = max(this.wait, 22 + rnd() * (night ? 90 : 35)); } else if (this.lieW) this.nap = rnd() < (night ? .8 : .3) ? 1 : 0; else if (r < .62) this.act = { k: 'scratch', t: 0, len: 1.7 + rnd() * 1.3, s: rnd() < .5 ? -1 : 1 }; else if (r < .85) this.act = { k: 'shake', t: 0, len: .95, s: 1 }; else this.act = { k: 'tilt', t: 0, len: 1.6 + rnd(), s: rnd() < .5 ? -1 : 1 }; }
   bleat(sound, k) { this.bl = .85; sound.bleat(this.kid, k); }
