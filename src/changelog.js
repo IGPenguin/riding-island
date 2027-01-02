@@ -1,6 +1,14 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.50.0', '2 Jan 2027', 'IGPenguin', 'Small habits', [
+    'On cool evenings a cat that knows me climbs onto the back of a calm horse and sleeps there, and the horse holds very still',
+    'Waiting takes practice: after the first lesson a horse stands for a minute or two, then longer each time, later also when the others leave or something bangs. Horses that could wait already still do',
+    'New dogs learn Stay and guard, and Follow, with three bites each. Until then they turn round and go home when I go far. Dogs I already had know both',
+    'Hens scratch old heaps apart and find their breakfast in them, and a bed close by gets the rest',
+    'A zorse has half the stubbornness of a zebra, a little more speed than a horse, and a short bristly mane',
+    'The pirates have never seen a zorse, and offer more for it than for any horse. I can still say no',
+  ]],
   ['v0.49.0', '2 Jan 2027', 'IGPenguin', 'Two horses out, and the flies', [
     'A second horse that knows me comes along without a rope: gallops when we gallop, stands when we stand, grazes when we rest. It can be told to wait at home',
     'The better two horses know each other, the closer they stay, and that grows with every ride. A friend alongside makes a nervous horse braver',

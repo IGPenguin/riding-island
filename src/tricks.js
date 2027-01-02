@@ -13,7 +13,9 @@ export const TRICKS = {
   sit: ['Sit', 3, 'sits. Like a dog. I had to sit down too.'], dance: ['Dance', 3, 'trots on the spot, for the fun of it.'], tall: ['Stand tall', 4, 'stands up and stays up, and looks at the view.'], dead: ['Play dead', 4, 'drops dead when I say so. Very sad. Very good.'], hug: ['Hug', 3, 'puts that whole heavy head on me, and stays.'],
 };
 /** the first two things any horse learns, and no hearts are needed for them. They are asked for, not shown off */
-export const FIRST = { wait: ['Wait', 1, 'stays where I leave it. Even when I walk off.'], heel: ['Follow', 1, 'walks with me now, and nobody holds a rope.'] };
+export const FIRST = { wait: ['Wait', 1, 'stays where I leave it. For a minute or two. It’s a start.'], heel: ['Follow', 1, 'walks with me now, and nobody holds a rope.'] };
+/** what a dog has to be told before it does as it is asked. Those that have been with her for long know it */
+export const ORDERS = { guard: ['Stay and guard', 1, 'stays, and looks after everything in sight.'], heel: ['Follow', 1, 'comes along now, however far.'] };
 export const DOG = {
   sit: ['Sit', 1, 'sits. On purpose, this time.'], paw: ['Shake', 1, 'shakes hands. Firmly.'], down: ['Lie down', 1, 'lies down when I ask. Mostly.'], speak: ['Speak', 1, 'has a lot to say, and says it.'], spin: ['Spin', 1, 'turns round once and waits for the applause.'],
   roll: ['Roll over', 2, 'rolls right over. Half the grass comes along.'], beg: ['Sit up', 2, 'sits up like a small gentleman.'], dead: ['Play dead', 3, 'drops dead, with one eye open.'], dance: ['Two legs', 3, 'dances on two legs. I lead.'],
@@ -29,6 +31,7 @@ ARROW.five = ARROW.paw; ARROW.flop = ARROW.roll; ARROW.up = ARROW.beg;
 const WORD = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'], TREAT = ['apple', 'berry', 'blueberry', 'carrot', 'corn', 'banana', 'coconut', 'cooked', 'meat', 'fish', 'crab'];
 /** has it got this one? lessons are stored in thirds, so that whatever an old save knows stays known */
 export const sure = (X, id) => (X?.tl?.[id] || 0) > 2.99;
+export const obeys = (D, k) => !D.green || sure(D, k);
 export class Tricks {
   constructor(s) { this.s = s; this.live = new Set(); this.t = 0; this.quiet = 0; }
   get c() { return this.s.c; }
@@ -54,17 +57,17 @@ export class Tricks {
     const s = this.s, c = this.c, T = TRICKS[id] || FIRST[id]; s.touchHorse?.(H); if (H.act?.k === 'trick' || H.rearT >= 0) return; if (H.jel > .5) return c.note(`${H.name} pretends not to hear me.`, 2400); const known = sure(H, id); let got = false;
     if (!known) { if (this.full(H)) return c.note(this.say(H), 2800); if (H.fed > SATED) return c.note(`${H.name} has just eaten. No hunger, no lesson.`, 2800); const f = s.care.bait(H); if (!f) return c.note(`Not without something to eat, says ${H.name}.`, 2600); s.items[f]--; H.fed = min(1, H.fed + .02); c.sound.munch(); const first = !H.tl?.[id]; got = this.lesson(H, id, T); if (first && R() < .55) { H.motion.do(['no', 'yawn', 'shake'][(R() * 3) | 0]); return c.note([`Close. That was something else, ${H.name}.`, `${H.name} ate it and thought about it.`, 'Very nice. Not what I asked for.'][(R() * 3) | 0], 2600); } }
     if (FIRST[id]) { if (H.act) s.nature.end(H); s.nature.give(H, id === 'wait' ? { k: 'stay', T: got ? 20 : 3 + 4 * H.tl[id], still: 1 } : { k: 'heel', T: got ? 60 : 6 + 5 * H.tl[id] }); } else s.nature.give(H, { k: 'trick', n: id, T: 30 }); if (!got) return s.nature.kind(H, .2);
-    setTimeout(() => { s.hearts(H); c.sound.tada(false); c.note(`${H.name} ${T[2]}`, 3600); s.bond.add(H, 4, 'trick'); s.hbook.write(H, `Learned something: ${T[0].toLowerCase()}.`); s.log('trick', H.name); s.deeds.hit('trick'); if (Object.keys(TRICKS).filter(k => sure(H, k)).length > 5) s.deeds.hit('circus'); if (s.care.H) s.care.draw(); if (!s.flags.called && !this.told) { this.told = 1; setTimeout(() => c.note(c.K('Hold H to ask for it from anywhere.', 'Hold D-pad up to ask for it from anywhere.', 'The Tricks button asks for it from anywhere.'), 5200), 3900); } }, 1700);
+    if (id === 'wait') H.wp = 0; setTimeout(() => { s.hearts(H); c.sound.tada(false); c.note(`${H.name} ${T[2]}`, 3600); s.bond.add(H, 4, 'trick'); s.hbook.write(H, `Learned something: ${T[0].toLowerCase()}.`); s.log('trick', H.name); s.deeds.hit('trick'); if (Object.keys(TRICKS).filter(k => sure(H, k)).length > 5) s.deeds.hit('circus'); if (s.care.H) s.care.draw(); if (!s.flags.called && !this.told) { this.told = 1; setTimeout(() => c.note(c.K('Hold H to ask for it from anywhere.', 'Hold D-pad up to ask for it from anywhere.', 'The Tricks button asks for it from anywhere.'), 5200), 3900); } }, 1700);
   }
   /** what a dog or a cat works for: whatever there is most of */
   bite(X) { const s = this.s, L = this.list(X) === CAT ? ['fish', 'meat', 'cooked', 'crab'] : TREAT; return L.filter(k => s.items[k] > 0).sort((a, b) => s.items[b] - s.items[a])[0]; }
   /** the same for a dog or a cat */
   pal(D, id) {
     if (D.ride) return D.ride.of.down(D.ride);
-    const s = this.s, c = this.c, L = this.list(D), T = L[id], cat = L === CAT, G = cat ? s.cats : s.dogs; if (!T || D.trick || D.st === 'held' || D.st === 'fight') return; if (D.sulk > 0) return c.note(`${D.name} isn’t listening. Not to me.`, 2400); const known = sure(D, id); let got = false;
+    const s = this.s, c = this.c, L = this.list(D), T = L[id] || L === DOG && ORDERS[id], cat = L === CAT, G = cat ? s.cats : s.dogs; if (!T || D.trick || D.st === 'held' || D.st === 'fight') return; if (D.sulk > 0) return c.note(`${D.name} isn’t listening. Not to me.`, 2400); const known = sure(D, id); let got = false;
     if (!known) { if (this.full(D)) return c.note(this.say(D), 2800); const f = this.bite(D); if (!f) return c.note(cat ? 'Not without fish, or meat.' : `${D.name} looks at my empty hands.`, 2600); s.items[f]--; D.fed = min(1, D.fed + .12); c.sound.munch(); const first = !D.tl?.[id]; got = this.lesson(D, id, T); if (first && R() < (cat ? .7 : .4)) { if (cat) { D.slow = 0; D.lashW = 1; } else { D.tilt_ = 1.6; G.woof(D, 1); } return c.note(cat ? [`${D.name} ate the fish. That was all that happened.`, `${D.name} looked at my finger.`][(R() * 2) | 0] : [`${D.name} did everything else first.`, `Nearly. That was the other one, ${D.name}.`][(R() * 2) | 0], 2600); } }
     else if (cat && R() < [.30, .22, .5, .12][D.g.k | 0]) { D.slow = 0; D.at = null; D.idle = 1.4; return c.note([`${D.name} heard me. That’s all I’ll get.`, 'Not now, apparently.', `${D.name} has decided to look at the sea.`][(R() * 3) | 0], 2400); }
-    this.ask(D, id); if (!got) return; setTimeout(() => { G.hearts(D, 8); c.sound.tada(false); this.note(`${D.name} ${T[2]}`, 3600); D.happy = max(D.happy || 0, 90); D.love++; s.log('trick', D.name); s.deeds.hit('paw'); if (s.care.P) s.care.draw(); s.save(); }, 2200);
+    if (ORDERS[id]) { this.ask(D, 'sit'); if (got && s.care.P) s.care.draw(); } else this.ask(D, id); if (!got) return; setTimeout(() => { G.hearts(D, 8); c.sound.tada(false); this.note(`${D.name} ${T[2]}`, 3600); D.happy = max(D.happy || 0, 90); D.love++; s.log('trick', D.name); s.deeds.hit('paw'); if (s.care.P) s.care.draw(); s.save(); }, 2200);
   }
   ask(D, id) { const s = this.s; if (s.knack.end && D.job) s.knack.end(D); D.trick = { n: id, t: 0, p: 0, w: 0 }; D.st = 'trick'; D.do = {}; D.goal = null; D.nap = 0; D.hunt = null; D.spot = null; D.at = null; }
   // ---- horses ----

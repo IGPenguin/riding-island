@@ -477,8 +477,8 @@ export class HorseMenu {
     if (slot === 'mane') {
       const stub = hr.ml < .72;
       return MANES.map(([t, d], i) => {
-        const sel = hr.m === i, lock = i === 1 && stub || H.g.Z === 'ZZ' && i !== 3;
-        return this.row(ic(I['m' + i]), t, i === 1 && stub ? 'Too short to plait. It grows.' : H.g.Z === 'ZZ' && i !== 3 ? 'A zebra’s mane does what it likes.' : sel ? 'Like this now.' : d, sel, lock, () => {
+        const sel = hr.m === i, lock = i === 1 && stub || H.g.Z?.[0] === 'Z' && i !== 3;
+        return this.row(ic(I['m' + i]), t, i === 1 && stub ? 'Too short to plait. It grows.' : H.g.Z?.[0] === 'Z' && i !== 3 ? 'Stripes, and a mane that does what it likes.' : sel ? 'Like this now.' : d, sel, lock, () => {
           if (i === 1 && stub) return c.note('Too short to plait. It grows a little every hour.', 2600);
           s.care.dress(H, { m: i }); setTimeout(() => this.on && this.draw(), 700);
         });

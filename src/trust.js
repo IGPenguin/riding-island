@@ -2,7 +2,7 @@
 // it lends her one after the other: for time spent together, and for practice. And when it says no, it says why.
 import { level } from './bond.js';
 import { skill, SKILL } from './school.js';
-import { ZEBRA, SAYS, isZebra, stubborn } from './zebra.js';
+import { ZEBRA, SAYS, isZebra, STIFF, stubborn } from './zebra.js';
 const { min, max, sin, abs, hypot } = Math, rnd = Math.random, pick = l => l[(rnd() * l.length) | 0];
 /** the fastest for each step, in metres a second; what the button is called */
 const FAST = [4.7, 8.2, 99, 99], WORD = ['Trot', 'Canter', 'Gallop', 'Gallop'];
@@ -11,7 +11,7 @@ export class Trust {
   /** dogs behind them, or the mountain: then nobody asks who knows whom */
   danger(H) { const s = this.s, r = s.dogs?.raid; return !!s.c.volcano?.blow || !!r && r.L.some(D => hypot(D.pos.x - H.pos.x, D.pos.z - H.pos.z) < 60); }
   /** how much a zebra still does as it likes; nothing in all others */
-  own(H) { return isZebra(H) ? stubborn(H, level(H), SKILL.reduce((a, k) => a + min(.5, skill(H, k)), 0) / 1.6) : 0; }
+  own(H) { return STIFF(H) ? stubborn(H, level(H), SKILL.reduce((a, k) => a + min(.5, skill(H, k)), 0) / 1.6) : 0; }
   /** 0 trot, 1 canter, 2 gallop, 3 gallop and sprint (split across hearts 1, 2, 4 — or 3 with wind training) */
   pace(H) { if (!H?.tame || this.danger(H)) return 3; const l = level(H) - (this.own(H) > .55 ? 1 : 0), w = skill(H, 'wind'); return l > 3 || l > 2 && w >= .25 ? 3 : l > 1 || l > 0 && w >= .40 ? 2 : l > 0 ? 1 : 0; }
   word(H) { return WORD[this.pace(H)]; }

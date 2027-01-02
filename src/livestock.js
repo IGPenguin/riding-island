@@ -12,7 +12,7 @@ import { SYM } from './hud.js';
 import { level } from './bond.js';
 import { skill, SKILL } from './school.js';
 import { bodyOf } from './body.js';
-import { isZebra } from './zebra.js';
+import { isZebra, isZorse } from './zebra.js';
 import { horseCoat } from './genes.js';
 import { strip } from './finery.js';
 import { wind } from './world.js';
@@ -49,7 +49,7 @@ export class Livestock {
   num(n) { return ['no', 'one', 'two', 'three', 'four', 'five', 'six'][n] || String(n); }
   why(o) {
     const { k, A } = o; if (!o.ok) return { horse: 'Her foal still drinks. Both or nobody, and it isn’t here', goat: 'Her kid still drinks. Both or nobody, and it isn’t here', ox: 'Her calf still drinks. Both or nobody, and it isn’t here' }[k];
-    if (k === 'horse') return A.age < 3 ? 'They have asked about the legs' : A.exp ? 'They have counted: one, and a bit' : level(A) > 3 ? 'They can see what I think of this' : 'They have been looking for a while';
+    if (k === 'horse' && isZorse(A)) return 'They have walked round it three times. Somebody has counted the stripes'; if (k === 'horse') return A.age < 3 ? 'They have asked about the legs' : A.exp ? 'They have counted: one, and a bit' : level(A) > 3 ? 'They can see what I think of this' : 'They have been looking for a while';
     return k === 'hen' ? A.k === CHICK ? 'All fluff' : A.k === COCK ? 'Loud, and proud of it' : o.away ? 'Lays. Her chicks are at home' : 'Lays nearly every day' : k === 'goat' ? A.kid ? 'Small, and into everything' : A.sex === 'm' ? 'Smells like one' : o.L.length > 1 ? 'They go together' : 'Healthy, and knows it' : A.kid ? 'All knees' : A.exp > 0 ? 'A calf on the way' : (A.trust || 0) >= 1 ? 'Would follow anybody who carries grass' : 'Half tame';
   }
   /** what she thinks before she says yes. The first sentence is the way out */
@@ -65,7 +65,7 @@ export class Livestock {
     if (k === 'hen') return A.k === CHICK ? 1.4 : A.k === COCK ? 4 : 5; if (k === 'goat') return A.kid ? 4.5 + (A.age >= 2 ? 1.5 : 0) : (A.sex === 'f' ? 11 : 9) + (this.kept(k, A) ? 1.5 : 0); const t = A.trust || 0; return A.kid ? 9 + 3 * A.age + 4 * t : 19 + 8 * t + (A.exp > 0 ? 7 : 0) + (this.kept(k, A) ? 2 : 0);
   }
   /** by far the most of all: trust first, then what it has learned, how it is, how old, and its coat */
-  horse(H) { const l = level(H), b = bodyOf(H), hurt = H.hurt > 0 || H.lame > 0 || b.st > 1 ? .6 : 1, coat = horseCoat(H.g, H.age), look = (coat.tob ? 8 : 0) + (coat.dun ? 4 : 0) + (coat.grey ? 5 : 0), v = [30, 44, 62, 86, 116, 152][l] + SKILL.reduce((a, k) => a + skill(H, k), 0) * 7 + look; return (H.age < 3 ? v * [.42, .50, .62][Math.floor(H.age)] : v + (H.exp ? 26 : 0)) * hurt * (.85 + .15 * min(1, H.fed ?? 1)); }
+  horse(H) { const l = level(H), b = bodyOf(H), hurt = H.hurt > 0 || H.lame > 0 || b.st > 1 ? .6 : 1, coat = horseCoat(H.g, H.age), look = (coat.tob ? 8 : 0) + (coat.dun ? 4 : 0) + (coat.grey ? 5 : 0), v = [30, 44, 62, 86, 116, 152][l] + SKILL.reduce((a, k) => a + skill(H, k), 0) * 7 + look + (isZorse(H) ? 190 : 0); /* they have never seen one */ return (H.age < 3 ? v * [.42, .50, .62][Math.floor(H.age)] : v + (H.exp ? 26 : 0)) * hurt * (.85 + .15 * min(1, H.fed ?? 1)); }
   /** fed, brushed, in a pen: somebody has looked after it */
   kept(k, A) { return k === 'horse' ? (A.fed ?? 1) > .5 && !(A.hurt > 0) : k === 'goat' ? !!(A.pen || A.brushed) : k === 'ox' ? !!(A.brushed || A.ate > 0) && (A.trust || 0) >= .5 : A.tame && A.trust > 0; }
   /** in coins. The second goat on one day is worth a little less, there is only one boat */

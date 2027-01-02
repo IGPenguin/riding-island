@@ -27,19 +27,13 @@ By priority, and the simplest first in each part. **S** small, **M** middling, *
 
 ## Then: small things that make the new ones deeper, and the ranch
 
-1. **S · A cat on the horse** - on cool evenings the cat climbs onto the back of a calm horse it knows and sleeps there, and the horse holds very still
-2. **S · The pirates want a zorse** - they have never seen one and offer more than for any horse. Still my choice, still sad
-3. **S · Zorse character** - half as stubborn as a zebra, a little faster than a horse, a short bristly mane. They can have foals like any horse
-4. **S · Waiting takes practice** - after the first lesson a horse waits a minute or two, then wanders off. With practice longer, then also when the others leave or something bangs. Horses in old saves wait as they do now
-5. **S · Dogs learn it too** - Stay and guard, and Follow, are taught with bites like a horse's first two lessons. Dogs in old saves still know them
-6. **S · Hens clean up** - they scratch old heaps apart, find worms in them, and a bed close by grows better
-7. **M · Zebra herd** - once both are tame the two zebras find each other, graze together, and call when they are apart
-8. **M · Compost heap** - muck and grass rot for a few days into rich soil for the garden, and worms live in it. A use for all the muck from cows and goats
-9. **M · Milk** - a cow or goat with young that trusts me, in the morning, by hand, with a bucket. For cooking, for cheese that keeps, for kittens and orphaned foals. The young one drinks first
-10. **M · A calm evening** - by the fire, with the animals around, she looks back on the day: who learned something, who was born, who was traded away. One short scene, never the same twice
-11. **L · Watchtower** - four tall posts, a ladder, a platform with a roof. From up there sails are seen earlier, the spyglass reaches further, the bow shoots down, and a bell can hang there
-12. **L · Palisade and stone wall**, with gates - in the fence tool, drawn by walking. Sharpened logs hold dogs and pirates up for a while, stone for good
-13. **L · A cabin** for the ranch, in stages like the stable: hearth and chimney of mined stone, walls, roof, door. One room, her bed, a fire no rain can reach, cooking, the best sleep, smoke to find home by
+1. **M · Zebra herd** - once both are tame the two zebras find each other, graze together, and call when they are apart
+2. **M · Compost heap** - muck and grass rot for a few days into rich soil for the garden, and worms live in it. A use for all the muck from cows and goats
+3. **M · Milk** - a cow or goat with young that trusts me, in the morning, by hand, with a bucket. For cooking, for cheese that keeps, for kittens and orphaned foals. The young one drinks first
+4. **M · A calm evening** - by the fire, with the animals around, she looks back on the day: who learned something, who was born, who was traded away. One short scene, never the same twice
+5. **L · Watchtower** - four tall posts, a ladder, a platform with a roof. From up there sails are seen earlier, the spyglass reaches further, the bow shoots down, and a bell can hang there
+6. **L · Palisade and stone wall**, with gates - in the fence tool, drawn by walking. Sharpened logs hold dogs and pirates up for a while, stone for good
+7. **L · A cabin** for the ranch, in stages like the stable: hearth and chimney of mined stone, walls, roof, door. One room, her bed, a fire no rain can reach, cooking, the best sleep, smoke to find home by
 
 ## Later: bigger ideas
 

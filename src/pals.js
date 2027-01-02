@@ -1,7 +1,7 @@
 // The page about a dog, a cat, a goat, an ox, a hen or a parrot: the same button as for the horses, with the animal on it that she is looking at.
 import { sign, goatCoat } from './genes.js';
 import { DO } from './call.js';
-import { ARROW, sure } from './tricks.js';
+import { ARROW, ORDERS, obeys, sure } from './tricks.js';
 const hyp = Math.hypot, P = d => `<path d="${d}"/>`, ang = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), cap = t => t[0].toUpperCase() + t.slice(1);
 export const FACE = {
   horse: P('M4 21c0-7 1-11 6-14l1-4 3 3c4 1 6 4 7 8l-3 2-4-2c-1 3-1 4 1 7M13 9h.01'),
@@ -69,7 +69,7 @@ export class Pals {
   dog(P, C, w, li) {
     const s = this.s, D = P.o, he = D.sex === 'f' ? 'she' : 'he', go = k => { s.closePanel(); s.call.pick(k, D); }; li('Breed', s.dogs.kind(D)); li('Skill', D.age < 2 ? 'Too small to say' : s.knack?.of(D)); li('Age', cap(D.sex === 'f' ? 'she’s ' : 'he’s ') + AGE[D.age]); li('Family', cap(this.folk(D, s.dogs.L) || ' ').trim()); li('Hunger', cap(this.supper(D)));
     return [D.sulk > 0 ? 'isn’t talking to me' : D.fed < .3 ? 'looks at my bag' : D.job ? 'is working' : D.mode === 'guard' ? 'keeps watch here' : D.happy > 0 ? `is glad ${he} found me` : 'would like to know what’s next', [this.stroke(P, C), this.meal(P, C, w), s.bands?.tile(P, C)].filter(Boolean),
-      D.age > 0 ? [...(D.mode === 'guard' ? ['heel'] : ['guard']), ...(s.knack?.calls(D) || [])].map(k => C.tile(DO[k][1], ORDER[k] || DO[k][0], '', () => go(k))) : null];
+      D.age > 0 ? [...['guard', 'heel'].filter(k => !obeys(D, k)).map(k => C.tile(DO[k][1], ORDERS[k][0], s.tricks.dots(D, k, ORDERS[k]), () => s.tricks.pal(D, k), s.tricks.full(D) ? 'no' : '')), ...[...(D.mode === 'guard' ? ['heel'] : ['guard']).filter(k => obeys(D, k)), ...(s.knack?.calls(D) || [])].map(k => C.tile(DO[k][1], ORDER[k] || DO[k][0], '', () => go(k)))] : null];
   }
   cat(P, C, w, li) {
     const s = this.s, D = P.o, [kind, more] = s.cats.card(D).look.name.split('. '); li('Breed', kind); li('Skill', D.age < 2 ? 'Too small to say' : s.knack?.of(D, 1) || more); li('Age', cap(D.sex === 'f' ? 'she’s ' : 'he’s ') + AGE[D.age]); li('Family', cap(this.folk(D, s.cats.L) || ' ').trim()); li('Hunger', cap(this.supper(D)));
