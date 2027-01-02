@@ -1,6 +1,14 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.51.0', '2 Jan 2027', 'IGPenguin', 'Good company', [
+    'Wild horses come to the warm spring, most of all at dawn. They lick the salt, then they walk in. If I sit still they stay, and each shared bath makes that one less shy for good. The third time it comes right up to my face',
+    'Salt lies round the warm spring as well, for the taking',
+    'Horses steady each other. Thunder, a raid or a bang goes through all of them, but a friend that stands close keeps its head, and walks over to the one that is frightened until it breathes again. The more they have been out together, the better it works, under the saddle too',
+    'When flies pester the horses in the stable, I put it on my list. Three bunches of eucalyptus, sage, fennel or garlic (Make, Ranch) go up over the doors and keep most of them away. Six days, then they are straw',
+    'Hens stand under the horses and pick flies out of the air, lizards wait beside the heaps, and where they live there are fewer of them',
+    'The steam over the spring has no hard edges any more',
+  ]],
   ['v0.50.1', '2 Jan 2027', 'IGPenguin', 'A spring worth the walk', [
     'The warm spring lies in the ground now, in a hollow with bays and a mineral crust that runs out into the grass. It spills over into small bowls below',
     'It steams, by day and by night, and bubbles here and there',

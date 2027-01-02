@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from '../lib/utils/BufferGeometryUtils.js';
 import { height, offshore, fresh, shoreR } from './island.js';
 import { boulder } from './rock.js';
+import { SEAT, WAYS, shore } from './springbed.js';
 import { nature } from './nature.js';
 const { sin, cos, min, max, abs, hypot, atan2 } = Math, rr = (a, b) => a + Math.random() * (b - a), SPOTS = [2.09, 2.99, 3.94, 4.46, 5.36], R0 = .125, FULL = 9, GO = 1800, BACK = 3; // licks in a rock, seconds of go (a whole day), days until the sea has made a new one
 const NOSE = [-.168, 1.530]; // measured on the drawn face, grown and foal
@@ -16,10 +17,15 @@ export class Salt {
   get mat() { return this.m ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36 }); }
   // ---- along the shore ----
   /** once, when everything else has its place */
-  lay() { this.L = SPOTS.map((a0, i) => { for (let k = 0; k < 60; k++) { const a = a0 + (k % 9 - 4) * .035, r = shoreR(a) - 6.5 - (k / 9 | 0) * 1.1, x = cos(a) * r, z = sin(a) * r, o = offshore(x, z); if (o > -5 || o < -17 || fresh(x, z) < 4 || this.c.solids.some(q => hypot(q.x - x, q.z - z) < q.r + .9)) continue; const m = this.s.mesh(this.shape(), this.mat); m.position.set(x, height(x, z) - .03, z); m.rotation.y = i * 2.1; m.scale.setScalar(1 + .12 * sin(i * 5)); return { i, x, z, m }; } return null; }).filter(Boolean); }
+  lay() { this.L = SPOTS.map((a0, i) => { for (let k = 0; k < 60; k++) { const a = a0 + (k % 9 - 4) * .035, r = shoreR(a) - 6.5 - (k / 9 | 0) * 1.1, x = cos(a) * r, z = sin(a) * r, o = offshore(x, z); if (o > -5 || o < -17 || fresh(x, z) < 4 || this.c.solids.some(q => hypot(q.x - x, q.z - z) < q.r + .9)) continue; const m = this.s.mesh(this.shape(), this.mat); m.position.set(x, height(x, z) - .03, z); m.rotation.y = i * 2.1; m.scale.setScalar(1 + .12 * sin(i * 5)); return { i, x, z, m }; } return null; }).filter(Boolean); if (this.X) this.L.push(...this.X); }
+  /** round the warm spring the water leaves some behind as well: clear of where anybody walks, sits or lies. B: springbed.js */
+  strew(B) {
+    const L = [], off = (a, b) => abs(atan2(sin(a - b), cos(a - b))), C = []; for (let i = 0; i < 180; i++) { const a = i / 90 * Math.PI, e = .42 + .3 * (i % 3) / 2, r = shore(a) + e, u = sin(a) * r, v = cos(a) * r; if (off(a, SEAT) < .5 || off(a, B.out) < .2 || WAYS.some(w => off(a, w) < .22)) continue; C.push({ a, u, v, k: min(1.1, ...B.solid.map(([x, z, s]) => hypot(u - x, v - z) - s), ...B.bowls.map(b => hypot(u - b.u, v - b.v) - b.R), hypot(u - B.seat[0], v - B.seat[1]) - .5, hypot(u - B.warm[0], v - B.warm[1]) - .5) }); }
+    for (let n = 0; n < 3; n++) { const q = C.filter(q => q.k > .28).map(q => [min(q.k, .8) + .35 * min(2, ...L.map(l => hypot(l.u - q.u, l.v - q.v))), q]).sort((x, y) => y[0] - x[0])[0]?.[1]; if (!q) break; const [x, z] = B.world(q.u, q.v), g = this.s.mesh(this.shape(), this.mat); g.position.set(x, height(x, z) - .02, z); g.rotation.y = q.a * 3; g.scale.setScalar(1 + .14 * n); L.push({ i: 10 + n, u: q.u, v: q.v, x, z, m: g, warm: 1 }); } this.X = L; if (this.L) this.L.push(...L);
+  }
   here(q) { return !(this.gone[q.i] > this.s.diary.page.n); }
   actions(near, R) {
-    const s = this.s, c = this.c; for (const q of this.L || []) if (this.here(q)) near(q.x, q.z, 1.8, 'Take the salt rock', () => { s.busy = .5; s.hands.take(q.x, q.m.position.y + .15, q.z, () => { this.gone[q.i] = s.diary.page.n + BACK; s.add('salt', 1); s.log('salt'); c.sound.burst(620, .10, .2, 'bandpass', 1.4, 300); if (!s.flags.salted) { s.flag('salted'); c.toast('Salt! The horses would like that. I’ll put it where they graze.', 5200); } }); });
+    const s = this.s, c = this.c; for (const q of this.L || []) if (this.here(q)) near(q.x, q.z, 1.8, 'Take the salt rock', () => { s.busy = .5; s.hands.take(q.x, q.m.position.y + .15, q.z, () => { this.gone[q.i] = s.diary.page.n + BACK; s.add('salt', 1); s.log('salt'); c.sound.burst(620, .10, .2, 'bandpass', 1.4, 300); if (q.warm && !s.flags.saltwarm) { s.flag('saltwarm'); s.flag('salted'); c.toast('Salt, just lying here. So that’s what all the hoofprints are about.', 4600); } else if (!s.flags.salted) { s.flag('salted'); c.toast('Salt! The horses would like that. I’ll put it where they graze.', 5200); } }); });
     const b = s.builds.find(b => b.id === 'salt' && hypot(b.x - R.x, b.z - R.z) < 1.8); if (b && !this.busy(b)) { near(b.x, b.z, 1.8, 'Take the salt along', () => { s.busy = .5; s.hands.take(b.x, b.G.position.y + .15, b.z, () => { this.left.push(b.fuel); this.drop(b); s.add('salt', 1); }); }); const e = s.lastNear?.(); if (e?.label === 'Take the salt along') { e.d += .8; e.weak = 1; } return; }
   }
   /** choosing the place, the way fences are built: it shows in front of her until she likes it */

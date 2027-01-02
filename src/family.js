@@ -268,7 +268,7 @@ export class Family {
   }
   // ---- friends ----
   /** how near two of them may stand; nothing: as always */
-  gap(H, o) { if (H.dam === o.id && H.age < 3 || o.dam === H.id && o.age < 3) { const F = H.dam === o.id ? H : o; if (F.age >= 2) return 1.3; return this.B?.F === F || F.act?.near2 || F.act?.fam && F.act.n === 'young' ? .3 : .8; } if (H.task?.k === 'flies' && H.task.o === o && (H.task.w || o.task?.w)) return .8; if (H.act?.n === 'guard' || o.act?.n === 'guard') return 1.2; return 1.7; }
+  gap(H, o) { if (H.act?.side_ === o || o.act?.side_ === H) return .95; /* leaning on each other */ if (H.dam === o.id && H.age < 3 || o.dam === H.id && o.age < 3) { const F = H.dam === o.id ? H : o; if (F.age >= 2) return 1.3; return this.B?.F === F || F.act?.near2 || F.act?.fam && F.act.n === 'young' ? .3 : .8; } if (H.task?.k === 'flies' && H.task.o === o && (H.task.w || o.task?.w)) return .8; if (H.act?.n === 'guard' || o.act?.n === 'guard') return 1.2; return 1.7; }
   leader() { return this.herd.filter(H => H.tame && H.sex === 'f' && (H.age ?? 3) >= 3).sort((a, b) => a.id - b.id)[0] || null; }
   both(t, H, o) { return this.s.nature.fill(t, H, o); }
   /** called, touched or needed: whatever two horses had in mind can wait */

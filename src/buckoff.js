@@ -29,7 +29,7 @@ export class Buckoff {
     return [clamp((M + E + F) * HEARTS[level(H)] * NERVES[nature(H).c] * (isZebra(H) ? 1.35 : 1), 0, 1), F > max(M, E) ? 'fright' : H.whipped && M > .2 ? 'whip' : E > .12 ? 'tired' : 'angry'];
   }
   /** something frightened the horse under her. k: 0..1 */
-  fright(H, k) { if (this.ok(H) && k > this.fear) this.fear = min(1, k); }
+  fright(H, k) { k *= 1 - .6 * (this.s.calmby?.by(H).k || 0); if (this.ok(H) && k > this.fear) this.fear = min(1, k); }
   /** what she passes: raiders, a fire close by, wild dogs */
   around(H) { const s = this.s, p = H.pos, d = (x, z) => hypot(x - p.x, z - p.z); if (s.pirates?.raid?.crew.some(q => q.state === 'alive' && q.alerted && d(q.pos.x, q.pos.z) < 7)) this.fright(H, .6); if (H.speed > 5 && s.builds.some(b => b.id === 'fire' && b.fuel > 0 && d(b.x, b.z) < 2.4)) this.fright(H, .55); if (s.dogs?.raid?.L.some(D => d(D.pos.x, D.pos.z) < 4)) this.fright(H, .65); }
   update(dt) {

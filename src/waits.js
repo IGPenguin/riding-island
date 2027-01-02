@@ -14,7 +14,7 @@ export class Waits {
   }
   seen(H) { const m = this.s.c.me(); return this.s.c.playing() && !this.s.panel && hypot(H.pos.x - m.x, H.pos.z - m.z) < 45; }
   quit(H, w, why) { const s = this.s; this.W.delete(H); s.nature.end(H); if (!this.seen(H)) return; s.c.sound.snort(); s.c.toast(why === 'bang' ? `That was too loud for ${H.name}. Waiting is over.` : why === 'others' ? `The others have left, and ${H.name} can count.` : pick([`${H.name} has waited long enough, by its own reckoning.`, `${H.name} has stopped waiting. It was good while it lasted.`]), 3400); }
-  bang(m) { if (m < .2) return; for (const [H, w] of [...this.W]) if (H.act === w.A && patience(H) < .75) { if (w.A.t > 30) this.gain(H, .05); this.quit(H, w, 'bang'); } }
+  bang(m) { if (m < .2) return; this.s.calmby?.jolt(m); for (const [H, w] of [...this.W]) if (H.act === w.A && patience(H) < .75) { if (w.A.t > 30) this.gain(H, .05); this.quit(H, w, 'bang'); } }
   company(H) { return this.s.c.herd().filter(o => o !== H && o.tame && hypot(o.pos.x - H.pos.x, o.pos.z - H.pos.z) < 14); }
   update(dt) {
     if ((this.tk -= dt) > 0) return; this.tk = 1; for (const H of this.s.c.herd()) if (H.act?.k === 'stay' && H.act.patient && !this.W.has(H)) this.W.set(H, { A: H.act, L: this.company(H) });

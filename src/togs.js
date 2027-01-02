@@ -105,7 +105,7 @@ export class Togs {
     const s = this.s, w = this.c.weather, me = this.c.me(), on = this.c.playing() && !s.rest; this.quiet = max(0, (this.quiet || 0) - dt); this.t = t;
     for (const H of this.c.herd()) {
       if (!H.tame) { if (H.flyk) H.flyk = 0; continue; } this.settle(H); const T = H.tk, d = hypot(H.pos.x - me.x, H.pos.z - me.z);
-      if ((H.togT = (H.togT || 0) - dt) <= 0) { H.togT = 2; H.shed_ = s.stable.L.some(b => s.stable.inside(b, H.pos, .3)); H.fly_ = flies(H, w, s.buzz?.muck(H) || 0); } H.flyk = H.fly_ * (T?.fy ? .15 : 1) * (H.speed > 3 ? 0 : 1); if (on) this.live(H, w, dt, d); if (T?.rg && H.rugM) this.wind(H, w, dt); if (T?.ln) this.lamp(H, w, dt, t, d);
+      if ((H.togT = (H.togT || 0) - dt) <= 0) { H.togT = 2; H.shed_ = s.stable.L.some(b => s.stable.inside(b, H.pos, .3)); H.fly_ = flies(H, w, s.buzz?.muck(H) || 0) * (s.flyguard?.left(H.pos) ?? 1); } H.flyk = H.fly_ * (T?.fy ? .15 : 1) * (H.speed > 3 ? 0 : 1); if (on) this.live(H, w, dt, d); if (T?.rg && H.rugM) this.wind(H, w, dt); if (T?.ln) this.lamp(H, w, dt, t, d);
     }
   }
   live(H, w, dt, d) {

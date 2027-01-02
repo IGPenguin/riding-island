@@ -22,7 +22,7 @@ export class Buzz {
   // ---- who has some ----
   hosts(cam) {
     const s = this.s, c = this.c, w = c.weather, day = buzzing(w), L = []; if (day < .05) return L; const near = p => hypot(p.x - cam.x, p.z - cam.z);
-    for (const H of c.herd()) { const d = near(H.pos); if (d > SEE || !H.root.visible || H.speed > 1.5 || H.depth > .6) continue; const n = round(flies(H, w, this.muck(H)) * 11), mask = !!H.tk?.fy; if (n) L.push({ k: 'horse', o: H, n: mask ? Math.ceil(n * .4) : n, d, mask }); }
+    for (const H of c.herd()) { const d = near(H.pos); if (d > SEE || !H.root.visible || H.speed > 1.5 || H.depth > .6) continue; const n = round(flies(H, w, this.muck(H)) * (s.flyguard?.left(H.pos) ?? 1) * 11), mask = !!H.tk?.fy; if (n) L.push({ k: 'horse', o: H, n: mask ? Math.ceil(n * .4) : n, d, mask }); }
     for (const q of s.farm.D) { const d = near(q); if (d < SEE) L.push({ k: 'heap', o: q, x: q.x, y: q.y + .10, z: q.z, r: .13, n: round(1 + 3 * day), d }); }
     for (const b of s.stable.L) if (b.stage > 3 && near(b) < SEE + 6) for (const q of b.st) if (q.dung > 0 && q.D?.[q.dung - 1]) { const p = q.D[q.dung - 1].getWorldPosition(new V()), d = near(p); if (d < SEE) L.push({ k: 'heap', o: q, x: p.x, y: p.y + .08, z: p.z, r: .13, n: round(1 + 3 * day), d }); }
     const dead = g => { const d = g.dead > 6 ? near(g.pos) : 99; if (d < SEE) L.push({ k: 'dead', o: g, x: g.pos.x, y: g.pos.y + .30, z: g.pos.z, r: .30, n: round(3 + 9 * day), d }); }; c.animals().goats.forEach(dead); for (const h of s.plains?.H || []) if (h.k !== 'goat') (h.L || []).forEach(dead);
@@ -33,7 +33,7 @@ export class Buzz {
     for (const f of this.L) { if (!f.h) continue; const h = by.get(f.h.o); if (h && h.c < h.n) { h.c++; f.h = h; if (h.mask && f.face) { this.choose(f); f.up = .8; } } else { f.h = null; f.out = 1.6; f.sit = 0; } }
     for (const h of H) for (const f of this.L) { if (h.c >= h.n) break; if (f.h || f.out > 0) continue; f.h = h; h.c++; this.choose(f); this.point(f, f.p); f.p.x += rr(-.7, .7); f.p.y += rr(.1, .6); f.p.z += rr(-.7, .7); f.v.set(0, 0, 0); } this.any = H.length > 0;
   }
-  choose(f) { const h = f.h; f.sit = 0; f.t = rr(.8, 3.5); f.sd = random() < .5 ? -1 : 1; if (h.k === 'horse') { f.face = !h.mask && random() < .45; f.a = (f.face ? FACE : BODY)[random() * (f.face ? FACE : BODY).length | 0]; } else { const a = random() * 6.283, r = h.r * Math.sqrt(random()); f.a = [cos(a) * r, -.25 * r, sin(a) * r]; f.face = false; } }
+  choose(f) { const h = f.h; f.sit = 0; f.t = rr(.8, 3.5); f.sd = random() < .5 ? -1 : 1; f.low = h.k === 'horse' && random() < .5 && !!this.s.flyguard?.near?.some(b => b.flyH === h.o); if (f.low) { f.face = false; f.t = rr(5, 10); f.a = [rr(.02, .28), rr(.24, .46), rr(-.5, .5)]; /* round the legs, where the hens are */ } else if (h.k === 'horse') { f.face = !h.mask && random() < .45; f.a = (f.face ? FACE : BODY)[random() * (f.face ? FACE : BODY).length | 0]; } else { const a = random() * 6.283, r = h.r * Math.sqrt(random()); f.a = [cos(a) * r, -.25 * r, sin(a) * r]; f.face = false; } }
   point(f, out) { const h = f.h, a = f.a; if (h.k !== 'horse') return out.set(h.x + a[0], h.y + a[1], h.z + a[2]); const H = h.o; return out.set(a[0] * f.sd, a[1], a[2]).applyMatrix4(f.face ? this.m.multiplyMatrices(H.head.matrixWorld, H.headInv) : H.backMatrix(this.m)); }
   /** up, all that sit there */
   shoo(o, f0 = () => true) { let n = 0; for (const f of this.L) if (f.h?.o === o && f0(f)) { f.up = rr(.7, 1.8); if (f.sit) n++; this.choose(f); f.v.set(rr(-1, 1), rr(.4, 1.2), rr(-1, 1)); } return n; }
@@ -43,13 +43,13 @@ export class Buzz {
   }
   update(dt) {
     const c = this.c, cam = c.camera.position; if ((this.tk -= dt) < 0) { this.tk = .5; this.deal(cam); for (const H of c.herd()) if (H.tame && (H.mkT = (H.mkT || 0) - .5) <= 0) { H.mkT = 2; this.mood(H); } } const live = this.any || this.L.some(f => f.out > 0); if (!(this.mesh.visible = live)) return;
-    if (this.any) this.hands(); const A = this.at.array, q = this.q; let b = 9;
+    if (this.any) { this.hands(); this.s.flyguard?.hunt(dt); } const A = this.at.array, q = this.q; let b = 9;
     for (let i = 0; i < N; i++) {
       const f = this.L[i], j = i * 3; if (!f.h) { if (f.out > 0) { f.out -= dt; f.v.y += dt * 1.5; f.p.addScaledVector(f.v, dt); if (f.out <= 0) f.p.y = -99; } else f.p.y = -99; A[j] = f.p.x; A[j + 1] = f.p.y; A[j + 2] = f.p.z; continue; }
       const o = f.h.o; f.ph += dt; f.t -= dt; f.up = max(0, f.up - dt); if (f.h.k === 'horse') { const L = o.motion.life, k = L.act?.k; if (f.sit && (f.face ? k === 'no' || k === 'shake' || k === 'nod' : L.sw < .5 && f.a[2] < .1 || k === 'shake' || k === 'stamp' && f.a[2] > .3)) { this.shoo(o, g => g.sit && g.face === f.face); } }
-      this.point(f, q); if (f.sit) { f.p.copy(q); if (f.t < 0) this.choose(f); } else {
+      if (f.low && f.t < 0) this.choose(f); this.point(f, q); if (f.sit) { f.p.copy(q); if (f.t < 0) this.choose(f); } else {
         const w = f.up ? .50 : f.t < 0 ? .0 : .17, e = f.ph; q.x += w * (sin(e * 7.1) + .6 * sin(e * 12.7 + 2)); q.y += w * .7 * (sin(e * 8.3 + 1) + .5 * sin(e * 15.1)) + w * .8; q.z += w * (cos(e * 6.3) + .6 * sin(e * 11.9 + 4)); const h = min(dt, .033); f.v.addScaledVector(q.sub(f.p), 60 * h).multiplyScalar(1 - 9 * h); f.p.addScaledVector(f.v, h);
-        if (f.t < 0 && !f.up && this.point(f, q).distanceTo(f.p) < .03) { f.sit = 1; f.t = rr(1.5, 6); if (f.h.k === 'horse' && !f.face && f.a[2] < .1) { const L = o.motion.life; L.swT = min(L.swT, rr(.5, 2.4)); } } }
+        if (f.t < 0 && !f.up && !f.low && this.point(f, q).distanceTo(f.p) < .03) { f.sit = 1; f.t = rr(1.5, 6); if (f.h.k === 'horse' && !f.face && f.a[2] < .1) { const L = o.motion.life; L.swT = min(L.swT, rr(.5, 2.4)); } } }
       A[j] = f.p.x; A[j + 1] = f.p.y; A[j + 2] = f.p.z; if (!f.sit) b = min(b, f.p.distanceTo(cam), f.p.distanceTo(q.copy(c.me()).setY(c.me().y + 1.55)));
     }
     this.at.needsUpdate = true; if ((this.hum -= dt) < 0 && c.playing()) { this.hum = rr(.5, 1.7); if (b < 2.4) c.sound.fly(1 - b / 2.4); }
