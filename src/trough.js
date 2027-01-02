@@ -8,8 +8,8 @@ import { level } from './bond.js';
 import { trough, pool, rack, load, TR, HR } from './yardwood.js';
 import { at, to } from './yards.js';
 const { sin, cos, min, max, abs, hypot, atan2, sqrt } = Math, rnd = Math.random, rr = (a, b) => a + rnd() * (b - a), wrap = a => atan2(sin(a), cos(a)), damp = THREE.MathUtils.damp;
-/** two on each side, not quite opposite each other; they need 1.7 metres from middle to middle. How far one of them walks for it, how much one bucket is, how much grass the rack takes */
-const SPOTS = [[-1.0, 1], [1.0, -1], [.72, 1], [-.72, -1]], REACH = 45, PAIL = .25, CAP = 12, FEED = .25, THIRST = .35, HUNGER = .72;
+/** two on each side, not quite opposite each other; they need 1.7 metres from middle to middle. How far one of them walks for it, how much grass the rack takes */
+const SPOTS = [[-1.0, 1], [1.0, -1], [.72, 1], [-.72, -1]], REACH = 45, CAP = 12, FEED = .25, THIRST = .35, HUNGER = .72;
 /** who goes first. Foals come with their mothers and stand at the end of the line */
 const RANK = { proud: 5, wild: 4, dreamy: 3, cheeky: 3, sweet: 2, shy: 1 }, rank = H => H.age < 3 ? 0 : RANK[nature(H).c] || 2;
 export class Feeders {
@@ -20,7 +20,7 @@ export class Feeders {
     if (T) { b.W = new THREE.Mesh(pool(), this.wm ??= new THREE.MeshStandardMaterial({ color: '#31454a', roughness: .08, metalness: .1, transparent: true, opacity: .92 })); b.W.receiveShadow = true; b.W.visible = false; G.add(b.W); b.ring = new THREE.Mesh(this.rg ??= new THREE.RingGeometry(.86, 1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#cfe0e0', transparent: true, opacity: 0, depthWrite: false })); b.ring.visible = false; G.add(b.ring); b.rt = 9; } else { b.H = load(); b.H.position.y = HR.X + .04; b.H.visible = false; G.add(b.H); }
     if (pale) return; for (let i = -3; i <= 3; i++) this.y.solid(b, i * .36, 0, .19);
   }
-  up(b) { return b.id === 'trough' ? this.c.weather.rain > .3 ? 'And it’s filling up already.' : this.s.bucket.level > .15 ? 'Watertight, nearly. My bucket goes first.' : 'Watertight, nearly. Now it has to rain, or I carry.' : this.s.items.grass > 0 ? 'Dinner, off the ground. In goes the grass.' : 'Dinner, off the ground. As soon as I’ve cut some grass.'; }
+  up(b) { return b.id === 'trough' ? this.c.weather.rain > .3 ? 'And it’s filling up already.' : this.s.bucket.cups ? 'Watertight, nearly. My bucket goes first.' : 'Watertight, nearly. Now it has to rain, or I carry.' : this.s.items.grass > 0 ? 'Dinner, off the ground. In goes the grass.' : 'Dinner, off the ground. As soon as I’ve cut some grass.'; }
   /** how high the water stands, or the hay lies, above the foot of it */
   top(b) { return b.id === 'trough' ? TR.FLOOR + .03 + b.fill * (TR.RIM - TR.FLOOR - .06) : HR.X + .04 + .455 * (.30 + .70 * sqrt(b.fill)); }
   show(b) { if (b.id === 'trough') { const y = this.top(b); b.W.visible = b.fill > .015; b.W.position.y = y; b.W.scale.set(TR.L * 2 - .15, 1, 2 * (.155 + (y - TR.FLOOR) * .20)); } else { b.H.visible = b.fill > .02; const k = sqrt(b.fill); b.H.scale.set(.80 + .20 * k, .30 + .70 * k, .45 + .55 * k); } b.shown = b.fill; }
@@ -28,7 +28,7 @@ export class Feeders {
   load(b, v) { b.fill = min(1, max(0, +v || 0)); }
   // ---- what she can do ----
   actions(b, near, R) {
-    const s = this.s, p = to(b, R, this.o), x = min(1, max(-1, p.x)), q = at(b, x, 0); if (b.id === 'trough') { if (b.fill < .92 && s.bucket.level > .15 && !s.bucket.on) near(q.x, q.z, 1.9, 'Fill the trough', () => { const l = s.bucket.level; s.bucket.pour(q, () => { b.fill = min(1, b.fill + PAIL * l); s.dirty = true; this.say('pour', 'One bucket. They drink a lot more than one bucket.'); }); }); return; }
+    const s = this.s, p = to(b, R, this.o), x = min(1, max(-1, p.x)), q = at(b, x, 0); if (b.id === 'trough') { if (b.fill < .92 && s.bucket.cups && !s.bucket.on) near(q.x, q.z, 1.9, 'Fill the trough', () => s.bucket.pour(q, () => { b.fill = 1; s.dirty = true; this.say('pour', s.bucket.cups ? 'Full, and there’s some left for the next one.' : 'Full. And now my bucket isn’t.'); })); return; }
     if (b.fill < .92 && s.got('grass') > 0) near(q.x, q.z, 1.9, 'Fill the hay rack', () => { s.busy = .5; s.hands.take(q.x, height(q.x, q.z) + .75, q.z, () => { const w = min(s.got('grass'), Math.ceil((1 - b.fill) * CAP)); s.bring('grass', w); const n = min(s.items.grass || 0, w); if (n < 1) return; s.items.grass -= n; b.fill = min(1, b.fill + n / CAP); s.dirty = true; this.c.sound.rustle(); this.tk = 0; }, 'give'); });
   }
   say(k, t, ms = 3400) { if (this.s.flags['feed_' + k]) return; this.s.flag('feed_' + k); this.c.toast(t, ms); }
@@ -83,9 +83,11 @@ export class Feeders {
     const s = this.s, L = s.nature.herd.filter(H => H.pen && hypot(H.pos.x - m.x, H.pos.z - m.z) < 14); const dry = L.find(H => bodyOf(H).d > .5); if (dry && !this.has('trough', dry)) return ['trough', `${dry.name} is thirsty, and the pond is on the other side of the fence. A trough would do.`]; const thin = L.find(H => H.fed < .40 && !H.turf); if (thin && !this.has('hayrack', thin)) return ['hayrack', `${thin.name} has eaten this pen down to the sand. A rack, and some grass in it.`]; return null;
   }
   has(id, H) { return this.y.of(id).some(b => (this.s.ranch.pen(b) || 0) === (H.pen || 0) && hypot(b.x - H.pos.x, b.z - H.pos.z) < REACH); }
+  /** oxen in the same pen have their share, and remember who keeps it filled */
+  cattle(b, T, pen) { const s = this.s; if (pen) for (const o of s.cattle?.mine || []) { if (b.fill < .06 || s.ranch.pen(o.pos) !== pen || hypot(o.pos.x - b.x, o.pos.z - b.z) > REACH) continue; b.fill = max(0, b.fill - .05); if (!s.cattle.tame(o)) o.trust = min(.98, (o.trust || 0) + .03); } }
   /** while she sleeps they come and go; rain falls or it does not */
   night(rain) {
-    const s = this.s; for (const b of s.builds) { if (!b.who) continue; const T = b.id === 'trough', pen = s.ranch.pen(b); if (T && rain > .3) b.fill = min(1, b.fill + .5); for (const H of s.nature.herd) { if (H.lead || H.act?.k === 'stall' || (H.pen || 0) !== pen || hypot(H.pos.x - b.x, H.pos.z - b.z) > REACH || b.fill < .05) continue; if (T) { bodyOf(H).d = 0; b.fill = max(0, b.fill - .08); } else if (!H.turf || H.fed < .85) { H.fed = 1; b.fill = max(0, b.fill - .12); } } }
+    const s = this.s; for (const b of s.builds) { if (b.id !== 'trough' && b.id !== 'hayrack' || !b.who) continue; const T = b.id === 'trough', pen = s.ranch.pen(b); if (T && rain > .3) b.fill = min(1, b.fill + .5); for (const H of s.nature.herd) { if (H.lead || H.act?.k === 'stall' || (H.pen || 0) !== pen || hypot(H.pos.x - b.x, H.pos.z - b.z) > REACH || b.fill < .05) continue; if (T) { bodyOf(H).d = 0; b.fill = max(0, b.fill - .08); } else if (!H.turf || H.fed < .85) { H.fed = 1; b.fill = max(0, b.fill - .12); } } this.cattle(b, T, pen); }
   }
 }
 const spot2 = {}, spot3 = {};

@@ -30,8 +30,14 @@ function tow(s) {
   let b = null, m = 1e9; for (const o of c.solids) { if (!o.tree || o.tree.cut || o.mine || !(o.r > 0)) continue; const d = hyp(o.x - (base ? base[0] : me.x), o.z - (base ? base[1] : me.z)); if (d > 14 && d < m) { m = d; b = o; } }
   return { side: 'a palm close to camp will do', say: 'It doesn’t have to be one from far away. A palm close to the camp, four swings.', at: b && [b.x, b.z] };
 }
-/** lines with several steps: s => { side: on the picture, say: what she thinks, at: where } */
-export const STEPS = { '3:tow': tow };
+/** where the nearest of Eva's rides begins, one she has not finished yet if there is any. Found again each time, wherever she is */
+export function ride(s) {
+  const me = s.c.me(), L = s.rides.R, todo = L.filter(R => !s.rides.best[R.id]), far = R => hyp(R.g[0].x - me.x, R.g[0].z - me.z), R = [...(todo.length ? todo : L)].sort((a, b) => far(a) - far(b))[0]; if (!R) return null;
+  const g = R.g[0], d = far(R), w = WIND[Math.round(Math.atan2(g.x - me.x, g.z - me.z) / (Math.PI / 4) + 8) % 8], seen = s.seen['r_' + R.id];
+  return { step: R.id + (d < 40), side: d < 40 ? 'the post is right here' : `${seen ? R.name : 'an old post'}, ${w} of here`, say: d < 40 ? 'Here is the post. On a horse, and through the rags.' : `${seen ? `${R.name}. It begins` : 'Another old post with rags on it. It should be'} to the ${w}, ${d > 400 ? 'a good way off' : 'not that far'}.`, at: [g.x, g.z, 9] };
+}
+/** lines with several steps: s => { side: on the picture, say: what she thinks, at: where, step: what makes it a new one, if the words change on the way } */
+export const STEPS = { '3:tow': tow, '5:round': ride };
 /** where it is, if there is one place for it: [x, z, how near is near] */
 export function where(s, k) {
   const c = s.c, me = c.me(), P = c.sights.spots, near = (L, f = q => q, R = VIEW) => { let b = null, m = 1e9; for (const q of L || []) { const p = f(q); if (!p) continue; const d = hyp(p.x - me.x, p.z - me.z); if (d < m) { m = d; b = p; } } return b && m < R ? [b.x, b.z] : null; }, old = id => knows(s, id) && P[id] ? [P[id].x, P[id].z, 14] : null, wild = () => near(c.herd().filter(h => h.wild && h.age >= 3), h => h.pos), pals = () => near(c.herd().filter(h => h.tame), h => h.pos, 420), fire = () => near(s.builds.filter(b => b.id === 'fire'), q => q, 420), spot = id => near(s.forage.spots.filter(q => q.id === id && !(q.back > 0)));

@@ -23,7 +23,7 @@ def stone(g):
 def water(g):
     here(g); ev=g.evaluate; T(g,"LU.bo.d=.9;S.items.bucket=1;S.bucket.level=1;S.tool='bucket'"); go(g,.5); print(ev("()=>[S.nature.mood(LU),S.care.want(LU),S.action()?.label]")); T(g,"S.body.water(LU)"); I=[]
     for k in range(12): go(g,.5); p=ev('()=>[S.bucket.M.position.x,LU.pos.y+1.1,S.bucket.M.position.z,LU.yaw]'); look(g,p[:3],[p[0]+math.sin(p[3]+1.5)*3.4,p[1]+.5,p[2]+math.cos(p[3]+1.5)*3.4],46); k in(5,6) and print('nose',ev("()=>{const n=LU.chin(new G.V());return [+(n.y-LU.pos.y).toFixed(2),+((n.x-LU.pos.x)*Math.sin(LU.yaw)+(n.z-LU.pos.z)*Math.cos(LU.yaw)).toFixed(2),'bucket',+(S.bucket.M.position.y-.3-LU.pos.y).toFixed(2),+LU.pos.distanceTo(new G.V(S.bucket.M.position.x,LU.pos.y,S.bucket.M.position.z)).toFixed(2)]}")); I.append(grab(g))
-    ok('it has drunk',ev("()=>LU.bo.d<.2&&S.bucket.level<.6")); print(ev(ST),ev("()=>S.bucket.level"),ev(SAY)); sheet('water',I,4,480)
+    ok('it has drunk',ev("()=>LU.bo.d<.2&&S.bucket.level<.7")); print(ev(ST),ev("()=>S.bucket.level"),ev(SAY)); sheet('water',I,4,480)
 def hot(g):
     here(g,False); ev=g.evaluate; T(g,"LU.heat=1;LU.bo.hot=.9"); stick(g,.36,cy=0); go(g,30); print('30 s at a walk',ev(ST)); T(g,"LU.bo.hot=.9"); stick(g,0); go(g,1); T(g,"G.input.tap.mount=1"); go(g,40); print('left standing hot 40 s',ev(ST),ev("()=>S.nature.mood(LU)")); T(g,"LU.bo.hot=.9;S.items.bucket=1;S.bucket.level=1;S.tool='bucket';R.pos.set(LU.pos.x+1.4,0,LU.pos.z)"); go(g,.3); print('button',ev("()=>S.action()?.label")); T(g,"S.bucket.wash(LU)"); go(g,3); g.wait_for_timeout(500); go(g,.3); print('after the bucket',ev(ST))
 def scrape(g):

@@ -175,7 +175,7 @@ def fn(g):
             go(g,.05); t+=.05
             if told is None and ev("()=>SAY.some(t=>/not going to stop/.test(t))"): told=t
             if ev("()=>S.vitals.hp")<1: break
-        r=ev("()=>[S.vitals.hp,S.food,R.speed]"); q=ev("()=>[R.pos.x,R.pos.z]"); go(g,1.2); d=ev("p=>Math.hypot(R.pos.x-p[0],R.pos.z-p[1])",q); ok('a bull that means it: a warning first, then it hurts',told is not None and t-told>.5 and .7<r[0]<.85,(told,t,r,ev("()=>SAY"))); d=ev("p=>Math.hypot(R.pos.x-p[0],R.pos.z-p[1])",p); ok('  and knocks her back, not away',.6<d<2.6 and not any(ev(IDLE)),d); go(g,6); h=ev("()=>S.vitals.hp"); ok('  once',h>.7,h)
+        r=ev("()=>[S.vitals.hp,S.food,R.speed]"); q=ev("()=>[R.pos.x,R.pos.z]"); go(g,1.2); d=ev("p=>Math.hypot(R.pos.x-p[0],R.pos.z-p[1])",q); ok('a bull that means it: a warning first, then it hurts',told is not None and t-told>.5 and .7<r[0]<.85,(told,t,r,ev("()=>SAY"))); d=ev("p=>Math.hypot(R.pos.x-p[0],R.pos.z-p[1])",p); ok('  and knocks her back, not away',.6<d<2.6 and not any(ev(IDLE)[:-1]),d); go(g,6); h=ev("()=>S.vitals.hp"); ok('  once',h>.7,h); ok('  and she is on her feet again',not any(ev(IDLE)),ev(IDLE))
         bull(13)
         for i in range(150):
             go(g,.05)

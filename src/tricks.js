@@ -119,7 +119,7 @@ export class Tricks {
   update(dt) {
     for (const H of this.live) if (H.act?.k !== 'trick') this.calm(H); if ((this.t -= dt) > 0) return; this.t = 1; this.quiet--; const s = this.s, c = this.c; if (!c.playing() || s.rest) return; const me = c.me(), walk = c.mode() === 'walk', free = walk && !s.panel && !s.open && !(s.busy > 0) && !c.combo?.();
     for (const X of this.all()) {
-      const l = X.ln; if (l?.b > 0) { l.b -= X.B ? (X.v > .8 ? 3 : 1) : X.ridden ? (X.speed > 1.5 ? 3 : 1) : X.graze > .5 || X.fed > .5 && X.speed < .2 ? 1.4 : 1; if (l.b <= 0) { l.b = 0; if (free && this.quiet < 0 && X.pos.distanceTo(me) < 9 && Object.keys(this.list(X)).some(k => !sure(X, k))) { this.quiet = 420; c.toast(`${X.name} looks ready to learn something again.`, 2800); } } }
+      const l = X.ln; if (l?.b > 0) { l.b -= X.B ? (X.v > .8 ? 3 : 1) : X.ridden ? (X.speed > 1.5 ? 3 : 1) : X.graze > .5 || X.fed > .5 && X.speed < .2 ? 1.4 : 1; if (l.b <= 0) { l.b = 0; if (free && this.quiet < 0 && X.pos.distanceTo(me) < 9 && Object.keys(this.list(X)).some(k => !sure(X, k))) { this.quiet = 420; c.toast(X.fed > SATED ? `${X.name} could learn something again. After the next hunger, with this belly.` : `${X.name} looks ready to learn something again.`, 2800); } } }
       if (X.B && free && !s.flags.paltrick && X.age > 1 && X.pos.distanceTo(me) < 2.6 && c.rider.speed < .4 && s.dogs.mine.includes(X) && !(X.sulk > 0) && this.bite(X)) { s.flag('paltrick'); c.toast(`${X.name} is watching my hands. I could teach that dog something.`, 4200); }
     }
   }

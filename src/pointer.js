@@ -16,7 +16,7 @@ export class Pointer {
   update(dt) {
     const s = this.s, c = s.c, me = c.me(), show = c.playing() && !s.panel && !s.open && !s.rest && !c.input.photo && c.mode() !== 'trans' && !document.body.classList.contains('cine'); this.t += dt;
     if (this.way && c.playing() && hyp(this.way.x - me.x, this.way.z - me.z) < 9) { this.clear(); c.sound.chime(.10); c.toast('Here. This is where I wanted to be.', 2600); }
-    for (const q of [...this.L]) { q.T -= dt; if (q.o) { q.x = q.o.pos.x; q.z = q.o.pos.z; } const d = hyp(q.x - me.x, q.z - me.z); if (q.T < 0 || d < q.r || d > 320) this.drop(q.id); }
+    for (const q of [...this.L]) { q.T -= dt; if (q.o) { q.x = q.o.pos.x; q.z = q.o.pos.z; } const d = hyp(q.x - me.x, q.z - me.z); if (q.T < 0 || d < q.r || d > 320 && q.id !== 'task') this.drop(q.id); }
     this.draw(0, this.way, show, 1.4, dt); this.draw(1, this.L[0], show, 1.2, dt); this.draw(2, this.L[1], show, 1.2, dt);
   }
   draw(i, q, show, up, dt) {

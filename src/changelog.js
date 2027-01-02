@@ -1,6 +1,23 @@
 // Retrospective and live release changelog shown on the splash screen.
 // Keep the newest release first; tools/stamp.py reads CHANGES[0] for the splash version and short summary.
 export const CHANGES = [
+  ['v0.47.0', '2 Jan 2027', 'IGPenguin', 'Supper for everybody', [
+    'Bowls out of a coconut: supper and water for dogs and cats, for days. They come by themselves. So does a stray, and a wild pack would rather have a bowl than a hen',
+    'A corn box for the hens, with a roof and a tray. Hens with enough corn lay more, chicks grow faster, and mice have noticed too',
+    'The bowl in the parrot home holds food for days. Everybody who lives there has a share a day',
+    'A well out of stones, logs and boards fills my bucket at home. Eva’s old one behind her house can be repaired',
+    'A wind wheel on a well keeps every trough, stall and bowl near it full of water, all by itself',
+    'One bucket is good for three tubs, and one pour fills a trough',
+    'As many stables and horses as I like, and twelve troughs and hay racks. Oxen have their share at night',
+    'The page with the animals says what wants filling, and for how many days the rest will last',
+    'Three young are enough for one mother. If one of them moves away, there is room again',
+    'The torch waits in the ground while I brush a horse, pick out its hooves or stroke it',
+    'A full cart goes uphill after all, one step at a time. And driving it counts as driving it',
+    'The bell reaches the horses in a pen as well. They come as far as the fence',
+    'The list says which way the next of Eva’s rides begins, and the pin stays until I am there',
+    'Parrots have pupils again, dogs lie on the sand instead of in it, and horses drink from the top of the water',
+    'Ripe carrots come before the hens standing on them',
+  ]],
   ['v0.46.0', '2 Jan 2027', 'IGPenguin', 'Room for the whole herd', [
     'A yard full of horses, dogs, goats and oxen runs smoothly on a phone, and may look a little sharper',
     'Whoever stands nearest has the thickest coat. The others share what is left, and the young ones need the least',

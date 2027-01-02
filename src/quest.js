@@ -1,5 +1,5 @@
 // Her diary. A handwritten checklist for each day, and a recap she writes from what really happened. No markers, no quest log.
-import { TIPS, STEPS, where, lead } from './tips.js';
+import { TIPS, STEPS, where, lead, ride } from './tips.js';
 import { errand, choose, carry } from './errands.js';
 import { PAGES } from './lore.js';
 import { DEEDS } from './deeds.js';
@@ -100,7 +100,7 @@ export const WISH = [
   { id: 'shell', text: 'Shells for home', side: 'edge of the surf', when: s => s.c.found() < s.c.shells().length - 3, count: s => [Math.min(3, many(L_(s).shell)), 3] },
   { id: 'tune', text: 'Music for the horses', side: 'mouth organ, by a fire', when: s => s.items.organ > 0, ok: s => !!L_(s).tune },
   { id: 'dish', text: 'Cook three things in one', side: 'surprise me', ok: s => !!L_(s).dish3 },
-  { id: 'race', text: 'Race Eva once more', side: 'from any old post', when: s => Object.keys(s.rides.best).length > 0, ok: s => !!L_(s).race },
+  { id: 'race', text: 'Race Eva once more', side: 'from any old post', at: s => ride(s)?.at, when: s => Object.keys(s.rides.best).length > 0, ok: s => !!L_(s).race },
   { id: 'sun', text: 'Watch the sun go down', side: 'by a fire', ok: s => !!L_(s).sunset },
   { id: 'wash', text: 'Bathe a muddy horse', side: 'the bucket', when: s => s.items.bucket > 0, ok: s => !!L_(s).wash },
   { id: 'brush', text: 'Brush two horses', side: 'it is only fair', when: s => mine(s).length > 1 && s.items.brush > 0, count: s => [Math.min(2, many(L_(s).brush)), 2] },
@@ -159,7 +159,7 @@ export class Diary {
   how(k) { const f = STEPS[k], T = this.s.c.time(); if (!f) return null; if (this.how_?.k !== k || abs(T - this.how_.T) > 1) { let v = null; try { v = f(this.s); } catch { /* then the line has to do */ } this.how_ = { k, T, v }; } return this.how_.v; }
   /** the small words under a line: the next step of it, if there are several */
   side({ k, q }) { return this.how(k)?.side || (typeof q.side === 'function' ? q.side(this.s) : q.side) || ''; }
-  tip(dt) { const k = this.track, s = this.s; if (!k) return; if (this.did[k]) { this.track = null; s.pointer.drop('task'); return; } const h = this.how(k); if (h && h.say !== this.step_) { this.step_ = h.say; this.told = 0; this.tipT = Math.min(this.tipT, 1); } if ((this.tipT -= dt) > 0 || this.told > 2 || s.panel || s.open || s.busy > 0 || s.c.combo()) return; this.tipT = 150; this.told++; const q = this.items().find(e => e.k === k)?.q; if (!q) { this.track = null; return; } const w = h ? h.at : q.at ? q.at(s) : where(s, k), side = this.side({ k, q }); s.c.think(this.name(h?.say || q.tip || (typeof TIPS[k] === 'function' ? TIPS[k](s) : TIPS[k]) || side.replace(/(^|\. )./g, c => c.toUpperCase()) + '.'), 5200); if (w) s.pointer.at('task', w[0], w[1], { up: 1.6, r: w[2] || 5, T: 300 }); }
+  tip(dt) { const k = this.track, s = this.s; if (!k) return; if (this.did[k]) { this.track = null; s.pointer.drop('task'); return; } const h = this.how(k); if (h && (h.step || h.say) !== this.step_) { this.step_ = h.step || h.say; this.told = 0; this.tipT = Math.min(this.tipT, 1); } if (h?.at && (this.pinT = (this.pinT || 0) - dt) < 0) { this.pinT = 15; const m = s.c.me(), r = h.at[2] || 5; if (!s.pointer.L.some(q => q.id === 'task') && Math.hypot(h.at[0] - m.x, h.at[1] - m.z) > r + 12) s.pointer.at('task', h.at[0], h.at[1], { up: 1.6, r, T: 300 }); } /* the pin stays, the thinking stops */ if ((this.tipT -= dt) > 0 || this.told > 2 || s.panel || s.open || s.busy > 0 || s.c.combo()) return; this.tipT = 150; this.told++; const q = this.items().find(e => e.k === k)?.q; if (!q) { this.track = null; return; } const w = h ? h.at : q.at ? q.at(s) : where(s, k), side = this.side({ k, q }); s.c.think(this.name(h?.say || q.tip || (typeof TIPS[k] === 'function' ? TIPS[k](s) : TIPS[k]) || side.replace(/(^|\. )./g, c => c.toUpperCase()) + '.'), 5200); if (w) s.pointer.at('task', w[0], w[1], { up: 1.6, r: w[2] || 5, T: 300 }); }
   data() { return { ch: this.ch, track: this.track || undefined, did: this.did, pages: this.pages.slice(-30) }; }
   friend() { return this.s.c.friend()?.name || ''; }
   name(x) { const n = this.friend(), he = this.s.c.friend()?.sex === 'm'; return x.replace(/([.!?:] )?NAME/g, (_, p, at) => (p || '') + (n || (p || !at ? 'My horse' : 'my horse'))).replace(/\bSHE\b/g, he ? 'he' : 'she'); }

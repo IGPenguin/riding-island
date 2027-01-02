@@ -39,10 +39,10 @@ export class Hens {
   // ---- a night goes by, or simply another morning ----
   dawn() {
     const c = this.c, s = this.s, me = c.me(); this.crowT = rr(1, 3); this.crows = 3; for (const e of this.eggs) e.t++;
-    for (const b of this.L) b.age += b.k === CHICK ? rr(.55, 1.25) : 1; /* no two of them are ready on the same day */
+    const full = new Set(this.L.filter(b => !b.dead && b.wn === undefined && s.yards?.bowls.fed(b))); for (const b of this.L) b.age += b.k === CHICK ? rr(.55, 1.25) + (full.has(b) ? .5 : 0) : 1; /* no two of them are ready on the same day */
     // an egg nobody took, with a rooster about: something is knocking from the inside
     for (const e of [...this.eggs]) if (e.wild === undefined && e.t >= HATCH * 2 && this.L.length < MAX && rnd() < .75 && this.L.some(q => q.k === COCK && hyp(q.p.x - e.x, q.p.z - e.z) < 60)) { const mum = this.L.filter(b => b.k < 3).sort((a, b) => hyp(a.home.x - e.x, a.home.z - e.z) - hyp(b.home.x - e.x, b.home.z - e.z))[0], m = mum && hyp(mum.home.x - e.x, mum.home.z - e.z) < 12 ? mum : null; this.eggs.splice(this.eggs.indexOf(e), 1); for (let i = 0; i < e.n && this.L.length < MAX; i++) this.make(CHICK, (e.box === undefined || !m ? e.x : m.home.x) + rr(-.2, .2), (e.box === undefined || !m ? e.z : m.home.z) + rr(-.2, .2), { home: m ? m.home : { x: e.x, z: e.z }, mum: m, tame: m?.tame || 0, breed: (rnd() * 3) | 0 }); if (hyp(e.x - me.x, e.z - me.z) < 45 || m?.tame) { s.log('chicks', e.n); s.flag('hatched'); this.say(e.n > 1 ? 'Something in the nest is peeping. Several somethings!' : 'Something in the nest is peeping!', 4); } }
-    for (const b of this.L) if (b.k < 3 && !b.dead && b.wn === undefined && !(b === this.held) && (b.tame || rnd() < .4)) this.lay(b); s.dirty = true;
+    for (const b of this.L) if (b.k < 3 && !b.dead && b.wn === undefined && !(b === this.held) && (b.tame || rnd() < .4)) { this.lay(b); if (b.tame && full.has(b) && rnd() < .5) this.lay(b); } s.dirty = true;
     // there are always a few more in the bushes behind the house
     if (s.farm.home) { const [x, z] = s.farm.home(2.2, 13.2), wild = this.L.filter(b => !b.tame && !b.dead && hyp(b.home.x - x, b.home.z - z) < 30), home = { x, z }; if (hyp(me.x - x, me.z - z) > 40 && this.L.length < MAX) { if (wild.filter(b => b.k < 3).length < 3) this.make((rnd() * 3) | 0, x + rr(-2, 2), z + rr(-2, 2), { home }); if (!this.L.some(b => b.k === COCK && !b.dead)) this.make(COCK, x + rr(-2, 2), z + rr(-2, 2), { home }); } }
 

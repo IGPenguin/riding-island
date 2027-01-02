@@ -18,7 +18,7 @@ export class Mice {
   get c() { return this.s.c; }
   build() { this.M = new Herd1(mouse(), MANY + 1, MOUSE, { mat: { roughness: .85 } }); this.s.group.add(this.M.mesh); }
   /** beds worth a visit, near a place */
-  beds(p, r) { return this.s.farm.P.filter(b => EAT.includes(b.k) && b.g > LEFT + .12 && hypot(b.x - p.x, b.z - p.z) < r); }
+  beds(p, r) { return [...this.s.farm.P, ...this.s.yards.of('henfeeder').map(b => b.bed ??= { x: b.x, z: b.z, k: 'corn', get g() { return b.n > 2 ? 1 : 0; }, set g(v) { b.n = Math.max(0, b.n - (1 - v) * 3); } })].filter(b => EAT.includes(b.k) && b.g > LEFT + .12 && hypot(b.x - p.x, b.z - p.z) < r); }
   /** the cat of hers that lives nearest to a place, if one is close and old enough to care */
   cat(p, r = 30) { return this.s.cats.mine.filter(D => D.age > 1 && hypot(D.pos.x - p.x, D.pos.z - p.z) < r).sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p))[0]; }
   free(x, z) { return offshore(x, z) < -5 && fresh(x, z) > .5 && !this.c.solids.some(o => o.r > 0 && hypot(o.x - x, o.z - z) < o.r + .05); }

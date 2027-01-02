@@ -34,3 +34,5 @@ const NAMES = { f: ['Luna', 'Amber', 'Isla', 'Willow', 'Pearl', 'Ember', 'Clover
 export const suggest = (sex, used) => { const l = NAMES[sex].filter(n => !used.includes(n)); return l.length ? l[(Math.random() * l.length) | 0] : 'Friend'; };
 /** ♀ or ♂, as a letter and never as a coloured picture */
 export const sign = q => (q.sex === 'm' ? '♂' : '♀') + '\uFE0E';
+/** three of her own still about are enough for one mother. L: all of her kind; who has gone to somebody else makes room again */
+export const enough = (m, L) => L.filter(q => q.dam === m.id && !q.dead).length >= 3;

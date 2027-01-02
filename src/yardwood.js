@@ -7,13 +7,13 @@ import { palmThatch, lashing, rope, plankUv } from './landcamp.js';
 import { timber } from './landwood.js';
 import { dice } from './rock.js';
 const V = THREE.Vector3, v = (x, y, z) => new V(x, y, z), { sin, cos, min, max, PI, hypot, atan2 } = Math;
-const stick = (a, b, r, k, o = {}) => timber([a, a.clone().lerp(b, .5).add(v(.005 * sin(k), -.005, .004 * cos(k))), b], t => r * (1.05 - .15 * t), { seg: 7, rings: 5, seed: k, col: () => .95, cap: [1, 1], ...o });
+export const stick = (a, b, r, k, o = {}) => timber([a, a.clone().lerp(b, .5).add(v(.005 * sin(k), -.005, .004 * cos(k))), b], t => r * (1.05 - .15 * t), { seg: 7, rings: 5, seed: k, col: () => .95, cap: [1, 1], ...o });
 /** a board on its flat side */
 const flat = (a, b, w, k, t = .024) => board(a, b, t, w, k);
 /** an upright board between two heights, wide along x */
 const upright = (x, y0, y1, z, w, k, t = .022) => { const h = y1 - y0, g = plankUv(new THREE.BoxGeometry(w, h, t, 1, 4, 1), w, h, t, k), p = g.attributes.position, n = p.count; for (let i = 0; i < n; i++) p.setX(i, p.getX(i) * (1 + .05 * sin(p.getY(i) * 5 + k))); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3)); return g.translate(x, (y0 + y1) / 2, z); };
 /** both slopes of a palm roof, ridge along x at y = 0. run and drop: how far out and down one side goes */
-const thatch = (len, run, drop, rows, per) => { const G = [], n = hypot(run, drop); for (const z of [-1, 1]) { const g = palmThatch(len * 2, n * 2, rows, per).scale(.5, .5, .5); g.applyMatrix4(new THREE.Matrix4().makeBasis(v(z, 0, 0), v(0, -drop / n, z * run / n), v(0, run / n, z * drop / n))); G.push(g); } return mergeGeometries(G); };
+export const thatch = (len, run, drop, rows, per) => { const G = [], n = hypot(run, drop); for (const z of [-1, 1]) { const g = palmThatch(len * 2, n * 2, rows, per).scale(.5, .5, .5); g.applyMatrix4(new THREE.Matrix4().makeBasis(v(z, 0, 0), v(0, -drop / n, z * run / n), v(0, run / n, z * drop / n))); G.push(g); } return mergeGeometries(G); };
 /** straw on the ground as the ground lies, thicker along the edges */
 export function litter(x0, x1, z0, z1, g, n, seed = 5, door = x1) {
   const P = [], C = [], q = dice(seed * 31 + 7), N = 6, h = (x, z) => g(x, z) + .004 + .026 * max(0, min(1, (z1 - z) / .22)) + .07 * max(0, 1 - min(x - x0, x1 - x, z - z0) / .35) ** 1.5, tri = (a, b, c, k) => { P.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) C.push(k, k, k * .96); };
@@ -21,7 +21,7 @@ export function litter(x0, x1, z0, z1, g, n, seed = 5, door = x1) {
   for (let i = 0; i < n; i++) { const z = q.r(z0 + .04, z1 + .22), out = z > z1 - .12, x = out ? q.r(-door, door) : q.r(x0 + .05, x1 - .05), y = h(x, z) + q.r(.004, .03), a = q.r(0, 6.28), l = q.r(.06, .15), w = q.r(.004, .007), t = q.r(-.02, .02), dx = cos(a) * l, dz = sin(a) * l, nx = -sin(a) * w, nz = cos(a) * w, A = [x - dx - nx, y - t, z - dz - nz], B = [x + dx - nx, y + t, z + dz - nz], D = [x + dx + nx, y + t, z + dz + nz], E = [x - dx + nx, y - t, z - dz + nz], k = q.r(.55, 1.25); tri(A, B, D, k); tri(A, D, E, k); }
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.computeVertexNormals(); { const n = G.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, n.getX(i) * .5, max(.5, Math.abs(n.getY(i))), n.getZ(i) * .5); } return G;
 }
-const mesh = (l, m) => { const o = new THREE.Mesh(Array.isArray(l) ? mergeGeometries(l) : l, m); o.castShadow = o.receiveShadow = true; return o; };
+export const mesh = (l, m) => { const o = new THREE.Mesh(Array.isArray(l) ? mergeGeometries(l) : l, m); o.castShadow = o.receiveShadow = true; return o; };
 
 // ---- the chest ----
 export const CH = { W: .98, H: .42, D: .56 };

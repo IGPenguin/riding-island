@@ -6,7 +6,7 @@ import { WILD } from './plains.js';
 import { height, offshore, fresh } from './island.js';
 import { hearts, level, STEPS, TRAIT } from './bond.js';
 import { grassAt } from './world.js';
-import { cross, horseCoat, goatCoat, carries, sign } from './genes.js';
+import { cross, horseCoat, goatCoat, carries, sign, enough } from './genes.js';
 const V = THREE.Vector3, $ = id => document.getElementById(id), CELL = .45, LEN = 2.6, hyp = Math.hypot;
 const BTN = [['bWalk', 'walk'], ['bPen', 'pen'], ['bGate', 'gate'], ['bTake', 'take']], SIZES = [[3, 3, 'Small'], [4, 4, 'Medium'], [6, 5, 'Large']];
 export const isFoal = H => H.age < 3, SEX = { f: ['Mare', 'Filly'], m: ['Stallion', 'Colt'] };
@@ -124,11 +124,18 @@ export class Ranch {
     const c = this.s.c, mum = isFoal(H) && c.herd().find(q => q.id === H.dam), sp = mum ? mum.pos : (H.spot ??= H.pos.clone()); H.rest = (H.rest ?? 4 + Math.random() * 9) - dt; const far = hyp(H.pos.x - sp.x, H.pos.z - sp.z); if (mum && far > 5 && !H.to) { H.to = { x: sp.x + (Math.random() - .5) * 3, z: sp.z + (Math.random() - .5) * 3, v: far > 11 ? 5.5 : 2.2 }; }
     if (!H.to && H.rest < 0) { const r = mum ? 5 : 6; H.to = { x: sp.x + (Math.random() - .5) * 2 * r, z: sp.z + (Math.random() - .5) * 2 * r, v: mum && Math.random() < .4 ? 5 : 1.2 }; H.tt = 0; } let want = 0, dir = null; if (H.to) { const d = hyp(H.to.x - H.pos.x, H.to.z - H.pos.z); H.tt = (H.tt || 0) + dt; if (d < 1.2 || H.tt > 9) { H.to = null; H.tt = 0; H.rest = 5 + Math.random() * 12; } else { want = H.to.v; dir = Math.atan2(H.to.x - H.pos.x, H.to.z - H.pos.z); } } return [want, dir];
   }
+  /** the bell rings at p: whoever stands in a pen comes to the fence on that side, and no further. How many */
+  called(p) {
+    const s = this.s, c = s.c; let n = 0; for (const H of this.horses()) {
+      if (!H.pen || H.lead || H.ridden || H.huff > 0 || H.act?.k === 'stall' || s.cart?.on?.H === H || H.motion.life.lie > .02) continue; const d = hyp(p.x - H.pos.x, p.z - H.pos.z); if (d > 170) continue; const ux = (p.x - H.pos.x) / (d || 1), uz = (p.z - H.pos.z) / (d || 1); let l = 0; while (l < d - 2.5 && this.pen({ x: H.pos.x + ux * (l + .4), z: H.pos.z + uz * (l + .4) }) === H.pen) l += .4; l = Math.max(0, l - 1.7); const x = H.pos.x + ux * l, z = H.pos.z + uz * l, w = .2 + n++ * .35;
+      s.nature.end(H); s.nature.give(H, { k: 'own', T: 15, far: 1, f: (h, A) => { const L = h.motion.life; L.alertW = 1; if (A.t < w) return s.nature.face(h, p.x, p.z); const q = !A.in && s.nature.go(h, x, z, .5, 3.2); if (q) return q; if (!A.in) { A.in = 1; A.T = A.t + 6; if (h.pos.distanceTo(c.me()) < 40) c.sound.nicker?.(.7); h.motion.do('nod'); } if (A.t > A.T - .2) L.alertW = 0; return s.nature.face(h, p.x, p.z); } });
+    } return n;
+  }
   // ---- overnight ----
   night() {
     const s = this.s, c = s.c, out = [], kin = (a, b) => a.sire === b.id || a.dam === b.id || b.sire === a.id || b.dam === a.id || (a.sire && a.sire === b.sire) || (a.dam && a.dam === b.dam); this.survey(); for (const H of c.herd()) { H.pen = this.pen(H.pos, H.pen); H.turf = grassAt(H.pos.x, H.pos.z) > .3; if (H.tame && H.turf) H.fed = Math.max(H.fed, .85); }
-    const born = []; for (const m of this.horses()) { if (m.wait > 0) m.wait--; if (m.sex !== 'f' || isFoal(m) || m.exp || m.wait > 0 || !s.stable.key(m) || m.fed < .5 || c.herd().filter(h => h.tame || h.exp).length + c.herd().filter(h => h.exp).length >= 12) continue; const f = this.horses().find(h => h.sex === 'm' && !isFoal(h) && s.stable.key(h) === s.stable.key(m) && h.fed >= .5 && !kin(h, m)); if (f) s.family.expect(m, f); } born.push(...s.family.night());
-    const A = c.animals(), kids = []; for (const m of this.goats()) { m.brushed = false; if (m.resting > 0) m.resting--; if (m.sex !== 'f' || m.kid || m.resting > 0 || !m.pen || A.goats.filter(g => g.friend || g.pen).length + kids.length >= 24) continue; const f = this.goats().find(h => h.sex === 'm' && !h.kid && h.pen === m.pen && !(m.sire === h.id)); if (f) { m.resting = 2; kids.push({ sex: Math.random() < .5 ? 'f' : 'm', g: cross(m.g, f.g), age: -1, friend: true, dam: m.id, sire: f.id, x: m.pos.x + .7, z: m.pos.z }); } }
+    const born = []; for (const m of this.horses()) { if (m.wait > 0) m.wait--; if (m.sex !== 'f' || isFoal(m) || m.exp || m.wait > 0 || !s.stable.key(m) || m.fed < .5 || enough(m, c.herd())) continue; const f = this.horses().find(h => h.sex === 'm' && !isFoal(h) && s.stable.key(h) === s.stable.key(m) && h.fed >= .5 && !kin(h, m)); if (f) s.family.expect(m, f); } born.push(...s.family.night());
+    const A = c.animals(), kids = []; for (const m of this.goats()) { m.brushed = false; if (m.resting > 0) m.resting--; if (m.sex !== 'f' || m.kid || m.resting > 0 || !m.pen || enough(m, A.goats) || A.goats.filter(g => g.friend || g.pen).length + kids.length >= 24) continue; const f = this.goats().find(h => h.sex === 'm' && !h.kid && h.pen === m.pen && !(m.sire === h.id)); if (f) { m.resting = 2; kids.push({ sex: Math.random() < .5 ? 'f' : 'm', g: cross(m.g, f.g), age: -1, friend: true, dam: m.id, sire: f.id, x: m.pos.x + .7, z: m.pos.z }); } }
     for (const d of born) out.push(c.newHorse(d)); for (const d of kids) A.addGoat(d); for (const H of c.herd()) if (isFoal(H) && !s.family.isNew(H)) H.grow(H.age + 1); A.age(); if (kids.length) s.log('kid', kids.length); s.family.born(out); this.kids = kids.map(k => goatCoat(k.g).name.toLowerCase()); return { foals: out, kids: kids.length };
   }
   /** after she is up: meet the newborns */
@@ -148,6 +155,7 @@ export class Ranch {
     const G = this.goats().filter(g => g.pen || g.friend); if (G.length) many('goat', ['#efe6d6', '#7a5233'], `${G.length} goat${G.length > 1 ? 's' : ''} of mine`, G.map(g => g.name).filter(Boolean).join(', '), G, g => `${goatCoat(g.g).name.toLowerCase()}${g.kid ? ' kid' : ''}`);
     { for (const o of s.bird.mine) one({ k: 'parrot', o }, o.css, `${o.name} ${sign(o)}`, `${o.colour} macaw${o.mode === 'home' ? ' · lives in the parrot home' : ''}`); const q = !s.bird.mine.length && s.bird.row(); if (q) el.append(row(['#c4230f', '#1f63b8'], ...q)); }
     { const q = s.hens.row(), L = s.hens.mine.filter(b => b.k !== 4); if (q) many('hen', ['#8a4722', '#e8b65a'], ...q, L, b => b.k === 3 ? 'a rooster with opinions' : 'lays an egg where she lives'); }
+    for (const [a, b, good] of s.yards?.bowls.larder() || []) el.append(row(good ? ['#7d9a4e', '#7d9a4e'] : ['#b5532c', '#b5532c'], a, b));
     if (!el.children.length) { const e = document.createElement('p'); e.textContent = 'Nobody yet.'; el.append(e); }
     el.append(...gone);
   }

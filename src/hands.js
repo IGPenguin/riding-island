@@ -1,6 +1,7 @@
 // What her hands do: every tool lies in a palm frame that comes from the skeleton itself, both hands on it where it needs two,
 // and every movement winds up, lands on its sound and eases back. pose() asks the body for it, hang() puts the things in the hands.
 import { isCape } from './cape.js';
+import { Stake } from './stake.js';
 import * as THREE from 'three';
 import { layers } from './dress.js';
 import { ropeMat } from './tack.js';
@@ -19,6 +20,7 @@ const SHOW = ['axe', 'shovel', 'bucket', 'rod', 'lasso', 'bow', 'coconut', 'ston
 
 export class Hands {
   constructor(s) {
+    this.stake = new Stake(s);
     this.s = s; this.R = s.c.rider; this.tool = null; this.sw = 0; this.edge = new V(); this.bowK = 0; this.aimT = 0; this.loose = 0; this.slide = 0; this.wh = 0; this.eatT = 0; this.n = 0; this.reach = null; this.t = 0;
     // a coil of rope with a loose end, for walking about with the lasso
     const pts = []; for (let i = 0; i <= 120; i++) { const a = i / 120 * 6.283 * 4, k = i / 120; pts.push(v(Math.cos(a) * .018 + (k - .5) * .028, -.135 + Math.cos(a) * -.135 * (1 + .10 * Math.sin(k * 9)), Math.sin(a) * (.082 + .012 * Math.sin(k * 14)))); } pts.push(v(.02, -.16, .10), v(.02, -.30, .085), v(.015, -.36, .07));
@@ -68,7 +70,7 @@ export class Hands {
     // which tool is really in her hand: it changes half way through reaching behind her for the next one
     const hug = walk && s.hens.held; const own = hug ? null : SHOW.includes(s.tool) && s.items[s.tool] > 0 ? s.tool : null, want = walk ? own : ride && /coconut|stone|stick/.test(own) ? own : null; if (want !== this.tool && !(this.sw > 0)) this.sw = walk ? .30 : .01; if (this.sw > 0) { this.sw -= dt; if (this.sw < .16) this.tool = want; }
     const action = s.swing > 0 || s.aiming || this.loose > 0 || s.toss.on || s.toss.go || s.toss.arm > 0 || s.fish.on || rope || s.petting; if (action && this.tool !== want) { this.tool = want; this.sw = 0; }
-    const T = this.tool, lead = s.leads.active.length > 0, seat = mode === 'drive', torch = s.torchUp = !!s.torchOn && walk + ride + seat > 0 && !s.aiming && !(this.loose > 0) && rope !== 'rope' && !breaking && !(s.fish.on === 'land'), bowL = walk && isBow(T) && !torch && !s.petting && !s.dogs?.on && !s.cats?.on; s.ropeSide = torch && lead ? 0 : 1; this.stow = !walk || s.c.depth() > 1.05 || torch && (lead || this.wh > 0 || this.reach || this.eatT > 0); const nut = T === 'coconut' || T === 'stone' || T === 'stick';
+    const T = this.tool, lead = s.leads.active.length > 0, seat = mode === 'drive', torch = s.torchUp = !this.stake.step(dt, walk) && !!s.torchOn && walk + ride + seat > 0 && !s.aiming && !(this.loose > 0) && rope !== 'rope' && !breaking && !(s.fish.on === 'land'), bowL = walk && isBow(T) && !torch && !s.petting && !s.dogs?.on && !s.cats?.on; s.ropeSide = torch && lead ? 0 : 1; this.stow = !walk || s.c.depth() > 1.05 || torch && (lead || this.wh > 0 || this.reach || this.eatT > 0); const nut = T === 'coconut' || T === 'stone' || T === 'stick';
     // ---- carrying
     if (walk || ride) {
       if (T === 'axe' && !this.stow) { R.load[0] = 1; R.shape[0] = 'axe'; this.on.axe = 1; } else if (T === 'shovel' && !this.stow) { R.load[0] = 1; R.shape[0] = 'axe'; this.on.spade = 1; } else if (T === 'bucket' && !this.stow) { R.load[0] = .9; R.shape[0] = 'rope'; this.on.pail = 1; } else if (T === 'lasso' && !this.stow) { R.load[0] = .8; R.shape[0] = 'rope'; this.on.coil = 1; }
@@ -240,7 +242,7 @@ export class Hands {
     s.ring.place(R, dt, s.c.wind?.()); s.body.place(R); s.rwhip?.place(R); s.flint?.place(R); s.roast?.place(R);
     s.bucket.place(R, dt, !rest && !trans && (!!o.pail || !!s.bucket.on));
     // torch: raised in the left hand, or pushed through the back of her belt while she needs both
-    const T = s.torchM; if (T.visible) { if (o.torch) R.wear(1, T, -.10); else if (light || hid.torch) T.visible = false; else at(T, R.belt, v(-.215, -.04, -.10), new THREE.Euler(-.42, 0, .62)); }
+    const T = s.torchM; if (T.visible) { if (this.stake.on && !rest) this.stake.place(T, dt || 0); else if (o.torch) R.wear(1, T, -.10); else if (light || hid.torch) T.visible = false; else at(T, R.belt, v(-.215, -.04, -.10), new THREE.Euler(-.42, 0, .62)); }
     const F = s.fish; F.rod.visible = !!o.rod && !rest; if (F.rod.visible) F.hang(R); this.coil.visible = !rest && !!(o.coil || o.coilL || o.pull); if (this.coil.visible) { const i = o.coilL ? 1 : 0; R.gripAt(i, this.coil.position, this.coil.quaternion); const y = v(0, 1, 0).applyQuaternion(this.coil.quaternion), f = y.setY(0).lengthSq() > .05 ? y.normalize() : v(Math.sin(R.root.rotation.y), 0, Math.cos(R.root.rotation.y)); this.coil.quaternion.copy(frame(UP, f)); this.coil.updateMatrixWorld(true); }
     for (const k in s.toss.hold) s.toss.hold[k].visible = false; if (o.nut && !rest && !trans && !(s.toss.arm > 0) && (s.toss.go || s.toss.kind)) { const m = s.toss.hold[s.toss.go?.k || s.toss.kind]; m.visible = true; R.gripAt(0, m.position, m.quaternion); if (m === s.toss.hold.stone) m.quaternion.multiply(rot(Z, -Math.PI / 2)); if (m === s.toss.hold.stick) { m.position.addScaledVector(v(0, 1, 0).applyQuaternion(m.quaternion), .11); m.quaternion.multiply(rot(v(1, 0, 0), -Math.PI / 2)); } m.updateMatrixWorld(true); }
     this.bite.visible = !!o.bite && this.eatT > .22 && this.eatT < 1.0; if (this.bite.visible) { R.gripAt(o.bite - 1, this.bite.position, this.bite.quaternion); this.bite.scale.setScalar(clamp(this.eatT * 1.1 + .1, .3, 1)); this.bite.updateMatrixWorld(true); }

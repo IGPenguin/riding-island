@@ -4,6 +4,7 @@ import { height } from './island.js';
 import { DO } from './call.js';
 import { GEAR } from './care.js';
 import { worn } from './bandana.js';
+import { enough } from './genes.js';
 const { min, max, hypot } = Math, rnd = Math.random, rr = (a, b) => a + rnd() * (b - a), pick = l => l[(rnd() * l.length) | 0];
 /** what one meal, one brushing and one hand on the neck are worth; meals that count on one day */
 export const FEED = .11, BRUSH = .09, HAND = .04, MEALS = 2, ROPED = .10, BORN = .40;
@@ -46,7 +47,7 @@ export class Cattle {
   night() {
     const s = this.s, P = s.plains, L = this.mine; this.news = null; for (const o of L) { o.ate = 0; o.brushed = 0; o.handed = 0; o.follow = 0; if (o.calm_ > 0) o.calm_--; if (o.exp > 0 && --o.exp === 0) this.born(o); if (o.kid && (o.gr = (o.gr || 0) + 1) >= GROW) this.grow(o); }
     for (const m of this.mine) {
-      if (m.sex !== 'f' || m.kid || m.exp > 0 || m.calm_ > 0 || this.mine.length + this.mine.filter(o => o.exp > 0).length >= MOST) continue; const pen = s.ranch.pen(m.pos); if (!pen) continue;
+      if (m.sex !== 'f' || m.kid || m.exp > 0 || m.calm_ > 0 || enough(m, this.mine) || this.mine.length + this.mine.filter(o => o.exp > 0).length >= MOST) continue; const pen = s.ranch.pen(m.pos); if (!pen) continue;
       const f = this.mine.find(o => o.sex === 'm' && !o.kid && s.ranch.pen(o.pos) === pen && o.id !== m.sire && m.id !== o.dam); if (f) { m.exp = NIGHTS; m.by = f.id; }
     } P.kin();
   }

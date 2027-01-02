@@ -416,7 +416,7 @@ function step(dt) {
   weather.pace = surv.story.clock() * surv.family.clock; weather.update(dt, sound, playing); safely('music', () => sound.band?.update({ tod: weather.tod, rain: weather.rain, speed: mode === 'ride' ? horse.speed : 0, playing }, dt)); updateCombo(dt);
   surv.leads.update(dt, t); const me = mePos(), loud = mode === 'ride' ? ss(1.8, 6, horse.speed) : ss(1.6, 3.4, rider.speed);
   life.step(dt, t, { herd, me, v: mode === 'ride' ? horse.speed : rider.speed, cam: camera.position, fx, sound, night: weather.night, rain: weather.wet, playing, rider, goats: animals.goats });
-  Horse.me = me; Horse.rain = weather.wet; for (const H of herd) {
+  Horse.me = me; Horse.water = surfaceAt; Horse.rain = weather.wet; for (const H of herd) {
     H.ridden = H === horse && mode !== 'walk'; if (H.happy > 0) H.happy -= dt; if (H.calmed > 0 && !H.lead) { H.calmed -= dt; if (H.calmed <= 0 && H.wild) H.scare = 4; }
     if (H === horse && mode !== 'walk') { /* driven above */ if (mode === 'trans') driveHorse(H, dt, trans?.thrown ? 3 : 0, null); }
     else if (combo?.type === 'rope' && combo.target === H || H.lead) { /* on the rope */ }

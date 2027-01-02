@@ -8,7 +8,8 @@ import { Macaw, PLUMES, NEAR, rr, pick, wrap } from './macaw.js';
 import { Lookout } from './lookout.js';
 import { height, CAVE, smooth as ss, sky } from './island.js';
 const V = THREE.Vector3, { max, abs, atan2, hypot: hyp } = Math, { clamp, lerp } = THREE.MathUtils, $ = id => document.getElementById(id);
-const FOOD = [['banana', 'banana'], ['corn', 'corn'], ['coconut', 'coconut'], ['carrot', 'carrot'], ['berry', 'berry'], ['tomato', 'tomato'], ['chilli', 'chilli']], TINT = { banana: '#f2d06a', corn: '#f0c13c', coconut: '#f6f2e6', carrot: '#e8792a', berry: '#4a1430', tomato: '#d8321c', chilli: '#b0180c' };
+const FOOD = [['banana', 'banana'], ['corn', 'corn'], ['coconut', 'coconut'], ['carrot', 'carrot'], ['berry', 'berry'], ['tomato', 'tomato'], ['chilli', 'chilli']];
+export const TINT = { banana: '#f2d06a', corn: '#f0c13c', coconut: '#f6f2e6', carrot: '#e8792a', berry: '#4a1430', tomato: '#d8321c', chilli: '#b0180c' };
 const NAMES = ['Captain', 'Pepper', 'Mango', 'Biscuit', 'Admiral', 'Figaro', 'Rum', 'Clementine', 'Bosun', 'Paprika', 'Lord Byron', 'Kiwi', 'Chilli', 'Commodore', 'Saffron', 'Doubloon', 'Parsley', 'Madam', 'Ginger', 'Echo'], TAKEN = new Set();
 /** how many may be hers, and how many days go by before the next one dares */
 const MOST = 5, DAYS = 2;
@@ -50,11 +51,11 @@ export class Parrot {
   card(p) { const own = this; return { bird: 1, sex: p.sex, age: 9, look: { name: PLUMES[p.k].name }, get name() { return p.name; }, set name(v) { p.name = v; own.names(); } }; }
   /** what she would give it: the first thing in her bag that it likes */
   treat() { return this.food()?.[0] || null; }
-  /** one piece for one that is hers already. False if there is nothing, or if it's too far away */
-  feed_(p) {
-    const s = this.s, c = this.c, R = c.rider, F = this.food(), b = p.b, me = c.me(), h = this.home, far = () => { c.toast(`${p.name} is too far away for that.`, 2200); return false; }; if (!F || !this.mine.includes(p)) return false; const on = p.st === 'hers', bowl = p.mode === 'home' && !!h; if (p.st === 'none' || p.st === 'lead' || (bowl ? hyp(h.x - me.x, h.z - me.z) > 14 : hyp(b.p.x - me.x, b.p.z - me.z) > 40)) return far();
-    if (this.offer) { if (!this.offer.pal) return false; const q = this.offer.p; this.done(); if (q !== p && q.st === 'eat') q.up(); } s.items[F[0]]--; p.fed = s.diary.page.n; p.next = Math.min(p.next, rr(20, 50)); /* who has eaten looks about */ s.dirty = true; this.bit.material.color.set(TINT[F[0]]); this.bit.scale.setScalar(1); c.sound.rustle(); this.offer = { p, pal: 1, t: 0, c: TINT[F[0]], at: on ? 'her' : bowl ? 'bowl' : 'ground' };
-    if (bowl) { if (c.mode() === 'walk' && !s.panel && !s.open) { const q = this.house.bowl(h, new V()); R.yaw = atan2(q.x - R.pos.x, q.z - R.pos.z); s.hands.take(q.x, q.y, q.z, () => { }, 'open'); s.busy = max(s.busy, .5); } } else if (!on) { const a = c.camYaw(); p.ground(this.bit.position, me, a); this.offer.from = new V(me.x, me.y + (c.mode() === 'ride' ? 1.9 : 1.1), me.z); } return true;
+  /** one piece for one that is hers already. False if there is nothing, or if it's too far away. own: out of its bowl, without her */
+  feed_(p, own) {
+    const s = this.s, c = this.c, R = c.rider, F = own ? [own] : this.food(), b = p.b, me = c.me(), h = this.home, far = () => { c.toast(`${p.name} is too far away for that.`, 2200); return false; }; if (!F || !this.mine.includes(p)) return false; const on = p.st === 'hers', bowl = p.mode === 'home' && !!h; if (p.st === 'none' || p.st === 'lead' || (own ? false : bowl ? hyp(h.x - me.x, h.z - me.z) > 14 : hyp(b.p.x - me.x, b.p.z - me.z) > 40)) return far();
+    if (this.offer) { if (!this.offer.pal) return false; const q = this.offer.p; this.done(); if (q !== p && q.st === 'eat') q.up(); } if (!own) s.items[F[0]]--; p.fed = s.diary.page.n; p.next = Math.min(p.next, rr(20, 50)); /* who has eaten looks about */ s.dirty = true; this.bit.material.color.set(TINT[F[0]]); this.bit.scale.setScalar(1); if (!own) c.sound.rustle(); this.offer = { p, pal: 1, t: 0, c: TINT[F[0]], at: on ? 'her' : bowl ? 'bowl' : 'ground' };
+    if (bowl) { if (!own && c.mode() === 'walk' && !s.panel && !s.open) { const q = this.house.bowl(h, new V()); R.yaw = atan2(q.x - R.pos.x, q.z - R.pos.z); s.hands.take(q.x, q.y, q.z, () => { }, 'open'); s.busy = max(s.busy, .5); } } else if (!on) { const a = c.camYaw(); p.ground(this.bit.position, me, a); this.offer.from = new V(me.x, me.y + (c.mode() === 'ride' ? 1.9 : 1.1), me.z); } return true;
   }
   /** who at home has had nothing today */
   hungry() { const n = this.s.diary.page.n; return this.mine.find(p => p.mode === 'home' && p.st === 'roost' && p.fed !== n && !this.dark) || null; }
